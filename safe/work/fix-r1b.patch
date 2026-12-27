@@ -1,3 +1,35 @@
+diff --git a/denovo/apps/web/e2e/home-delegation.spec.ts b/denovo/apps/web/e2e/home-delegation.spec.ts
+index 937ca367..dce87ac1 100644
+--- a/denovo/apps/web/e2e/home-delegation.spec.ts
++++ b/denovo/apps/web/e2e/home-delegation.spec.ts
+@@ -68,3 +68,27 @@ test('says which area decides on a business that has no mode of its own', async
+   await expect(row.getByRole('link', { name: /^Go to mortgage/i })).toHaveAttribute('href', '#/play/lending/sales');
+   await plain(page);
+ });
++
++test('names money left in a company that is over until it is sent home, and says what the board agreed to', async ({ page }) => {
++  test.setTimeout(120_000);
++  await openBusinesses(page, 'windingDown');
++  await rail(page, 'Home').click();
++  const list = region(page, waits.title), left = list.getByRole('listitem').filter({ hasText: waits.left });
++  for (let month = 0; month < 12 && (await left.count()) === 0; month++) await playMonth(page);
++  await expect(left).toHaveCount(1);
++  await expect(left).not.toContainText('$');
++  await plain(page);
++  await left.getByRole('link', { name: 'Go to Settlement company' }).press('Enter');
++  // The one sum there is stands on the page it leads to, with the order.
++  await page.getByRole('button', { name: /^Order it sent home in |^Send .* home in |home in / }).press('Enter');
++  await expect(page.locator(':focus')).toHaveText(/^Signed for /);
++  await rail(page, 'Home').click();
++  await expect(page.getByRole('main')).not.toContainText(waits.left);
++  // Of the order the board says what it was, and of which company.
++  const agreed = /the board agreed to sending \$[\d,.]+ home from Settlement company\./;
++  await expect(region(page, /^Done for you in /)).toContainText(agreed);
++  await playMonth(page);
++  await expect(region(page, /^Done for you in /)).toContainText(agreed);
++  await expect(page.getByRole('main')).not.toContainText('a new line of business');
++  await plain(page);
++});
 diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
 index b8ae3d33..5ccd5917 100644
 --- a/denovo/apps/web/src/business-words.ts

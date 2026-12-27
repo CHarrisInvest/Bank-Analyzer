@@ -617,6 +617,75 @@ index 00000000..5cd8b968
 +    expect(kept(s).get(first.id)).toBe(to);
 +  }, 30_000);
 +});
+diff --git a/denovo/apps/web/test/figures-over.test.tsx b/denovo/apps/web/test/figures-over.test.tsx
+new file mode 100644
+index 00000000..77637b9f
+--- /dev/null
++++ b/denovo/apps/web/test/figures-over.test.tsx
+@@ -0,0 +1,63 @@
++import { homeUi } from '@denovo/config';
++import { forecastView, type Engine, type GameState } from '@denovo/sim';
++import { formatMoneyFull } from '@denovo/ui';
++import { expect, it } from 'vitest';
++import { need } from '../../../packages/sim/bin/company-lines';
++import { modeRows, waitingOf } from '../src/home-words';
++import { Companies } from '../src/screens/corporate/Group';
++import { YourBusinesses } from '../src/screens/Home';
++import { LineReviews } from '../src/screens/risk/LineRules';
++import { booked, firstTable, gamesOf, go, monthText, nowOf, rowsOf } from './figure-table';
++import { stormAssets, takenOver } from './storm-games';
++
++/** The figures of a company that is over, and of an insurer its state has taken over, on every screen that shows either (Stage 35, F to H; the full review's finding on figures no test held). */
++const dollars = (cents: number) => formatMoneyFull(cents / 100, { cents: false });
++const child = (s: GameState, id: number) => need(s.entityBooks?.children.find((one) => one.scope === id));
++const structure = (engine: Engine, s: GameState) => rowsOf(<Companies org={engine.organization(s)} view={engine.groupMoney(s)} cases={engine.businesses(s).cases} />, 'The companies of the group');
++const turns = (engine: Engine, s: GameState) => forecastView(engine.catalog, engine.calendar, s, engine.forecast(s, { months: 6 })).lines.turns;
++
++it('a company that is over is told by what is left in it until that has come home, and then nowhere', async () => {
++  const { engine, game: s } = (await gamesOf())('processing'), { id } = need(s.businesses.cases.find((one) => one.terms.line === 'settlement')), left = booked(engine, child(s, id).ledger.balances, '11');
++  expect(need(engine.businesses(s).cases.find((one) => one.id === id)).standing.finished).toBe(true);
++  expect(left).toBeGreaterThan(0);
++  const before = structure(engine, s), mine = need(before.find((row) => row[3] === dollars(left))), held = need(engine.groupMoney(s).companies.find((one) => one.id === id));
++  expect(mine.slice(3, 5)).toEqual([dollars(left), dollars(booked(engine, child(s, id).ledger.balances, '1', '2'))]);
++  expect(held).toMatchObject({ cash: left, bills: 0, tax: 0, lent: 0 });
++  expect(need(held.orders.distribute)).toMatchObject({ most: left, proposed: left });
++  // Home, Delegation, Risk and the forecast have it no more.
++  expect(firstTable(<YourBusinesses view={engine.businesses(s)} results={engine.lineResults(s)} now={nowOf(s)} />)).toHaveLength(s.businesses.cases.length - 1);
++  expect(waitingOf(engine.businesses(s)).answers.concat(waitingOf(engine.businesses(s)).dates).some((one) => one.id === id)).toBe(false);
++  expect(modeRows(engine.businesses(s), engine.deskTerms(s), {}, s.settings.modes, s.settings.modes.staffing).some((one) => one.id === id)).toBe(false);
++  expect(engine.lineRules(s).licenses.some((one) => one.id === id)).toBe(false);
++  expect(turns(engine, s).some((one) => one.id === id)).toBe(false);
++  // Sent home, it is on its owner's row and its own is gone.
++  const owner = () => booked(engine, need(s.organization.parent).ledger.balances, '11'), had = owner();
++  expect(engine.submitDecisions(s, { entityOrders: [{ id, month: s.meta.monthIndex, action: 'distribute', amount: left }] })).toMatchObject({ ok: true });
++  go(engine, s);
++  expect(booked(engine, child(s, id).ledger.balances, '11')).toBe(0);
++  expect(owner() - had).toBeGreaterThan(left - 1_000_000);
++  expect([structure(engine, s).length, need(structure(engine, s)[0])[3]]).toEqual([before.length - 1, dollars(owner())]);
++}, 30_000);
++
++it('an insurer its state takes over keeps its own figures, asks nothing of the player and has nothing to renew', async () => {
++  const { engine, game: s, id } = takenOver(await stormAssets()), at = () => need(engine.businesses(s).cases.find((one) => one.id === id)).standing;
++  expect([at().seized, at().finished]).toEqual([false, false]);
++  for (let k = 0; k < 3; k++) {
++    go(engine, s);
++    expect(at().seized).toBe(true);
++    const { ledger } = child(s, id), cash = booked(engine, ledger.balances, '11'), equity = booked(engine, ledger.balances, '1', '2'), last = need(ledger.periods.at(-1)), row = structure(engine, s).at(-1), told = engine.groupMoney(s).companies.find((one) => one.id === id);
++    // Its last month's result and its last twelve are its ledger's, on Structure as in Reports.
++    expect(told).toMatchObject({ cash, equity, last: last.netIncome, year: ledger.periods.slice(-12).reduce((sum, one) => sum + one.netIncome, 0) });
++    expect([row?.[3], row?.[4], row?.[6]]).toEqual([dollars(cash), dollars(equity), dollars(last.netIncome)]);
++    expect(engine.entityStatements(s, id + 2, 'month', s.meta.monthIndex - 1).income.totals.netIncome).toBe(last.netIncome);
++    const { answers, dates } = waitingOf(engine.businesses(s));
++    expect([...answers, ...dates].some((one) => one.id === id)).toBe(false);
++    expect(modeRows(engine.businesses(s), engine.deskTerms(s), {}, s.settings.modes, s.settings.modes.staffing).find((one) => one.id === id)?.why).toBe(homeUi.delegation.seized);
++    const agreements = engine.partnerships(s).agreements.filter((x) => x.business === id), licensed = engine.lineRules(s).licenses.filter((one) => one.id === id);
++    expect([agreements.length > 0, licensed.length]).toEqual([true, 1]);
++    for (const one of agreements) expect(one).toMatchObject({ stage: 'ending', restarts: false, renewal: { how: 'none' } });
++    // Its license is told with the month it ends in, and that it closes: no new one is asked for.
++    const licenses = rowsOf(<LineReviews cases={engine.businesses(s).cases} rules={engine.lineRules(s)} now={nowOf(s)} />, 'Licenses of the businesses');
++    for (const { until } of licensed) expect(licenses.map((one) => one.at(-1))).toContain(`Runs out in ${monthText(until)}; the business is closing`);
++  }
++}, 60_000);
 diff --git a/denovo/apps/web/test/figures-reports.test.ts b/denovo/apps/web/test/figures-reports.test.ts
 new file mode 100644
 index 00000000..f66c5782
@@ -755,10 +824,10 @@ index 00000000..f66c5782
 +});
 diff --git a/denovo/apps/web/test/figures-risk.test.tsx b/denovo/apps/web/test/figures-risk.test.tsx
 new file mode 100644
-index 00000000..c0c91772
+index 00000000..fbf6443e
 --- /dev/null
 +++ b/denovo/apps/web/test/figures-risk.test.tsx
-@@ -0,0 +1,247 @@
+@@ -0,0 +1,263 @@
 +import { bankConfig } from '@denovo/config';
 +import type { Engine, GameState } from '@denovo/sim';
 +import { formatMoney } from '@denovo/ui';
@@ -809,7 +878,9 @@ index 00000000..c0c91772
 +  const pools = [['fund_finance', 'Most promised to one fund house', 'ndfi'], ['abl', 'Most promised to one borrower', 'abl'], ['warehouse_lending', 'Most promised to one borrower', 'warehouse']] as const;
 +  /** By each desk's own books: its borrowers' lines, those of one fund house together. */
 +  const rows = (s: GameState, capital: number, own: number, says: (line: string, limit: number, stands: number) => string): Row[] => pools.flatMap(([line, name, key]): Row[] => {
-+    const b = need(s.businesses.cases.find((one) => one.terms.line === line)), each = need(b.terms[key]).limit, q = config[key], of = new Map<string, number>();
++    const b = s.businesses.cases.find((one) => one.terms.line === line);
++    if (!b) return [];
++    const each = need(b.terms[key]).limit, q = config[key], of = new Map<string, number>();
 +    const close = need(need(s.entityBooks?.services?.desks.find((one) => one.id === b.id)).history.at(-1)), lines: readonly { readonly id: number; readonly sponsor?: number; readonly failedAt?: number }[] = need(close[key]).book.lines as never;
 +    for (const one of lines) if (one.failedAt === undefined) { const who = `${key === 'ndfi' ? 'house' : 'borrower'} ${String(key === 'ndfi' ? one.sponsor : one.id)}`; of.set(who, (of.get(who) ?? 0) + each); }
 +    const one = lesser(capital, q.house, own), all = Math.floor(capital * q.aggregate), most = Math.max(0, ...of.values()), promised = add([...of.values()]);
@@ -848,6 +919,16 @@ index 00000000..c0c91772
 +        expect(page).toContain(`${name} ${short(stands)} At most ${short(limit)}. ${basis.join('. ')}.`);
 +      });
 +    }
++  }, 30_000);
++  it('count all the funds of one house as one borrower', async () => {
++    // On lines small enough that a house may have more than one within the limit.
++    const { contract, engine, opening, play: on, terms } = await import('../../../packages/sim/bin/ndfi'), s = opening({ ...terms, ndfi: { ...contract, limit: 50_000_000 } }), lines = () => need(need(s.entityBooks?.services?.desks[0]?.history.at(-1)).ndfi).book.lines, houses = () => new Set(lines().map((one) => one.sponsor)).size;
++    on(s, 1);
++    for (let k = 0; houses() === lines().length; k++) { if (k > 24) throw new Error('no house ever had two funds'); on(s, 1); }
++    const capital = capitalOf(s);
++    on(s, 1);
++    const [one, all] = shows(engine, s, rows(s, capital, 1, plainly)).limits;
++    expect([Number(one?.stands) > 0, Number(one?.stands) < Number(all?.stands), Number(one?.stands) / need(s.businesses.cases[0]?.terms.ndfi).limit > 1]).toEqual([true, true, true]);
 +  }, 30_000);
 +  it('go on as it closes, told as closing', () => {
 +    const { engine, game: s } = play('collateral'), id = need(s.businesses.cases.find((one) => one.terms.line === 'abl')).id;
@@ -989,6 +1070,10 @@ index 00000000..c0c91772
 +    const answer = () => need(need(refused.entityBooks?.titleCompanies?.[0]).licenses[0]);
 +    while (answer().granted === null) { refused.supervision.ratings.fill(5); go(engine, refused); }
 +    expect(answer()).toMatchObject({ granted: false, expires: null });
++    licenses(engine, refused, home);
++    // A refused one has no end in the engine's own record. Were one ever kept with it, it would still be no license.
++    const { entityBooks: books } = refused, mine = need(books?.titleCompanies?.[0]);
++    refused.entityBooks = { ...need(books), titleCompanies: [{ ...mine, licenses: [{ ...answer(), expires: refused.meta.monthIndex + 12 }] }] };
 +    licenses(engine, refused, home);
 +  }, 30_000);
 +  it('of a new one filed for as the old ran out are told with what it costs, and the new end once it is granted', () => {
