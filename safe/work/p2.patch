@@ -1,3 +1,64 @@
+diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
+index 0d1a716d..2be18e46 100644
+--- a/denovo/apps/web/src/business-words.ts
++++ b/denovo/apps/web/src/business-words.ts
+@@ -291,7 +291,7 @@ export function tell(sentence: string, desk = false): { readonly about: string |
+   const body = line ? (logged?.[2] ?? '') : sentence;
+   const told = (says: string, subject: string | null) => ({ about: line ? lineName(line) : subject ? (words.subjects[subject] ?? lineName(subject)) : null, says });
+   const fixed = words.events.find((entry) => entry.code === body);
+-  if (fixed) return told(fixed.says, null);
++  if (fixed) return told(fixed.says, fixed.about ?? null);
+   for (const [pattern, subject, says] of line || desk ? [...RULES, LAST] : RULES) {
+     const parts = pattern.exec(body)?.slice(1);
+     if (parts) return told(says(...parts), typeof subject === 'function' ? subject(...parts) : subject);
+@@ -302,9 +302,9 @@ export function tell(sentence: string, desk = false): { readonly about: string |
+   return told(line ? ended(capital(plain(body))) : plain(body), null);
+ }
+ 
+-/** A sentence the engine wrote of a business, said to the player: the business by name, amounts in dollars, months by name. */
+-export function eventText(sentence: string): string {
+-  const { about, says } = tell(sentence);
++/** A sentence the engine wrote of a business, said to the player: the business by name, amounts in dollars, months by name. `line`: the business's own, where it is known; the sentence alone may say no more than its family. */
++export function eventText(sentence: string, line?: string): string {
++  const { about: family, says } = tell(sentence), about = line === undefined ? family : lineName(line);
+   return about ? `${about}: ${says}` : says;
+ }
+ 
+diff --git a/denovo/apps/web/src/components/DecisionPage.tsx b/denovo/apps/web/src/components/DecisionPage.tsx
+index 0781b386..0ebcce0a 100644
+--- a/denovo/apps/web/src/components/DecisionPage.tsx
++++ b/denovo/apps/web/src/components/DecisionPage.tsx
+@@ -1,6 +1,6 @@
+ import { economyUiConfig, guidanceConfig, type GuidanceTopic } from '@denovo/config';
+ import { Button, Delta, formatMoney, SegmentedControl } from '@denovo/ui';
+-import { useEffect, type ReactNode } from 'react';
++import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+ import { changeInClosure, forecastResult } from '../forecast-result';
+ import { BusinessEffect } from './BusinessEffect';
+ import { EarningsBridge } from './EarningsBridge';
+@@ -65,6 +65,11 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
+     setPendingDraft(pending ? applyLabel : null);
+     return () => setPendingDraft(null);
+   }, [pending, applyLabel, setPendingDraft]);
++  // Applying and discarding disable the button that was pressed, and the focus would fall to the top of the page: the line that says what is left to apply takes it.
++  const actions = useRef<HTMLDivElement>(null), left = useRef<HTMLParagraphElement>(null);
++  useLayoutEffect(() => {
++    if (!dirty && actions.current?.contains(document.activeElement)) left.current?.focus();
++  }, [dirty]);
+   const view = closed || impact.pending ? null : impact.view;
+   const closure = view?.baseline.failure || view?.changed.failure;
+   // Changes too small to show are shown as none.
+@@ -77,8 +82,8 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
+       <div className={styles.controls}>
+         {children}
+         {bar ? <div className={styles.bar}>{bar}</div> : (
+-          <div className={styles.bar}>
+-            <p className={styles.barNote} role="status">
++          <div className={styles.bar} ref={actions}>
++            <p className={styles.barNote} role="status" ref={left} tabIndex={-1}>
+               {shell?.status === 'removed' ? 'The board removed the CEO. Settings are read-only.' : closed ? 'The bank is closed. Its settings can no longer be changed.' : problem ? problem : dirty ? `Not yet in force. Select ${applyLabel} to apply these changes to ${shell ? monthName(shell.month) : 'the coming month'}.` : 'No changes to apply.'}
+             </p>
+             <Button onClick={onReset} disabled={!dirty}>
 diff --git a/denovo/apps/web/src/components/table-room.ts b/denovo/apps/web/src/components/table-room.ts
 new file mode 100644
 index 00000000..21ca31d4
@@ -8,11 +69,147 @@ index 00000000..21ca31d4
 +export const LIST_HEIGHT = 'max(300px, min(46vh, 480px))';
 +/** The same where the list is what the page is for. */
 +export const TALL_LIST_HEIGHT = 'max(320px, min(62vh, 640px))';
+diff --git a/denovo/apps/web/src/engine/api.ts b/denovo/apps/web/src/engine/api.ts
+index 498d4c08..682d96ed 100644
+--- a/denovo/apps/web/src/engine/api.ts
++++ b/denovo/apps/web/src/engine/api.ts
+@@ -136,9 +136,13 @@ export interface OpeningSetup {
+   readonly lenders: readonly { readonly family: string; readonly people: number }[];
+ }
+ 
++/** An alert, and the line of the business it is news of, where the engine kept which one: a family's news is told under the name its page has. */
++export type NamedAlert = Alert & { readonly line?: string };
++export type Shell = Omit<ShellView, 'alerts'> & { readonly alerts: readonly NamedAlert[] };
++
+ /** What every screen needs after anything changes. */
+ export interface Snapshot {
+-  readonly shell: ShellView;
++  readonly shell: Shell;
+   /** Counts up with every change to the game, so screens know to ask again. */
+   readonly revision: number;
+ }
+@@ -176,7 +180,7 @@ export interface RecapView {
+   readonly start: RecapPoint | null;
+   readonly end: RecapPoint;
+   /** Every alert of the run, oldest first, each with the month it was raised in. */
+-  readonly alerts: readonly (Alert & { readonly when: MonthRef })[];
++  readonly alerts: readonly (NamedAlert & { readonly when: MonthRef })[];
+   readonly automatedChanges: number;
+   /** What came to need the player's answer in the last month of the run, where that stop was chosen. */
+   readonly answers: readonly Waiting[];
+diff --git a/denovo/apps/web/src/engine/host.ts b/denovo/apps/web/src/engine/host.ts
+index ecff8b85..df72e5b4 100644
+--- a/denovo/apps/web/src/engine/host.ts
++++ b/denovo/apps/web/src/engine/host.ts
+@@ -57,6 +57,7 @@ import {
+   type Engine,
+   type EngineAssets,
+   type GameState,
++  type Alert,
+   type HedgeOrder,
+   type ImpactView,
+   type OfficeOrder,
+@@ -150,7 +151,19 @@ export function createHost(options: HostOptions): EngineApi & {
+     const header = readSaveHeader(bytes);
+     return { revision, identity, saveVersion: header.saveVersion, bytes, bankName: header.bankName, monthIndex: header.monthIndex, month: monthOf(header.monthIndex), status: header.status, stateHash: header.stateHash };
+   }
+-  const snapshot = (): Snapshot => ({ shell: shellView(catalog, calendar, game()), revision });
++  /** News of a business with the line it is of: the engine writes the same sentence among what happened to that business. */
++  const named = <A extends Alert>(alerts: readonly A[]): (A & { readonly line?: string })[] => {
++    const { events, cases } = game().businesses;
++    return alerts.map((alert) => {
++      const id = alert.kind === 'organization' ? events.findLast((event) => event.month === alert.month && event.message === alert.policy)?.id : undefined;
++      const line = cases.find((one) => one.id === id)?.terms.line;
++      return line === undefined ? alert : { ...alert, line };
++    });
++  };
++  const snapshot = (): Snapshot => {
++    const shell = shellView(catalog, calendar, game());
++    return { shell: { ...shell, alerts: named(shell.alerts) }, revision };
++  };
+   const changed = (): Snapshot => {
+     revision += 1;
+     return snapshot();
+@@ -343,7 +356,7 @@ export function createHost(options: HostOptions): EngineApi & {
+         netIncome: recap.turns.reduce((total, turn) => total + turn.summary.netIncome, 0) / cents,
+         start: recap.start ? point(recap.start) : null,
+         end: point(recap.end),
+-        alerts: recap.turns.flatMap((turn) => turn.alerts.map((a) => ({ ...a, ...(a.amount === undefined ? {} : { amount: a.amount / cents }), when: monthOf(a.month) }))),
++        alerts: recap.turns.flatMap((turn) => named(turn.alerts).map((a) => ({ ...a, ...(a.amount === undefined ? {} : { amount: a.amount / cents }), when: monthOf(a.month) }))),
+         automatedChanges: recap.automatedChanges,
+         answers: come.length > 0 ? waiting(current).filter((one) => come.includes(answerKey(one))) : [],
+       };
+diff --git a/denovo/apps/web/src/home-words.ts b/denovo/apps/web/src/home-words.ts
+index 048700ce..6ed5ca6c 100644
+--- a/denovo/apps/web/src/home-words.ts
++++ b/denovo/apps/web/src/home-words.ts
+@@ -4,11 +4,11 @@
+  * business's own mode. The engine's sentences stay as they were written and are said again here. Pure, so that each is tested.
+  */
+ import { bankConfig, homeUi, type ControlMode, type DecisionArea } from '@denovo/config';
+-import type { Alert, DecisionPatch, DeskTerms, MonthRef, PayIn, TermsPlan } from '@denovo/sim';
++import type { DecisionPatch, DeskTerms, MonthRef, PayIn, TermsPlan } from '@denovo/sim';
+ import { formatMoneyFull } from '@denovo/ui/format';
+ import { plain, tell } from './business-words';
+ import { monthNameAt } from './figures';
+-import type { EngineApi } from './engine/api';
++import type { EngineApi, NamedAlert } from './engine/api';
+ import { alertText, AREA_NAMES } from './labels';
+ import { askedText, closingOwes, dollars, isPurchase, lineName, pageLink, waitsOf, type BusinessesView } from './screens/businesses/words';
+ 
+@@ -81,7 +81,7 @@ export interface AlertLine {
+ }
+ const ORDER: readonly AlertKindOfNews[] = ['serious', 'answer', 'notice', 'news'];
+ /** The month's alerts by what they ask of the player, the gravest first. News of a business needs an answer only while something of it waits for one. */
+-export function alertLines(alerts: readonly Alert[], view: BusinessesView | null, owing?: Owing): AlertLine[] {
++export function alertLines(alerts: readonly NamedAlert[], view: BusinessesView | null, owing?: Owing): AlertLine[] {
+   const waits = new Map((view ? waitingOf(view, owing).answers : []).map((one) => [one.id, one]));
+   return alerts
+     .map((alert): AlertLine => {
+diff --git a/denovo/apps/web/src/labels.ts b/denovo/apps/web/src/labels.ts
+index 536a18ec..6b209185 100644
+--- a/denovo/apps/web/src/labels.ts
++++ b/denovo/apps/web/src/labels.ts
+@@ -4,7 +4,7 @@ import { applicationsConfig, depositBehaviorConfig, enforcementConfig, feesConfi
+ import type { Alert, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition, ValidationResult } from '@denovo/sim';
+ import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui/format';
+ import { businessChange, eventText, isBusinessChange, refusalReason, type LineOf } from './business-words';
+-import type { LoadFailure } from './engine/api';
++import type { LoadFailure, NamedAlert } from './engine/api';
+ 
+ export const monthName = (m: MonthRef) => formatMonth({ year: m.year, month: m.monthOfYear });
+ export const monthShort = (m: MonthRef) => formatMonthShort({ year: m.year, month: m.monthOfYear });
+@@ -208,7 +208,7 @@ const money = (dollars: number | undefined) => formatMoney(dollars ?? 0);
+ const ratio = (value: number | undefined) => formatPercent(value ?? 0, { kind: 'ratio' });
+ 
+ /** One sentence per alert: what happened, with its figure. */
+-export function alertText(alert: Alert): string {
++export function alertText(alert: NamedAlert): string {
+   switch (alert.kind) {
+     case 'borrowedFunds':
+       return `The bank borrowed ${money(alert.amount)} overnight to keep cash at its minimum.`;
+@@ -243,7 +243,7 @@ export function alertText(alert: Alert): string {
+     case 'approvalRefused':
+       return `${applicationsDecided(alert, false)} The regulator read the bank’s capital, its last examination’s rating, its record under the Community Reinvestment Act and any action it is under. It may apply again in ${String(applicationsConfig.reapplyMonths)} months.`;
+     case 'organization':
+-      return alert.policy ? eventText(alert.policy) : 'Corporate structure changed.';
++      return alert.policy ? eventText(alert.policy, alert.line) : 'Corporate structure changed.';
+     case 'approvalLost': {
+       const lost = (alert.policy ?? '').split(',').filter((id) => id !== '');
+       const approvals = lost.filter((id) => id !== 'brokeredWaiver').map((id) => APPROVAL_NAMES.get(id) ?? id);
 diff --git a/denovo/apps/web/src/screens/Industry.tsx b/denovo/apps/web/src/screens/Industry.tsx
-index 62a324cb..58743450 100644
+index 62a324cb..c107525e 100644
 --- a/denovo/apps/web/src/screens/Industry.tsx
 +++ b/denovo/apps/web/src/screens/Industry.tsx
-@@ -66,19 +66,17 @@ export function CompetitorsScreen() {
+@@ -9,6 +9,7 @@ import table from './decision-table.module.css';
+ import styles from './Markets.module.css';
+ import { IndustryCostsPanel } from '../components/IndustryCosts';
+ import { NOTED } from '../components/noted';
++import { LIST_HEIGHT } from '../components/table-room';
+ 
+ interface Row extends CompetitorRow {
+   readonly based: string;
+@@ -66,19 +67,17 @@ export function CompetitorsScreen() {
          </Figures>
        </Panel>
        <Panel title="Banks" flush>
@@ -44,10 +241,18 @@ index 62a324cb..58743450 100644
        <p className={table.muted}>Book results cover twelve months. Net losses use ending loans and include expected recoveries immediately. Until a year has been played, the months before the game began are as the bank last reported them.</p>
      </div>
 diff --git a/denovo/apps/web/src/screens/IndustryRegulation.tsx b/denovo/apps/web/src/screens/IndustryRegulation.tsx
-index 810dbf96..747f092a 100644
+index 810dbf96..588f36c7 100644
 --- a/denovo/apps/web/src/screens/IndustryRegulation.tsx
 +++ b/denovo/apps/web/src/screens/IndustryRegulation.tsx
-@@ -98,9 +98,7 @@ function Failures({ view }: { readonly view: FailuresView }) {
+@@ -3,6 +3,7 @@ import { ASSESSMENT_PRICINGS, ENFORCEMENT_ACTIONS, PCA_CATEGORIES, RESOLUTION_KI
+ import type { CapitalView, CraView, EnforcementView, FailuresView, InsuranceView, SupervisionView, ThresholdsView } from '@denovo/sim';
+ import { DataTable, Figure, Figures, Panel, formatMoney, formatNumber, type DataColumn } from '@denovo/ui';
+ import { NOTED } from '../components/noted';
++import { LIST_HEIGHT } from '../components/table-room';
+ import { monthShortAt, share } from '../figures';
+ import { CAPITAL_CATEGORY_NAMES } from '../labels';
+ import { ACTION_NAMES, FAILURE_REASON_NAMES, PRICING_NAMES, RESOLUTION_NAMES, craRatingName } from '../regulation';
+@@ -98,9 +99,7 @@ function Failures({ view }: { readonly view: FailuresView }) {
        <Panel title="The latest closures" flush>
          {rows.length ? <p className={table.note}>Scroll across for resolution costs or use the arrow keys in the table. End moves to the payoff estimate.</p> : null}
          {rows.length > 0 ? (
@@ -58,7 +263,7 @@ index 810dbf96..747f092a 100644
          ) : (
            <p className={table.note}>No bank has been closed. A bank critically undercapitalized for three month ends running, with no tangible equity left, or that cannot repay what it borrowed in an emergency, is closed and marketed to the banks in or beside its counties.</p>
          )}
-@@ -179,9 +177,7 @@ function Supervision({ supervision, enforcement, capital, cra, insurance, thresh
+@@ -179,9 +178,7 @@ function Supervision({ supervision, enforcement, capital, cra, insurance, thresh
            <p className={table.muted}>A memorandum of understanding is private; formal agreements and consent orders are made public, and are listed here. A bank under one turns around: tighter credit, no growth and no dividends, its costs cut toward its peers’.</p>
          </div>
          {rows.length > 0 ? (
@@ -69,11 +274,35 @@ index 810dbf96..747f092a 100644
          ) : (
            <p className={table.note}>No bank is under a formal agreement or a consent order.</p>
          )}
+diff --git a/denovo/apps/web/src/screens/Markets.module.css b/denovo/apps/web/src/screens/Markets.module.css
+index 90cad292..6950b01c 100644
+--- a/denovo/apps/web/src/screens/Markets.module.css
++++ b/denovo/apps/web/src/screens/Markets.module.css
+@@ -5,11 +5,6 @@
+   align-items: start;
+ }
+ 
+-.tableBox {
+-  height: min(46vh, 480px);
+-  min-height: 300px;
+-}
+-
+ /* One county: its figures across the top, then who holds its deposits beside whose they are and who lends. */
+ .detail {
+   display: grid;
 diff --git a/denovo/apps/web/src/screens/Markets.tsx b/denovo/apps/web/src/screens/Markets.tsx
-index 44789f3f..e7714b85 100644
+index 44789f3f..72052a91 100644
 --- a/denovo/apps/web/src/screens/Markets.tsx
 +++ b/denovo/apps/web/src/screens/Markets.tsx
-@@ -221,21 +221,19 @@ export function MarketsScreen() {
+@@ -1,6 +1,7 @@
+ import type { MarketRow } from '@denovo/sim';
+ import { DataTable, Figure, Figures, Panel, formatMoney, formatMoneyFull, formatNumber, formatPercent, type DataColumn } from '@denovo/ui';
+ import { useEffect, useMemo, useState } from 'react';
++import { LIST_HEIGHT } from '../components/table-room';
+ import type { Place } from '../data/assets';
+ import { useGameData } from '../data/use-game-data';
+ import type { MarketCountyView } from '../engine/api';
+@@ -221,21 +222,19 @@ export function MarketsScreen() {
          </Figures>
        </Panel>
        <Panel title="Counties" flush>
@@ -108,11 +337,302 @@ index 44789f3f..e7714b85 100644
        </Panel>
        {place && detail?.view ? <CountyDetail place={place} view={detail.view} /> : null}
      </div>
+diff --git a/denovo/apps/web/src/screens/businesses/BusinessPage.tsx b/denovo/apps/web/src/screens/businesses/BusinessPage.tsx
+index 47dc1051..35e9d25d 100644
+--- a/denovo/apps/web/src/screens/businesses/BusinessPage.tsx
++++ b/denovo/apps/web/src/screens/businesses/BusinessPage.tsx
+@@ -1,7 +1,7 @@
+ /** A business's own page: whether it may work, is paid for, staffed and running and can take more; its last month; and what it waits for. */
+ import { businessesUi } from '@denovo/config';
+ import type { MonthRef, PayIn } from '@denovo/sim';
+-import { Figure, Figures, Panel, cx } from '@denovo/ui';
++import { Figure, Figures, Panel, Under, cx } from '@denovo/ui';
+ import { useParams } from '@tanstack/react-router';
+ import { useEffect, useState, type RefObject } from 'react';
+ import type { Stop } from '../../business-words';
+@@ -252,7 +252,9 @@ export function BusinessPage() {
+       {!view || !now ? (
+         <p role="status">Reading the business.</p>
+       ) : business ? (
+-        <Page view={view} business={business} now={now} onWithdrawn={(text, order) => setTold({ id, text, desk: order.patch.business?.action === 'convert' ? order.patch.business.id : null })} />
++        <Under>
++          <Page view={view} business={business} now={now} onWithdrawn={(text, order) => setTold({ id, text, desk: order.patch.business?.action === 'convert' ? order.patch.business.id : null })} />
++        </Under>
+       ) : told?.id === id ? (
+         <Withdrawn text={told.text}>
+           <p>
+diff --git a/denovo/apps/web/src/screens/businesses/Businesses.module.css b/denovo/apps/web/src/screens/businesses/Businesses.module.css
+index 55cf1ec3..93cd46e0 100644
+--- a/denovo/apps/web/src/screens/businesses/Businesses.module.css
++++ b/denovo/apps/web/src/screens/businesses/Businesses.module.css
+@@ -138,12 +138,12 @@
+   flex-wrap: nowrap;
+ }
+ 
+-.chosen > section > header > h3 {
++.chosen > section > header > :first-child {
+   flex: 1;
+   min-width: 0;
+ }
+ 
+-.chosen > section > header > h3 + div {
++.chosen > section > header > :first-child + div {
+   flex: none;
+ }
+ 
+@@ -789,7 +789,7 @@
+   padding: var(--space-4) var(--space-5);
+   border-left: 2px solid var(--rule-strong);
+ }
+-.explained h4 {
++.explained [data-sub] {
+   font-weight: 600;
+ }
+ .explained p {
+diff --git a/denovo/apps/web/src/screens/businesses/DeskOrders.tsx b/denovo/apps/web/src/screens/businesses/DeskOrders.tsx
+index 455703fe..c20dd237 100644
+--- a/denovo/apps/web/src/screens/businesses/DeskOrders.tsx
++++ b/denovo/apps/web/src/screens/businesses/DeskOrders.tsx
+@@ -7,7 +7,7 @@
+  */
+ import type { FamilyTopic } from '@denovo/config';
+ import type { MonthRef } from '@denovo/sim';
+-import { Panel, cx } from '@denovo/ui';
++import { Panel, cx, SubHeading } from '@denovo/ui';
+ import { useState, type ReactNode } from 'react';
+ import { stopOf } from '../../business-words';
+ import table from '../decision-table.module.css';
+@@ -19,7 +19,7 @@ import { useSaid } from './use-said';
+ export function FamilyTopicWords({ topic }: { readonly topic: FamilyTopic }) {
+   return (
+     <section aria-label="What it does" className={styles.explained}>
+-      <h4>{topic.label}</h4>
++      <SubHeading>{topic.label}</SubHeading>
+       <p>{topic.what}</p>
+       <p>{`What it affects: ${topic.affects.map((text) => text.replace(/^./, (first) => first.toLowerCase())).join(', ')}.`}</p>
+       <p className={table.muted}>{topic.risks}</p>
+diff --git a/denovo/apps/web/src/screens/businesses/Health.tsx b/denovo/apps/web/src/screens/businesses/Health.tsx
+index e35ce0fb..6252eaf3 100644
+--- a/denovo/apps/web/src/screens/businesses/Health.tsx
++++ b/denovo/apps/web/src/screens/businesses/Health.tsx
+@@ -1,7 +1,7 @@
+ /** Businesses > Business health (12_business_lines.md §6): the lines by what they bring in or by their trend, what of a change came from volume and what from price, how far each business is from covering its costs, and the way overhead is shared among them, both ways beside each other before one is signed. */
+ import { businessHealthUi } from '@denovo/config';
+ import type { BreakEvenRow, HealthRow, HealthView, MonthRef, PerformanceGap } from '@denovo/sim';
+-import { Button, cx, Field, Figure, Figures, formatMoney, Panel, SegmentedControl, Select } from '@denovo/ui';
++import { Button, cx, Field, Figure, Figures, formatMoney, Panel, SegmentedControl, Select, SubHeading } from '@denovo/ui';
+ import { useEffect, useMemo, useRef, useState } from 'react';
+ import { NOTED } from '../../components/noted';
+ import { SignedOrders } from '../../components/SignedOrders';
+@@ -227,7 +227,7 @@ export function LineHealth({ row, view, now, pending, onBack }: { readonly row:
+       )}
+       {row.kind === 'business' ? (
+         <div className={cx(table.noteBlock, styles.distance)}>
+-          <h4 className={styles.caption}>How far it is from covering its costs</h4>
++          <SubHeading className={styles.caption}>How far it is from covering its costs</SubHeading>
+           {row.breakEven ? <Distance row={row.breakEven} /> : <p role="status">{pending ? 'Being worked out.' : words.breakEven.over.says}</p>}
+         </div>
+       ) : null}
+diff --git a/denovo/apps/web/src/screens/businesses/Partnerships.tsx b/denovo/apps/web/src/screens/businesses/Partnerships.tsx
+index 0021e966..f9b948b8 100644
+--- a/denovo/apps/web/src/screens/businesses/Partnerships.tsx
++++ b/denovo/apps/web/src/screens/businesses/Partnerships.tsx
+@@ -1,7 +1,7 @@
+ /** Businesses > Partnerships: every agreement with an outside company, the offers that wait for an answer, and the companies the bank relies on, with the agreement or the offer chosen in full beside the list. */
+ import { bankConfig, bidFor, declineProgram, partnershipsUi, renewAgreement, renewProgram } from '@denovo/config';
+ import type { AgreementRow, MonthRef, OfferRow, PartnershipsView, ProgramProposal } from '@denovo/sim';
+-import { Button, Panel, cx } from '@denovo/ui';
++import { Button, Panel, cx, SubHeading } from '@denovo/ui';
+ import { useState, type ReactNode } from 'react';
+ import { NumberField, readPercent } from '../../components/NumberField';
+ import { SignedOrders, Withdrawn } from '../../components/SignedOrders';
+@@ -143,14 +143,14 @@ export function AgreementDetail({ row, now, onBack }: { readonly row: AgreementR
+           <Fact name={figures ? 'What is counted' : 'Earned'}>{earnedText(row)}</Fact>
+         </Facts>
+         <div className={styles.block}>
+-          <h4 className={styles.caption}>When it ends</h4>
++          <SubHeading className={styles.caption}>When it ends</SubHeading>
+           <p>{[endText(row, now), ...renewalText(row)].join(' ')}</p>
+         </div>
+         {renewal.signed !== null ? (
+           done === null ? <p role="status">{`Its renewal is signed for ${monthName(now)}. ${runsText(now, renewal.signed)}`}</p> : null
+         ) : renewal.how === 'order' || renewal.how === 'atEnd' ? (
+           <section className={styles.block} aria-label="Renew it">
+-            <h4 className={styles.caption}>Renew it</h4>
++            <SubHeading className={styles.caption}>Renew it</SubHeading>
+             {renewal.why !== null ? (
+               <p>{`Not now. ${renewal.why}`}</p>
+             ) : renewal.agreement ? (
+@@ -164,7 +164,7 @@ export function AgreementDetail({ row, now, onBack }: { readonly row: AgreementR
+           </section>
+         ) : null}
+         <div className={styles.block}>
+-          <h4 className={styles.caption}>If the company fails</h4>
++          <SubHeading className={styles.caption}>If the company fails</SubHeading>
+           <p>{failureText(row).join(' ')}</p>
+         </div>
+         <ul className={styles.leads}>
+diff --git a/denovo/apps/web/src/screens/businesses/StartBusiness.tsx b/denovo/apps/web/src/screens/businesses/StartBusiness.tsx
+index e93c2736..8536a7e5 100644
+--- a/denovo/apps/web/src/screens/businesses/StartBusiness.tsx
++++ b/denovo/apps/web/src/screens/businesses/StartBusiness.tsx
+@@ -1,7 +1,7 @@
+ /** Businesses > Catalog > starting one (12_business_lines.md §1): the way into the line, its terms, who must approve it and when, what it would come to, and signing it. */
+ import { beyondUsual, businessCatalogUi, businessesUi, factsOf, fieldsOf, launchForm, termAt, termsHold, usualAt, type BusinessTerms, type GuidanceTopic, type LaunchField, type TermValue } from '@denovo/config';
+ import type { CatalogLine, IssueRoom, LaunchProposal, LaunchReview, MonthRef, ServiceLane, WayStudy } from '@denovo/sim';
+-import { Button, Figure, Figures, Panel, cx, formatMoney } from '@denovo/ui';
++import { Button, Figure, Figures, Panel, Under, cx, formatMoney } from '@denovo/ui';
+ import { useParams, useRouterState } from '@tanstack/react-router';
+ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+ import { DecisionPage } from '../../components/DecisionPage';
+@@ -50,7 +50,7 @@ function StepBody({ title, arrived, children }: { readonly title: string; readon
+       <h3 ref={heading} tabIndex={-1} className={styles.stepTitle}>
+         {title}
+       </h3>
+-      {children}
++      <Under>{children}</Under>
+     </section>
+   );
+ }
+@@ -643,23 +643,25 @@ function Start({ id, asked }: { readonly id: string; readonly asked: Route | nul
+   return (
+     <div className={styles.page}>
+       <Heading id={id} />
+-      <InsteadOf own={own} line={line} now={now} arrived={own !== undefined && own.id === signed} />
+-      {/* Beside the steps and not inside them: it stays, with its word and the focus, when the business it is about goes. */}
+-      <SignedOrders business={own?.id ?? signed ?? -1} />
+-      {own ? null : line.ways.some((one) => one.open) ? (
+-        <Launching
+-          view={view}
+-          profile={profile}
+-          line={line}
+-          now={now}
+-          kept={kept}
+-          keep={(change) => setKept((all) => ({ ...all, ...change }))}
+-          onSigned={(business) => {
+-            setSigned(business);
+-            setKept((all) => ({ ...all, moved: false }));
+-          }}
+-        />
+-      ) : null}
++      <Under>
++        <InsteadOf own={own} line={line} now={now} arrived={own !== undefined && own.id === signed} />
++        {/* Beside the steps and not inside them: it stays, with its word and the focus, when the business it is about goes. */}
++        <SignedOrders business={own?.id ?? signed ?? -1} />
++        {own ? null : line.ways.some((one) => one.open) ? (
++          <Launching
++            view={view}
++            profile={profile}
++            line={line}
++            now={now}
++            kept={kept}
++            keep={(change) => setKept((all) => ({ ...all, ...change }))}
++            onSigned={(business) => {
++              setSigned(business);
++              setKept((all) => ({ ...all, moved: false }));
++            }}
++          />
++        ) : null}
++      </Under>
+     </div>
+   );
+ }
+diff --git a/denovo/apps/web/src/screens/businesses/family/pools.tsx b/denovo/apps/web/src/screens/businesses/family/pools.tsx
+index 30c63487..2abab612 100644
+--- a/denovo/apps/web/src/screens/businesses/family/pools.tsx
++++ b/denovo/apps/web/src/screens/businesses/family/pools.tsx
+@@ -1,7 +1,7 @@
+ /** Equipment leasing and securitization (12_business_lines.md §4.3; Stage 35, E6): the leases with their ends and what they are counted on to bring then; and the loans that can be sold in an issue, the notes it is cut into, what the month would make of it, and how each issue has paid. */
+ import { bankConfig, companiesLike, companyKey, poolsUi, type POOL_TOPICS } from '@denovo/config';
+ import type { LeasesView, MonthRef, PoolDeal, PoolLot, PoolStock } from '@denovo/sim';
+-import { Button, Checkbox, Field, Figure, Figures, Panel, SegmentedControl, Select, cx } from '@denovo/ui';
++import { Button, Checkbox, Field, Figure, Figures, Panel, SegmentedControl, Select, cx, SubHeading } from '@denovo/ui';
+ import { Fragment, useEffect, useState, type ReactNode } from 'react';
+ import { ModeControl } from '../../../components/ModeControl';
+ import { asPercent, NumberField } from '../../../components/NumberField';
+@@ -235,7 +235,7 @@ function IssueForm({ plan, view, now, put, onProduct, explain, ahead }: { readon
+       </div>
+       {!plan.issue ? null : (
+         <section className={table.noteBlock} aria-label="What the month would make of it">
+-          <h4 className={styles.caption}>{`${monthNameAt(now, now.period)}, as things stand`}</h4>
++          <SubHeading className={styles.caption}>{`${monthNameAt(now, now.period)}, as things stand`}</SubHeading>
+           {!ahead ? <p role="status">Being worked out</p> : fails ? (
+             <p className={table.outside}>{`It would not go through. ${fails}${ahead.failed > 0 ? ` The lawyers and the rating would cost ${short(ahead.failed)} all the same.` : ''}`}</p>
+           ) : (
+diff --git a/denovo/apps/web/src/screens/businesses/family/wealth.tsx b/denovo/apps/web/src/screens/businesses/family/wealth.tsx
+index 5d9ec427..5d0c9a1a 100644
+--- a/denovo/apps/web/src/screens/businesses/family/wealth.tsx
++++ b/denovo/apps/web/src/screens/businesses/family/wealth.tsx
+@@ -1,7 +1,7 @@
+ /** The investment program, private banking and the registered advisers (12_business_lines.md §4.4; Stage 35, E7): whose clients they are, what moved their assets, the services of a program and their terms, its people and its months; the handing on of its clients; and what a launch costs. */
+ import { launchForm, wealthUi } from '@denovo/config';
+ import type { BrokerageView, DealerView, DeliveryView, MonthRef, WealthView } from '@denovo/sim';
+-import { Figure, Figures, Panel, cx } from '@denovo/ui';
++import { Figure, Figures, Panel, cx, SubHeading } from '@denovo/ui';
+ import { useEffect, useState } from 'react';
+ import { NOTED } from '../../../components/noted';
+ import { TableScroll } from '../../../components/TableScroll';
+@@ -315,7 +315,7 @@ export function WealthTerms(props: TermsProps) {
+       <TermFields {...props} fields={plain} />
+       {services.length > 0 ? (
+         <section aria-label="Services beside plain trading" className={table.stack}>
+-          <h4>Services beside plain trading</h4>
++          <SubHeading>Services beside plain trading</SubHeading>
+           <p className={table.muted}>{words.launch.broker}</p>
+           <TermFields {...props} fields={services} />
+         </section>
+diff --git a/denovo/apps/web/src/screens/corporate/Workspace.tsx b/denovo/apps/web/src/screens/corporate/Workspace.tsx
+index ebe8de42..7755ccd9 100644
+--- a/denovo/apps/web/src/screens/corporate/Workspace.tsx
++++ b/denovo/apps/web/src/screens/corporate/Workspace.tsx
+@@ -1,4 +1,4 @@
+-import { Button, Panel, formatMoneyFull } from '@denovo/ui';
++import { Button, Panel, Under, formatMoneyFull } from '@denovo/ui';
+ import { governanceConfig, ratings } from '@denovo/config';
+ import { useContext, useEffect, useState, type ReactNode } from 'react';
+ import { useAsk, useKept } from '../../state/use-ask';
+@@ -97,16 +97,18 @@ export function Workspace({ tab }: { tab: Tab }) {
+                 {s.status === 'removed' ? 'CEO dismissed. The bank was not closed.' : 'Bank closed.'} Read-only history.
+               </p>
+             ) : null}
+-            <Page
+-              key={[stays ? 'stays' : revision, tab, entity, draft].join('-')}
+-              org={org}
+-              entity={entity}
+-              active={s.status === 'active'}
+-              month={s.month.period}
+-              mo={s.month.monthOfYear}
+-              year={s.month.year}
+-              reset={() => clear((x) => x + 1)}
+-            />
++            <Under>
++              <Page
++                key={[stays ? 'stays' : revision, tab, entity, draft].join('-')}
++                org={org}
++                entity={entity}
++                active={s.status === 'active'}
++                month={s.month.period}
++                mo={s.month.monthOfYear}
++                year={s.month.year}
++                reset={() => clear((x) => x + 1)}
++              />
++            </Under>
+           </div>
+         );
+       }}
 diff --git a/denovo/apps/web/src/screens/economy/Disasters.tsx b/denovo/apps/web/src/screens/economy/Disasters.tsx
-index 3c0cd773..75f4a136 100644
+index 3c0cd773..c0e74bbb 100644
 --- a/denovo/apps/web/src/screens/economy/Disasters.tsx
 +++ b/denovo/apps/web/src/screens/economy/Disasters.tsx
-@@ -157,21 +157,19 @@ export function DisastersScreen() {
+@@ -1,6 +1,7 @@
+ import type { CountyHazards, DisasterTable } from '@denovo/sim';
+ import { ColumnChart, DataTable, Field, Panel, Select, formatNumber, type DataColumn } from '@denovo/ui';
+ import { useEffect, useMemo, useState } from 'react';
++import { TALL_LIST_HEIGHT } from '../../components/table-room';
+ import type { Place } from '../../data/assets';
+ import { useGameData } from '../../data/use-game-data';
+ import { useGame } from '../../state/game';
+@@ -157,21 +158,19 @@ export function DisastersScreen() {
        </div>
        <div className={styles.split}>
          <Panel title={`Chance of a damaging event by county, ${monthName}`} flush>
@@ -147,11 +667,44 @@ index 3c0cd773..75f4a136 100644
          </Panel>
          {place && detail?.view ? <CountyDetail place={place} view={detail.view} monthOfYear={month} /> : null}
        </div>
+diff --git a/denovo/apps/web/src/screens/economy/Economy.module.css b/denovo/apps/web/src/screens/economy/Economy.module.css
+index d0da7b30..8117c641 100644
+--- a/denovo/apps/web/src/screens/economy/Economy.module.css
++++ b/denovo/apps/web/src/screens/economy/Economy.module.css
+@@ -26,11 +26,6 @@
+   min-width: 0;
+ }
+ 
+-.tableBox {
+-  height: min(62vh, 640px);
+-  min-height: 320px;
+-}
+-
+ .prose {
+   max-width: 75ch;
+ }
+@@ -59,7 +54,7 @@
+   border-top: 0;
+ }
+ 
+-.guidance h4 {
++.guidance [data-sub] {
+   margin: 0;
+   font-size: var(--text-body);
+   font-weight: 600;
 diff --git a/denovo/apps/web/src/screens/economy/National.tsx b/denovo/apps/web/src/screens/economy/National.tsx
-index dfca5b00..2214c8b3 100644
+index dfca5b00..1ec871fc 100644
 --- a/denovo/apps/web/src/screens/economy/National.tsx
 +++ b/denovo/apps/web/src/screens/economy/National.tsx
-@@ -162,9 +162,7 @@ export function NationalScreen() {
+@@ -2,6 +2,7 @@ import { economyUiConfig } from '@denovo/config';
+ import type { EconomyNews, EconomyView, IndicatorView } from '@denovo/sim';
+ import { DataTable, Figure, Figures, Panel, Sparkline, TimeSeriesChart, formatCount, formatNumber, type DataColumn } from '@denovo/ui';
+ import { useMemo, useState } from 'react';
++import { TALL_LIST_HEIGHT } from '../../components/table-room';
+ import { useView } from '../../state/use-view';
+ import styles from './Economy.module.css';
+ import { GROUP_LABELS, Guidance, INDICATORS, Unavailable, bps, drivenSentence, monthAfter, monthLabel, monthShortLabel, monthsFrom, note, plain, points, quarterLabel, rate, share } from './shared';
+@@ -162,9 +163,7 @@ export function NationalScreen() {
        </div>
        <div className={styles.split}>
          <Panel title="Indicators" flush>
@@ -163,10 +716,18 @@ index dfca5b00..2214c8b3 100644
          {row ? <Detail row={row} view={view} /> : null}
        </div>
 diff --git a/denovo/apps/web/src/screens/economy/Regional.tsx b/denovo/apps/web/src/screens/economy/Regional.tsx
-index cbd7a7d7..769718b5 100644
+index cbd7a7d7..570251af 100644
 --- a/denovo/apps/web/src/screens/economy/Regional.tsx
 +++ b/denovo/apps/web/src/screens/economy/Regional.tsx
-@@ -169,21 +169,19 @@ export function RegionalScreen() {
+@@ -1,6 +1,7 @@
+ import type { CountyEconomy, CountyVariable, Driver, RegionalTable } from '@denovo/sim';
+ import { DataTable, Figure, Figures, Panel, formatCount, formatMoney, formatNumber, type DataColumn } from '@denovo/ui';
+ import { useEffect, useMemo, useState } from 'react';
++import { TALL_LIST_HEIGHT } from '../../components/table-room';
+ import type { Place } from '../../data/assets';
+ import { useGameData } from '../../data/use-game-data';
+ import { useGame } from '../../state/game';
+@@ -169,21 +170,19 @@ export function RegionalScreen() {
        </Panel>
        <div className={styles.split}>
          <Panel title="Counties" flush>
@@ -201,6 +762,44 @@ index cbd7a7d7..769718b5 100644
          </Panel>
          {place && detail?.view ? <CountyDetail place={place} view={detail.view} /> : null}
        </div>
+diff --git a/denovo/apps/web/src/screens/economy/shared.tsx b/denovo/apps/web/src/screens/economy/shared.tsx
+index 8567b897..2768bc82 100644
+--- a/denovo/apps/web/src/screens/economy/shared.tsx
++++ b/denovo/apps/web/src/screens/economy/shared.tsx
+@@ -1,7 +1,7 @@
+ /** What the Economy and Plan screens share: labels for months, the wording of changes, and the notes beside each figure. */
+ import { economyUiConfig } from '@denovo/config';
+ import type { EconomyMonth, IndicatorDriver } from '@denovo/sim';
+-import { Panel, formatBps, formatMonth, formatMonthShort, formatNumber, formatPercent, formatQuarter } from '@denovo/ui';
++import { Panel, formatBps, formatMonth, formatMonthShort, formatNumber, formatPercent, formatQuarter, SubHeading } from '@denovo/ui';
+ import type { ReactNode } from 'react';
+ import styles from './Economy.module.css';
+ 
+@@ -74,7 +74,7 @@ export function Unavailable({ what }: { readonly what: 'economy' | 'counties' })
+ export function Guidance({ title, children }: { readonly title: string; readonly children: ReactNode }) {
+   return (
+     <section className={styles.guidance} aria-label={title}>
+-      <h4>{title}</h4>
++      <SubHeading>{title}</SubHeading>
+       {children}
+     </section>
+   );
+diff --git a/denovo/apps/web/src/screens/network/Network.module.css b/denovo/apps/web/src/screens/network/Network.module.css
+index 3561e120..e5942e9c 100644
+--- a/denovo/apps/web/src/screens/network/Network.module.css
++++ b/denovo/apps/web/src/screens/network/Network.module.css
+@@ -16,11 +16,6 @@
+   max-width: 280px;
+ }
+ 
+-.countyTable {
+-  height: 300px;
+-  min-height: 0;
+-}
+-
+ .quote {
+   display: flex;
+   flex-direction: column;
 diff --git a/denovo/apps/web/src/screens/network/Planner.tsx b/denovo/apps/web/src/screens/network/Planner.tsx
 index 213aa6a8..afdbe065 100644
 --- a/denovo/apps/web/src/screens/network/Planner.tsx
@@ -238,6 +837,506 @@ index 213aa6a8..afdbe065 100644
            </div>
            <div className={styles.quote}>
              <div onFocus={() => setTopic('officeKind', 'Kind of office')}>
+diff --git a/denovo/apps/web/src/screens/new-game/NewGame.module.css b/denovo/apps/web/src/screens/new-game/NewGame.module.css
+index f7409ea3..ec345351 100644
+--- a/denovo/apps/web/src/screens/new-game/NewGame.module.css
++++ b/denovo/apps/web/src/screens/new-game/NewGame.module.css
+@@ -299,6 +299,11 @@
+   min-height: 320px;
+ }
+ 
++/* With larger text the list is as tall as its rows ask, and the step scrolls. */
++.countyStep:has([data-grown]) {
++  flex: none;
++}
++
+ .countyCard {
+   align-self: start;
+   /* Level with the table, below the state filter. */
+diff --git a/denovo/apps/web/src/screens/new-game/NewGame.tsx b/denovo/apps/web/src/screens/new-game/NewGame.tsx
+index 91bd2623..10a77a76 100644
+--- a/denovo/apps/web/src/screens/new-game/NewGame.tsx
++++ b/denovo/apps/web/src/screens/new-game/NewGame.tsx
+@@ -1,6 +1,6 @@
+ import { BUSINESS_MODELS, CHARTERS, ECONOMIC_VOLATILITIES, LOAN_FAMILIES, MANAGEMENT_STYLES, PLATFORM_TIERS, PLATFORMS, capitalConfig, enforcementConfig, gameConfig, loanProducts, newGameConfig, officesConfig, operationsConfig, playerDefaults, taxConfig, technologyConfig, type BusinessModel, type Charter, type EconomicVolatility, type ManagementStyle, type Platform, type PlatformTier, type Tenure } from '@denovo/config';
+ import type { PlanYear } from '@denovo/sim';
+-import { Button, DataTable, Field, Figure, Figures, Panel, Seal, Select, Slider, TextField, cx, formatCount, formatMoney, formatMoneyFull, formatNumber, formatPercent, type DataColumn } from '@denovo/ui';
++import { Button, DataTable, Field, Figure, Figures, Panel, Seal, Select, Slider, TextField, Under, cx, formatCount, formatMoney, formatMoneyFull, formatNumber, formatPercent, type DataColumn } from '@denovo/ui';
+ import { useNavigate } from '@tanstack/react-router';
+ import { useEffect, useMemo, useRef, useState } from 'react';
+ import { nameProblem, suggestNames, type CountyOption, type GameData } from '../../data/assets';
+@@ -114,6 +114,8 @@ const COUNTY_COLUMNS: readonly DataColumn<CountyOption>[] = [
+ ];
+ 
+ const ALL_STATES = 'all';
++/** What the window leaves the list of counties with text at its usual size, a hair under it: the bars, the heading and the choice of a state take the rest. */
++const COUNTY_ROOM = 'max(320px, calc(100dvh - 266px))';
+ 
+ function CountyStep({ data, selected, onSelect }: { readonly data: GameData; readonly selected: CountyOption; readonly onSelect: (idx: number) => void }) {
+   const [state, setState] = useState(ALL_STATES);
+@@ -134,6 +136,7 @@ function CountyStep({ data, selected, onSelect }: { readonly data: GameData; rea
+             filterPlaceholder="Filter counties"
+             emptyText="No county matches the filter."
+             height="100%"
++            usualHeight={COUNTY_ROOM}
+           />
+         </div>
+       </div>
+@@ -707,7 +710,8 @@ function Flow({ data }: { readonly data: GameData }) {
+ export function NewGameScreen() {
+   const navigate = useNavigate();
+   const state = useGameData();
+-  if (state.status === 'ready') return <Flow data={state.data} />;
++  // Every step has a heading of its own, over its panels.
++  if (state.status === 'ready') return <Under><Flow data={state.data} /></Under>;
+   return (
+     <div className={styles.page}>
+       <header className={styles.header}>
+diff --git a/denovo/apps/web/src/state/game.ts b/denovo/apps/web/src/state/game.ts
+index 26c51df6..19943c9d 100644
+--- a/denovo/apps/web/src/state/game.ts
++++ b/denovo/apps/web/src/state/game.ts
+@@ -1,7 +1,7 @@
+ /** The open game as the UI holds it: the shell read model, a revision counter, and the actions. */
+-import type { AdvanceRequest, DecisionPatch, OrderRef, ShellView, ValidationResult, WithdrawResult } from '@denovo/sim';
++import type { AdvanceRequest, DecisionPatch, OrderRef, ValidationResult, WithdrawResult } from '@denovo/sim';
+ import { create } from 'zustand';
+-import type { LoadFailure, NewGameRequest, RecapView, Snapshot } from '../engine/api';
++import type { LoadFailure, NewGameRequest, RecapView, Shell, Snapshot } from '../engine/api';
+ import { gameDataIfAvailable } from '../data/use-game-data';
+ import { engine, onEngineFailure } from '../engine/client';
+ import { forgetForecastGame } from '../engine/forecast-client';
+@@ -13,7 +13,7 @@ export type SaveState = 'idle' | 'deleted' | 'saving' | 'saved' | 'failed';
+ 
+ interface GameStore {
+   readonly gameId: string | null;
+-  readonly shell: ShellView | null;
++  readonly shell: Shell | null;
+   readonly revision: number;
+   /** A month is being played. */
+   readonly advancing: boolean;
+diff --git a/denovo/packages/config/data/ui/businesses.json b/denovo/packages/config/data/ui/businesses.json
+index 2fa641ca..b7e177b3 100644
+--- a/denovo/packages/config/data/ui/businesses.json
++++ b/denovo/packages/config/data/ui/businesses.json
+@@ -480,10 +480,10 @@
+     { "code": "Leading suspended. Servicing continues. Renew the agreement and clear findings before an explicit restart.", "says": "It is stopped and leads no new loans. It goes on serving those it leads. Renew the agreement and clear what its review found, then restart it." },
+     { "code": "Customer repo limited by collateral. Excess stays in checking.", "says": "Sweeps: the bank had too few securities to back every sweep. The rest stayed in checking." },
+     { "code": "Linked sweep coverage needs current same-category deposit evidence. Unverified balances are uninsured.", "says": "Cash swept into deposits is insured only as far as clients’ other deposits at the bank are known. Say what they hold; until then the balances count as uninsured." },
+-    { "code": "Qualified officer left. Mandates at risk.", "says": "Trust: a trust officer has left, and clients may follow." },
+-    { "code": "Wealth advisor left. Mandates at risk.", "says": "Wealth management: an adviser has left, and clients may follow." },
+-    { "code": "Processor unavailable. Spending paused.", "says": "Own card issuing: the card processor is down, and no card can be used." },
+-    { "code": "Issuer disrupted. Intake and settlement paused.", "says": "Agent card program: the card issuer is down. No new cards are issued and no pay for them comes." },
++    { "code": "Qualified officer left. Mandates at risk.", "about": "trust", "says": "A trust officer has left, and clients may follow." },
++    { "code": "Wealth advisor left. Mandates at risk.", "about": "wealth", "says": "An adviser has left, and clients may follow." },
++    { "code": "Processor unavailable. Spending paused.", "about": "ownCards", "says": "The card processor is down, and no card can be used." },
++    { "code": "Issuer disrupted. Intake and settlement paused.", "about": "agentCards", "says": "The card issuer is down. No new cards are issued and no pay for them comes." },
+     { "code": "Processing hold cleared", "says": "What its services were waiting for is there again." },
+     { "code": "Transfer refused, service continues", "says": "Its customers were not handed over: the terms were not met. It goes on serving them." },
+     { "code": "No portable units or available capacity", "says": "No accounts moved: none was free to move, or there were too few people to take them." },
+diff --git a/denovo/packages/config/src/businesses-ui.ts b/denovo/packages/config/src/businesses-ui.ts
+index 2f0eab07..0c042547 100644
+--- a/denovo/packages/config/src/businesses-ui.ts
++++ b/denovo/packages/config/src/businesses-ui.ts
+@@ -101,7 +101,7 @@ export const businessesUiSchema = versioned(1, {
+   /** Why the engine refuses an order of a business, where it says so in a word of its own (beside `bars`). */
+   refusals: z.array(mendable).min(1).refine(once, TWICE),
+   /** What the engine writes of a business as it happens, where the sentence is always the same: a saved sentence is never reworded, and is put in these words on the screen. */
+-  events: z.array(translation).min(1).refine(once, TWICE),
++  events: z.array(translation.extend({ /** The line, or the subject, a sentence is about that does not say so itself. */ about: line.optional() })).min(1).refine(once, TWICE),
+   /** What a line of the month's change list is about, by the part of its control after "business.", where that is no line of the catalog. */
+   subjects: z.record(line, sentence),
+   /** What about it changed, by the last part of the control. */
+@@ -115,6 +115,7 @@ export const businessesUiSchema = versioned(1, {
+   const fail = (message: string) => ctx.addIssue({ code: 'custom', message });
+   for (const id of known) if (!words.lines[id] || placed.filter((other) => other === id).length !== 1) fail(`${id} needs a name and one family`);
+   for (const id of [...placed, ...Object.keys(words.lines), ...Object.values(words.products), ...Object.keys(words.inSentence)]) if (!known.includes(id)) fail(`${id} is no line of business`);
++  for (const { code, about } of words.events) if (about !== undefined && !known.includes(about) && !(about in words.subjects)) fail(`${code} is about nothing known`);
+   if (new Set(names).size !== names.length) fail('Two lines share a name');
+ });
+ export type BusinessesUiConfig = z.infer<typeof businessesUiSchema>;
+diff --git a/denovo/packages/ui/src/charts/CategoryCharts.tsx b/denovo/packages/ui/src/charts/CategoryCharts.tsx
+index 1a972676..cd301f85 100644
+--- a/denovo/packages/ui/src/charts/CategoryCharts.tsx
++++ b/denovo/packages/ui/src/charts/CategoryCharts.tsx
+@@ -3,6 +3,9 @@ import { scaleBand, scaleLinear, scalePoint } from '@visx/scale';
+ import { LinePath } from '@visx/shape';
+ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+ import { cx } from '../components/cx';
++import { useUi } from '../theme/UiProvider';
++import { typeSizePx } from '../tokens/tokens';
++import { layOut, type Measure } from './axis-labels';
+ import { ChartFrame, ChartTooltip, type ChartTable } from './ChartFrame';
+ import styles from './charts.module.css';
+ 
+@@ -37,6 +40,48 @@ function useActive(count: number): [number | null, (index: number | null) => voi
+ }
+ 
+ const MARGIN = { top: 12, right: 16, bottom: 28, left: 56 };
++/** Between two names along the bottom, and round an axis's figures, once the text has grown. */
++const GAP = 8;
++
++/** The size of a chart's text in px once it has grown past the usual, and how wide a text is at it; null at the usual size, where every chart keeps its own room. */
++function useGrownText(): [React.RefObject<HTMLSpanElement>, { readonly size: number; readonly measure: Measure } | null] {
++  const { density } = useUi();
++  const ref = useRef<HTMLSpanElement>(null);
++  const [size, setSize] = useState(0);
++  useEffect(() => {
++    const probe = ref.current;
++    if (!probe) return;
++    const observer = new ResizeObserver(([entry]) => setSize(entry?.contentRect.width ?? 0));
++    observer.observe(probe);
++    return () => observer.disconnect();
++  }, []);
++  // A hair over the usual size is a rounding of it.
++  if (size <= typeSizePx('legend', density) * 1.02) return [ref, null];
++  const pen = document.createElement('canvas').getContext('2d'), style = ref.current ? getComputedStyle(ref.current) : null;
++  if (pen && style) pen.font = `600 ${style.fontSize} ${style.fontFamily}`;
++  return [ref, { size, measure: (text) => (pen ? pen.measureText(text).width : text.length * size * 0.6) }];
++}
++
++/** The names along the bottom, each over as many lines as it takes, the first one's middle at `x`. */
++function Names({ lines, x, y, size, className, weight }: { readonly lines: readonly string[]; readonly x: number; readonly y: number; readonly size: number; readonly className: string | undefined; readonly weight?: number }) {
++  return (
++    <text className={className} y={y} textAnchor="middle" {...(weight === undefined ? {} : { fontWeight: weight })}>
++      {lines.map((line, i) => (
++        <tspan key={i} x={x} dy={i === 0 ? 0 : size * LINE}>
++          {/* The words of two lines stay two words to whoever copies them. */}
++          {i < lines.length - 1 ? `${line} ` : line}
++        </tspan>
++      ))}
++    </text>
++  );
++}
++const LINE = 1.25;
++
++type Text = ReturnType<typeof useGrownText>[1];
++/** The room at the sides: at the left, what the widest figure of the axis takes. */
++const marginOf = (text: Text, ticks: readonly string[]) => ({ left: text ? Math.max(MARGIN.left, ...ticks.map((tick) => Math.ceil(text.measure(tick)) + 2 * GAP)) : MARGIN.left, right: MARGIN.right });
++/** What the names take under the plot beyond their usual room: the chart is that much taller. */
++const roomUnder = (text: Text, lines: readonly (readonly string[])[] = []): number => (text ? Math.max(0, Math.ceil(6 + text.size * (1 + LINE * Math.max(0, ...lines.map((one) => one.length - 1)) + 0.35)) - MARGIN.bottom) : 0);
+ const READING = 'The arrow keys move along it; the data table holds the same figures.';
+ 
+ export interface PointSeries {
+@@ -62,26 +107,31 @@ export interface PointChartProps {
+ /** Lines over a short run of ordered points, such as the yield curve by maturity. */
+ export function PointChart({ label, categories, series, format, xHeader, height = 240, note }: PointChartProps) {
+   const [ref, width] = useWidth();
++  const [type, text] = useGrownText();
+   const [active, setActive, onKeyDown] = useActive(categories.length);
+   const present = series.flatMap((s) => s.values.filter((v): v is number => v !== null && Number.isFinite(v)));
+   const low = present.length > 0 ? Math.min(...present) : 0;
+   const high = present.length > 0 ? Math.max(...present) : 1;
+   const pad = (high - low || Math.abs(high) || 1) * 0.08;
+-  const innerWidth = Math.max(0, width - MARGIN.left - MARGIN.right);
+   const innerHeight = height - MARGIN.top - MARGIN.bottom;
+-  const x = scalePoint({ domain: [...categories], range: [0, innerWidth], padding: 0.3 });
+   const y = scaleLinear({ domain: [low - pad, high + pad], range: [innerHeight, 0], nice: true });
++  const margin = marginOf(text, y.ticks(4).map(format));
++  const innerWidth = Math.max(0, width - margin.left - margin.right);
++  const x = scalePoint({ domain: [...categories], range: [0, innerWidth], padding: 0.3 });
+   const at = (i: number) => x(categories[i] as string) ?? 0;
+   const step = categories.length > 1 ? at(1) - at(0) : innerWidth;
+   // Bottom labels are thinned when they would touch.
+-  const every = Math.max(1, Math.ceil(44 / Math.max(1, step)));
++  const names = text ? layOut(categories, step, GAP, text.measure) : null;
++  const every = names?.every ?? Math.max(1, Math.ceil(44 / Math.max(1, step)));
++  const drawn = height + roomUnder(text, names?.lines);
+   const table: ChartTable = { columns: [xHeader, ...series.map((s) => s.label)], rows: categories.map((name, i) => [name, ...series.map((s) => (s.values[i] === null || s.values[i] === undefined ? '' : format(s.values[i] as number)))]) };
+   return (
+     <ChartFrame label={label} legend={series.map((s) => ({ label: s.label, slot: s.slot, ...(s.dashed ? { dashed: true } : {}) }))} table={table} {...(note ? { note } : {})}>
+       <div ref={ref} className={styles.plot} tabIndex={0} role="img" aria-label={`${label}. ${READING}`} onKeyDown={onKeyDown} onBlur={() => setActive(null)} onPointerLeave={() => setActive(null)}>
++        <span ref={type} className={styles.type} aria-hidden="true" />
+         {width > 0 ? (
+-          <svg className={styles.svg} width={width} height={height}>
+-            <Group left={MARGIN.left} top={MARGIN.top}>
++          <svg className={styles.svg} width={width} height={drawn}>
++            <Group left={margin.left} top={MARGIN.top}>
+               {y.ticks(4).map((tick) => (
+                 <g key={tick}>
+                   <line className={styles.grid} x1={0} x2={innerWidth} y1={y(tick)} y2={y(tick)} />
+@@ -91,11 +141,13 @@ export function PointChart({ label, categories, series, format, xHeader, height
+                 </g>
+               ))}
+               {categories.map((name, i) =>
+-                i % every === 0 ? (
++                i % every !== 0 ? null : text && names ? (
++                  <Names key={name} lines={names.lines[i] ?? []} x={at(i)} y={innerHeight + 6 + text.size} size={text.size} className={styles.axisText} />
++                ) : (
+                   <text key={name} className={styles.axisText} x={at(i)} y={innerHeight + 18} textAnchor="middle">
+                     {name}
+                   </text>
+-                ) : null,
++                ),
+               )}
+               {active !== null ? <line className={styles.crosshair} x1={at(active)} x2={at(active)} y1={0} y2={innerHeight} /> : null}
+               {/* Earlier periods first, so the current line is drawn over them. */}
+@@ -117,7 +169,7 @@ export function PointChart({ label, categories, series, format, xHeader, height
+           <ChartTooltip
+             title={categories[active] ?? ''}
+             rows={series.filter((s) => s.values[active] !== null && s.values[active] !== undefined).map((s) => ({ label: s.label, value: format(s.values[active] as number), slot: s.slot, ...(s.dashed ? { dashed: true } : {}) }))}
+-            left={MARGIN.left + at(active)}
++            left={margin.left + at(active)}
+             top={MARGIN.top + innerHeight / 2}
+             flip={at(active) > innerWidth * 0.6}
+           />
+@@ -146,12 +198,16 @@ const BAR_RADIUS = 4;
+ /** One series as columns over a short run of categories, such as the months of a year. */
+ export function ColumnChart({ label, categories, values, format, xHeader, valueHeader, current, height = 200, note }: ColumnChartProps) {
+   const [ref, width] = useWidth();
++  const [type, text] = useGrownText();
+   const [active, setActive, onKeyDown] = useActive(categories.length);
+-  const innerWidth = Math.max(0, width - MARGIN.left - MARGIN.right);
+   const innerHeight = height - MARGIN.top - MARGIN.bottom;
+   const top = Math.max(...values, 0);
+-  const x = scaleBand({ domain: [...categories], range: [0, innerWidth], padding: 0.2 });
+   const y = scaleLinear({ domain: [0, top > 0 ? top * 1.15 : 1], range: [innerHeight, 0], nice: true });
++  const margin = marginOf(text, y.ticks(3).map(format));
++  const innerWidth = Math.max(0, width - margin.left - margin.right);
++  const x = scaleBand({ domain: [...categories], range: [0, innerWidth], padding: 0.2 });
++  const names = text ? layOut(categories, x.step(), GAP, text.measure, current) : null;
++  const drawn = height + roomUnder(text, names?.lines);
+   const band = x.bandwidth();
+   const barWidth = Math.min(BAR_WIDTH, Math.max(2, band - 2));
+   const left = (i: number) => (x(categories[i] as string) ?? 0) + (band - barWidth) / 2;
+@@ -168,9 +224,10 @@ export function ColumnChart({ label, categories, values, format, xHeader, valueH
+   return (
+     <ChartFrame label={label} table={table} {...(note ? { note } : {})}>
+       <div ref={ref} className={styles.plot} tabIndex={0} role="img" aria-label={`${label}. ${READING}`} onKeyDown={onKeyDown} onBlur={() => setActive(null)} onPointerLeave={() => setActive(null)}>
++        <span ref={type} className={styles.type} aria-hidden="true" />
+         {width > 0 ? (
+-          <svg className={styles.svg} width={width} height={height}>
+-            <Group left={MARGIN.left} top={MARGIN.top}>
++          <svg className={styles.svg} width={width} height={drawn}>
++            <Group left={margin.left} top={MARGIN.top}>
+               {y.ticks(3).map((tick) => (
+                 <g key={tick}>
+                   <line className={styles.grid} x1={0} x2={innerWidth} y1={y(tick)} y2={y(tick)} />
+@@ -182,9 +239,13 @@ export function ColumnChart({ label, categories, values, format, xHeader, valueH
+               {categories.map((name, i) => (
+                 <g key={name}>
+                   <path className={styles.column} d={column(i)} data-active={i === active} />
+-                  <text className={i === current ? styles.valueText : styles.axisText} x={left(i) + barWidth / 2} y={innerHeight + 18} textAnchor="middle" fontWeight={i === current ? 600 : 400}>
+-                    {name}
+-                  </text>
++                  {text && names ? (
++                    <Names lines={names.lines[i] ?? []} x={left(i) + barWidth / 2} y={innerHeight + 6 + text.size} size={text.size} className={i === current ? styles.valueText : styles.axisText} weight={i === current ? 600 : 400} />
++                  ) : (
++                    <text className={i === current ? styles.valueText : styles.axisText} x={left(i) + barWidth / 2} y={innerHeight + 18} textAnchor="middle" fontWeight={i === current ? 600 : 400}>
++                      {name}
++                    </text>
++                  )}
+                   {i === current && (values[i] ?? 0) > 0 ? (
+                     <text className={styles.valueText} x={left(i) + barWidth / 2} y={y(values[i] ?? 0) - 6} textAnchor="middle">
+                       {format(values[i] ?? 0)}
+@@ -198,7 +259,7 @@ export function ColumnChart({ label, categories, values, format, xHeader, valueH
+         ) : (
+           <div style={{ height }} />
+         )}
+-        {active !== null && width > 0 ? <ChartTooltip title={categories[active] ?? ''} rows={[{ label: valueHeader, value: format(values[active] ?? 0) }]} left={MARGIN.left + left(active) + barWidth / 2} top={MARGIN.top + innerHeight / 2} flip={left(active) > innerWidth * 0.6} /> : null}
++        {active !== null && width > 0 ? <ChartTooltip title={categories[active] ?? ''} rows={[{ label: valueHeader, value: format(values[active] ?? 0) }]} left={margin.left + left(active) + barWidth / 2} top={MARGIN.top + innerHeight / 2} flip={left(active) > innerWidth * 0.6} /> : null}
+       </div>
+     </ChartFrame>
+   );
+diff --git a/denovo/packages/ui/src/charts/axis-labels.ts b/denovo/packages/ui/src/charts/axis-labels.ts
+new file mode 100644
+index 00000000..36a8c3e8
+--- /dev/null
++++ b/denovo/packages/ui/src/charts/axis-labels.ts
+@@ -0,0 +1,29 @@
++/** The names along the bottom of a chart once the text has grown: over several lines where that makes them fit, and only every few of them where it does not. */
++
++export type Measure = (text: string) => number;
++
++export interface AxisLabels {
++  /** One name in how many is written, from `first` on. */
++  readonly every: number;
++  readonly first: number;
++  /** Each name's lines, by its place; nothing where it is not written. */
++  readonly lines: readonly (readonly string[])[];
++}
++
++/** Words set in as few lines as `room` allows; a word wider than that has a line of its own. */
++export function wrap(text: string, room: number, measure: Measure): string[] {
++  const lines: string[] = [];
++  for (const word of text.split(' ')) {
++    const last = lines.at(-1), longer = last === undefined ? word : `${last} ${word}`;
++    if (last !== undefined && measure(longer) <= room) lines[lines.length - 1] = longer;
++    else lines.push(word);
++  }
++  return lines;
++}
++
++/** Lays out names that stand `step` px apart with `gap` px between two of them. No word is cut: where one does not fit, fewer names are written, the one at `keep` among them. */
++export function layOut(names: readonly string[], step: number, gap: number, measure: Measure, keep = 0): AxisLabels {
++  const widest = Math.max(0, ...names.flatMap((name) => name.split(' ').map(measure)));
++  const every = step > 0 ? Math.max(1, Math.ceil((widest + gap) / step)) : Math.max(1, names.length), first = keep % every, room = every * step - gap;
++  return { every, first, lines: names.map((name, i) => (i % every === first ? wrap(name, room, measure) : [])) };
++}
+diff --git a/denovo/packages/ui/src/charts/charts.module.css b/denovo/packages/ui/src/charts/charts.module.css
+index 0309648e..fc632d7e 100644
+--- a/denovo/packages/ui/src/charts/charts.module.css
++++ b/denovo/packages/ui/src/charts/charts.module.css
+@@ -67,6 +67,15 @@
+   border-radius: var(--radius-control);
+ }
+ 
++/* As wide as the chart's text is tall: watched, so that the names along the bottom are set again as the text grows. */
++.type {
++  position: absolute;
++  visibility: hidden;
++  width: 1em;
++  height: 0;
++  font-size: var(--text-legend);
++}
++
+ .svg {
+   display: block;
+   width: 100%;
+@@ -170,7 +179,7 @@
+ }
+ 
+ .tableWrap {
+-  max-height: 320px;
++  max-height: 20rem;
+   overflow: auto;
+   border: 1px solid var(--rule);
+   border-radius: var(--radius-control);
+diff --git a/denovo/packages/ui/src/components/Dialog.tsx b/denovo/packages/ui/src/components/Dialog.tsx
+index f661a48e..d31cdc8c 100644
+--- a/denovo/packages/ui/src/components/Dialog.tsx
++++ b/denovo/packages/ui/src/components/Dialog.tsx
+@@ -2,6 +2,7 @@ import * as RadixDialog from '@radix-ui/react-dialog';
+ import { useRef, type ReactNode, type RefObject } from 'react';
+ import { Button } from './Button';
+ import styles from './Dialog.module.css';
++import { InWindow } from './HeadingLevel';
+ import { CloseIcon } from './icons';
+ 
+ export interface DialogProps {
+@@ -52,7 +53,7 @@ export function Dialog({ open, onOpenChange, title, description, footer, width =
+             </RadixDialog.Close>
+           </header>
+           {description ? <RadixDialog.Description className={styles.description}>{description}</RadixDialog.Description> : null}
+-          {children ? <div className={styles.body}>{children}</div> : null}
++          {children ? <div className={styles.body}><InWindow>{children}</InWindow></div> : null}
+           {footer ? <footer className={styles.footer}>{footer}</footer> : null}
+         </RadixDialog.Content>
+       </RadixDialog.Portal>
+diff --git a/denovo/packages/ui/src/components/HeadingLevel.tsx b/denovo/packages/ui/src/components/HeadingLevel.tsx
+new file mode 100644
+index 00000000..9e2295d8
+--- /dev/null
++++ b/denovo/packages/ui/src/components/HeadingLevel.tsx
+@@ -0,0 +1,25 @@
++import { createContext, useContext, type HTMLAttributes, type ReactNode } from 'react';
++
++/** The levels a page's parts are headed at: the page's own name is the first. */
++export type Level = 2 | 3 | 4 | 5 | 6;
++const LevelContext = createContext<Level>(2);
++
++/** The level of a heading set here: a part of the page is headed at the second, and what stands in a part, one deeper. */
++export const useHeadingLevel = (): Level => useContext(LevelContext);
++
++/** Sets what stands in it one level deeper than where it stands itself: what follows under a heading of its own. */
++export function Under({ children }: { readonly children: ReactNode }) {
++  const level = useHeadingLevel();
++  return <LevelContext.Provider value={Math.min(6, level + 1) as Level}>{children}</LevelContext.Provider>;
++}
++
++/** Starts a window of its own: its title is at the second level, and what is in it one deeper, wherever it was opened from. */
++export function InWindow({ children }: { readonly children: ReactNode }) {
++  return <LevelContext.Provider value={3}>{children}</LevelContext.Provider>;
++}
++
++/** A small heading within a part of the page, at the level it stands at: its look is the same at every level. */
++export function SubHeading({ children, ...rest }: HTMLAttributes<HTMLHeadingElement>) {
++  const Tag = `h${useHeadingLevel()}` as const;
++  return <Tag data-sub {...rest}>{children}</Tag>;
++}
+diff --git a/denovo/packages/ui/src/components/Panel.module.css b/denovo/packages/ui/src/components/Panel.module.css
+index d98f4dac..16e65250 100644
+--- a/denovo/packages/ui/src/components/Panel.module.css
++++ b/denovo/packages/ui/src/components/Panel.module.css
+@@ -20,6 +20,7 @@
+ .title {
+   font-size: var(--text-section);
+   font-weight: 600;
++  line-height: 1.3;
+ }
+ 
+ .actions {
+diff --git a/denovo/packages/ui/src/components/Panel.tsx b/denovo/packages/ui/src/components/Panel.tsx
+index 31424b43..4bda3a29 100644
+--- a/denovo/packages/ui/src/components/Panel.tsx
++++ b/denovo/packages/ui/src/components/Panel.tsx
+@@ -1,5 +1,6 @@
+ import { useId, type ReactNode } from 'react';
+ import { cx } from './cx';
++import { Under, useHeadingLevel } from './HeadingLevel';
+ import styles from './Panel.module.css';
+ 
+ export interface PanelProps {
+@@ -12,24 +13,25 @@ export interface PanelProps {
+   readonly children: ReactNode;
+ }
+ 
+-/** A ruled region of the page. Panels sit side by side separated by ledger rules, not shadows. */
++/** A ruled region of the page, headed at the level it stands at. Panels sit side by side separated by ledger rules, not shadows. */
+ export function Panel({ title, actions, flush, className, children }: PanelProps) {
+   const id = useId();
++  const Title = `h${useHeadingLevel()}` as const;
+   return (
+     <section className={cx(styles.panel, className)} aria-labelledby={title ? id : undefined}>
+       {title || actions ? (
+         <header className={styles.header}>
+           {title ? (
+-            <h3 id={id} className={styles.title}>
++            <Title id={id} className={styles.title}>
+               {title}
+-            </h3>
++            </Title>
+           ) : (
+             <span />
+           )}
+           {actions ? <div className={styles.actions}>{actions}</div> : null}
+         </header>
+       ) : null}
+-      <div className={cx(styles.body, flush && styles.flush)}>{children}</div>
++      <div className={cx(styles.body, flush && styles.flush)}>{title ? <Under>{children}</Under> : children}</div>
+     </section>
+   );
+ }
+diff --git a/denovo/packages/ui/src/index.ts b/denovo/packages/ui/src/index.ts
+index 778fc92a..2674ba3d 100644
+--- a/denovo/packages/ui/src/index.ts
++++ b/denovo/packages/ui/src/index.ts
+@@ -6,6 +6,7 @@ export { Delta, type DeltaProps } from './components/Delta';
+ export { Dialog, type DialogProps } from './components/Dialog';
+ export { Field, type FieldControlProps, type FieldProps } from './components/Field';
+ export { Figure, Figures, type FigureProps, type FiguresProps } from './components/Figures';
++export { SubHeading, Under } from './components/HeadingLevel';
+ export * from './components/icons';
+ export { Menu, MenuCheckboxItem, MenuItem, MenuLabel, MenuSeparator, type MenuProps } from './components/Menu';
+ export { Panel, type PanelProps } from './components/Panel';
+diff --git a/denovo/packages/ui/src/styles/base.css b/denovo/packages/ui/src/styles/base.css
+index 60290d1d..1573850e 100644
+--- a/denovo/packages/ui/src/styles/base.css
++++ b/denovo/packages/ui/src/styles/base.css
+@@ -56,6 +56,13 @@ h3 {
+   line-height: 1.3;
+ }
+ 
++/* A small heading within a part of the page looks the same at whatever level it stands. */
++[data-sub] {
++  font-size: inherit;
++  font-weight: 700;
++  line-height: inherit;
++}
++
+ button,
+ input,
+ select,
 diff --git a/denovo/packages/ui/src/table/DataTable.module.css b/denovo/packages/ui/src/table/DataTable.module.css
 index 83eaecc1..85dfc9ba 100644
 --- a/denovo/packages/ui/src/table/DataTable.module.css
@@ -256,7 +1355,7 @@ index 83eaecc1..85dfc9ba 100644
    display: grid;
    grid-template-columns: var(--table-columns);
 diff --git a/denovo/packages/ui/src/table/DataTable.tsx b/denovo/packages/ui/src/table/DataTable.tsx
-index 9adb1a55..93391d74 100644
+index 9adb1a55..d379bd6f 100644
 --- a/denovo/packages/ui/src/table/DataTable.tsx
 +++ b/denovo/packages/ui/src/table/DataTable.tsx
 @@ -18,6 +18,7 @@ import { TextField } from '../components/TextField';
@@ -267,15 +1366,26 @@ index 9adb1a55..93391d74 100644
  import { downloadText, toCsv, toTsv, type ExportValue } from './csv';
  import styles from './DataTable.module.css';
  
-@@ -99,6 +100,7 @@ export interface DataTableProps<T> {
+@@ -99,7 +100,10 @@ export interface DataTableProps<T> {
    /** What the filter matches, as a placeholder: "Filter banks". */
    readonly filterPlaceholder?: string;
    readonly emptyText?: string;
 +  /** The whole table's height with text at its usual size: px (`tableHeight`), a CSS length, or `auto` for every row. As the text grows it grows with it, so that as many rows are seen. */
    readonly height?: number | string;
++  /** For a table as tall as its container (`100%`): what that is with text at its usual size, as a CSS length, to grow from. */
++  readonly usualHeight?: string;
    readonly className?: string;
  }
-@@ -296,7 +298,8 @@ export function DataTable<T>({
+ 
+@@ -136,6 +140,7 @@ export function DataTable<T>({
+   filterPlaceholder = 'Filter rows',
+   emptyText = 'No rows match the filter.',
+   height,
++  usualHeight,
+   className,
+ }: DataTableProps<T>) {
+   const { density } = useUi();
+@@ -296,7 +301,8 @@ export function DataTable<T>({
        if (cell) {
          focusWanted.current = false;
          cell.focus({ preventScroll: activeRow >= 0 });
@@ -285,35 +1395,44 @@ index 9adb1a55..93391d74 100644
          if (activeColumn > 0) revealColumn(cell);
        } else if (tries++ < 5) {
          // The row has been scrolled to but not drawn yet.
-@@ -416,12 +419,13 @@ export function DataTable<T>({
+@@ -416,12 +422,13 @@ export function DataTable<T>({
      );
    }, [columns, hasTotals, modelRows]);
  
-+  const grown = grownHeight(height, scale, density, toolbar);
++  const tall = grownHeight(height, scale, density, toolbar, usualHeight);
    const style = {
      '--row-height': `${rowHeight}px`,
      '--table-columns': widths.map((w, i) => (i === 0 ? `minmax(${w}px, 1fr)` : `${w}px`)).join(' '),
      '--table-width': `${tableWidth}px`,
      '--table-header-height': `${headerHeight}px`,
 -    ...(height === undefined ? {} : { height }),
-+    ...(height === undefined ? {} : { height: grown === null ? height : 'auto' }),
++    ...(height === undefined ? {} : { height: tall === null ? height : 'auto' }),
    } as CSSProperties;
  
    const virtualItems = virtualizer.getVirtualItems();
-@@ -505,7 +509,7 @@ export function DataTable<T>({
+@@ -431,7 +438,7 @@ export function DataTable<T>({
+   const sortOrder = (id: string) => view.sort.findIndex((s) => s.id === id);
+ 
+   return (
+-    <div className={cx(styles.root, className)} style={style}>
++    <div className={cx(styles.root, className)} style={style} {...(tall === null ? {} : { 'data-grown': '' })}>
+       <span ref={scaleRef} className={styles.scale} aria-hidden="true" />
+       {toolbar ? (
+         <div className={styles.toolbar}>
+@@ -505,7 +512,7 @@ export function DataTable<T>({
            </div>
          </div>
        ) : null}
 -      <div ref={viewportRef} className={styles.viewport} role="grid" aria-label={label} aria-rowcount={modelRows.length + 1 + (totals ? 1 : 0)} aria-colcount={shown.length} {...(onChoose ? { 'aria-multiselectable': true } : {})} onKeyDown={onKeyDown}>
-+      <div ref={viewportRef} className={cx(styles.viewport, grown !== null && styles.grown)} {...(grown === null ? {} : { style: { height: grown } })} role="grid" aria-label={label} aria-rowcount={modelRows.length + 1 + (totals ? 1 : 0)} aria-colcount={shown.length} {...(onChoose ? { 'aria-multiselectable': true } : {})} onKeyDown={onKeyDown}>
++      <div ref={viewportRef} className={cx(styles.viewport, tall !== null && styles.grown)} {...(tall === null ? {} : { style: { height: tall } })} role="grid" aria-label={label} aria-rowcount={modelRows.length + 1 + (totals ? 1 : 0)} aria-colcount={shown.length} {...(onChoose ? { 'aria-multiselectable': true } : {})} onKeyDown={onKeyDown}>
          <div className={styles.head} role="rowgroup">
            <div className={styles.row} role="row" aria-rowindex={1}>
              {shown.map((column, c) => {
 diff --git a/denovo/packages/ui/src/table/height.ts b/denovo/packages/ui/src/table/height.ts
-index 1f1e011b..573f499f 100644
+index 1f1e011b..838a732c 100644
 --- a/denovo/packages/ui/src/table/height.ts
 +++ b/denovo/packages/ui/src/table/height.ts
-@@ -1,7 +1,22 @@
+@@ -1,7 +1,23 @@
  import { DENSITY, type Density } from '../tokens/tokens';
  
 -/** The height a table needs to show `rows` rows without scrolling, with its toolbar and header, at a density. */
@@ -333,9 +1452,10 @@ index 1f1e011b..573f499f 100644
 +/**
 + * The height of a table's header and rows once the text has grown `scale` times: what they have at the usual size, as many times over, so that
 + * as many rows are seen before it scrolls. The toolbar wraps as it must and takes nothing of it. Null at the usual size, and where the table is as tall as
-+ * its rows or its container.
++ * its rows (`auto`), or as its container (`100%`) and nothing says what that is.
 + */
-+export function grownHeight(height: number | string | undefined, scale: number, density: Density, toolbar: boolean): string | null {
++export function grownHeight(height: number | string | undefined, scale: number, density: Density, toolbar: boolean, usual?: string): string | null {
++  if (height === '100%' && usual !== undefined) return grownHeight(usual, scale, density, toolbar);
 +  if (scale <= 1 || height === undefined || height === 'auto' || height === '100%') return null;
 +  return `calc((${typeof height === 'number' ? `${String(height)}px` : height} - ${String(toolbarHeight(density, toolbar))}px) * ${String(scale)} + ${String(SIDEWAYS)}px)`;
  }
