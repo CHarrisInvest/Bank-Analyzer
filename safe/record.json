@@ -374,5 +374,5 @@
   "localGatesPass": true,
   "ciRun": "51996083961",
   "ciCheck": null,
-  "nextAction": "Correction round 1 of F to H: join side/fix-r1a and side/fix-r1b, add what reviewer 1 finds, recheck by fresh reviewers, whole chain again, W13, third commit."
+  "nextAction": "Round 1 of F-H: fix-r1b and fix-r1c joined (tree ba5c3da0, types and lint clean) and being rechecked in side/rev-r1b and side/rev-r1c; fix-r1a waits for the owner's answer to a permission prompt since 07:35 UTC. Then join fix-r1a, recheck it with the joins, whole chain on GitHub."
 }
