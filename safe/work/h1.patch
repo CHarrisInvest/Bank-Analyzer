@@ -199,16 +199,18 @@ index 00000000..eb3c02c0
 +});
 diff --git a/denovo/apps/web/e2e/journeys.spec.ts b/denovo/apps/web/e2e/journeys.spec.ts
 new file mode 100644
-index 00000000..dd7f97ac
+index 00000000..bb81f424
 --- /dev/null
 +++ b/denovo/apps/web/e2e/journeys.spec.ts
-@@ -0,0 +1,311 @@
+@@ -0,0 +1,357 @@
 +import { readFile } from 'node:fs/promises';
 +import { expect, test, type Page } from '@playwright/test';
 +import { bankConfig, businessesUi, homeUi, linesBeyondUi, reportsUi, treasuryUi } from '@denovo/config';
 +import { createEngine } from '@denovo/sim';
 +import { marketAssets } from '../test/business-games';
 +import { goToBusiness, openBusinesses } from './business-saves';
++import { stormAssets, stormFiles, takenOver } from '../test/storm-games';
++import { openOn } from './loan-saves';
 +import { rail } from './support';
 +
 +/** A business from the catalog to its end, across the sections (Stage 35, H1): what each screen says of it at each stage, and its result the same wherever it stands. The other tests of the lines stay on one screen each. */
@@ -409,6 +411,7 @@ index 00000000..dd7f97ac
 +    await expect(stands(page)).toBeVisible();
 +  }
 +  await expect(region(page, 'What became of it')).toBeVisible();
++  await expect(region(page, /^Its last month closed: /)).toHaveCount(0);
 +  await plain(page);
 +  await go(page, 'businesses/active');
 +  await expect(region(page, 'Closed, refused and withdrawn').getByRole('row', { name: row })).toContainText('Closed');
@@ -439,7 +442,6 @@ index 00000000..dd7f97ac
 +  // Its people come as the months are played.
 +  const staffed = region(page, 'Can it do business').getByRole('row', { name: /^Staffed / });
 +  for (let month = 0; !/^Staffed\s+Yes/.test(await staffed.innerText()); month++) {
-+    console.log(await staffed.innerText());
 +    expect(month).toBeLessThan(6);
 +    await play(page);
 +    await expect(staffed).toBeVisible();
@@ -514,6 +516,50 @@ index 00000000..dd7f97ac
 +  await expect(changes).toHaveCount(0);
 +  expect(await Promise.all(both.map((line) => row(line).innerText()))).toEqual(before);
 +});
++
++test('a company its state takes over: every screen says so, it asks for nothing more, and nothing comes home from it', async ({ page }) => {
++  test.setTimeout(120_000);
++  const { engine: run, game, id } = takenOver(await stormAssets()), name = nameOf('insurer'), row = new RegExp(`^${name}`), { seized } = businessesUi;
++  await openOn(page, stormFiles(), run, game);
++  await go(page, `businesses/line/${String(id)}`);
++  await expect(stands(page)).toBeVisible();
++  await expect(stands(page)).not.toContainText(seized.name);
++  await play(page);
++  // In the month it is taken over: said where it stands, with nothing to order, no date and no money asked for.
++  await expect(stands(page)).toContainText(seized.name);
++  await expect(stands(page)).toContainText(seized.says);
++  await expect(orders(page).getByRole('button')).toHaveCount(0);
++  await expect(page.getByRole('main')).not.toContainText('Its license runs out');
++  await expect(page.getByRole('main')).not.toContainText('Why it took no new business');
++  await plain(page);
++  await go(page, 'home');
++  await expect(region(page, homeUi.businesses.title).getByRole('row', { name: row })).toContainText(seized.name);
++  await expect(region(page, /^Alerts in /).getByRole('listitem').filter({ hasText: name }).first()).toContainText(homeUi.alerts.serious);
++  await expect(region(page, homeUi.waits.title)).not.toContainText(name);
++  await go(page, 'delegation');
++  const mode = region(page, homeUi.delegation.title).getByRole('row', { name: row });
++  await expect(mode).toContainText(homeUi.delegation.seized);
++  await expect(mode.getByRole('radio')).toHaveCount(0);
++  await go(page, 'risk/applications');
++  await expect(page.getByRole('table', { name: 'Licenses of the businesses' }).getByRole('row', { name: row })).toContainText('the business is closing');
++  // Played until it is wound up: it stands among those that ended, and holds nothing for its owner.
++  await go(page, `businesses/line/${String(id)}`);
++  const became = region(page, 'What became of it');
++  for (let month = 0; (await became.count()) === 0; month++) {
++    expect(month).toBeLessThan(24);
++    await play(page);
++    await expect(stands(page)).toBeVisible();
++  }
++  await expect(became).toContainText('Its state took it over and has wound it up. Nothing came home from it.');
++  await expect(region(page, 'The money left in it')).toHaveCount(0);
++  await go(page, 'businesses/active');
++  const over = region(page, 'Closed, refused and withdrawn').getByRole('row', { name: row });
++  await expect(over).toBeVisible();
++  await expect(over).not.toContainText('It still holds');
++  await go(page, 'home');
++  await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
++  await expect(region(page, homeUi.businesses.title)).toHaveCount(0);
++});
 diff --git a/denovo/apps/web/e2e/wire.ts b/denovo/apps/web/e2e/wire.ts
 new file mode 100644
 index 00000000..57d9192e
@@ -580,6 +626,18 @@ index 00000000..57d9192e
 +export const waiting = (page: Page, call: string) => page.evaluate((name) => window.wire.held.filter((one) => one.call === name).length, call);
 +/** Lets through the answer that came last of those that wait, or the one that came first. */
 +export const letThrough = (page: Page, which: 'last' | 'first') => page.evaluate((at) => { (at === 'last' ? window.wire.held.pop() : window.wire.held.shift())?.deliver(); }, which);
+diff --git a/denovo/apps/web/src/home-words.ts b/denovo/apps/web/src/home-words.ts
+index 63a8c479..f9243111 100644
+--- a/denovo/apps/web/src/home-words.ts
++++ b/denovo/apps/web/src/home-words.ts
+@@ -126,6 +126,7 @@ export function modeRows(view: BusinessesView, terms: readonly DeskTerms[], draf
+   return view.cases.filter((c) => !c.standing.finished).flatMap((c): ModeRow[] => {
+     const row = terms.find((one) => one.id === c.id), about = { id: c.id, name: lineName(c.terms.line), link: pageLink(c.id) };
+     if (!row) return [];
++    if (c.standing.seized) return [{ ...about, saved: row.mode, mode: row.mode, area: null, why: words.delegation.seized }];
+     if (row.follows) return [{ ...about, saved: null, mode: null, area: row.follows, why: fill(words.delegation.area, { area: AREA_NAMES[row.follows], mode: MODE_LABELS[modes[row.follows]] }) }];
+     if (row.mode === null || row.takes.mode !== null) return [{ ...about, saved: row.mode, mode: row.mode, area: null, why: row.takes.mode }];
+     return [{ ...about, saved: row.mode, mode: moves ? staffing : (draft[c.id] ?? row.mode), area: null, why: moves ? words.delegation.following : null }];
 diff --git a/denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx b/denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx
 index 6a564438..9bbf07c1 100644
 --- a/denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx
@@ -594,6 +652,58 @@ index 6a564438..9bbf07c1 100644
      const path = (result?.months ?? []).map((month) => month.net / 100), last = path.at(-1) ?? null, before = path.at(-2) ?? null;
      return {
        id: String(c.id), name: lineName(line), owner: businessesUi.owners[ownerOf(view, line)].name, stage: stageOf(c).name,
+diff --git a/denovo/apps/web/src/screens/businesses/BusinessPage.tsx b/denovo/apps/web/src/screens/businesses/BusinessPage.tsx
+index ecd70686..04cffc0e 100644
+--- a/denovo/apps/web/src/screens/businesses/BusinessPage.tsx
++++ b/denovo/apps/web/src/screens/businesses/BusinessPage.tsx
+@@ -207,7 +207,8 @@ function Page({ onWithdrawn, ...props }: Props & { readonly onWithdrawn: NonNull
+         <div className={styles.column}>
+           {business.standing.finished ? <Waits {...props} /> : <Answers {...props} pay={pay} />}
+           {business.standing.finished && !business.standing.seized ? <SendHome business={business} now={props.now} /> : null}
+-          <LastMonth {...props} />
++          {/* The desk of one that is over goes on being closed each month with nothing in it: that is no last month of its own. */}
++          {business.standing.finished ? null : <LastMonth {...props} />}
+           {Orders ? null : <BusinessOrders key={business.id} view={props.view} business={business} pay={pay} />}
+         </div>
+         <div className={styles.column}>
+diff --git a/denovo/apps/web/src/screens/businesses/words.ts b/denovo/apps/web/src/screens/businesses/words.ts
+index 1e01974d..a54a268f 100644
+--- a/denovo/apps/web/src/screens/businesses/words.ts
++++ b/denovo/apps/web/src/screens/businesses/words.ts
+@@ -77,7 +77,8 @@ export const reviewName = (line: string, kind: keyof typeof words.reviews): stri
+ export function nextOf(c: Business, now: number): Dated | null {
+   const { next, refusal } = c.standing;
+   if (refusal && refusal.again > now) return { what: 'It may be proposed again', month: refusal.again };
+-  if (!next) return null;
++  // A company its state winds up has no date of its own any more: its license may run out, and nothing hangs on it.
++  if (!next || c.standing.seized) return null;
+   if (next.what === 'review') return { what: next.review ? reviewName(c.terms.line, next.review) : words.stages.review.name, month: next.month };
+   // What has run out is no date to come: it is told without one.
+   if (next.month <= now && (next.what === 'license' || next.what === 'agreement')) return { what: words.past[next.what], month: null };
+@@ -108,8 +109,8 @@ export const reasonText = (reason: string): string | null => reasonOf(reason)?.s
+ /** The same of a business's last month: an insurer's officers are there before anybody who brings in customers, and an open business that is held is held for what the engine names. */
+ export function lastReason(c: Pick<Business, 'standing' | 'status'>): string | null {
+   const { close, joins } = c.standing, holds = shutBy(c);
+-  // One that is on its way out takes nothing new for that alone, and its page says so.
+-  if (!close || c.status === 'runoff') return null;
++  // One that is on its way out, or in its state's hands, takes nothing new for that alone, and its page says so.
++  if (!close || c.status === 'runoff' || c.standing.seized) return null;
+   const reason = reasonOf(close.reason);
+   if (reason?.about === 'people' && close.people > 0) return NO_TEAM;
+   if (reason?.about === 'people' && joins !== null) return `Its first people start in ${monthOfGame(joins)}.`;
+diff --git a/denovo/apps/web/src/screens/risk/LineRules.tsx b/denovo/apps/web/src/screens/risk/LineRules.tsx
+index 8a6be02e..39aeb206 100644
+--- a/denovo/apps/web/src/screens/risk/LineRules.tsx
++++ b/denovo/apps/web/src/screens/risk/LineRules.tsx
+@@ -145,7 +145,7 @@ export function LineReviews({ cases, rules, now }: { readonly cases: BusinessesV
+               </thead>
+               <tbody>
+                 {licenses.map((one) => {
+-                  const { says, due } = licenseText(one, cases.find((x) => x.id === one.id)?.status === 'runoff', now);
++                  const { says, due } = licenseText(one, cases.some((x) => x.id === one.id && (x.status === 'runoff' || x.standing.seized)), now);
+                   return (
+                     <tr key={`${String(one.id)}.${one.state}.${String(one.until)}`}>
+                       <th scope="row"><Line {...one} /></th>
 diff --git a/denovo/apps/web/src/state/game.ts b/denovo/apps/web/src/state/game.ts
 index fd1e86ca..815369f9 100644
 --- a/denovo/apps/web/src/state/game.ts
@@ -661,6 +771,78 @@ index fd1e86ca..815369f9 100644
      setPendingDraft: (applyLabel) => set({ pendingDraft: applyLabel }),
    };
  });
+diff --git a/denovo/apps/web/test/seized-frame.test.tsx b/denovo/apps/web/test/seized-frame.test.tsx
+index 4b9b4a10..580c6159 100644
+--- a/denovo/apps/web/test/seized-frame.test.tsx
++++ b/denovo/apps/web/test/seized-frame.test.tsx
+@@ -1,4 +1,4 @@
+-import { businessesUi } from '@denovo/config';
++import { businessesUi, homeUi } from '@denovo/config';
+ import type { GameState } from '@denovo/sim';
+ import { renderToStaticMarkup } from 'react-dom/server';
+ import { describe, expect, it, vi } from 'vitest';
+@@ -7,7 +7,8 @@ import { partner, terms } from '../../../packages/sim/bin/insurer';
+ import { marketBench } from '../../../packages/sim/bin/insurer-market';
+ import { Answers, Waits } from '../src/screens/businesses/BusinessPage';
+ import { outcomeTexts, standsOf } from '../src/screens/businesses/restart-words';
+-import { stageOf, type BusinessesView } from '../src/screens/businesses/words';
++import { modeRows } from '../src/home-words';
++import { lastReason, nextOf, stageOf, type BusinessesView } from '../src/screens/businesses/words';
+ 
+ const M = 100_000_000;
+ /** One storm larger than all an insurer has, in the month given: the invented counties have none of their own. */
+@@ -34,6 +35,10 @@ describe('the first panels of an insurer its state takes over, played to its end
+       expect(text).not.toMatch(/pays? .*capital|pay in|start it again|restarted|below what its state|Add capital|may go home/i);
+       expect([standsOf(c), engine.payIn(s, id), c.entity?.distributionCeiling]).toEqual([[], null, 0]);
+       if (!ended) expect(text).toContain(businessesUi.seized.says);
++      // No date of its own is told, no reason beside that one, and nobody is asked who decides on it.
++      expect([nextOf(c, now.period), lastReason(c)]).toEqual([null, null]);
++      const [row] = modeRows({ ...view, cases: [c] }, engine.deskTerms(s), {}, s.settings.modes, 'manual');
++      expect(row?.why).toBe(ended ? undefined : homeUi.delegation.seized);
+     }
+     expect([seen > 1, ended]).toEqual([true, true]);
+   }, 60_000);
+diff --git a/denovo/apps/web/test/storm-games.ts b/denovo/apps/web/test/storm-games.ts
+index b71010b7..2f2a8522 100644
+--- a/denovo/apps/web/test/storm-games.ts
++++ b/denovo/apps/web/test/storm-games.ts
+@@ -1,6 +1,8 @@
+ import { bankConfig, regionalModelConfig, type BusinessTerms } from '@denovo/config';
+ import type { Engine, EngineAssets, GameState } from '@denovo/sim';
+ import { companyBench, need } from '../../../packages/sim/bin/company-lines';
++import { partner, terms as insurer } from '../../../packages/sim/bin/insurer';
++import { marketBench } from '../../../packages/sim/bin/insurer-market';
+ import { exposure } from '../../../packages/sim/src/businesses/powers';
+ import { regionalFixture } from '../../../packages/sim/test/regional-fixture';
+ import { loadGameData } from '../src/data/assets';
+@@ -41,3 +43,15 @@ export function stormGame(assets: EngineAssets, seed: string, there: (engine: En
+   }
+   return null;
+ }
++
++/** A holding company whose insurer, on little capital and much written at a discount, is taken over by its state after the storms this seed draws: the game as it stood before that month is played, and the business's number. */
++export function takenOver(assets: EngineAssets): { readonly engine: Engine; readonly game: GameState; readonly id: number } {
++  const b = marketBench(bankConfig, assets), s = b.writer({ ...insurer, route: partner }, 0, { premium: 1_200_000_000, price: 'discount' }, { mode: 'manual' }, 'SHORE-18');
++  const { id } = need(s.entityBooks?.insurers?.[0]), seized = () => b.engine.businesses(s).cases.find((one) => one.id === id)?.standing.seized;
++  for (let month = 0; month < 30; month++) {
++    const before = b.engine.load(b.engine.save(s));
++    b.play(s);
++    if (seized()) return { engine: b.engine, game: before, id };
++  }
++  throw new Error('its state never took it over');
++}
+diff --git a/denovo/packages/config/data/ui/home.json b/denovo/packages/config/data/ui/home.json
+index 07623e00..bc738608 100644
+--- a/denovo/packages/config/data/ui/home.json
++++ b/denovo/packages/config/data/ui/home.json
+@@ -127,6 +127,7 @@
+   "delegation": {
+     "title": "Each business, under staffing",
+     "says": "A business has a mode of its own beside that of staffing. When staffing changes hands it follows, and may then be set by itself again. A few follow another area instead, which stands beside them.",
++    "seized": "Its state has taken it over, and nobody here decides on it any more.",
+     "following": "Staffing is to change hands, and this business follows it. Set it by itself after that is in force.",
+     "none": "The bank has no business yet. Each one you open stands here with its own mode.",
+     "area": "{area} decides on it: {mode}.",
 diff --git a/denovo/packages/config/data/ui/risk-lines.json b/denovo/packages/config/data/ui/risk-lines.json
 index 39ef8dc8..c6c4dd7c 100644
 --- a/denovo/packages/config/data/ui/risk-lines.json
@@ -674,3 +856,16 @@ index 39ef8dc8..c6c4dd7c 100644
      "renewal": "A new license"
    },
    "licenses": {
+diff --git a/denovo/packages/config/src/home-ui.ts b/denovo/packages/config/src/home-ui.ts
+index 369700d7..7cd780f5 100644
+--- a/denovo/packages/config/src/home-ui.ts
++++ b/denovo/packages/config/src/home-ui.ts
+@@ -22,7 +22,7 @@ export const homeUiSchema = versioned(1, {
+     status: z.record(z.string(), sentence).refine((all) => all.other, 'It must have a word for the rest'), rating: keyed('request', 'withdraw', 'fee'), support: holding('amount', 'month'),
+   }),
+   /** Each business under Staffing, with a mode of its own (the owner's answer 5). */
+-  delegation: keyed('title', 'says', 'following', 'none', 'area', 'all', 'kind', 'left', 'asking'),
++  delegation: keyed('title', 'says', 'seized', 'following', 'none', 'area', 'all', 'kind', 'left', 'asking'),
+ });
+ export type HomeUi = z.infer<typeof homeUiSchema>;
+ export const homeUi: HomeUi = parseConfig('ui/home.json', homeUiSchema, raw);
