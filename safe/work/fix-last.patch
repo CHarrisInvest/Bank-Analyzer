@@ -52,7 +52,7 @@ index ede2cb3c..f884db7a 100644
      const { engine, game } = play('desks'), view = engine.groupMoney(game), at = (line: string) => need(view.companies.find((one) => one.line === line)), [abl, swaps] = [at('abl'), at('swapOffice')];
      const drafts = new Map<number, Drafted>([[abl.id, { act: 'commit', typed: null }], [swaps.id, { act: 'capitalize', typed: '1,000,000' }]]), { orders, over } = batchOf(view, drafts);
 diff --git a/denovo/apps/web/test/owner-debts.test.ts b/denovo/apps/web/test/owner-debts.test.ts
-index c2d34d01..4a3cfffd 100644
+index c2d34d01..c87a1956 100644
 --- a/denovo/apps/web/test/owner-debts.test.ts
 +++ b/denovo/apps/web/test/owner-debts.test.ts
 @@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
@@ -102,7 +102,7 @@ index c2d34d01..4a3cfffd 100644
 +    const { engine, s } = dry(undefined, 'A3');
 +    borrow(engine, s, 15_000_00);
 +    while (!free(panel(engine, s).owner)) month(engine, s);
-+    offer(engine, s, 60_000, 5);
++    offer(engine, s, 60_000, 3);
 +    const { settled } = panel(engine, s).owner, clears = need(settled.clears), gap = need(settled.dips).again, seen: boolean[] = [];
 +    expect([settled.again, gap > s.meta.monthIndex, clears > gap]).toEqual([null, true, true]);
 +    for (; s.meta.monthIndex < clears + 3; month(engine, s)) {
