@@ -32,7 +32,9 @@ interface Props {
 
 /** The questions and their answers. Pure, so that its words are tested on a business of every kind. */
 export function Answers({ view, business, pay = null }: Omit<Props, 'now'> & { /** What a company short of money lacks. */ readonly pay?: PayIn | null }) {
-  const answers = answersOf(view, business), stands = standsOf(business, pay), held = shutBy(business).map((hold): Stop => { const { says, mend, to } = businessesUi.holds[hold]; return { says, mend, to: to === undefined ? null : `#${to}` }; });
+  const answers = answersOf(view, business), stands = standsOf(business, pay), host = view.cases.find((other) => other.id === business.standing.host);
+  // One that is part of another has no terms of its own: they are set there.
+  const held = shutBy(business).map((hold): Stop => { const { says, mend, to } = businessesUi.holds[hold]; return { says, mend: host ? mend.replace('among its terms', `among the terms of the business it is part of, ${lineName(host.terms.line)}`) : mend, to: to === undefined ? null : `#${to}` }; });
   if (answers.length === 0) return null;
   return (
     <Panel title="Can it do business" flush>
@@ -62,7 +64,7 @@ export function Answers({ view, business, pay = null }: Omit<Props, 'now'> & { /
   );
 }
 
-export function Waits({ view, business, now }: Props) {
+export function Waits({ view, business, now, pay = null }: Props & { /** What a company short of money lacks. */ readonly pay?: PayIn | null }) {
   // One that is over waits for nothing: what became of it is told, and whether its line may be proposed again.
   if (business.standing.finished) {
     const { line } = business.terms, since = view.cases.some((other) => other.id > business.id && other.terms.line === line);
@@ -74,7 +76,7 @@ export function Waits({ view, business, now }: Props) {
       </Panel>
     );
   }
-  const waits = waitsOf(view, business, view.month);
+  const waits = waitsOf(view, business, view.month, pay);
   return (
     <Panel title="What waits" flush>
       {waits.length === 0 ? (
@@ -212,7 +214,7 @@ function Page({ onWithdrawn, ...props }: Props & { readonly onWithdrawn: NonNull
           <SignedOrders business={business.id} onWithdrawn={onWithdrawn} />
           <Renewal business={business} now={props.now} />
           <Opening business={business} now={props.now} />
-          {business.standing.finished ? null : <Waits {...props} />}
+          {business.standing.finished ? null : <Waits {...props} pay={pay} />}
           {/* A family with an order of its own a month brings that up under the first panels: what is ordered once stands beside them. */}
           {Orders ? <BusinessOrders key={business.id} view={props.view} business={business} pay={pay} /> : null}
         </div>

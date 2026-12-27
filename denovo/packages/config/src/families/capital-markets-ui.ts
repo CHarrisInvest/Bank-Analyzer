@@ -32,6 +32,10 @@ export const capitalMarketsUiSchema = versioned(1, {
   clients: z.strictObject({ municipal: sentence.includes('{number}'), banking: sentence.includes('{number}') }),
   /** What a team costs and can do, told beside the agreement of a launch. */
   launch: z.strictObject({ people: sentence, partnerPeople: sentence, running: sentence, places: words('municipal', 'banking'), limits: sentence, bank: sentence, bounds: sentence }),
+  /** Of the issues clients bring, what the capital it opens on carries. */
+  issues: words('clients', 'part', 'company', 'bank', 'none', 'some', 'all', 'needs', 'other', 'board', 'cash'),
+  /** What a study of when it pays counts in, and where the capital there is cannot take that. */
+  counted: words('each', 'share', 'mix', 'company', 'bank', 'other', 'part'),
   orders: z.strictObject(Object.fromEntries(UNDERWRITING_ORDERS.map((key) => [key, order])) as Record<(typeof UNDERWRITING_ORDERS)[number], typeof order>),
   topics: z.strictObject(Object.fromEntries(UNDERWRITING_TOPICS.map((key) => [key, familyTopicSchema])) as Record<(typeof UNDERWRITING_TOPICS)[number], typeof familyTopicSchema>),
   /** The month's exception beside an order: only what is ordered. */
@@ -40,7 +44,7 @@ export const capitalMarketsUiSchema = versioned(1, {
   /** Of terms before they are signed: bounds that let nothing through, bounds at odds, and terms that would stop the desk. */
   notes: words('idle', 'smaller', 'unreviewed', 'full'),
   /** What the coming month would make of each piece of work, and of each holding told to be sold. */
-  verdicts: words('order', 'policy', 'delegated', 'nobody', 'sold', 'part'),
+  verdicts: words('order', 'policy', 'delegated', 'company', 'bank', 'nobody', 'sold', 'part'),
   figures: z.strictObject(Object.fromEntries(UNDERWRITING_FIGURES.map((key) => [key, figure])) as Record<(typeof UNDERWRITING_FIGURES)[number], typeof figure>),
   /** How busy clients were against an ordinary month; `bands` are where a dry month ends and a booming one begins, a first judgment for the words alone. */
   market: words('dry', 'usual', 'booming').extend({ bands: z.tuple([z.number().positive(), z.number().positive()]) }),

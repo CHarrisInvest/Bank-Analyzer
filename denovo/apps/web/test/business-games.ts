@@ -177,6 +177,20 @@ export const BUSINESS_GAMES = {
     b.play(s);
     return { engine: b.engine, game: s };
   },
+  /** A broker-dealer of the group, formed on little, that ran dry and was told to close while it still serves its clients. */
+  owingClients: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening(), id = need(b.authorize(s, lineOf('brokerDealer'))[0]), served = () => b.view(s, id).standing.close;
+    b.form(s, id, 60_000_000);
+    b.open(s, id);
+    for (let month = 0; !served()?.unpaid; month++) {
+      if (month > 30) throw new Error('the dealer never ran dry');
+      b.play(s);
+    }
+    b.sign(s, b.act(s, 'runoff', id));
+    b.play(s);
+    return { engine: b.engine, game: s };
+  },
   /** A bank that has closed its treasury management for good, with nothing of that desk left, and was then refused a trust department by its regulator. */
   refused: (assets) => {
     const b = companyBench(bankConfig, true, assets);
@@ -402,7 +416,7 @@ export const BUSINESS_GAMES = {
 } satisfies Record<string, (assets: EngineAssets) => Played>;
 export type BusinessGame = keyof typeof BUSINESS_GAMES;
 /** Those played on data whose counties have clients for the businesses that serve them for a fee (`marketAssets(true)`): a save opens on the data it was made with alone. */
-export const WITH_CLIENTS: ReadonlySet<BusinessGame> = new Set<BusinessGame>(['fiduciary', 'brokers', 'licensed', 'lenders', 'served', 'insured']);
+export const WITH_CLIENTS: ReadonlySet<BusinessGame> = new Set<BusinessGame>(['fiduciary', 'brokers', 'licensed', 'lenders', 'served', 'insured', 'owingClients']);
 export interface Played {
   readonly engine: Engine;
   readonly game: GameState;

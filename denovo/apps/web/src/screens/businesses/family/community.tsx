@@ -250,7 +250,7 @@ export function CreditsAhead({ ahead, now }: { readonly ahead: CommunityDeskView
 export function CommunityPanels({ business, now }: FamilyProps) {
   const view = useFamily('community', business.id), over = business.standing.finished, { value } = useMonthAhead(business.id, null), ahead = closeOf(value);
   if (!view) return null;
-  const { months } = view, last = months.at(-1), notes = noteTexts(view), carried = carriedText(view), span = spanText(months);
+  const { months } = view, last = months.at(-1), notes = noteTexts(view), carried = carriedText(view), even = evenText(view), span = spanText(months);
   return (
     <>
       {notes.length > 0 && !over ? (
@@ -284,7 +284,7 @@ export function CommunityPanels({ business, now }: FamilyProps) {
         <>
           <Panel title="Its figures" flush>
             <div className={table.noteBlock}>
-              {over ? null : <p>{evenText(view.breakEven)}</p>}
+              {over || even === null ? null : <p>{even}</p>}
               <FamilyTrend label="Interest, costs and what is left, month by month" now={now} months={months.map((m) => m.record.month)} series={[{ label: 'Interest', values: months.map((m) => m.interest) }, { label: 'Losses and costs', values: months.map((m) => m.losses + m.costs) }, { label: 'Left before tax', values: months.map((m) => m.result) }]} />
             </div>
             <FigureTable label="Its figures" last={monthNameAt(now, last.record.month)} year={span} rows={figureRows(months)} />

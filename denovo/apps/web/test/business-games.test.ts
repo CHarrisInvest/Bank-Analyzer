@@ -30,6 +30,7 @@ describe('the games the browser tests open with businesses in them', () => {
     ['referring', ['merchant effective']],
     ['behind', ['ria effective', 'settlement suspended', 'treasury effective', 'abl suspended', 'swapOffice effective']],
     ['owing', ['muniDealerCompany runoff', 'processing runoff']],
+    ['owingClients', ['brokerDealer runoff']],
     ['ended', ['syndications suspended']],
     ['refused', ['treasury runoff', 'trust refused']],
     ['partnered', ['networking effective', 'merchant effective', 'agentCards effective', 'syndications effective', 'muniDealer effective', 'baas_sponsor effective']],

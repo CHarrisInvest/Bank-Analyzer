@@ -387,8 +387,8 @@ export interface EngineApi {
   addonTrees(): ReturnType<Engine['addonTrees']>;
   /** Every agreement with an outside company, the offers that wait for an answer, and the companies the bank relies on. Money in cents. */
   partnerships(): ReturnType<Engine['partnerships']>;
-  /** What each way into one line must reach to cover its costs, on the terms the game proposes; with `terms`, the way they name alone, on them. Money in cents. */
-  businessStudies(line: string, terms?: BusinessTerms): ReturnType<Engine['businessStudies']>;
+  /** What each way into one line must reach to cover its costs, on the terms the game proposes; with `terms`, the way they name alone, on them, and a company of it formed on `capital`. Money in cents. */
+  businessStudies(line: string, terms?: BusinessTerms, capital?: number): ReturnType<Engine['businessStudies']>;
   /** The terms a launch opens with, drawn up for the month about to be played, and the capital its company would be formed on; null where the line has no such way. */
   launchProposal(line: string, mode: BusinessTerms['route']['mode']): ReturnType<Engine['launchProposal']>;
   /** What a launch on these terms would meet if it were signed now: what stops it, the board's answer, the reviews and their dates. */

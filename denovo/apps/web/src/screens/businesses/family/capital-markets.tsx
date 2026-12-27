@@ -24,7 +24,7 @@ import { useFamily } from '../use-family';
 import { useFamilyTeam } from '../use-family-team';
 import { lineName } from '../words';
 import {
-  breakEvenText, chosenText, clientName, closeOf, draftTerms, feeRate, figureRows, heldFor, likelyText, limitRows, marketText, peopleTexts, short, soldText, teamTexts, termsNotes, verdictOf, workText, type Ahead, type TermsDraft,
+  breakEvenText, chosenText, clientName, closeOf, countedText, draftTerms, feeRate, figureRows, heldFor, likelyText, limitRows, marketText, peopleTexts, short, soldText, teamTexts, termsNotes, verdictOf, workText, type Ahead, type TermsDraft,
 } from './capital-markets-words';
 import { same } from './same';
 
@@ -46,7 +46,7 @@ function Pick({ name, says, checked, disabled = false, onChange }: { readonly na
 }
 
 /** What clients ask of the desk, and what the coming month would make of each. Without `onChoose` nothing can be picked. */
-export function Offers({ view, now, chosen, ahead, onChoose }: { readonly view: Pick<UnderwritingView, 'line' | 'offers' | 'partner'>; readonly now: MonthRef; readonly chosen: readonly number[]; readonly ahead: Ahead | null; readonly onChoose: ((issuer: number, on: boolean) => void) | null }) {
+export function Offers({ view, now, chosen, ahead, onChoose }: { readonly view: Pick<UnderwritingView, 'line' | 'limits' | 'offers' | 'partner'>; readonly now: MonthRef; readonly chosen: readonly number[]; readonly ahead: Ahead | null; readonly onChoose: ((issuer: number, on: boolean) => void) | null }) {
   return (
     <TableScroll label="Work clients offer">
       <table className={cx(table.table, table.wrapHead)}>
@@ -68,7 +68,7 @@ export function Offers({ view, now, chosen, ahead, onChoose }: { readonly view: 
         </thead>
         <tbody>
           {view.offers.map((one) => {
-            const picked = chosen.includes(one.issuer), verdict = ahead ? verdictOf(one.issuer, ahead) : null;
+            const picked = chosen.includes(one.issuer), verdict = ahead ? verdictOf(one, ahead, view.limits) : null;
             return (
               <tr key={one.issuer} data-client={one.issuer}>
                 <th scope="row" className={table.lead}>
@@ -326,7 +326,7 @@ export function UnderwritingPanels({ business, now }: FamilyProps) {
   // What stands signed, or its rule by itself, is told where no order can be drafted beside it.
   const { value } = useMonthAhead(business.id, null), ahead = closeOf(value);
   if (!view) return null;
-  const last = view.months.at(-1), pays = breakEvenText(reach?.find((row) => row.id === business.id)), year = view.months.slice(-12), { netCapital } = view;
+  const last = view.months.at(-1), pays = breakEvenText(reach?.find((row) => row.id === business.id)), counted = reach?.find((row) => row.id === business.id)?.counted, year = view.months.slice(-12), { netCapital } = view;
   const trend = view.months;
   return (
     <>
@@ -356,7 +356,7 @@ export function UnderwritingPanels({ business, now }: FamilyProps) {
         <Panel title="Its figures" flush>
           <div className={table.noteBlock}>
             {view.market !== null && !over && !view.winding ? <p>{marketText(view.market)}</p> : null}
-            {pays ? <p>{`Break-even: ${pays}.`}</p> : null}
+            {pays ? <p>{[`Break-even: ${pays}.`, ...(counted ? [countedText(counted)] : [])].join(' ')}</p> : null}
             <FamilyTrend label="Fees, costs and what is left, month by month" now={now} months={trend.map((m) => m.month)} series={[{ label: 'Fees', values: trend.map((m) => m.fees) }, { label: 'Costs', values: trend.map((m) => m.office + m.work) }, { label: 'Left before tax', values: trend.map((m) => m.result) }]} />
           </div>
           <FigureTable label="Its figures" last={monthNameAt(now, last.month)} year={year.length === 12 ? 'Last 12 months' : `Its ${String(year.length)} ${year.length === 1 ? 'month' : 'months'}`} rows={figureRows(view.months, over ? 0 : view.limits.total)} />

@@ -1,6 +1,6 @@
-import { bankConfig, communityUi } from '@denovo/config';
+import { bankConfig, communityUi, processingUi } from '@denovo/config';
 import { createEngine } from '../../../packages/sim/src/index';
-import type { AgencyView, ClientMonth, CommunityDeskView, GameState, GuaranteedView, MortgageView, ProcessingView, ServicingView, TrustView, WealthView } from '@denovo/sim';
+import type { AgencyView, ClientMonth, CommunityDeskView, DecisionPatch, GameState, GuaranteedView, MortgageView, ProcessingView, ServicingView, TrustView, WealthView } from '@denovo/sim';
 import { describe, expect, it } from 'vitest';
 import * as communityBin from '../../../packages/sim/bin/community';
 import { ask as askProcessor, bench as processingBench } from '../../../packages/sim/bin/data-services';
@@ -20,7 +20,7 @@ import { premiumRows } from '../src/screens/businesses/family/agency-words';
 import { flowRows, monthRows, short } from '../src/screens/businesses/family/clients-words';
 import { figureRows as communityFigures, limitRows, moveRows } from '../src/screens/businesses/family/community-words';
 import * as lending from '../src/screens/businesses/family/lending-words';
-import { figureRows as processingFigures, volumeRows } from '../src/screens/businesses/family/processing-words';
+import { chargeRows, figureRows as processingFigures, volumeRows } from '../src/screens/businesses/family/processing-words';
 import { recordTexts } from '../src/screens/businesses/family/wealth-words';
 import type { FamilyFigure } from '../src/screens/businesses/FamilyFigures';
 
@@ -188,6 +188,45 @@ describe('figures a page tells beside its accounts', () => {
     expect(issuer?.has).toBe(all('asset') - all('liability'));
     expect(issuer?.has).toBeGreaterThan(0);
     expect(issuer?.needs).toBeGreaterThanOrEqual(bankConfig.mortgage.issuerBase);
+  });
+  it('has what an issuer must be worth grow with all it has issued, sold with the servicing and without', () => {
+    // A bank that makes government loans in its stand-in markets, and issues securities on them itself.
+    const e = createEngine({ ...bankConfig, standin: { ...bankConfig.standin, loans: { ...bankConfig.standin.loans, annualDemandShareOfDeposits: { res_fha_va: 0.1 } } } }, { checkInvariants: true });
+    const s = e.newGame(homes.setup), at = () => s.meta.monthIndex, on = (months = 1) => e.advance(s, { target: { months }, stopOn: [] }), order = (patch: DecisionPatch) => { expect(e.submitDecisions(s, patch), JSON.stringify(patch)).toMatchObject({ ok: true }); };
+    const route = { mode: 'build', producers: 2, rampMonths: 1, platformCents: 0 } as const, commit = (id: number) => ({ month: at(), id, action: 'commit' as const, amount: 0 });
+    order({ approvals: ['fhaVaLender'] });
+    on(5);
+    order({ loanOffered: { res_fha_va: true }, modes: { mortgageSales: 'manual' }, business: { id: 1, month: at(), action: 'launch', terms: { line: 'mortgage', route, mortgage: { product: 'res_fha_va', agency: 'ginnie', rural: false } } } });
+    on();
+    order({ business: { id: 2, month: at(), action: 'launch', terms: { line: 'servicing', route, servicing: { government: true, fairValue: false } } } });
+    on(10);
+    order({ business: { id: 1, month: at(), action: 'renew' } });
+    on();
+    order({ business: { id: 2, month: at(), action: 'renew' }, entityOrders: [commit(1)], loanSales: { mortgageShare: { res_fha_va: 1 } } });
+    on();
+    order({ entityOrders: [commit(2)], mortgage: { id: 1, month: at(), policy: { channel: 'retail', hedge: 1, limit: 640_000_000, processors: 2, execution: 'ginnie' } } });
+    on();
+    const seen = { sold: 0, kept: 0, both: 0 }, { issuerBase, issuerShare } = bankConfig.mortgage;
+    for (let month = 0; month < 16; month++) {
+      // First its loans go with their servicing, and later without: some of each are then out at once.
+      if (month === 6) order({ servicing: { id: 2, month: at(), policy: { retain: true, limit: 640_000_000, utilization: 1 } } });
+      on();
+      // Each by the last close of its own desk: the pools it still answers for, and the government loans it services.
+      const sold = need(s.mortgages?.[0]?.history.at(-1)).exposure, kept = need(s.entityBooks?.servicing?.[0]?.history.at(-1)).stock, { issuer } = need(e.familyView(s, 1)) as MortgageView;
+      expect(issuer?.needs).toBe(issuerBase + Math.round(issuerShare * (sold + kept)));
+      seen.sold += Number(sold > 0); seen.kept += Number(kept > 0); seen.both += Number(sold > 0 && kept > 0);
+    }
+    expect(Math.min(seen.sold, seen.kept, seen.both)).toBeGreaterThan(0);
+  });
+  it('has the bank’s charge for a month made of the people lent at the price billed, and the platform', () => {
+    const [engine, s, id] = need(GAMES.processing)(), view = need(engine.familyView(s, id)) as ProcessingView, { affiliate: a } = view;
+    const row = (name: string) => dollars(need(chargeRows(view).find((one) => one.name === name)).amount) * 100, { billed, platform, total } = processingUi.charge;
+    expect([a.lent > 0, row(platform.name) > 0]).toEqual([true, true]);
+    // The people lent are told to the thousandth: that much of one is the most the two may differ by, and half a dollar for each figure written.
+    expect(Math.abs(row(total.name) - row(platform.name) - a.lent * row(billed.name))).toBeLessThanOrEqual(a.billed / 1000 + 200);
+    // And it is what the bank then books for the coming month.
+    processor.play(s, 1);
+    expect(need((need(engine.familyView(s, id)) as ProcessingView).months.at(-1)).charge).toBe(a.charge);
   });
   it('counts the bank’s record of guaranteed loans over its window and no longer', () => {
     const s = sba(), { history } = need(s.entityBooks?.sba?.[0]), view = need(small.engine.familyView(s, 1)) as GuaranteedView, count = (rows: typeof history) => rows.reduce((n, one) => n + one.files, 0);

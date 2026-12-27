@@ -85,6 +85,12 @@ export function netCapitalOf(c:Catalog,equity:number,book:readonly Position[]){
  return netCapital(c,equity,held(book)-shares,0,shares);
 }
 /** The desk's part of an issue, in whole denominations: all of it, or a partner's share of a several account. */
+/** The smallest underwriting the municipal line's clients bring, as far as whoever signs takes part of it; null for a house that also places debt and advises, which ties up no money. */
+export function smallestTake(c:Catalog,line:string,share:number){
+ if(isBanking(line))return null;
+ const {sizes,vary,denomination:unit}=c.config.capitalMarkets.flow,par=Math.max(1,Math.round(Math.min(...sizes.map(x=>x.par))*(1-vary)/unit))*unit;
+ return share===1?par:Math.floor(par*share/unit)*unit;
+}
 export function allotment(c:Catalog,x:Mandate,share:number){
  const unit=unitOf(c,x);
  return share===1?x.par:Math.floor(x.par*share/unit)*unit;

@@ -131,6 +131,14 @@
     "relied": "About {percent:shocks.suppliers.annual} of such companies fail in a year. The business then takes nothing new for {count:shocks.suppliers.months.0} to {months:shocks.suppliers.months.1}, until a successor takes the agreement over on the same terms.",
     "none": "In this game it does not fail or leave by itself."
   },
+  "failed": {
+    "end": "Nothing new is done under it any more, whatever its date.",
+    "renewal": "It cannot be renewed: a failed company signs nothing.",
+    "notice": "None: the company is gone.",
+    "fails": "It has failed already, and never comes back.",
+    "successor": "The company has failed. A successor goes on with this agreement on the same terms, and the business with it.",
+    "relied": "Failed. A successor serves the businesses named here"
+  },
   "restarts": {
     "asks": "The business does not start again by itself: once the company is back, you order it on the page of the business.",
     "itself": "The business takes up its work again by itself once the company is back."

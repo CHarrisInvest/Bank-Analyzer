@@ -43,11 +43,11 @@ function rowsOf<K extends string, H>(keys: readonly K[], names: Named<K>, reads:
     return [{ id: key, name: names[key].name, how: names[key].how, last: write(one), year: write(span), ...(sums.includes(key) ? { sum: true } : {}) }];
   });
 }
-/** Its own borrowers found no room: its door was open to them, and its people or its limit ran short. */
+/** Turned away for another reason: all who would have come through its door, whatever it bought beside (`capacityLost` takes that off). Its own borrowers found no room: its door was open to them, and its people or its limit ran short. */
 const forWant = ({ channel, reason }: Pick<MortgageMonth, 'channel' | 'reason'>): boolean => channel !== 'correspondent' && (reason === '' || reason === 'Waiting for processing');
 export const mortgageLoans = (months: MortgageView['months']): FamilyFigure[] =>
   rowsOf(MORTGAGE_LOANS, mortgage.loans, {
-    applications: (h: MortgageMonth) => h.applications, promised: (h) => h.locked, lost: (h) => (forWant(h) ? h.capacityLost : 0), away: (h) => (forWant(h) ? 0 : h.capacityLost), due: (h) => h.due, fell: (h) => -h.fallout, made: (h) => h.closed + h.bought, kept: (h) => h.hfi, forSale: (h) => h.hfs, sold: (h) => h.delivered,
+    applications: (h: MortgageMonth) => h.applications, promised: (h) => h.locked, lost: (h) => (forWant(h) ? h.capacityLost : 0), away: (h) => (forWant(h) ? 0 : h.refiDemand + h.purchaseDemand), due: (h) => h.due, fell: (h) => -h.fallout, made: (h) => h.closed + h.bought, kept: (h) => h.hfi, forSale: (h) => h.hfs, sold: (h) => h.delivered,
   }, months, { always: ['promised', 'due', 'made', 'forSale', 'sold'], sums: ['made'] });
 export const mortgageFigures = (months: MortgageView['months']): FamilyFigure[] =>
   rowsOf(MORTGAGE_FIGURES, mortgage.figures, {
