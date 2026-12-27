@@ -231,14 +231,15 @@ export function closingOwes(c: Pick<Business, 'status' | 'terms' | 'entity' | 'd
   const leaving = (standing.close?.people ?? 0) > 0 && entity.cash < standing.severance * (last?.payroll ?? 0);
   return owes > 0 || (handed && (Boolean(last?.stock) || Boolean(last?.merchant?.carry.held) || leaving)) ? owes : null;
 }
-/** What can be done for a company short of money: nothing is needed; one payment does it, or several; some from next month do, the month's orders being signed; some do later, none being taken or no cash there now; closing it does; its owner needs more money before either; or no payment is taken as things stand. */
+/** What can be done for a company short of money: nothing is needed; one payment does it, or several; one next month does, this month's orders being signed; some do later, none being taken now or no cash there; closing it does; its owner needs more money before either; or no payment is taken as things stand. */
 export type Verdict = 'enough' | 'once' | 'months' | 'later' | 'soon' | 'close' | 'owner' | 'shut';
 /** The one judgment of it, by the engine's play forward (`payIn`): Home, its page and the order to pay in all tell this. */
-export function verdictOf({ payments, busy, next, closes, shut }: Pick<PayIn, 'payments' | 'busy' | 'next' | 'closes' | 'shut'>): Verdict {
+export function verdictOf({ payments, nextMonth, next, closes, shut }: Pick<PayIn, 'payments' | 'nextMonth' | 'next' | 'closes' | 'shut'>): Verdict {
   if (payments === 0) return 'enough';
   if (payments !== null) return payments === 1 ? 'once' : 'months';
-  if (next) return busy ? 'later' : 'soon';
-  return busy && next === null ? 'later' : closes ? 'close' : shut !== null ? 'shut' : 'owner';
+  if (nextMonth) return 'later';
+  if (next) return 'soon';
+  return closes ? 'close' : shut !== null ? 'shut' : 'owner';
 }
 /**
  * What waits for its owner to decide in a company's money, in a sentence with no sum: bills past their date that it cannot pay, or

@@ -250,7 +250,7 @@ describe('a word for each figure beside it', () => {
 });
 
 describe('a company that winds down and owes, or is over and holds (findings R3-1, R3-18)', () => {
-  const pay: PayIn = { winding: true, later: [], hands: null, way: null, tied: false, serves: false, ends: 50, owes: 49_278_950, holds: 0, burns: 0, signed: 0, busy: false, amount: 49_278_950, proposed: 49_278_950, payments: 1, held: null, works: 43, clears: 44, restarts: false, owner: 'parent', shut: null, closes: null, next: null };
+  const pay: PayIn = { winding: true, later: [], hands: null, way: null, tied: false, serves: false, ends: 50, owes: 49_278_950, holds: 0, burns: 0, signed: 0, busy: false, amount: 49_278_950, proposed: 49_278_950, payments: 1, held: null, works: 43, clears: 44, restarts: false, owner: 'parent', shut: null, closes: null, next: null, nextMonth: false };
   it('is told what stands, the payment that ends it to the cent, and when nothing is left', () => {
     const text = payTexts(pay, false).join(' ');
     plain(text);

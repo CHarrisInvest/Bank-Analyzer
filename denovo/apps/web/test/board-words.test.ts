@@ -168,7 +168,7 @@ describe('what the board was asked of a business', () => {
     alike(s);
   });
   const games = new Map<string, Played>();
-  beforeAll(async () => { for (const clients of [true, false]) { const assets = await marketAssets(clients); for (const name of ['proposing', 'handingOver', 'restarting', 'expired', 'licensed'] as const) if (WITH_CLIENTS.has(name) === clients) games.set(name, BUSINESS_GAMES[name](assets)); } }, 115_000);
+  beforeAll(async () => { for (const clients of [true, false]) { const assets = await marketAssets(clients); for (const name of ['proposing', 'handingOver', 'restarting', 'expired', 'licensed', 'refused'] as const) if (WITH_CLIENTS.has(name) === clients) games.set(name, BUSINESS_GAMES[name](assets)); } }, 115_000);
   const game = (name: BusinessGame) => { const { engine, game } = need(games.get(name)); return { engine, s: engine.load(engine.save(game)) }; };
   it.each([
     ['proposing', 'the board agreed to Community development desk and Municipal dealer in the bank as new lines of business.'],
@@ -203,6 +203,43 @@ describe('what the board was asked of a business', () => {
     expect(engine.submitDecisions(s, { business: { action: 'relicense', id: 1, month: s.meta.monthIndex, evidence: evidence as never } })).toMatchObject({ ok: true });
     expect(said(s)).toEqual(['the board agreed to filing for a new license for Full insurance agency.']);
   });
+  /** The minutes of which the board's page says that they hold, of the whole record. */
+  const holding = (s: GameState, engine = b.engine) => boardOf(engine, s).minutes.map((one) => minuteRow(one)).filter(({ again }) => again !== null).map(({ asked }) => asked);
+  it('says that an approval holds only while its time is not up and its business waits for it', () => {
+    const play = (engine: Played['engine'], s: GameState, months = 1) => { engine.advance(s, { target: { months }, stopOn: [] }); };
+    // Two of the month, on their way, and for as long as they are.
+    const asked = ['Community development desk as a new line of business', 'Municipal dealer in the bank as a new line of business'], on = game('proposing');
+    expect(holding(on.s, on.engine)).toEqual(asked);
+    for (let k = 0; k < 12; k++) {
+      play(on.engine, on.s);
+      const waits = on.s.businesses.cases.filter((one) => ['review', 'building'].includes(one.status) && on.s.meta.monthIndex < one.consent + bankConfig.governance.expires).map((one) => asked[one.id - 1]);
+      expect(holding(on.s, on.engine)).toEqual(waits);
+    }
+    expect(holding(on.s, on.engine)).toEqual([]);
+    // Run out; then renewed, which holds in its place until it is carried out, and neither after it.
+    const lapsed = game('expired'), late = need(lapsed.s.businesses.cases.at(-1)).id;
+    expect(holding(lapsed.s, lapsed.engine)).toEqual([]);
+    expect(lapsed.engine.submitDecisions(lapsed.s, { business: { action: 'renew', id: late, month: lapsed.s.meta.monthIndex } })).toMatchObject({ ok: true });
+    expect(holding(lapsed.s, lapsed.engine)).toEqual(['Another approval for Syndications']);
+    play(lapsed.engine, lapsed.s);
+    expect(holding(lapsed.s, lapsed.engine)).toEqual([]);
+    // A restart signed holds until it is played, and what its business was first approved by no longer does.
+    const again = game('restarting');
+    expect(holding(again.s, again.engine)).toEqual(['Starting Settlement company again']);
+    play(again.engine, again.s);
+    expect(holding(again.s, again.engine)).toEqual([]);
+    // Refused by its regulator, or taken back, with the approval's time not up.
+    const { engine, s } = game('refused'), trust = need(s.businesses.cases.find((one) => one.status === 'refused')), minute = need(boardOf(engine, s).minutes.find((one) => one.month === trust.consent));
+    expect([minute.accepted, minute.withdrawn, minute.effective, minute.expires > s.meta.monthIndex]).toEqual([true, false, null, true]);
+    expect(holding(s, engine)).toEqual([]);
+    const back = b.opening();
+    b.sign(back, b.launch(back, lineOf('swapOffice').terms));
+    b.play(back);
+    expect(holding(back)).toEqual(['Swap company of the bank as a new line of business']);
+    b.sign(back, b.act(back, 'cancel', 1));
+    b.play(back);
+    expect(holding(back)).toEqual([]);
+  }, 60_000);
   it('has words for one and for several of every order, with every sum in it', () => {
     for (const [order, words] of Object.entries(homeUi.board.orders)) for (const text of Object.values(words)) expect([order, text.includes('{amount}')]).toEqual([order, ['capitalize', 'commit', 'advance', 'distribute'].includes(order)]);
     for (const [, { game: s }] of games) for (const minute of minutesOf(briefing(s).decisions as never)) readable(minuteText(minute));

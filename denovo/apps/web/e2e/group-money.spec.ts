@@ -68,7 +68,7 @@ test('the page tells what the holding company owes and the order that pays it, a
     await go(page, 'corporate/structure');
     if (k < 3) {
       await expect(panel).toContainText('Signed: it offers');
-      await expect(panel).toContainText('No other order is needed.');
+      await expect(panel).toContainText('With what is signed it pays its own debts');
       await expect(panel).not.toContainText('close a company');
       await expect(panel.getByRole('combobox')).toHaveCount(0);
     }

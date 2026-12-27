@@ -64,23 +64,25 @@
     "soon": "If they stay unpaid its supervisor restricts it, and its companies may then take on nothing new.",
     "how": "They are paid by themselves, the oldest first, as soon as the holding company has the cash: so what pays them is an order that brings it cash. {needs} would pay what it owes now and what falls due in the year ahead, about {year}.",
     "holds": "It holds {cash} of that.",
-    "clears": "Following this order alone, it owes nothing past its date and is free again from {month}.",
-    "lapses": "Following this order alone, it is free again from {month}, but something is unpaid again from {again}: it takes more.",
-    "unclear": "Following this order alone, it is not free again within the {count} months followed here.",
-    "besides": "With this order beside what is signed, it owes nothing past its date and is free again from {month}.",
-    "besideLapses": "With this order beside what is signed, it is free again from {month}, but something is unpaid again from {again}: it takes more.",
-    "besideUnclear": "With this order beside what is signed, it is not free again within the {count} months followed here.",
+    "clears": "As things stand, following this order alone it owes nothing past its date and is free again from {month}.",
+    "lapses": "As things stand, following this order alone it is free again from {month}, but something is unpaid again from {again}: it takes more.",
+    "unclear": "As things stand, following this order alone it is not free again within the {count} months followed here.",
+    "besides": "As things stand, with this order beside what is signed it owes nothing past its date and is free again from {month}.",
+    "besideLapses": "As things stand, with this order beside what is signed it is free again from {month}, but something is unpaid again from {again}: it takes more.",
+    "besideUnclear": "As things stand, with this order beside what is signed it is not free again within the {count} months followed here.",
     "signed": {
       "company": "Signed: {company} sends {amount} home.",
       "dividend": "Signed: the bank pays it a dividend of {amount}.",
       "stock": "Signed: it offers {shares} new shares at {price} each, {amount} before fees if all of them find a buyer.",
       "debt": "Signed: it borrows or raises {amount}.",
-      "comes": "The cash comes as {month} is played.",
+      "comes": "The cash is due as {month} is played.",
       "never": "As things stand, no cash comes of it in the {count} months followed here.",
-      "settles": "With what is signed, it owes nothing past its date and is free again from {month}. No other order is needed.",
-      "held": "It has the cash for that by now: it is free again from {month}, and no order is needed.",
-      "lapses": "As it stands, it is free again from {month}. Something is unpaid again from {again}, unless more cash comes by then.",
-      "short": "With what is signed alone, it is not free again within the {count} months followed here."
+      "settles": "With what is signed it pays its own debts: as things stand, it owes nothing past its date and is free again from {month}.",
+      "covers": "With what is signed it pays its own debts: as things stand, it owes nothing past its date in the {count} months followed here.",
+      "held": "It has the cash for its own debts by now: as things stand, it is free again from {month}.",
+      "lapses": "As things stand, it is free again from {month}, but something is unpaid again from {again} unless more cash comes by then.",
+      "lasts": "As things stand, its cash lasts until {again}, unless more comes by then.",
+      "short": "As things stand, with what is signed alone it is not free again within the {count} months followed here."
     },
     "ways": {
       "company": {
@@ -97,6 +99,7 @@
         "says": "{shares} shares offered at {price} each: {amount} before fees if all of them find a buyer."
       }
     },
+    "dry": "As things stand, it would bring no cash.",
     "choose": "How it is to get the cash",
     "none": "None of these is open this month. Each is tried again every month. What it could borrow, or raise by notes and preferred stock, stands under Debt."
   },

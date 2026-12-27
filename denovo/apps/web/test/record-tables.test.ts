@@ -112,11 +112,42 @@ it('says how a rating follows from its points, a step at a time, in the figures 
   expect(says).not.toMatch(/[{}_]|undefined|NaN/);
   // The sentence is held to the rule itself: up one step and only after a quarter that pointed higher, down one step, or up to three from two too high or under stress.
   expect([review(top, false, better, 0).grade, review(top, true, better, 0).grade, review(better, false, better + 1, 0).grade, review(better, false, better + 5, 0).grade, review(better, false, better + 1, ratings.stress).grade - better]).toEqual([top, top - 1, better + 1, better + ratings.stressSteps, 1]);
-  expect(says).toContain('It rises one step in a quarter, and only where the quarter before pointed higher already. It falls one step, or up to 3 at once where it stands 2 or more too high or banks are under stress.');
+  expect(says).toContain('It rises one step at a time and never two quarters in a row: only where the quarter before left it as it was while the agency aimed higher already. From D it goes to CCC first, without that wait. It falls one step, or up to 3 at once where it stands 2 or more too high or banks are under stress.');
   expect(says).toContain('With under 12 months of results it is BB at best.');
   expect(says).toContain('bring it to D at once');
   expect(says).toContain('up to 6 points, all of them where it stands 5% under its trend, and failures of banks up to 7.');
   expect(tables.pointsOf(88.930855)).toBe(88.9);
+});
+it('the steps told of a rating are the agency’s own over many quarters in a row, up and down', () => {
+  const worst = ratings.scale.length - 1, at = (grade: string) => ratings.scale.findIndex(([name]) => name === grade), firsts = ratings.scale.map((_, k) => k).slice(1);
+  /** The sentence of the page, read as it stands: the rating of a quarter from the one before, whether that was left as it was while the agency aimed higher, what it aims at now, and whether banks are under stress. */
+  const said = (old: number, waited: boolean, aim: number, stress: boolean) => {
+    if (aim === worst) return worst;
+    if (old === worst) return worst - 1;
+    if (aim < old) return waited ? old - 1 : old;
+    return Math.min(aim, old + (aim - old >= ratings.watchGap || stress ? ratings.stressSteps : 1));
+  };
+  /** Plays the rule and the sentence side by side, and gives the ratings of the quarters. */
+  const run = (from: number, quarters: readonly { readonly aim: number; readonly stress: boolean }[]) => {
+    let last: { readonly grade: number; readonly outlook: string } = { grade: from, outlook: 'stable' }, told = from, waited = false;
+    return quarters.map(({ aim, stress }, k) => {
+      const before = told;
+      last = review(last.grade, last.outlook === 'positive', aim, stress ? ratings.stress : 0);
+      told = said(told, waited, aim, stress);
+      waited = told === before && aim < told;
+      expect(last.grade, JSON.stringify([from, k, quarters])).toBe(told);
+      return told;
+    });
+  };
+  const held = (from: number, aim: number, quarters: number, stress = false) => run(from, Array.from({ length: quarters }, () => ({ aim, stress })));
+  // From every rating toward every other, held for as long as it takes: with calm and with stress.
+  for (const from of firsts) for (const aim of firsts) for (const stress of [false, true]) expect(held(from, aim, 2 * worst + 2, stress).at(-1)).toBe(aim);
+  // A step up every second quarter, never two in a row.
+  expect(held(at('BBB-'), at('A'), 6)).toEqual(['BBB-', 'BBB', 'BBB', 'BBB+', 'BBB+', 'A'].map(at));
+  expect(held(at('B'), at('A'), 12).indexOf(at('A'))).toBe(11);
+  expect(held(at('A'), at('BB'), 3)).toEqual(['BBB-', 'BB', 'BB'].map(at));
+  // And where the agency changes its mind on the way: every aim after every other, three quarters of each.
+  for (const from of firsts) for (const a of firsts) for (const b of firsts) for (const stress of [false, true]) run(from, [a, b, a, a, b, b, a, a, a, b].map((aim, k) => ({ aim, stress: stress && k % 3 === 0 })));
 });
 it('what a value is made of adds up: earnings before and after tax, and what shareholders ask for', () => {
   for (const { engine, game } of games) {

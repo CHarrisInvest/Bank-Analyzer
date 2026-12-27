@@ -6,7 +6,7 @@ import { parseConfig, versioned } from './parse';
 const holding = (...figures: readonly string[]) => sentence.refine((text) => figures.every((figure) => text.includes(`{${figure}}`)), `It must hold ${figures.join(' and ')}`);
 /** What Home and Delegation say of the businesses, of what waits for the player, and of the board and the company's stock and debt (19 §3.1, 26 §§1, 2 and 5; Stage 35, G2). What stands in braces the screen fills. No save digests this file. */
 export const homeUiSchema = versioned(1, {
-  waits: z.strictObject({ title: sentence, says: sentence, go: holding('name'), /** Of a company that winds down: with something past its date, and with nothing. */ owes: holding('amount'), clear: sentence, nothing: sentence, dates: sentence, none: sentence, renewal: sentence, /** Of a company of the group, with no sum: its page has the only one. `Later`: the month's orders for the group's money are signed without it. `Here`: said on that page itself. */ unpaid: sentence, unpaidHere: sentence, unpaidLater: sentence, /** What can be done is not known yet; it takes payments of several months; none can be made now, and later ones do it; only closing it does; its owner has too little for either; and no payment is taken now. `{by}`: `page`, or `here` on that page itself. */ bills: holding('by'), months: holding('by'), soon: holding('by'), close: holding('by'), owner: holding('by'), shut: holding('by'), by: keyed('page', 'here'), left: sentence, leftLater: sentence }),
+  waits: z.strictObject({ title: sentence, says: sentence, go: holding('name'), /** Of a company that winds down: with something past its date, and with nothing. */ owes: holding('amount'), clear: sentence, nothing: sentence, dates: sentence, none: sentence, renewal: sentence, /** Of a company of the group, with no sum: its page has the only one. `Later`: the month's orders for the group's money are signed without it, and a payment next month is found to do it. `Here`: said on that page itself. */ unpaid: sentence, unpaidHere: sentence, unpaidLater: sentence, /** What can be done is not known yet; it takes payments of several months; none can be made now, and later ones do it; only closing it does; its owner has too little for either; and no payment is taken now. `{by}`: `page`, or `here` on that page itself. */ bills: holding('by'), months: holding('by'), soon: holding('by'), close: holding('by'), owner: holding('by'), shut: holding('by'), by: keyed('page', 'here'), left: sentence, leftLater: sentence }),
   businesses: keyed('title', 'all'),
   /** The stop a player may choose for playing several months: its name, what it does, and the heading of what it stopped for. */
   stop: keyed('setting', 'says', 'title'),
@@ -15,7 +15,7 @@ export const homeUiSchema = versioned(1, {
   /** The board's minutes: what was put to it, what came of it, and why, by the engine's own words. */
   board: z.strictObject({
     agreed: holding('what'), refused: holding('what'), counter: holding('what'), lost: holding('what'), withdrawn: holding('what'), /** It agreed, and nothing came of it. */ blocked: holding('what'),
-    /** Beside a consent that is not carried out yet. */
+    /** Beside an approval whose time is not up, while the business it is for waits for it. */
     again: sentence,
     /** The same in a few words, for the board's own record. */
     outcomes: keyed('agreed', 'refused', 'counter', 'lost', 'withdrawn', 'blocked'),

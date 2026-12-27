@@ -393,6 +393,7 @@
     { "code": "Lacks unencumbered parent cash", "says": "The holding company has too little cash that is free." },
     { "code": "Restore capital, cash or board confidence before expanding", "says": "The board says no for now: capital, cash or its confidence in you is too low to expand.", "mend": "Raise capital or cash, or win the board’s confidence back, and propose it again.", "to": "/play/corporate/board" },
     { "code": "Risk exceeds mandate", "says": "The board says it is too large for the bank. Ask for a smaller sum, or for one that pays back sooner.", "mend": "Choose a way that costs less, or raise the owner’s equity.", "to": "/play/corporate/board" },
+    { "code": "Board confidence allows no payment", "says": "The board’s confidence in you is too low: it agrees to no sum, however small." },
     { "code": "No majority of outstanding common", "says": "The shareholders voted it down.", "mend": "Win the shareholders over, or choose a way that needs no vote of theirs.", "to": "/play/corporate/stock" },
     { "code": "Within mandate", "says": "The board has not approved it." },
     { "code": "Public welfare limit", "says": "It would take the bank’s community development holdings over what the law allows of its capital." },

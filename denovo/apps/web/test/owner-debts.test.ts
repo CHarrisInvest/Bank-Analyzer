@@ -38,7 +38,7 @@ function follow(engine: Engine, s: GameState, kind: OwnerDebts['ways'][number]['
       comes ??= need(owner.signed[0]).comes;
       expect(need(owner.signed[0]).comes).toBe(comes);
       expect(signed[0]).toMatch(/^Signed: /);
-      expect(signed[1]).toContain('No other order is needed.');
+      expect(signed[1]).toMatch(/^With what is signed it pays its own debts: as things stand, /);
     } else expect(s.meta.monthIndex).toBeGreaterThan(need(comes));
     told.push(text);
     const cash = owner.cash;
@@ -49,8 +49,8 @@ function follow(engine: Engine, s: GameState, kind: OwnerDebts['ways'][number]['
   return told;
 }
 /** Every dollar of the holding company's is in its settlement company, and it has just run out of cash. */
-function dry(more?: (b: ReturnType<typeof companyBench>, s: GameState) => void) {
-  const b = companyBench(bankConfig, true, assets), s = b.opening();
+function dry(more?: (b: ReturnType<typeof companyBench>, s: GameState) => void, seed?: string) {
+  const b = companyBench(bankConfig, true, assets), s = b.opening(seed);
   more?.(b, s);
   const id = need(b.authorize(s, lineOf('settlement'))[0]), owes = () => { const owner = need(b.engine.groupMoney(s).owner); return owner.unpaid > 0 || owner.missed.length > 0; };
   b.form(s, id);
@@ -84,7 +84,7 @@ describe('followed as told, a way has the holding company free in the month told
     const beside = panel(engine, other);
     expect(beside.owner).toMatchObject({ signed: [{ way: 'dividend', comes: null }], settled: { clears: null } });
     expect(beside.text).toContain('no cash comes of it');
-    expect(beside.text).toContain('With this order beside what is signed, it owes nothing past its date');
+    expect(beside.text).toContain('with this order beside what is signed it owes nothing past its date');
     follow(engine, s, 'company');
   }, 90_000);
   it('new shares, with a loan whose payment was missed: what is told covers its interest, and nothing is missed for the year promised', () => {
@@ -111,6 +111,85 @@ describe('followed as told, a way has the holding company free in the month told
     const clear = { ...need(engine.groupMoney(game).owner), unpaid: 0, overdue: false, restricted: false, needs: 100_00, year: { bills: 60_00, interest: 40_00, principal: 0, dividends: 0 } };
     expect(owedTexts({ ...clear, cash: 100_00 }, nowOf(game))).toEqual(['The holding company owes nothing past its date. In the year ahead it has to pay about $60 of bills and $40 of interest, out of its own cash of $100.']);
     expect(owedTexts({ ...clear, cash: 99_00 }, nowOf(game))[0]).toContain(owed.reaches);
+  }, 60_000);
+});
+
+describe('orders for its cash one after another, with a month in between in which it runs short again', () => {
+  const borrow = (engine: Engine, s: GameState, amount: number) => expect(engine.submitDecisions(s, { instrument: { action: 'issue', entity: 2, authorized: true, kind: 'term', rate: 'floating', months: 60, amount, callable: false, minimum: 100 } }).ok).toBe(true);
+  /** Offers so many new shares at the price of the day, to settle two months on. */
+  const offer = (engine: Engine, s: GameState, shares: number) => { const price = need(engine.common(s).prices.find((one) => one.action === 'placement')?.quote).price; expect(engine.submitDecisions(s, { common: { authorized: true, action: 'placement', issuer: 2, shares, price, minimum: 1, settle: s.meta.monthIndex + 2 } }).ok).toBe(true); return shares * price; };
+  const ENOUGH = 'With what is signed it pays its own debts: as things stand, it owes nothing past its date';
+  it('a loan that lasts a month and then new shares: the sale is judged from the month its own cash comes, is no larger than it takes, and is told alike until it settles', () => {
+    const { engine, s } = dry(undefined, 'A3');
+    borrow(engine, s, 15_000_00);
+    month(engine, s);
+    const signedAt = s.meta.monthIndex, { owner, text } = panel(engine, s), way = need(owner.ways.find((one) => one.way === 'stock')), clears = need(way.clears), gap = need(owner.settled.again);
+    // The loan alone frees it for one month; the cash of the sale comes after it has run short again.
+    expect([gap - need(owner.settled.clears), clears > gap, way.again]).toEqual([1, true, null]);
+    expect(text).toContain('but something is unpaid again from');
+    // The size tried before it does not carry the company through.
+    const smaller = engine.load(engine.save(s)), { larger, lot } = groupMoneyUi.reckoned.ways, terms = need(need(way.patch).common) as { shares: number };
+    expect(engine.submitDecisions(smaller, { common: { ...terms, shares: Math.floor(terms.shares / larger / lot) * lot } } as NonNullable<typeof way.patch>).ok).toBe(true);
+    expect(need(engine.groupMoney(smaller).owner).settled.again).not.toBeNull();
+    expect(engine.submitDecisions(s, need(way.patch)).ok).toBe(true);
+    const short: boolean[] = [];
+    while (s.meta.monthIndex < clears) {
+      const now = panel(engine, s);
+      expect(now.owner.signed).toContainEqual({ way: 'stock', amount: way.amount, shares: way.shares, id: null, comes: clears - 1 });
+      expect(now.owner).toMatchObject({ settled: { clears, again: null }, ways: [] });
+      expect(now.text).toContain('Signed: it offers');
+      expect(now.text).toContain(ENOUGH);
+      expect(now.text).not.toContain(owed.reaches);
+      expect(now.text).not.toContain('no cash comes of it');
+      short.push(!free(now.owner));
+      month(engine, s);
+    }
+    // It owed, owed nothing for a month, and owed again: the page said the same in each.
+    expect(short).toEqual([true, false, true]);
+    for (; s.meta.monthIndex < signedAt + followed; month(engine, s)) expect(free(need(engine.groupMoney(s).owner)), String(s.meta.monthIndex)).toBe(true);
+  }, 100_000);
+  it('while nothing is owed yet, what is signed is told in every month until its cash comes, and no more is asked for where it is enough', () => {
+    const { engine, s } = dry(undefined, 'A3');
+    borrow(engine, s, 30_000_00);
+    while (!free(panel(engine, s).owner)) month(engine, s);
+    const alone = panel(engine, s);
+    expect(alone.owner.signed).toEqual([]);
+    expect(alone.text).toContain(owed.reaches);
+    // A sale far too small is told with the month its cash runs out, and that is the month.
+    const small = engine.load(engine.save(s));
+    offer(engine, small, 1000);
+    const told = panel(engine, small), out = need(told.owner.settled.again);
+    expect(told.text).toMatch(/Signed: it offers 1,000 new shares .*As things stand, its cash lasts until \w+ \d{4}, unless more comes by then\.$/);
+    expect(told.text).not.toContain(owed.reaches);
+    for (; small.meta.monthIndex < out; month(engine, small)) expect(free(need(engine.groupMoney(small).owner))).toBe(true);
+    expect(free(need(engine.groupMoney(small).owner))).toBe(false);
+    const amount = offer(engine, s, 40_000), settles = s.meta.monthIndex + 2;
+    for (; s.meta.monthIndex <= settles; month(engine, s)) {
+      const { owner, text } = panel(engine, s);
+      expect(free(owner)).toBe(true);
+      expect(owner).toMatchObject({ signed: [{ way: 'stock', amount, comes: settles }], settled: { clears: s.meta.monthIndex, again: null }, ways: [] });
+      expect(text).toContain('Signed: it offers 40,000 new shares');
+      expect(text).toContain(ENOUGH);
+      expect(text).toContain(`in the ${String(followed)} months followed here`);
+      expect(text).not.toContain(owed.reaches);
+    }
+    expect(panel(engine, s).owner.signed).toEqual([]);
+    for (const end = settles - 2 + followed; s.meta.monthIndex <= end; month(engine, s)) expect(free(need(engine.groupMoney(s).owner)), String(s.meta.monthIndex)).toBe(true);
+  }, 100_000);
+  it('a sale that would find no price in the month it settles is shut, and signed all the same it brings nothing', () => {
+    const { engine, s } = dry();
+    month(engine, s);
+    month(engine, s);
+    month(engine, s);
+    const { owner, ways } = panel(engine, s), k = owner.ways.findIndex((one) => one.way === 'stock');
+    expect(owner.ways[k]).toMatchObject({ patch: null, dry: true, clears: null });
+    expect(ways[k]).toBe(owed.dry);
+    offer(engine, s, 60_000);
+    expect(panel(engine, s).text).toContain('no cash comes of it');
+    month(engine, s);
+    month(engine, s);
+    month(engine, s);
+    expect([s.common.orders.at(-1)?.status, need(engine.groupMoney(s).owner).cash]).toEqual(['failed', 0]);
   }, 60_000);
 });
 

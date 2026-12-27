@@ -111,9 +111,9 @@ export function minuteText({ kind, decision, reason, accepted, withdrawn, about 
   return withdrawn ? says : [says, known ? known.says : ended(capital(plain(reason)))].filter(Boolean).join(' ');
 }
 /** One minute of the board's own record: what was put to it, what came of it in a few words, and Home's sentence of it. */
-export function minuteRow({ proposal: { kind }, decision, reason, accepted, withdrawn, effective, about }: Omit<Minute, 'kind' | 'about'> & { readonly effective: number | null; readonly proposal: Pick<Minute, 'kind'>; readonly about: Decision['about'] }): { readonly asked: string; readonly outcome: string; readonly says: string; /** What still holds of a consent that stands and is not carried out. */ readonly again: string | null } {
+export function minuteRow({ proposal: { kind }, decision, reason, accepted, withdrawn, about, holds }: Omit<Minute, 'kind' | 'about'> & { /** The board's approval still stands, and what it was given for waits for it. */ readonly holds: boolean; readonly proposal: Pick<Minute, 'kind'>; readonly about: Decision['about'] }): { readonly asked: string; readonly outcome: string; readonly says: string; /** On what an approval holds, while it does. */ readonly again: string | null } {
   const minute = { kind, decision, reason, accepted, withdrawn, about: about ? [about] : [] };
-  return { asked: capital(proposedText(minute)), outcome: words.board.outcomes[outcomeOf(minute)], says: minuteText(minute), again: accepted && !withdrawn && effective === null ? words.board.again : null };
+  return { asked: capital(proposedText(minute)), outcome: words.board.outcomes[outcomeOf(minute)], says: minuteText(minute), again: holds ? words.board.again : null };
 }
 /** The month's minutes, each kind of proposal answered alike told once, with all the businesses it was for: the orders for the group's money are signed together. */
 export function minutesOf(decisions: readonly Decision[]): (Minute & Pick<Decision, 'month'>)[] {

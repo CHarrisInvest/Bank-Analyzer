@@ -86,13 +86,17 @@ export interface FilesView {
   /** The bank that serves its borrowers now; null while this one does. */
   readonly successor: string | null;
   /**
-   * The most it may have promised to one borrower or house and to all, as last measured, and what it has as the desk counts it when it
-   * opens or renews a line: of a house, all its lines; of all, each borrower at the largest line its terms allow; a line that failed until it is settled.
+   * The most it may have promised to one borrower or house and to all, as last measured, and what the desk counts against each when it
+   * opens or renews a line: of a house, all its lines (`largest`); of all, each borrower at the largest line its terms allow (`counted`); a line that failed until it is settled.
    */
   readonly single: number;
   readonly aggregate: number;
   readonly largest: number;
+  readonly counted: number;
+  /** What it has promised, drawn or not, as its last month recorded it. */
   readonly promised: number;
+  /** The most of that with one borrower or house. */
+  readonly promisedOne: number;
   /** Whether it could open or renew lines in the last month. */
   readonly eligible: boolean;
   /** What was in the way where it could not; null where nothing of it is left now. */
@@ -164,9 +168,12 @@ export function filesDetail(c: Catalog, s: GameState, b: BusinessCase): FilesVie
   const last = d.history.at(-1), x = last?.ndfi ?? last?.abl ?? last?.warehouse, exit = d.exit !== undefined, month = s.meta.monthIndex, files = filesOf(c, b, last, month, exit);
   const closed = d.completed !== undefined ? 'It has wound down for good.' : d.ndfiOrders ?? d.ablOrders ?? d.warehouseOrders ? FILES_SIGNED : b.pending === 'runoff' ? 'It is to be closed this month, and takes no order for its borrowers beside that.' : null;
   const each = last?.ndfi ? [...promisedByHouse(last.ndfi.book.lines).values()] : files.filter((f) => f.failed === null).map((f) => f.limit);
+  // Lent and promised, as the record counts it: a line whole while it may be drawn on, and after that what is drawn and what was asked for.
+  const owing = new Map<string, number>();
+  for (const f of files) { const who = f.sponsor === null ? `f${String(f.id)}` : `s${String(f.sponsor)}`; owing.set(who, (owing.get(who) ?? 0) + (f.failed === null && last && last.month < f.expires ? f.limit : f.drawn + f.waiting)); }
   return {
     family: 'files', id: b.id, pool: ndfi ? 'ndfi' : abl ? 'abl' : 'warehouse', winding: exit || b.status === 'runoff', policy: { ...d.policy }, expires: t.expires, limit: t.limit, advance: ndfi?.advance ?? abl?.receivable ?? warehouse?.advance ?? 0, stock: abl?.inventory ?? null,
-    successor: x?.book.successor ?? null, single: x?.input.single ?? 0, aggregate: x?.input.aggregate ?? 0, largest: Math.max(0, ...each), promised: files.length * t.limit, eligible: !!x?.input.eligible && heldBecause(s, b, c, STOPS) === null, cause: x?.input.eligible ? heldBecause(s, b, c) : lendingCause(c, s, d, b, t.expires), rate: x?.rate ?? 0,
+    successor: x?.book.successor ?? null, single: x?.input.single ?? 0, aggregate: x?.input.aggregate ?? 0, largest: Math.max(0, ...each), counted: files.length * t.limit, promised: x?.commitment ?? 0, promisedOne: Math.max(0, ...owing.values()), eligible: !!x?.input.eligible && heldBecause(s, b, c, STOPS) === null, cause: x?.input.eligible ? heldBecause(s, b, c) : lendingCause(c, s, d, b, t.expires), rate: x?.rate ?? 0,
     files, closed, handoverClosed: closed ?? (!exit ? 'Its service is handed over only while the business winds down. Close it first.' : x?.book.successor ? 'Its service is handed over already.' : files.length === 0 ? 'It has no borrowers left to hand over.' : null),
     months: recent(d).map((h): FilesMonth => {
       const m = h.ndfi ?? h.abl ?? h.warehouse;

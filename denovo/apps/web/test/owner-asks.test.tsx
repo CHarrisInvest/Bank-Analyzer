@@ -74,6 +74,26 @@ describe('bills of a company at work past their date', () => {
     expect(answerKey(now)).toBe(answerKey(before));
     expect(payTexts(need(b.engine.payIn(s, id)), false).join(' ')).toContain('What it lacks can be paid in next month.');
   });
+  it('are paid by what the next month’s page proposes, where next month is named', () => {
+    const s = b.engine.load(dry.bytes), { id, other } = dry;
+    b.sign(s, b.batch(s, [other, 'capitalize', 1_000_000]));
+    expect(need(b.engine.payIn(s, id)).nextMonth).toBe(true);
+    month(s);
+    const pay = need(b.engine.payIn(s, id));
+    expect([pay.payments, asked(s, id)[0]?.what]).toEqual([1, homeUi.waits.unpaid]);
+    b.sign(s, b.batch(s, [id, 'capitalize', pay.proposed]));
+    while (s.meta.monthIndex < need(pay.clears)) month(s);
+    expect([viewOf(s).cases.find((one) => one.id === id)?.standing.close?.unpaid, asked(s, id)]).toEqual([0, []]);
+  });
+  it.each([false, true])('are put to the board’s confidence where it lets no sum in, however small (an order for another signed: %s)', (busy) => {
+    const s = b.engine.load(dry.bytes), { id, other } = dry, { concern } = bankConfig.governance;
+    if (busy) b.sign(s, b.batch(s, [other, 'capitalize', 100_000]));
+    s.governance = { ...s.governance, sentiment: concern - 1 };
+    if (!busy) expect(b.engine.submitDecisions({ ...s }, b.batch(s, [id, 'capitalize', 100]))).toMatchObject({ ok: false, issues: [{ reason: 'Risk exceeds mandate' }] });
+    const form = payTexts(need(b.engine.payIn(s, id)), false).join(' '), home = need(asked(s, id)[0]).what;
+    expect(form).toContain('The board’s confidence in you is too low: it agrees to no sum, however small.');
+    expect(`${form} ${home}`).not.toMatch(/smaller sum|too large|next month/);
+  });
   // One without any cash for good is played below, by orders alone: books altered by hand cannot be played forward.
   it('are not said to be payable now by an owner who can pay nothing this month, restricted or with nothing free, nor passed over in silence; with its closing signed they are asked of nobody', () => {
     const open = () => b.engine.load(dry.bytes), { id } = dry, held = open(), poor = open(), closes = open();
@@ -150,6 +170,24 @@ describe('bills an owner has not the money for', () => {
     month(s);
     expect([viewOf(s).cases.find((one) => one.id === id)?.standing.close?.unpaid, asked(s, id)]).toEqual([0, []]);
   }, 60_000);
+  it.each(['for another company', 'for itself'] as const)('name no month where shares are sold and the month’s order is signed %s: the next brings no money yet, and the months after it do', (whose) => {
+    const s = open();
+    sell(s, 150_000_000);
+    b.sign(s, whose === 'for itself' ? b.batch(s, [id, 'capitalize', need(b.engine.payIn(s, id)).proposed]) : b.batch(s, [other, 'capitalize', 100_000]));
+    const pay = need(b.engine.payIn(s, id)), form = payTexts(pay, false).join(' ');
+    expect([pay.busy, pay.next, pay.nextMonth, verdictOf(pay)]).toEqual([true, true, false, 'soon']);
+    if (whose !== 'for itself') expect(told(s, id).home).toBe(homeUi.waits.soon.replace('{by}', homeUi.waits.by.page));
+    expect(form).toContain(businessOrdersUi.payIn.ways.soon);
+    expect(form).not.toContain('next month');
+    month(s);
+    expect(need(b.engine.payIn(s, id)).amount).toBe(0);
+    for (let k = 0; asked(s, id).length > 0; k++) {
+      expect(k).toBeLessThan(8);
+      const { proposed } = need(b.engine.payIn(s, id));
+      if (proposed > 0) b.sign(s, b.batch(s, [id, 'capitalize', proposed]));
+      month(s);
+    }
+  }, 60_000);
   /** Closed now, and each month done what its page says: whether it is over after so many. */
   const closed = (s: GameState, months: number) => {
     b.sign(s, b.act(s, 'runoff', id));
@@ -194,14 +232,31 @@ describe('bills of a company the bank itself owns', () => {
         else high = floor;
       }
     };
+    /** The same with the board's floor at this share of what the bank has. */
+    const under = (floor: number) => { const x = b.engine.load(bytes); b.sign(x, { liquidityLimits: { liquidity: floor } }); return x; };
     expect(told(s, id).verdict).toBe('once');
-    const short = sparing(1_000_000), least = told(short, id);
+    // A little to spare now and more later, as the bank grows: that is counted, signed for or not. What it has over its floor moves with
+    // its customers' money, so that no month is named: a payment may fail at the settlement, and one of the months after it does it.
+    const little = sparing(1_000_000), some = need(b.engine.payIn(little, id));
+    expect([told(little, id).verdict, need(some.payments) > 1, some.held]).toEqual(['months', true, 'cash']);
+    b.sign(little, b.batch(little, [id, 'capitalize', 100_000]));
+    const signed = need(b.engine.payIn(little, id)), form = payTexts(signed, false).join(' ');
+    expect([signed.next, signed.nextMonth]).toEqual([true, false]);
+    expect(form).toContain(ways.soon);
+    expect(form).not.toContain('next month');
+    for (let k = 0; b.engine.payIn(little, id)?.payments !== 0; k++) {
+      expect(k).toBeLessThan(12);
+      month(little);
+      const { proposed = 0 } = b.engine.payIn(little, id) ?? {};
+      if (proposed > 0) b.sign(little, b.batch(little, [id, 'capitalize', proposed]));
+    }
+    const short = under(0.5), least = told(short, id);
     expect([least.verdict, least.pay.owner, least.pay.held]).toEqual(['owner', 'bank', 'cash']);
     expect(least.form).toContain(ways.bank);
     b.sign(short, { liquidityLimits: { liquidity: s.settings.liquidityLimits.liquidity } });
     expect(told(short, id).verdict).toBe('once');
-    // With somewhat more to spare it is not carried on, but it is closed.
-    const near = sparing(8_000_000), close = told(near, id);
+    // Where the bank will have somewhat more to spare it is not carried on, but it is closed.
+    const near = under(0.446), close = told(near, id);
     expect([close.verdict, close.pay.closes]).toEqual(['close', true]);
     expect(close.form).toContain(ways.close);
     b.sign(near, b.act(near, 'runoff', id));

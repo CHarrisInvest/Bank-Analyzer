@@ -21,6 +21,8 @@ export interface LineLimit {
   /** Cents. */
   readonly limit: number;
   readonly stands: number;
+  /** What the bank has lent and promised of it, where the limit counts a line at more than that; without it the two are one. */
+  readonly atRisk?: number;
   /** The least a new borrower or issue would add, by the line's terms; nothing where any sum may be taken. */
   readonly each: number;
   /** Whether what it is a share of is the capital of its own company, and not the bank's. */
@@ -37,12 +39,12 @@ export interface LineLicense {
 }
 export interface LineRules { readonly month: number; readonly limits: readonly LineLimit[]; readonly licenses: readonly LineLicense[] }
 
-type Held = Pick<LineLimit, 'kind' | 'limit' | 'stands' | 'each'>;
+type Held = Pick<LineLimit, 'kind' | 'limit' | 'stands' | 'atRisk' | 'each'>;
 const row = (kind: LineLimitKind, limit: number, stands: number, each = 0): Held => ({ kind, limit, stands, each });
 /** Nothing where a family has no such limit, or has closed no month that measured it. */
 function limitsOf(view: FamilyView): readonly Held[] {
   switch (view.family) {
-    case 'files': return view.months.length === 0 ? [] : [row('promisedOne', view.single, view.largest, view.limit), row('promisedAll', view.aggregate, view.promised, view.limit)];
+    case 'files': return view.months.length === 0 ? [] : [{ ...row('promisedOne', view.single, view.largest, view.limit), atRisk: view.promisedOne }, { ...row('promisedAll', view.aggregate, view.counted, view.limit), atRisk: view.promised }];
     case 'correspondent': return view.aggregate > 0 || view.exposed > 0 ? [row('clientOne', view.single, view.largest, view.limit + view.placement), row('clientAll', view.aggregate, view.exposed, Math.min(view.limit, view.placement))] : [];
     case 'underwriting': return view.months.length === 0 ? [] : [row('issues', view.limits.total, view.limits.held, view.limits.least)];
     case 'community': return view.limit.binds ? [row('welfare', view.limit.cap, view.limit.total)] : [];

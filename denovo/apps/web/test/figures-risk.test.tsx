@@ -26,7 +26,8 @@ const capitalOf = (s: GameState) => need(s.bank.capital).totalCapital, legal = (
 /** A line's share of the capital a month opened with, or the bank's own limit where that is less, cents: `own` is the share of the law's limit the bank holds itself to. */
 const lesser = (capital: number, share: number, own: number) => Math.floor(capital * Math.min(share, LAW * own));
 
-type Row = readonly [id: number, name: string, basis: RegExp, limit: number, stands: number, says: string];
+/** `lent`: what is lent and promised, where the limit counts a line at more than that. */
+type Row = readonly [id: number, name: string, basis: RegExp, limit: number, stands: number, says: string, lent?: number];
 /** The table of limits and that of what is at risk say these rows, and no other. */
 function shows(engine: Engine, s: GameState, want: readonly Row[]) {
   const rules = engine.lineRules(s), total = capitalOf(s) / 100;
@@ -39,24 +40,34 @@ function shows(engine: Engine, s: GameState, want: readonly Row[]) {
     expect(first).toMatch(basis);
     expect(rest).toEqual([formatMoney(limit / 100), formatMoney(stands / 100), expect.stringMatching(new RegExp(`^${says}`))]);
   });
-  const risk = want.filter(([, name, , , stands]) => stands > 0 && !name.startsWith('Swaps')), pct = (x: number) => `${String(Math.round(x * 100))}%`;
+  // What is at risk is what is lent and promised; how much of its limit is used is by the limit's own count.
+  const risk = want.filter(([, name, , , stands, , lent = stands]) => lent > 0 && !name.startsWith('Swaps')), pct = (x: number) => `${String(Math.round(x * 100))}%`;
   expect(rowsOf(<LineConcentrationsPanel rules={rules} totalCapital={total} />, 'What the businesses have at risk').map(([first = '', ...rest]) => [first, ...rest]))
-    .toEqual(risk.map(([, name, , limit, stands]) => [expect.stringMatching(new RegExp(`${name}$`)), formatMoney(stands / 100), pct(stands / 100 / total), limit > 0 ? pct(stands / limit) : 'Past it: the limit is nothing now']));
+    .toEqual(risk.map(([, name, , limit, stands, , lent = stands]) => [expect.stringMatching(new RegExp(`${name}$`)), formatMoney(lent / 100), pct(lent / 100 / total), limit > 0 ? pct(stands / limit) : 'Past it: the limit is nothing now']));
   return rules;
 }
 const OWN = /The lesser, as the last month opened, of the line’s own share of the bank’s capital and the bank’s own limit on one borrower(\. A line that failed counts until what it owed is settled)?$/, SHARE = /The line’s own share of the bank’s capital as the last month opened/;
 
 describe('the limits of the desks that lend against collateral', () => {
   const pools = [['fund_finance', 'Most promised to one house, its funds and finance companies together', 'ndfi'], ['abl', 'Most promised to one borrower', 'abl'], ['warehouse_lending', 'Most promised to one borrower', 'warehouse']] as const;
+  interface Contract { readonly id: number; readonly sponsor?: number; readonly limit?: number; readonly funded?: number; readonly pending?: number; readonly parcels?: readonly { readonly amount: number }[]; readonly expires: number; readonly failedAt?: number }
+  /** What a borrower's own contract leaves the bank with: the whole line while it runs; once it has ended or failed, what is drawn and what was asked for and not paid out. */
+  const lentOn = (one: Contract, each: number, month: number) => (one.failedAt === undefined && month < one.expires ? (one.limit ?? each) : one.parcels ? add(one.parcels.map((r) => r.amount)) : Number(one.funded) + Number(one.pending));
   /** By each desk's own books: its borrowers' lines, those of one house together; a fund or finance company that failed counts until it is settled, and in all each counts at the largest line of the terms. */
   const rows = (s: GameState, capital: number, own: number, says: (line: string, limit: number, stands: number, each: number) => string): Row[] => pools.flatMap(([line, name, key]): Row[] => {
     const b = s.businesses.cases.find((one) => one.terms.line === line);
     if (!b) return [];
-    const each = need(b.terms[key]).limit, q = config[key], of = new Map<string, number>();
-    const close = need(need(s.entityBooks?.services?.desks.find((one) => one.id === b.id)).history.at(-1)), lines: readonly { readonly id: number; readonly sponsor?: number; readonly failedAt?: number }[] = need(close[key]).book.lines as never;
-    for (const one of lines) if (key === 'ndfi' || one.failedAt === undefined) { const who = `${key === 'ndfi' ? 'house' : 'borrower'} ${String(key === 'ndfi' ? one.sponsor : one.id)}`; of.set(who, (of.get(who) ?? 0) + each); }
+    const each = need(b.terms[key]).limit, q = config[key], of = new Map<string, number>(), lent = new Map<string, number>();
+    const close = need(need(s.entityBooks?.services?.desks.find((one) => one.id === b.id)).history.at(-1)), lines: readonly Contract[] = need(close[key]).book.lines as never;
+    for (const one of lines) {
+      const who = `${key === 'ndfi' ? 'house' : 'borrower'} ${String(key === 'ndfi' ? one.sponsor : one.id)}`;
+      if (key === 'ndfi' || one.failedAt === undefined) of.set(who, (of.get(who) ?? 0) + (one.limit ?? each));
+      lent.set(who, (lent.get(who) ?? 0) + lentOn(one, each, close.month));
+    }
+    // The contracts come to what the desk's own record says it has lent and promised.
+    expect(add([...lent.values()])).toBe(need(close[key]).commitment);
     const one = lesser(capital, q.house, own), all = Math.floor(capital * q.aggregate), most = Math.max(0, ...of.values()), promised = lines.length * each;
-    return [[b.id, name, OWN, one, most, says(line, one, most, each)], [b.id, 'Promised to all its borrowers', SHARE, all, promised, says(line, all, promised, 0)]];
+    return [[b.id, name, OWN, one, most, says(line, one, most, each), Math.max(0, ...lent.values())], [b.id, 'Promised to all its borrowers', SHARE, all, promised, says(line, all, promised, 0), add([...lent.values()])]];
   });
   /** Outside or inside; and of one borrower, that nobody has a new line where one line of the terms is over the limit by itself. */
   const plainly = (_: string, limit: number, stands: number, each: number) => (each > limit ? `${stands > limit ? 'Outside\\. ' : ''}One line by its terms is ` : stands > limit ? 'Outside: ' : 'Inside');
@@ -92,6 +103,29 @@ describe('the limits of the desks that lend against collateral', () => {
         expect(page).toContain(`${name} ${short(stands)} At most ${short(limit)}. ${basis.join('. ')}.`);
       });
     }
+  }, 30_000);
+  it('count a line under the largest of the terms as one of that size, and what is at risk as what is lent and promised', () => {
+    const { engine, game: s } = play('collateral'), desk = need(s.businesses.cases.find((one) => one.terms.line === 'abl')), largest = need(desk.terms.abl).limit;
+    const lines = () => need(need(s.entityBooks?.services?.desks.find((one) => one.id === desk.id)).history.at(-1)?.abl).book.lines;
+    let capital = 0;
+    for (let k = 0; k === 0 || !lines().some((one) => one.limit < largest); k++) { if (k > 24) throw new Error('no line was ever smaller'); capital = capitalOf(s); go(engine, s); }
+    const all = need(shows(engine, s, rows(s, capital, 1, plainly)).limits.find((one) => one.id === desk.id && one.kind === 'promisedAll'));
+    expect([all.stands, all.atRisk]).toEqual([lines().length * largest, add(lines().map((one) => one.limit))]);
+    expect(Number(all.atRisk)).toBeLessThan(all.stands);
+  }, 30_000);
+  it('of a fund desk that closes, the limit counts a failed borrower at the whole line until it is settled, and what is at risk is what is left of it', async () => {
+    const { engine, opening, play: on, sign } = await import('../../../packages/sim/bin/ndfi'), s = opening(), book = () => need(need(s.entityBooks?.services?.desks[0]?.history.at(-1)).ndfi).book.lines;
+    on(s, 8);
+    const { id, limit } = need(book().find((one) => one.pending > 0) ?? book()[0]), view = need(engine.familyView(s, 1));
+    if (view.family !== 'files') throw new Error('not its desk');
+    sign(s, { service: { month: s.meta.monthIndex, lines: [{ id: 1, policy: view.policy, ndfi: { notices: [{ id, status: 'failed' }] } }] } } as never);
+    on(s, 1);
+    sign(s, { business: { id: 1, month: s.meta.monthIndex, action: 'runoff' } });
+    let capital = 0;
+    for (let k = 0; k === 0 || book().length > 1; k++) { if (k > 40) throw new Error('its lines never ended'); capital = capitalOf(s); on(s, 1); }
+    const { limits } = shows(engine, s, rows(s, capital, 1, () => 'Closing: ')), left = need(book()[0]);
+    expect([left.id, left.funded, left.pending > 0, left.pending < limit]).toEqual([id, 0, true, true]);
+    expect(limits.map((one) => [one.stands, one.atRisk])).toEqual([[limit, left.pending], [limit, left.pending]]);
   }, 30_000);
   it.each(['fund', 'specialty', 'mixed'] as const)('count all that one house has as one borrower, whatever the desk lends to: %s', async (segment) => {
     // On lines small enough that a house may have more than one within the limit.

@@ -12,12 +12,12 @@ export const groupMoneyUiSchema = versioned(1, {
   group: words('title', 'says', 'bank', 'parent', 'holders', 'none', 'bankOwes', 'unformed', 'early').extend({ owes: words('bills', 'tax', 'lent', 'missed', 'nothing') }),
   /** What holds the group's money back, and a lost standing as a financial holding company with each reason for it. */
   standing: words('title', 'says', 'waits', 'lost', 'due', 'noLines').extend({ reasons: words('capital', 'management', 'cra', 'restricted', 'parentCapital', 'parentRestricted') }),
-  owed: words('title', 'clear', 'reaches', 'bills', 'missed', 'over', 'bars', 'soon', 'how', 'holds', 'clears', 'lapses', 'unclear', 'besides', 'besideLapses', 'besideUnclear', 'choose', 'none').extend({
+  owed: words('title', 'clear', 'reaches', 'bills', 'missed', 'over', 'bars', 'soon', 'how', 'holds', 'clears', 'lapses', 'unclear', 'besides', 'besideLapses', 'besideUnclear', 'dry', 'choose', 'none').extend({
     kinds: words('term', 'line', 'senior', 'sub', 'perpetual', 'preferred'),
     /** What falls due in the year ahead, a part at a time. */
     year: words('bills', 'interest', 'principal', 'dividends'),
     /** An order for its cash that is signed and has not come: what it is, when it comes, and what all of them come to. */
-    signed: words('company', 'dividend', 'stock', 'debt', 'comes', 'never', 'settles', 'held', 'lapses', 'short'),
+    signed: words('company', 'dividend', 'stock', 'debt', 'comes', 'never', 'settles', 'covers', 'held', 'lapses', 'lasts', 'short'),
     ways: z.strictObject({ company: words('name', 'sign'), dividend: words('name', 'shut'), stock: words('name', 'shut', 'says') }),
   }),
   /** How far the page looks: sums in cents and factors for the most of an order; months, tries and shares for a way out of the holding company's debts. No result of a game rests on them. */

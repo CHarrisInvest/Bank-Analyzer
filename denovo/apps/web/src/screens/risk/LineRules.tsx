@@ -57,7 +57,7 @@ export function LineLimitsPanel({ rules }: { readonly rules: Pick<LineRules, 'li
 /** What each business has at risk, beside the bank's capital. `totalCapital`: dollars; nothing before it is measured. */
 export function LineConcentrationsPanel({ rules, totalCapital }: { readonly rules: Pick<LineRules, 'limits'>; readonly totalCapital: number }) {
   // What is no exposure of the bank's (swaps signed in a year) is told among the limits alone.
-  const held = rules.limits.filter((one) => one.kind !== 'swapsYear' && one.stands > 0);
+  const held = rules.limits.map((one) => ({ ...one, risk: one.atRisk ?? one.stands })).filter((one) => one.kind !== 'swapsYear' && one.risk > 0);
   return (
     <Panel title="What the businesses have at risk" flush>
       {held.length === 0 ? null : (
@@ -78,8 +78,8 @@ export function LineConcentrationsPanel({ rules, totalCapital }: { readonly rule
                     <Line {...one} />
                     <div className={table.under}>{limitName(one)}</div>
                   </th>
-                  <td className={table.num}>{cents(one.stands)}</td>
-                  <td className={table.num}>{totalCapital > 0 ? share(dollarsOf(one.stands) / totalCapital) : ''}</td>
+                  <td className={table.num}>{cents(one.risk)}</td>
+                  <td className={table.num}>{totalCapital > 0 ? share(dollarsOf(one.risk) / totalCapital) : ''}</td>
                   <td className={cx(table.num, !one.closing && one.stands > one.limit && table.outside)}>{one.limit > 0 ? share(one.stands / one.limit) : 'Past it: the limit is nothing now'}</td>
                 </tr>
               ))}

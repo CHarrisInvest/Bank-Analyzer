@@ -1129,9 +1129,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return ids.flatMap((id) => { const pay = this.payIn(state, id, brief); return pay === null || pay.payments === 0 ? [] : [{ id, pay: brief ? null : pay }]; });
     },
     payIn(state, id, brief = false) {
-      return state.status !== 'active' ? null : payIn(catalog, regional, state, id, (from, months, follow) => {
+      return state.status !== 'active' ? null : payIn(catalog, regional, state, id, (from, months, follow, daily) => {
       const economy = from.macro ? scenarioPath(catalog.macro, from.macro, startOf(from), pathMonths(from, months, 'consensus'), 'consensus') : null;
-      along(from, economy, months, follow, undefined, purseOf(catalog, from));
+      // The purse of the last close is the first month's: where asked, an order of a later one settles on the books of its day, as it will in the game. Set after `follow`, which may ask of an order by a play of its own.
+      along(from, economy, months, (copy) => { const enough = follow(copy); if (daily) projector.drive(economy); return enough; }, undefined, purseOf(catalog, from));
       }, (copy, patch) => this.submitDecisions(copy, patch).ok, (patch) => { const { ok, issues } = this.submitDecisions({ ...state }, patch); return ok ? null : (issues[0]?.reason ?? 'Authority unavailable'); }, brief);
     },
     groupMoney(state) {

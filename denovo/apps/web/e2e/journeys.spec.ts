@@ -256,11 +256,13 @@ for (const [way, says] of [['liftout', 'hires a team away for a business'], ['bu
     await toApproval(page);
     await pay(page);
     // Its people come as the months are played: at once a team that knew it was coming, later those looked for.
-    const staffed = region(page, 'Can it do business').getByRole('row', { name: /^Staffed / }), waits = /^Staffed\s+Not yet/;
+    const staffed = region(page, 'Can it do business').getByRole('row', { name: /^Staffed / }), there = /^Staffed\s+Yes/;
     await expect(staffed).toHaveText(/Not yet/);
-    for (let month = 0; waits.test(await staffed.innerText()); month++) {
+    // The first to come may be fewer than its work asks for: it is played until they are enough, each month read as it was drawn.
+    for (let month = 0; !there.test(await staffed.innerText()); month++) {
       expect(month).toBeLessThan(8);
       await play(page);
+      await drawnAnew(page);
       await expect(staffed).toBeVisible();
     }
     await expect(staffed).toContainText('Yes');
@@ -330,8 +332,12 @@ test('takes back a change made to several businesses at once: each has the terms
     await asks.getByRole('button', { name: 'Withdraw the order' }).press('Enter');
     await expect(changes.getByRole('status').filter({ hasText: `Withdrawn. ${nameOf(line)}` })).toBeVisible();
   }
-  await page.keyboard.press('Escape');
-  await expect(changes).toHaveCount(0);
+  // For a few milliseconds after the inner window has gone the outer one does not hear Escape yet, and a second press closes it. It
+  // is pressed only while the window is there, and one that no press closes fails here.
+  await expect(async () => {
+    if ((await changes.count()) > 0) await page.keyboard.press('Escape');
+    await expect(changes).toHaveCount(0, { timeout: 500 });
+  }).toPass({ timeout: 5_000 });
   expect(await Promise.all(both.map((line) => row(line).innerText()))).toEqual(before);
 });
 

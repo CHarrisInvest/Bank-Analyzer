@@ -39,10 +39,25 @@ export function askedOfBoard({ businesses: { cases, events } }: Pick<GameState, 
   return told(terms?.route.mode === 'buy' ? 'buy' : 'launch', line, before);
 }
 
-/** The board's package for its own screen: each minute with the business it is about, by the reading Home gives of it. */
+/**
+ * Whether an approval for a business still stands and is waited for: its time is not up, and what it was given for is yet to be
+ * carried out on it. Read from the business as the engine has it: a proposal on its way that rests on this very minute, an approval
+ * or a restart signed to be played, or an order for the group's money of this month. Of what is about no business nothing is known here.
+ */
+export function holdsFor({ businesses: { cases }, entityBooks, meta: { monthIndex: now } }: Pick<GameState, 'businesses' | 'entityBooks' | 'meta'>, { month, expires, proposal, accepted, withdrawn, effective }: Pick<Minute, 'month' | 'expires' | 'proposal' | 'accepted' | 'withdrawn' | 'effective'>): boolean {
+  if (!accepted || withdrawn || effective !== null || expires <= now || !BUSINESS_KINDS.includes(proposal.kind)) return false;
+  const { id, entityOrder, relicense, terms } = JSON.parse(proposal.terms) as Papers, b = cases.find((one) => one.id === id);
+  if (!b) return false;
+  if (entityOrder) return month === now && !!entityBooks?.pending.some((order) => order.id === id && order.action === entityOrder.action && order.amount === entityOrder.amount);
+  if (relicense) return b.status === 'suspended' && b.pending !== 'runoff' && b.relicensing?.at(-1)?.filed === month && b.relicensing.at(-1)?.granted === null;
+  if (b.consent !== month || JSON.stringify(b.terms) !== JSON.stringify(terms)) return false;
+  return b.pending ? b.pending === 'renew' || b.pending === 'restart' : ['queued', 'review', 'building'].includes(b.status);
+}
+
+/** The board's package for its own screen: each minute with the business it is about, by the reading Home gives of it, and whether it still holds for it. */
 export function boardOf(engine: Pick<Engine, 'governance'>, state: GameState) {
   const board = engine.governance(state);
-  return { ...board, minutes: board.minutes.map((minute) => ({ ...minute, about: askedOfBoard(state, minute) })) };
+  return { ...board, minutes: board.minutes.map((minute) => ({ ...minute, about: askedOfBoard(state, minute), holds: holdsFor(state, minute) })) };
 }
 
 // Transfer just the relevant close and event trail, never the forecast game.

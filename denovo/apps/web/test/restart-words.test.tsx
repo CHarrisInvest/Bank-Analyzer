@@ -56,7 +56,7 @@ describe('each thing that stands against starting a business again', () => {
   });
 });
 
-const lack = (more: Partial<PayIn> = {}): PayIn => ({ owes: 1_658_000, holds: 0, burns: 1_432_000, signed: 0, busy: false, amount: 4_522_000, proposed: 4_600_000, payments: 1, held: null, works: 41, clears: 42, restarts: true, winding: false, ends: null, later: [], tied: false, serves: false, hands: null, way: null, owner: 'parent', shut: null, closes: null, next: null, ...more });
+const lack = (more: Partial<PayIn> = {}): PayIn => ({ owes: 1_658_000, holds: 0, burns: 1_432_000, signed: 0, busy: false, amount: 4_522_000, proposed: 4_600_000, payments: 1, held: null, works: 41, clears: 42, restarts: true, winding: false, ends: null, later: [], tied: false, serves: false, hands: null, way: null, owner: 'parent', shut: null, closes: null, next: null, nextMonth: false, ...more });
 describe('what a company short of money is told beside the order to pay it in', () => {
   const says = (more: Partial<PayIn>, stopped = true) => {
     const text = payTexts(lack(more), stopped).join(' ');
@@ -70,8 +70,8 @@ describe('what a company short of money is told beside the order to pay it in', 
   it.each([
     ['what it holds does it', { amount: 0, proposed: 0, payments: 0, holds: 4_600_000 }, true, 'What it holds will do: nothing more needs to be paid in. It may then be started again'],
     ['a payment is signed', { amount: 0, proposed: 0, payments: 0, signed: 4_600_000, busy: true }, true, '$46,000 is signed for it this month, and is counted here.'],
-    ['a payment is signed that does not do it', { amount: 0, proposed: 0, payments: null, clears: null, restarts: false, signed: 100_000, busy: true }, true, 'That alone does not do it: the rest is for next month.'],
-    ['another company’s order is signed', { amount: 0, proposed: 0, payments: null, clears: null, restarts: false, busy: true }, true, 'What it lacks can be paid in next month.'],
+    ['a payment is signed that does not do it', { amount: 0, proposed: 0, payments: null, clears: null, restarts: false, signed: 100_000, busy: true, nextMonth: true }, true, 'That alone does not do it: the rest is for next month.'],
+    ['another company’s order is signed', { amount: 0, proposed: 0, payments: null, clears: null, restarts: false, busy: true, nextMonth: true }, true, 'What it lacks can be paid in next month.'],
     ['the board lets no more in at once', { amount: 900_000, proposed: 900_000, payments: 7, held: 'board', clears: 49 }, true, 'no more than $9,000 at once. Paid each month, that does it after 7 payments.'],
     ['its owner has no more', { amount: 900_000, proposed: 900_000, payments: 7, held: 'cash', clears: 49 }, true, 'Its owner can spare no more than $9,000 now.'],
     ['nothing does it', { amount: 900_000, proposed: 900_000, payments: null, held: 'cash', clears: null, restarts: false }, true, 'does not do it.'],
@@ -88,12 +88,17 @@ describe('what a company short of money is told beside the order to pay it in', 
 });
 describe('what is told of bills an owner cannot pay', () => {
   const ways = businessOrdersUi.payIn.ways, none = { amount: 0, proposed: 0, payments: null, held: null, clears: null, restarts: false } as const, never = { ...none, amount: 900_000, proposed: 900_000, held: 'cash' } as const;
+  const DOUBT = 'Board confidence allows no payment', NO_SUM = 'The board’s confidence in you is too low: it agrees to no sum, however small.';
   const { waits } = homeUi, by = (text: string, here: boolean) => text.replace('{by}', here ? waits.by.here : waits.by.page);
   const cases: readonly (readonly [name: string, more: Partial<PayIn>, home: string | null, page: string | null, form: readonly string[]])[] = [
     ['it pays them by itself', { ...none, payments: 0, clears: 42 }, null, null, ['What it takes in will pay them: nothing needs to be paid in.']],
     ['one payment does it', {}, waits.unpaid, waits.unpaidHere, ['paid in now.']],
     ['several do', { payments: 7, held: 'board' }, by(waits.months, false), by(waits.months, true), ['Paid each month, that does it after 7 payments.']],
-    ['orders are signed, and next month will do', { ...none, busy: true, next: true }, waits.unpaidLater, waits.unpaidLater, ['What it lacks can be paid in next month.']],
+    ['orders are signed, and next month will do', { ...none, busy: true, next: true, nextMonth: true }, waits.unpaidLater, waits.unpaidLater, ['What it lacks can be paid in next month.']],
+    ['orders are signed, and only the months after the next will do', { ...none, busy: true, next: true }, by(waits.soon, false), by(waits.soon, true), [businessOrdersUi.payIn.busy, ways.soon]],
+    ['some is signed for it, and only the months after the next bring the rest', { ...none, busy: true, signed: 100_000, next: true }, by(waits.soon, false), by(waits.soon, true), ['$1,000 is signed for it this month. That alone does not do it.', ways.soon]],
+    ['the board lets no sum in, its confidence too low', { ...none, shut: DOUBT, next: false, closes: false }, by(waits.shut, false), by(waits.shut, true), [`Nothing can be paid in now. ${NO_SUM}`, ways.shut]],
+    ['orders are signed, and the board would let no sum in either', { ...none, busy: true, shut: DOUBT, next: false, closes: false }, by(waits.shut, false), by(waits.shut, true), [`${businessOrdersUi.payIn.busyNever} ${NO_SUM}`, ways.shut]],
     ['orders are signed, and no later month will do', { ...none, busy: true, next: false, closes: false }, by(waits.owner, false), by(waits.owner, true), [businessOrdersUi.payIn.busyNever, ways.parent, ways.closing]],
     ['some is signed for it, and the rest will never come', { ...none, busy: true, signed: 100_000, next: false, closes: false }, by(waits.owner, false), by(waits.owner, true), ['as things stand its owner cannot pay in the rest.', ways.parent]],
     ['the holding company has too little', { ...never, closes: false }, by(waits.owner, false), by(waits.owner, true), ['does not do it.', ways.parent, ways.closing]],
@@ -113,7 +118,10 @@ describe('what is told of bills an owner cannot pay', () => {
     const verdict = verdictOf(pay), others = (Object.keys(ways) as (keyof typeof ways)[]).filter((way) => told.includes(ways[way]));
     expect(others.length > 0).toBe(['owner', 'close', 'shut', 'soon'].includes(verdict));
     if (['owner', 'close', 'shut'].includes(verdict)) expect(home).not.toMatch(/can pay in what it lacks|One payment/);
-    if (told.includes('does not do it')) expect(['owner', 'close']).toContain(verdict);
+    if (told.includes('does not do it')) expect(pay.signed > 0 ? ['owner', 'close', 'soon', 'later'] : ['owner', 'close']).toContain(verdict);
+    // No month is named but where a payment then is found to do it, and no smaller sum is asked for where none is taken.
+    if (!pay.nextMonth && pay.next !== false) expect(`${told} ${home ?? ''}`).not.toContain('next month');
+    if (pay.shut !== null) expect(told).not.toContain('smaller sum');
   });
   it('is only that they are there, where it is not known yet what does it', () => expect(askedText({ entity: { asked: { what: 'pay', busy: false } } } as unknown as Business)).toBe(by(waits.bills, false)));
 });

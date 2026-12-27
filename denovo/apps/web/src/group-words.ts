@@ -105,10 +105,10 @@ function yearText({ year }: Pick<OwnerDebts, 'year'>): string {
   const parts = (['bills', 'interest', 'principal', 'dividends'] as const).flatMap((key) => (year[key] > 0 ? [put(words.owed.year[key], { amount: about(year[key]) })] : []));
   return new Intl.ListFormat('en-US').format(parts);
 }
-/** What the holding company owes past its date, how it is paid, and what follows if it is not. */
+/** What the holding company owes past its date, how it is paid, and what follows if it is not. More cash is asked for only while none is signed: what is signed is told with how far it goes. */
 export function owedTexts(owner: OwnerDebts, now: MonthRef): string[] {
   const { owed } = words;
-  if (owner.unpaid <= 0 && owner.missed.length === 0 && !owner.overdue) return [[put(owed.clear, { year: yearText(owner), cash: about(owner.cash) }), ...(owner.cash < owner.needs ? [owed.reaches] : [])].join(' ')];
+  if (owner.unpaid <= 0 && owner.missed.length === 0 && !owner.overdue) return [[put(owed.clear, { year: yearText(owner), cash: about(owner.cash) }), ...(owner.cash < owner.needs && owner.signed.length === 0 ? [owed.reaches] : [])].join(' ')];
   return [
     ...(owner.unpaid > 0 ? [put(owed.bills, { amount: exactly(owner.unpaid), month: monthNameAt(now, owner.since ?? now.period), monthly: about(owner.monthly) })] : []),
     ...owner.missed.map((one) => put(owed.missed, { amount: exactly(one.owed), kind: kindName(one.kind), month: monthNameAt(now, one.since) })),
@@ -116,7 +116,7 @@ export function owedTexts(owner: OwnerDebts, now: MonthRef): string[] {
     [put(owed.how, { needs: about(owner.needs), year: yearText(owner) }), ...(owner.cash > 0 ? [put(owed.holds, { cash: about(owner.cash) })] : [])].join(' '),
   ];
 }
-/** Every order signed for its cash that has not come yet, and what they come to with what it holds. Nothing where none is signed and it does not hold the cash already. */
+/** Every order signed for its cash that has not come yet, and what they come to with what it holds. Nothing where there is no such order and its own cash does not free it. */
 export function signedTexts({ signed, settled: { clears, again }, followed }: Pick<OwnerDebts, 'signed' | 'settled' | 'followed'>, companies: readonly Pick<GroupCompany, 'id' | 'line'>[], now: MonthRef): string[] {
   const say = words.owed.signed, at = (month: number) => monthNameAt(now, month);
   const told = signed.map((one: OwnerSigned) => [
@@ -124,14 +124,16 @@ export function signedTexts({ signed, settled: { clears, again }, followed }: Pi
     one.comes === null ? put(say.never, { count: String(followed) }) : put(say.comes, { month: at(one.comes) }),
   ].join(' '));
   if (clears === null) return told.length > 0 ? [...told, put(say.short, { count: String(followed) })] : [];
-  return [...told, again !== null ? put(say.lapses, { month: at(clears), again: at(again) }) : put(told.length > 0 ? say.settles : say.held, { month: at(clears) })];
+  // Free from this month on, it owes nothing yet: what is told is how long that lasts.
+  const yet = clears <= now.period, says = again === null ? (told.length === 0 ? say.held : yet ? say.covers : say.settles) : yet ? say.lasts : say.lapses;
+  return [...told, put(says, { month: at(clears), again: again === null ? '' : at(again), count: String(followed) })];
 }
 const nameOf = (id: number | null, companies: readonly Pick<GroupCompany, 'id' | 'line'>[]) => lineName(companies.find((one) => one.id === id)?.line ?? '');
 export const wayName = ({ way, id }: Pick<OwnerWay, 'way' | 'id'>, companies: readonly Pick<GroupCompany, 'id' | 'line'>[]): string => put(words.owed.ways[way].name, { company: nameOf(id, companies) });
 /** What a way to the cash is, and what following it comes to, alone or beside what is signed; or why it is shut. */
 export function wayTexts(way: OwnerWay, followed: number, now: MonthRef, beside = false): string[] {
   const { owed } = words, [clears, lapses, unclear] = beside ? [owed.besides, owed.besideLapses, owed.besideUnclear] : [owed.clears, owed.lapses, owed.unclear];
-  if (way.patch === null) return [way.way === 'dividend' ? owed.ways.dividend.shut : way.way === 'stock' ? (way.why === null ? owed.ways.stock.shut : stopOf(way.why).says) : stopOf(way.why ?? '').says];
+  if (way.patch === null) return [way.dry && way.way !== 'dividend' ? owed.dry : way.way === 'dividend' ? owed.ways.dividend.shut : way.way === 'stock' ? (way.why === null ? owed.ways.stock.shut : stopOf(way.why).says) : stopOf(way.why ?? '').says];
   return [
     ...(way.way === 'stock' && way.shares ? [put(owed.ways.stock.says, { shares: way.shares.toLocaleString('en-US'), price: exactly(way.amount / way.shares), amount: about(way.amount) })] : []),
     way.clears === null ? put(unclear, { count: String(followed) }) : way.again === null ? put(clears, { month: monthNameAt(now, way.clears) }) : put(lapses, { month: monthNameAt(now, way.clears), again: monthNameAt(now, way.again) }),

@@ -144,7 +144,7 @@ export function Files({ files, now }: { readonly files: readonly FileRow[]; read
     </div>
   );
 }
-/** What the agreement and the bank's capital allow, and what is promised. */
+/** What the agreement and the bank's capital allow, and what the desk counts against it. */
 export function FilesLimits({ view, now }: { readonly view: Omit<FilesView, 'files'>; readonly now: MonthRef }) {
   const { pool } = view, measured = view.months.length > 0;
   const limit = (kind: 'promisedOne' | 'promisedAll', has: number, most: number) => {
@@ -159,7 +159,7 @@ export function FilesLimits({ view, now }: { readonly view: Omit<FilesView, 'fil
         {view.stock === null ? null : <Figure label="Lent against goods" value={share(view.stock)} />}
         {view.winding ? null : <Figure label="Interest on a new line" value={measured ? rate(view.rate) : unmeasured}>{measured ? 'At the price the desk asks now.' : ''}</Figure>}
         {limit('promisedOne', view.largest, view.single)}
-        {limit('promisedAll', view.promised, view.aggregate)}
+        {limit('promisedAll', view.counted, view.aggregate)}
         <Figure label="New lines and renewals" value={view.winding ? 'None' : !view.eligible ? 'Stopped' : view.cause === null ? 'Open' : 'Renewals alone'}>{view.winding ? 'It is winding down.' : view.eligible ? (view.cause ?? '') : view.cause ?? 'What was in the way last month is cleared.'}</Figure>
         <Figure label="It runs until" value={monthNameAt(now, view.expires)}>
           {view.winding ? 'Its lines end by their own dates.' : 'No order makes it longer: see it under Partnerships.'}

@@ -230,7 +230,7 @@ export const pointsOf = (score: number): number => Math.round(score * 10) / 10;
 /** How a rating follows from its points, in the agency's own figures. */
 export const ratingSays = (): string => {
   const { stressSteps, watchGap, shortMonths, cashPenalty, macroPoints, sectorPoints, bounds, scale } = ratings, value: Readonly<Record<string, string>> = {
-    steps: String(stressSteps), gap: String(watchGap), months: String(shortMonths), short: 'BB', penalty: String(cashPenalty), worst: scale.at(-1)?.[0] ?? '', economy: String(macroPoints), sector: String(sectorPoints), trend: share(Math.abs(bounds.cycle[1]), 0),
+    steps: String(stressSteps), gap: String(watchGap), months: String(shortMonths), short: 'BB', penalty: String(cashPenalty), worst: scale.at(-1)?.[0] ?? '', distress: scale.at(-2)?.[0] ?? '', economy: String(macroPoints), sector: String(sectorPoints), trend: share(Math.abs(bounds.cycle[1]), 0),
   };
   return `${notes.rating} ${notes.points}`.replace(/\{(\w+)\}/g, (all, key: string) => value[key] ?? all);
 };
@@ -247,7 +247,7 @@ export const planTables = ({ plans, proposal }: Pick<Governance, 'plans' | 'prop
   { title: 'Plans the board approved', units: { ...units('date', 'Approved', 'From'), ...units('percent', 'Growth', 'Return on assets', 'Expenses, of assets') }, rows: [...(proposal ? [{ Plan: 'Proposed now', Approved: null, From: null, Growth: proposal.growth, 'Return on assets': proposal.roa, 'Expenses, of assets': proposal.expenseRatio }] : []), ...plans.toReversed().map((p) => ({ Plan: p.proposed ? 'Yours' : 'The board’s own', Approved: p.approved, From: p.from, Growth: p.budget.growth, 'Return on assets': p.budget.roa, 'Expenses, of assets': p.budget.expenseRatio }))] },
   { title: 'Targets by quarter', units: { Quarter: 'date', ...units('money', 'Assets', 'Income', 'Expenses') }, rows: plans.toReversed().flatMap((p) => p.targets.map((t) => ({ Quarter: t.month, Assets: t.assets, Income: t.income, Expenses: t.expenses }))) },
 ];
-type Minute = Omit<Governance['minutes'][number], 'about'>;
+type Minute = Omit<Governance['minutes'][number], 'about' | 'holds'>;
 export const ballotTables = (m: Minute): ReportTable[] => [
   lines('What the board weighed', 'money', 'Amount', [['What it costs', m.proposal.cost], ...(m.proposal.amount ? [['What it raises or pays in', m.proposal.amount] as const] : []), ['Equity then', m.equity], ['Cash then', m.cash]]),
   { title: 'How shareholders voted', units: {}, rows: (m.vote?.ballots ?? []).map((b) => ({ Owners: blockName(b.holder), Shares: b.shares, Vote: b.yes ? 'For' : 'Against' })) },

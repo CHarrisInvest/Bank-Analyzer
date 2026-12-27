@@ -68,11 +68,14 @@ export interface OwnerWay {
   readonly shares: number | null;
   /** The company of the group that sends the money. */
   readonly id: number | null;
-  /** The month of the game from whose start all is paid and nothing bars its companies for it, with this order beside what is signed already; null where that does not come within the months played. */
+  /** The month of the game from whose start all is paid and nothing bars its companies for it once its cash is in, with this order beside what is signed already; null where that does not come within the months played. */
   readonly clears: number | null;
-  /** The month from which something is unpaid again within them, where it does not last. */
+  /** The month from which something is unpaid again after that, where it does not last. */
   readonly again: number | null;
+  /** Why the game takes none; null too where it takes one that, played, brings no cash. */
   readonly why: string | null;
+  /** The game takes it, and played it brings no cash: no way. */
+  readonly dry: boolean;
 }
 /** An order for the holding company's cash that is signed, or authorized and not settled yet. */
 export interface OwnerSigned {
@@ -98,7 +101,7 @@ export interface OwnerDebts {
   readonly year: { readonly bills: number; readonly interest: number; readonly principal: number; readonly dividends: number };
   /** What it owes now and all of that year: what would have it out of trouble for a year. */
   readonly needs: number;
-  /** What is on its way to it already, and what that comes to with what it holds: the month from which it is free, and the one from which something is unpaid again. */
+  /** What is on its way to it already, told wherever its own cash does not pay the year ahead, and what that comes to with what it holds: the month from which it is free, this one where it owes nothing now, and the one from which something is unpaid again. */
   readonly signed: readonly OwnerSigned[];
   readonly settled: Pick<OwnerWay, 'clears' | 'again'>;
   /** The ways open beside that: none where that has the holding company free for a good while. */
@@ -180,23 +183,23 @@ function companyOf(c: Catalog, s: GameState, b: BusinessCase, facts: EntityFacts
 }
 
 type Draft = (patch: DecisionPatch) => { readonly result: ValidationResult; readonly state: GameState };
-interface Sent { readonly way: OwnerSigned['way']; readonly amount: number; readonly shares: number | null; readonly id: number | null; /** The month its terms name. */ readonly due: number; /** Whether the cash has come, on a copy played on. */ readonly came: (copy: GameState) => boolean }
+interface Sent { /** The order itself, the same on a copy played on. */ readonly key: string; readonly way: OwnerSigned['way']; readonly amount: number; readonly shares: number | null; readonly id: number | null; /** The month its terms name. */ readonly due: number; /** Whether the cash has come, on a copy played on. */ readonly came: (copy: GameState) => boolean }
 /** Every order signed for the holding company's cash that has not brought it yet: a company's money, a dividend of the bank's, a sale of shares, a loan or notes. */
 function signedFor(s: GameState): Sent[] {
   const month = s.meta.monthIndex, owned = (id: number) => s.entityBooks?.children.some((x) => x.scope === id && x.owner === 2) ?? false, sale = s.common.orders.at(-1);
   return [
     ...(s.entityBooks?.pending ?? []).flatMap((o): Sent[] => (o.action !== 'distribute' || !owned(o.id) ? [] : [{
-      way: 'company', amount: o.amount, shares: null, id: o.id, due: month,
+      key: `company.${o.id}`, way: 'company', amount: o.amount, shares: null, id: o.id, due: month,
       came: (x) => { const row = x.entityBooks?.children.find((one) => one.scope === o.id)?.history.at(-1); return row?.period === month && row.order?.action === 'distribute'; },
     }])),
     ...s.distributions.orders.flatMap((o): Sent[] => (!o.internal || o.paid !== null || !['scheduled', 'pending', 'approved', 'declared', 'arrears'].includes(o.status) ? [] : [{
-      way: 'dividend', amount: o.amount, shares: null, id: null, due: Math.max(month, o.due ?? o.execute + o.mandate.command.lag), came: (x) => (x.distributions.orders.find((one) => one.id === o.id)?.paid ?? null) !== null,
+      key: `dividend.${o.id}`, way: 'dividend', amount: o.amount, shares: null, id: null, due: Math.max(month, o.due ?? o.execute + o.mandate.command.lag), came: (x) => (x.distributions.orders.find((one) => one.id === o.id)?.paid ?? null) !== null,
     }])),
     ...(sale?.status !== 'pending' || sale.terms.issuer !== 2 || administrative(sale.terms.action) || retirement(sale.terms.action) || ['split', 'takePrivate'].includes(sale.terms.action) ? [] : [{
-      way: 'stock' as const, amount: sale.terms.shares * sale.terms.price, shares: sale.terms.shares, id: null, due: sale.terms.settle, came: (x: GameState) => x.common.orders.some((one) => one.id === sale.id && one.status === 'settled'),
+      key: `stock.${sale.id}`, way: 'stock' as const, amount: sale.terms.shares * sale.terms.price, shares: sale.terms.shares, id: null, due: sale.terms.settle, came: (x: GameState) => x.common.orders.some((one) => one.id === sale.id && one.status === 'settled'),
     }]),
     ...s.bank.finance.orders.flatMap((o): Sent[] => (o.status !== 'pending' || o.command.entity !== 2 || !['issue', 'draw'].includes(o.command.action) ? [] : [{
-      way: 'debt', amount: o.command.amount, shares: null, id: null, due: o.due, came: (x) => x.bank.finance.orders.some((one) => one.id === o.id && one.status === 'settled'),
+      key: `debt.${o.id}`, way: 'debt', amount: o.command.amount, shares: null, id: null, due: o.due, came: (x) => x.bank.finance.orders.some((one) => one.id === o.id && one.status === 'settled'),
     }])),
   ];
 }
@@ -221,36 +224,51 @@ function ownerDebts(c: Catalog, s: GameState, facts: readonly EntityFacts[], dra
   const missed = s.bank.finance.issues.flatMap((i) => (i.terms.entity === 2 && i.missed !== null ? [{ id: i.id, kind: i.terms.kind as string, since: i.missed, owed: i.accrued + (i.maturity !== null && i.maturity <= month ? i.par : 0) }] : []));
   const owed = unpaid + missed.reduce((sum, one) => sum + one.owed, 0), overdue = !!review?.input.overdue, year = yearAhead(c, s), needs = owed + year.bills + year.interest + year.principal + year.dividends;
   const sent = signedFor(s), pay = overdue || owed > 0, horizon = Math.max(followed, ...sent.map((one) => one.due - month + 2));
-  /** The first month from whose start nothing of it is owed and nothing bars the companies for it, and the first after that in which something is again. */
-  const follow = (state: GameState, each?: (copy: GameState) => void): Pick<OwnerWay, 'clears' | 'again'> => {
-    let clears: number | null = null, again: number | null = null;
+  /** Nothing is owed past its date; and where it owes something now, nothing holds it back any more. */
+  const clear = ({ organization: { parent: own } }: GameState) => !!own && own.unpaidSince === null && !own.review?.input.overdue && !(pay && own.review?.restricted);
+  type Stretch = Pick<OwnerWay, 'clears' | 'again'>;
+  /**
+   * The months in which it is free, by the start of each, told from `from` on: the month the last of the cash is in. A run of them
+   * that began before is told from its beginning. Where it is never free from then on, the last run before is told, with its end.
+   */
+  const stretch = (free: readonly boolean[], from: number): Stretch => {
+    const after = free.findIndex((ok, k) => ok && k >= from), found = after >= 0 ? after : free.lastIndexOf(true), end = free.indexOf(false, found);
+    if (found < 0) return { clears: null, again: null };
+    return { clears: month + free.lastIndexOf(false, found) + 1, again: end < 0 ? null : month + end };
+  };
+  /**
+   * Plays on with what is signed there, and tells the month in whose play the cash of each order comes. It is followed to the end, or
+   * until every order has come or will not and something is unpaid again after the last: cash that comes after a shortfall is seen.
+   * Where the cash of `own` will not come the rest is not asked.
+   */
+  const follow = (state: GameState, own?: string): Stretch & { readonly came: ReadonlyMap<string, number> } => {
+    const orders = signedFor(state), came = new Map<string, number>(), free = [!pay], from = () => Math.max(0, ...[...came.values()].map((at) => at + 1 - month));
     play(state, horizon, (copy) => {
-      const own = copy.organization.parent;
-      each?.(copy);
-      if (own && own.unpaidSince === null && !own.review?.input.overdue && !own.review?.restricted) clears ??= copy.meta.monthIndex;
-      else if (clears !== null) again ??= copy.meta.monthIndex;
-      return again !== null;
+      const at = copy.meta.monthIndex, waiting = new Set(signedFor(copy).map((one) => one.key));
+      for (const one of orders) if (!came.has(one.key) && one.came(copy)) came.set(one.key, at - 1);
+      free.push(clear(copy));
+      if (orders.some((one) => !came.has(one.key) && waiting.has(one.key))) return false;
+      if (own !== undefined && !came.has(own)) return true;
+      const start = free.indexOf(true, from());
+      return start >= 0 && free.indexOf(false, start) >= 0;
     });
-    return { clears, again };
+    return { ...stretch(free, from()), came };
   };
   /** Free for `months` at the least, or for as long as is followed. */
-  const free = (one: Pick<OwnerWay, 'clears' | 'again'>, months = Infinity) => one.clears !== null && (one.again === null || one.again - one.clears >= months);
-  const none = (why: string | null) => ({ patch: null, clears: null, again: null, why });
-  const tried = (patch: DecisionPatch): Pick<OwnerWay, 'patch' | 'clears' | 'again' | 'why'> => {
+  const lasts = (one: Stretch, months = Infinity) => one.clears !== null && (one.again === null || one.again - one.clears >= months);
+  const none = (why: string | null, dry = false) => ({ patch: null, clears: null, again: null, why, dry });
+  const tried = (patch: DecisionPatch): Omit<OwnerWay, 'way' | 'amount' | 'shares' | 'id'> => {
     const { result, state } = draft(patch);
     if (!result.ok) return none(reasonOf(result));
-    // A dividend the board signs is left out in its month where the bank may not pay it: that is no way.
-    const paid = patch.dividend ? state.distributions.orders.at(-1)?.id : undefined;
-    let came = paid === undefined;
-    const told = follow(state, (copy) => { came ||= (copy.distributions.orders.find((one) => one.id === paid)?.paid ?? null) !== null; });
-    return came ? { patch, ...told, why: null } : none('It would not be paid.');
+    // What is signed and brings no cash is no way: a dividend left out in its month, a sale that finds no price.
+    const own = signedFor(state).find((one) => !sent.some((before) => before.key === one.key))?.key ?? '', { came, ...told } = follow(state, own);
+    return came.has(own) ? { patch, ...told, why: null, dry: false } : none(null, true);
   };
-  const comes = new Map<Sent, number>();
   // What is signed is followed first: a way is told beside it, and none where it is enough.
-  const settled = pay ? follow(s, (copy) => { for (const one of sent) if (!comes.has(one) && one.came(copy)) comes.set(one, copy.meta.monthIndex - 1); }) : { clears: null, again: null };
-  const signed = pay ? sent.map((one): OwnerSigned => ({ way: one.way, amount: one.amount, shares: one.shares, id: one.id, comes: comes.get(one) ?? null })) : [];
+  const tell = pay || (sent.length > 0 && cash < needs), { came: comes, ...settled } = tell ? follow(s) : { came: new Map<string, number>(), clears: null, again: null };
+  const signed = tell ? sent.map((one): OwnerSigned => ({ way: one.way, amount: one.amount, shares: one.shares, id: one.id, comes: comes.get(one.key) ?? null })) : [];
   const ways: OwnerWay[] = [];
-  if (pay && !free(settled, lasting)) {
+  if (pay && !lasts(settled, lasting)) {
     const coming = signed.reduce((sum, one) => sum + (one.comes === null ? 0 : one.amount), 0), dollars = (amount: number) => Math.ceil(amount / 100) * 100;
     // Prices and rates move in a month that is played, so an order is drawn up for a little more.
     const amount = dollars(Math.max(monthly, needs - cash - coming) * (1 + cushion));
@@ -265,13 +283,13 @@ function ownerDebts(c: Catalog, s: GameState, facts: readonly EntityFacts[], dra
     if (!sent.some((one) => one.way === 'stock')) {
       const settles = c.config.access.review, quoted = (shares: number) => commonPrices(c, s, shares).find((one) => one.action === 'placement')?.quote, lots = (shares: number) => Math.ceil(shares / lot) * lot;
       let shares = 0, told: OwnerWay = { way: 'stock', amount: 0, shares: null, id: null, ...none(null) };
-      for (let k = 0; k < tries && !(told.patch && free(told)); k++) {
+      for (let k = 0; k < tries && !lasts(told); k++) {
         const quote = quoted(Math.max(1, shares));
         if (!quote?.available || !(quote.price > 0)) break;
         shares = lots(k === 0 ? amount / (quote.price * (1 - quote.fee)) : shares * larger);
         const one = tried({ common: { authorized: true, action: 'placement', issuer: 2, shares, price: quote.price, minimum: 1, settle: month + settles } });
-        // A larger sale that is refused leaves the last one that was taken.
-        if (one.patch || !told.patch) told = { way: 'stock', amount: shares * quote.price, shares, id: null, ...one };
+        // A larger sale is told only where it does more: one that is refused, or does no more, leaves the smaller.
+        if (!told.patch || (one.clears !== null && (told.clears === null || one.again === null || one.again > (told.again ?? 0)))) told = { way: 'stock', amount: shares * quote.price, shares, id: null, ...one };
         if (!one.patch) break;
       }
       ways.push(told);

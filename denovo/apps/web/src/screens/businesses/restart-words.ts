@@ -83,10 +83,11 @@ function waysText(pay: PayIn): string[] {
 export function howPaid(pay: PayIn, stopped: boolean): string[] {
   if (pay.winding) return windingTexts(pay);
   const { payments, held, clears } = pay, never = pay.next === false;
-  const how = pay.signed > 0 ? [clears !== null ? pays.signed : never ? pays.signedNever : pays.signedShort]
+  const shut = pay.shut === null ? [] : [why(pay.shut)];
+  const how = pay.signed > 0 ? [clears !== null ? pays.signed : never ? pays.signedNever : pay.nextMonth ? pays.signedShort : pays.signedPart, ...shut]
     : payments === 0 ? [pay.holds < pay.owes ? pays.earns : pays.enough]
-      : pay.busy ? [never ? pays.busyNever : pays.busy]
-        : pay.shut !== null ? [pays.shut, why(pay.shut)]
+      : pay.busy ? never ? [pays.busyNever, ...shut] : [pays.busy, ...(pay.nextMonth ? [pays.busyNext] : []), ...shut]
+        : pay.shut !== null ? [pays.shut, ...shut]
         : pay.amount === 0 ? [pays.none]
           : clears === null ? [pays.never]
             : [payments === 1 ? pays.one : held === 'cash' ? pays.cash : pays.board];
