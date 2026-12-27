@@ -1,6 +1,50 @@
 import type { DecisionPatch, Engine, Forecast, GameState } from '@denovo/sim';
 import { impactBetween } from '@denovo/sim';
 
+type Minute = GameState['governance']['minutes'][number];
+/** What the board was asked about a business. Every such order goes to it under one kind, and its papers say which it was. */
+export interface AskedOfBoard {
+  readonly order: 'launch' | 'buy' | 'renew' | 'restart' | 'convert' | 'raise' | 'relicense' | 'capitalize' | 'commit' | 'advance' | 'distribute';
+  readonly line: string;
+  /** Cents, where the order moves money. */
+  readonly amount: number | null;
+  /** The board agreed, and nothing came of it as the month was played: nobody took it back. */
+  readonly blocked: boolean;
+}
+interface Papers {
+  readonly id: number;
+  readonly entityOrder?: { readonly action: 'capitalize' | 'commit' | 'advance' | 'distribute'; readonly amount: number };
+  readonly relicense?: object;
+  readonly terms?: { readonly line: string; readonly route: { readonly mode: string }; readonly merchant?: { readonly upgradeFrom?: number } };
+}
+const BUSINESS_KINDS: readonly string[] = ['business', 'fhcActivity', 'acquisition'];
+/**
+ * Read from the minute's own papers, and from where the business they are of stood that month; null for what is about none.
+ * A proposal the board refused leaves its number to the next one signed, so a business is that of a minute only where it
+ * was signed on the minute's own terms.
+ */
+export function askedOfBoard({ businesses: { cases, events } }: Pick<GameState, 'businesses'>, { month, proposal, withdrawn }: Pick<Minute, 'month' | 'proposal' | 'withdrawn'>): AskedOfBoard | null {
+  if (!BUSINESS_KINDS.includes(proposal.kind)) return null;
+  const { id, entityOrder, relicense, terms } = JSON.parse(proposal.terms) as Papers, numbered = cases.find((b) => b.id === id), line = terms?.line ?? numbered?.terms.line;
+  if (line === undefined) return null;
+  if (entityOrder) return { order: entityOrder.action, line, amount: entityOrder.amount, blocked: withdrawn };
+  const told = (order: AskedOfBoard['order'], of = line, blocked = withdrawn): AskedOfBoard => ({ order, line: of, amount: null, blocked });
+  if (relicense) return told('relicense');
+  const mine = numbered && JSON.stringify(numbered.terms) === JSON.stringify(terms) ? numbered : undefined;
+  if (mine && month > mine.signed) return mine.effective !== null && mine.effective < month ? told('restart') : told('renew', line, false);
+  const own = month === mine?.signed ? mine : undefined, before = withdrawn && events.some((e) => e.id === id && e.month === month && e.message.endsWith(' filing blocked'));
+  if (terms?.merchant?.upgradeFrom !== undefined) return told('raise', line, before);
+  const handed = own ? cases.find((b) => b.id === own.converts) : terms?.route.mode === 'partner' ? cases.find((b) => b.terms.line === line && b.effective !== null && b.effective < month && b.terms.route.mode !== 'partner' && !events.some((e) => e.id === b.id && e.month < month && /runoff/i.test(e.message))) : undefined;
+  if (handed) return told('convert', handed.terms.line, before);
+  return told(terms?.route.mode === 'buy' ? 'buy' : 'launch', line, before);
+}
+
+/** The board's package for its own screen: each minute with the business it is about, by the reading Home gives of it. */
+export function boardOf(engine: Pick<Engine, 'governance'>, state: GameState) {
+  const board = engine.governance(state);
+  return { ...board, minutes: board.minutes.map((minute) => ({ ...minute, about: askedOfBoard(state, minute) })) };
+}
+
 // Transfer just the relevant close and event trail, never the forecast game.
 export function review(engine: Engine, state: GameState, patch: DecisionPatch, note?: Uint8Array) {
   const draft = note ? engine.loadForecast(note) : structuredClone(state);
@@ -110,6 +154,7 @@ export function briefing(s: GameState) {
         reason: x.reason,
         accepted: x.accepted,
         withdrawn: x.withdrawn,
+        about: askedOfBoard(s, x),
       })),
     commonOutcomes: s.common.orders
       .filter((o) => o.closed !== null && o.closed >= m - 1)

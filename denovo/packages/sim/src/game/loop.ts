@@ -434,7 +434,9 @@ export interface Engine {
   previewAllocation(state:GameState,allocation:NonNullable<DecisionPatch["allocation"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   businesses(state: GameState): ReturnType<typeof businessView>;
   /** What a company short of money lacks, found by playing it forward: the least its owner may pay in now that has it owe nothing as soon as any sum could. Null for one that is not short, or is no company. */
-  payIn(state: GameState, id: number): PayIn | null;
+  payIn(state: GameState, id: number, brief?: boolean): PayIn | null;
+  /** Of these companies whose bills wait (`asked` of the view of the businesses), the ones that will not pay them by themselves, each with what its owner can do: the judgment its page and its order tell. `brief`: only which they are. */
+  owing(state: GameState, ids: readonly number[], brief?: boolean): readonly { readonly id: number; readonly pay: PayIn | null }[];
   /** The group's companies with what each may be given, lent or send home now, and what the holding company owes past its date with the orders that would pay it. */
   groupMoney(state: GameState): GroupMoney;
   /** Every line of business: whether the bank could sign for it now and why not, and what each way into it costs and takes. */
@@ -1123,11 +1125,14 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
     },
     businesses: state => businessView(catalog, regional, state,markets),
-    payIn(state, id) {
+    owing(state, ids, brief = false) {
+      return ids.flatMap((id) => { const pay = this.payIn(state, id, brief); return pay === null || pay.payments === 0 ? [] : [{ id, pay: brief ? null : pay }]; });
+    },
+    payIn(state, id, brief = false) {
       return state.status !== 'active' ? null : payIn(catalog, regional, state, id, (from, months, follow) => {
       const economy = from.macro ? scenarioPath(catalog.macro, from.macro, startOf(from), pathMonths(from, months, 'consensus'), 'consensus') : null;
       along(from, economy, months, follow, undefined, purseOf(catalog, from));
-      }, (copy, patch) => this.submitDecisions(copy, patch).ok);
+      }, (copy, patch) => this.submitDecisions(copy, patch).ok, (patch) => { const { ok, issues } = this.submitDecisions({ ...state }, patch); return ok ? null : (issues[0]?.reason ?? 'Authority unavailable'); }, brief);
     },
     groupMoney(state) {
       const facts = this.businesses(state).cases.map((one) => ({ id: one.id, finished: one.standing.finished, entity: one.entity }));

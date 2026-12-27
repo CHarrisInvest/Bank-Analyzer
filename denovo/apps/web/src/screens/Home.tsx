@@ -4,9 +4,10 @@ import type { HomeView, LineResult, MonthPoint, MonthRef } from '@denovo/sim';
 import { Delta, Figure, Figures, Panel, Sparkline, cx, formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
 import { ChangeList } from '../components/ChangeList';
 import { monthNameAt } from '../figures';
-import { alertLines, waitingOf } from '../home-words';
+import { alertLines, billsWait, waitingOf, type Owing } from '../home-words';
 import { monthName, monthShort, monthsText } from '../labels';
 import { useGame } from '../state/game';
+import { useAsk } from '../state/use-ask';
 import { useView } from '../state/use-view';
 import { rowsOf } from './businesses/ActiveBusinesses';
 import business from './businesses/Businesses.module.css';
@@ -85,8 +86,8 @@ function Opening({ view }: { readonly view: HomeView }) {
 }
 
 /** What goes on only when the player signs, and the dates ahead of every business. */
-export function WaitsForYou({ view, now }: { readonly view: BusinessesView; readonly now: MonthRef }) {
-  const { answers, dates } = waitingOf(view), { waits } = homeUi;
+export function WaitsForYou({ view, now, owing }: { readonly view: BusinessesView; readonly now: MonthRef; /** What can be done about the bills that wait for an owner; without it they are only told of. */ readonly owing?: Owing | undefined }) {
+  const { answers, dates } = waitingOf(view, owing), { waits } = homeUi;
   return (
     <Panel title={waits.title} className={cx(styles.wide)}>
       {answers.length > 0 ? (
@@ -177,6 +178,8 @@ export function HomeScreen() {
   const view = useView((engine) => engine.home(), []);
   const plan = useView((engine) => engine.plan(), []);
   const businesses = useView((engine) => engine.businesses(), []), results = useView((engine) => engine.lineResults(), []);
+  // Found by playing each company forward: until it is, Home says that its bills wait and no more.
+  const owing = useAsk((engine) => engine.owing(), businesses && billsWait(businesses).length > 0 ? 'owing' : '', 0).value ?? undefined;
   const postMortem = useView(async (engine) => ({ view: await engine.postMortem() }), []);
   if (!shell || !view) return null;
   const { history } = view;
@@ -184,7 +187,7 @@ export function HomeScreen() {
   if (!last) return <Opening view={view} />;
   const before = history[history.length - 2];
   const automated = shell.changes.filter((c) => c.mode !== 'manual');
-  const month = monthShort(last.month), open = businesses?.cases.some((c) => !c.standing.finished) ?? false, alerts = alertLines(shell.alerts, businesses);
+  const month = monthShort(last.month), open = businesses?.cases.some((c) => !c.standing.finished) ?? false, alerts = alertLines(shell.alerts, businesses, owing);
 
   return (
     <div className={styles.grid}>
@@ -203,7 +206,8 @@ export function HomeScreen() {
           </ul>
         </Panel>
       ) : null}
-      {businesses && open ? <WaitsForYou view={businesses} now={shell.month} /> : null}
+      {/* One that is over still waits for its owner while money is left in it. */}
+      {businesses && (open || waitingOf(businesses, owing).answers.length > 0) ? <WaitsForYou view={businesses} owing={owing} now={shell.month} /> : null}
       {businesses && open ? <YourBusinesses view={businesses} results={results ?? []} now={shell.month} /> : null}
 
       {history.length < SPARK_MONTHS ? (

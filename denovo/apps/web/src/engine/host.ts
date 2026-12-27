@@ -1,5 +1,5 @@
-import {review,briefing} from './corporate';
-import { answerKey, waitingOf } from '../home-words';
+import {review,briefing,boardOf} from './corporate';
+import { answerKey, billsWait, waitingOf } from '../home-words';
 /**
  * The engine behind `EngineApi`: holds the game and answers the UI. It runs in a worker in the
  * app and directly in tests.
@@ -130,6 +130,8 @@ export function createHost(options: HostOptions): EngineApi & {
   let halted = false;
   /** The view of the businesses, which studies every line of the catalog, kept until anything changes: several screens ask for it. */
   let businesses: { readonly revision: number; readonly view: ReturnType<EngineApi['businesses']> } | null = null;
+  /** The same of what can be done about the bills that wait. */
+  let owing: { readonly revision: number; readonly list: ReturnType<EngineApi['owing']> } | null = null;
 
   const game = (): GameState => {
     if (!state) throw new Error('no game is open');
@@ -138,6 +140,11 @@ export function createHost(options: HostOptions): EngineApi & {
   const whole = (): GameState => {
     if (halted) throw new Error('The last month stopped part-way through. Load a save to go on.');
     return game();
+  };
+  const businessesNow = (): ReturnType<EngineApi['businesses']> => {
+    const current = whole();
+    if (businesses?.revision !== revision) businesses = { revision, view: engine.businesses(current) };
+    return businesses.view;
   };
   function saved(bytes: Uint8Array, revision: number, identity: ReturnType<EngineApi['identity']>) {
     const header = readSaveHeader(bytes);
@@ -252,10 +259,10 @@ export function createHost(options: HostOptions): EngineApi & {
       return { result, snapshot: result.ok ? changed() : snapshot() };
     },
     briefing:()=>briefing(whole()),
-    businesses() {
-      const current = whole();
-      if (businesses?.revision !== revision) businesses = { revision, view: engine.businesses(current) };
-      return businesses.view;
+    businesses: businessesNow,
+    owing() {
+      if (owing?.revision !== revision) owing = { revision, list: engine.owing(whole(), billsWait(businessesNow())) };
+      return owing.list;
     },
     businessCatalog: () => engine.businessCatalog(whole()),
     addonTrees: () => engine.addonTrees(whole()),
@@ -289,7 +296,7 @@ export function createHost(options: HostOptions): EngineApi & {
     organization:()=>engine.organization(whole()),
     instruments:()=>engine.instruments(whole()),
     distributions:()=>engine.distributions(whole()),
-    governance:()=>engine.governance(whole()),
+    governance:()=>boardOf(engine,whole()),
     ratings:()=>engine.ratings(whole()),
     statements:r=>engine.statements(whole(),r),
     noteDraft(patch,expected){
@@ -313,11 +320,12 @@ export function createHost(options: HostOptions): EngineApi & {
     },
     advance(request) {
       const current = whole();
+      const waiting = (at: GameState, brief = false) => { const view = engine.businesses(at); return waitingOf(view, engine.owing(at, billsWait(view), brief)).answers; };
       const first = current.meta.monthIndex;
       let recap: ReturnType<typeof engine.advance>;
       try {
         // The rule is Home's own: what it lists under "Waits for you", and nothing else.
-        recap = engine.advance(current, request, (state) => (state.businesses.cases.length > 0 ? waitingOf(engine.businesses(state)).answers.map(answerKey) : []));
+        recap = engine.advance(current, request, (state) => (state.businesses.cases.length > 0 ? waiting(state, true).map(answerKey) : []));
       } catch (error) {
         // The engine changes the state in place, so a month that throws leaves it half played.
         halted = true;
@@ -337,7 +345,7 @@ export function createHost(options: HostOptions): EngineApi & {
         end: point(recap.end),
         alerts: recap.turns.flatMap((turn) => turn.alerts.map((a) => ({ ...a, ...(a.amount === undefined ? {} : { amount: a.amount / cents }), when: monthOf(a.month) }))),
         automatedChanges: recap.automatedChanges,
-        answers: come.length > 0 ? waitingOf(engine.businesses(current)).answers.filter((one) => come.includes(answerKey(one))) : [],
+        answers: come.length > 0 ? waiting(current).filter((one) => come.includes(answerKey(one))) : [],
       };
       return { recap: result, snapshot: changed() };
     },

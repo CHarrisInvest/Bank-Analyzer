@@ -7,7 +7,7 @@ import { nameOf } from './names';
 import { nameOf as companyOf } from './screens/businesses/partnership-words';
 import { isPurchase, reviewName, type Business } from './screens/businesses/words';
 
-const words = riskLinesUi;
+const words = riskLinesUi, FUNDS = 'fund_finance';
 type Kind = keyof typeof words.kinds;
 const PARTS: Readonly<Record<string, Kind>> = { loans: 'communityLoans', late: 'communityLate', deposits: 'communityDeposits', claims: 'communityClaims', funds: 'communityFunds', undrawn: 'communityUndrawn' };
 const SWAPS: Readonly<Record<string, Kind>> = { customer: 'swapCustomer', dealer: 'swapDealer', 'customer:addOn': 'swapCustomerAddOn', 'dealer:addOn': 'swapDealerAddOn', secured: 'swapSecured' };
@@ -49,8 +49,12 @@ export function limitStanding({ limit, stands, closing }: LineLimit): { readonly
   if (stands > limit) return { says: words.standing.outside, inside: false };
   return limit > 0 && stands < limit ? { says: words.standing.inside, inside: true } : { says: words.standing.full, inside: true };
 }
-export const limitName = ({ kind }: Pick<LineLimit, 'kind'>): string => words.limits[kind].name;
+/** The one name of each limit, on Risk and on the business's own page: fund houses are counted together where the desk lends to funds. */
+export const limitName = ({ kind, line }: Pick<LineLimit, 'kind' | 'line'>): string => (kind === 'promisedOne' && line === FUNDS ? words.fundHouses : words.limits[kind].name);
 export const limitBasis = ({ kind, company }: Pick<LineLimit, 'kind' | 'company'>): string => put(words.limits[kind].basis, { signer: words.signers[company ? 'company' : 'bank'] });
+
+/** The same limit as a business's own page tells it, beside what it has. */
+export const limitText = (kind: LineLimit['kind'], most: string): string => `At most ${most}. ${limitBasis({ kind, company: false })}.`;
 
 export interface ReviewRow { readonly key: string; readonly id: number; readonly line: string; readonly what: string; readonly filed: number | null; readonly due: number; readonly cost: number; readonly pending: boolean; readonly says: string; readonly refused: boolean }
 const RECENT = 12;

@@ -44,27 +44,27 @@
   "limits": {
     "promisedOne": {
       "name": "Most promised to one borrower",
-      "basis": "The law’s limit on one borrower, on the bank’s capital"
+      "basis": "The lesser, as the last month opened, of the line’s own share of the bank’s capital and the bank’s own limit on one borrower"
     },
     "promisedAll": {
       "name": "Promised to all its borrowers",
-      "basis": "The line’s limit, on the bank’s capital"
+      "basis": "The line’s own share of the bank’s capital as the last month opened"
     },
     "clientOne": {
       "name": "Most at risk with one client bank",
-      "basis": "The limit on one bank, on the bank’s capital"
+      "basis": "The lesser, as the last month opened, of the line’s own share of the bank’s capital and the bank’s own limit on one borrower"
     },
     "clientAll": {
       "name": "At risk with all its client banks",
-      "basis": "The line’s limit, on the bank’s capital"
+      "basis": "The line’s own share of the bank’s capital as the last month opened. Credit promised and not drawn counts"
     },
     "issues": {
       "name": "Bonds and shares not sold yet",
-      "basis": "The line’s limit, on {signer}"
+      "basis": "The line’s own share of {signer}"
     },
     "welfare": {
       "name": "Held and promised for the public welfare",
-      "basis": "The law’s limit, on the bank’s capital"
+      "basis": "The law’s limit on what the bank and its own companies have together, a share of the bank’s capital"
     },
     "swapsYear": {
       "name": "Swaps signed in the last 12 months, both sides",
@@ -72,13 +72,14 @@
     },
     "ledOne": {
       "name": "Most kept of one loan it leads",
-      "basis": "The bank’s own limit on one borrower"
+      "basis": "The bank’s own limit on one borrower. The terms on its page may keep less"
     },
     "boughtParts": {
       "name": "Parts of other banks’ loans",
-      "basis": "The buying rule’s limit, on the bank’s capital"
+      "basis": "The most the buying rule goes to, a share of the bank’s capital"
     }
   },
+  "fundHouses": "Most promised to one fund house",
   "signers": {
     "bank": "the bank’s capital",
     "company": "the company’s own equity"
@@ -90,7 +91,7 @@
     "closing": "Closing: it takes nothing new, and what it has runs off",
     "unmeasured": "Not measured yet"
   },
-  "limitsNote": "The law and each line’s own rules set these, as shares of capital: they move with it, and no order of yours moves them but one that changes the capital, or the terms on the line’s own page.",
+  "limitsNote": "The law, the bank and each line’s own rules set these, most of them as shares of capital, and they move with it. An order of yours moves them only where it changes the capital, the bank’s own limit on one borrower, set under Lending, Material loans, or the terms on the line’s own page.",
   "noLimits": "No business of the bank’s is held to a limit of its own now.",
   "concentrationsNote": "What each business has at risk, beside the bank’s total capital. Loans of these lines are in the table of loans by kind as well; what is only promised is not.",
   "reviews": {

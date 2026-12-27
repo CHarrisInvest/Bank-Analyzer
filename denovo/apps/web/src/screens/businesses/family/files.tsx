@@ -6,6 +6,7 @@ import { Fragment, useState } from 'react';
 import { NOTED } from '../../../components/noted';
 import { TableScroll } from '../../../components/TableScroll';
 import { monthNameAt, rate, share } from '../../../figures';
+import { limitName, limitText } from '../../../risk-lines';
 import type { UndatedOrders } from '../../../state/signed';
 import { useView } from '../../../state/use-view';
 import table from '../../decision-table.module.css';
@@ -21,7 +22,7 @@ import { actName, actsOpen, behindText, fileName, filesCosts, filesIncome, files
 import { short } from './rows';
 
 const words = filesUi, { orders: named, topics, none } = words;
-const NOTHING = 'nothing';
+const NOTHING = 'nothing', LINES = { ndfi: 'fund_finance', abl: 'abl', warehouse: 'warehouse_lending' } as const;
 
 /** One order for each borrower that has one open, all signed together; with what the coming month would make of the renewals among them. */
 function FilesForm({ view, onAct, onSigned }: { readonly view: FilesView; readonly onAct: (act: FileAct) => void; readonly onSigned: () => void }) {
@@ -153,8 +154,8 @@ export function FilesLimits({ view, now }: { readonly view: Omit<FilesView, 'mon
         <Figure label={{ ndfi: 'Lent against investors’ promises', abl: 'Lent against customers’ bills', warehouse: 'Lent against each home loan' }[pool]} value={share(view.advance)} />
         {view.stock === null ? null : <Figure label="Lent against goods" value={share(view.stock)} />}
         {view.winding ? null : <Figure label="Interest on a new line" value={rate(view.rate)}>At the price the desk asks now.</Figure>}
-        <Figure label={pool === 'ndfi' ? 'Most promised to one fund house' : 'Most promised to one borrower'} value={short(view.largest)}>{`The bank’s capital allows ${short(view.single)}.`}</Figure>
-        <Figure label="Promised to all of them" value={short(view.promised)}>{`The bank’s capital allows ${short(view.aggregate)}.`}</Figure>
+        <Figure label={limitName({ kind: 'promisedOne', line: LINES[pool] })} value={short(view.largest)}>{limitText('promisedOne', short(view.single))}</Figure>
+        <Figure label={limitName({ kind: 'promisedAll', line: LINES[pool] })} value={short(view.promised)}>{limitText('promisedAll', short(view.aggregate))}</Figure>
         <Figure label="New lines and renewals" value={view.winding ? 'None' : !view.eligible ? 'Stopped' : view.cause === null ? 'Open' : 'Renewals alone'}>{view.winding ? 'It is winding down.' : view.eligible ? (view.cause ?? '') : view.cause ?? 'What was in the way last month is cleared.'}</Figure>
         <Figure label="It runs until" value={monthNameAt(now, view.expires)}>
           {view.winding ? 'Its lines end by their own dates.' : 'No order makes it longer: see it under Partnerships.'}

@@ -1,3 +1,4 @@
+import { decideMaterial } from '../agents/assemble';
 import { committedOf } from '../bank/commitments';
 import {supervisedPrograms} from './compliance';
 /**
@@ -352,7 +353,7 @@ export function participationsView(catalog: Catalog, leads: LeadBanks, state: Ga
   const book = state.bank.loans.material;
   const month = state.meta.monthIndex;
   const capital = state.bank.capital?.totalCapital ?? Math.max(0, netAssets(catalog, state.bank.ledger.balances));
-  const { legal, house } = lendingLimits(material, capital, settings.material);
+  const { legal, house } = lendingLimits(material, capital, decideMaterial(catalog, settings.modes.materialLoans, settings));
   const stress = saleMarketOf(catalog, state.macro).stress;
   const gradeName = (product: number, grade: number) => {
     const names = catalog.loans[product]?.credit.tiers === 'consumer' ? catalog.config.tiers.consumer.names : catalog.config.tiers.commercial.names;

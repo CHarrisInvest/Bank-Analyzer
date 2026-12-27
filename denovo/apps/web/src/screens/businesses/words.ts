@@ -3,7 +3,7 @@
  * words (`ui/businesses.json`). No key, number of a case or code of the engine passes through here: one with no word of
  * its own gets the plain sentence for the rest.
  */
-import { addOnsUi, agencyUi, businessCatalogUi, businessesUi } from '@denovo/config';
+import { addOnsUi, agencyUi, businessCatalogUi, businessesUi, homeUi } from '@denovo/config';
 import type { PayIn } from '@denovo/sim';
 import { formatMoneyFull } from '@denovo/ui/format';
 import type { EngineApi } from '../../engine/api';
@@ -231,6 +231,28 @@ export function closingOwes(c: Pick<Business, 'status' | 'terms' | 'entity' | 'd
   const leaving = (standing.close?.people ?? 0) > 0 && entity.cash < standing.severance * (last?.payroll ?? 0);
   return owes > 0 || (handed && (Boolean(last?.stock) || Boolean(last?.merchant?.carry.held) || leaving)) ? owes : null;
 }
+/** What can be done for a company short of money: nothing is needed; one payment does it, or several; some from next month do, the month's orders being signed; some do later, none being taken or no cash there now; closing it does; its owner needs more money before either; or no payment is taken as things stand. */
+export type Verdict = 'enough' | 'once' | 'months' | 'later' | 'soon' | 'close' | 'owner' | 'shut';
+/** The one judgment of it, by the engine's play forward (`payIn`): Home, its page and the order to pay in all tell this. */
+export function verdictOf({ payments, busy, next, closes, shut }: Pick<PayIn, 'payments' | 'busy' | 'next' | 'closes' | 'shut'>): Verdict {
+  if (payments === 0) return 'enough';
+  if (payments !== null) return payments === 1 ? 'once' : 'months';
+  if (next) return busy ? 'later' : 'soon';
+  return busy && next === null ? 'later' : closes ? 'close' : shut !== null ? 'shut' : 'owner';
+}
+/**
+ * What waits for its owner to decide in a company's money, in a sentence with no sum: bills past their date that it cannot pay, or
+ * what is left in it to be sent home. Null where neither waits. `here`: on its own page. `pay`: what can be done about the bills; where that is not known yet, only that they are there.
+ */
+export function askedText({ entity }: Pick<Business, 'entity'>, here = false, pay: PayIn | null = null): string | null {
+  const asked = entity?.asked, { waits } = homeUi;
+  if (!asked) return null;
+  if (asked.what === 'send') return asked.busy ? waits.leftLater : waits.left;
+  const verdict = pay && verdictOf(pay);
+  if (verdict === 'enough') return null;
+  if (verdict === 'once') return here ? waits.unpaidHere : waits.unpaid;
+  return verdict === 'later' ? waits.unpaidLater : waits[verdict ?? 'bills'].replace('{by}', here ? waits.by.here : waits.by.page);
+}
 /** What a business waits for, the dated things first. `asks`: whether what its owner is to do for one that winds down is among them; Home leaves that to its page. */
 export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now: number, pay: PayIn | null = null, asks = true): Dated[] {
   const { standing } = c;
@@ -256,6 +278,8 @@ export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now
     for (const { month, amount } of later.slice(0, 2)) list.push({ what: `Its owner is to pay in about ${dollars(amount)}${asked > 0 || month !== later[0]?.month ? ' more' : ''}`, month });
     if (pay?.hands !== null && pay?.hands !== undefined) list.push(way?.lacks === 'service' ? { what: 'Those it still serves can be handed to a successor once no customer waits to be served', month: null } : { what: pay.hands <= now ? 'Those it still serves are to be handed to a successor' : 'Those it still serves can be handed to a successor', month: pay.hands });
   }
+  const unpaid = askedText(c, asks, pay);
+  if (unpaid !== null && !c.pending) list.push({ what: unpaid, month: null });
   if (isPurchase(c) && (c.status === 'expired' || c.status === 'marketplace') && !c.pending) list.push({ what: words.purchase.waits, month: null });
   else if (c.status === 'expired' && !c.pending) list.push({ what: 'Its approval is to be renewed, or the proposal withdrawn', month: null });
   return list.sort((a, b) => (a.month ?? Infinity) - (b.month ?? Infinity));

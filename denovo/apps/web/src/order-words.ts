@@ -17,7 +17,7 @@ const joined = (parts: readonly string[]): string => (parts.length < 2 ? parts.j
 
 /** What the order is about, by name, and what it says. An outside company may be in the order by its key alone. */
 export function orderText(order: SignedOrder): { readonly about: string; readonly says: string } {
-  const { key, action, line, patch } = order;
+  const { key, action, line, patch, terms } = order;
   const about = line ? lineName(line) : key === 'allocation' ? allocation : boxes;
   const fixed = words.says[kindOf(order)];
   if (fixed) {
@@ -29,9 +29,11 @@ export function orderText(order: SignedOrder): { readonly about: string; readonl
       .replace('{counterparty}', handed?.counterparty?.replace(/^[a-z].*$/, companyName) ?? 'an outside company');
     return { about, says };
   }
-  // A line's own order says what it asks. A desk's standing terms are in it as they stand, whatever else was signed.
+  // A line's own order says what it asks.
   const asked = key === 'service' ? patch.service?.lines[0] : patch[key];
-  const parts = Object.keys(asked ?? {}).flatMap((part) => words.parts[part] ?? []);
+  // Who decides is said for itself, and its terms only where any other of them changes: a desk's standing ones are in its order whatever it asks.
+  const said = Object.keys(asked ?? {}).filter((part) => part !== 'policy' || !terms || terms.changed).flatMap((part) => words.parts[part] ?? []);
+  const parts = terms?.mode ? [words.decides[terms.mode], ...said] : said.length > 0 || !terms ? said : [words.parts['policy'] ?? ''];
   const says = joined([...new Set(parts)]);
   return { about, says: says ? `${says.replace(/^./, (first) => first.toUpperCase())}.` : 'An order of its own.' };
 }

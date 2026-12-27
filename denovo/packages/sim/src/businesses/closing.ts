@@ -95,7 +95,15 @@ export interface Followed {
   /** Where none came: whether its owner could not pay in what it lacked. */
   readonly short: boolean;
 }
-export function followed(way: Closing, s: GameState, first: Step, play: (state: GameState, months: number, follow: (copy: GameState) => boolean) => void): Followed {
+type Play = (state: GameState, months: number, follow: (copy: GameState) => boolean) => void;
+/** Of one that is not closing: whether it comes to an end with what its owner has, closed this month and carried on by the same steps from the next. Null where it cannot be closed now. */
+export function closesNow(way: Closing, s: GameState, play: Play): boolean | null {
+  const copy = { ...s };
+  if (!way.submit(copy, { business: { action: 'runoff', id: way.id, month: s.meta.monthIndex } })) return null;
+  return followed(way, copy, null, play).ends !== null;
+}
+/** `first`: the step of this month, or null where there is none beside what is signed on the state already. */
+export function followed(way: Closing, s: GameState, first: Step | null, play: Play): Followed {
   const { id } = way, copy = { ...s }, payments: { month: number; amount: number }[] = [];
   let ends: number | null = null, hands: number | null = null, short = false;
   const act = (x: GameState, step: Step) => {
@@ -104,7 +112,7 @@ export function followed(way: Closing, s: GameState, first: Step, play: (state: 
     short = step.held !== null;
     if (pays) payments.push({ month: x.meta.monthIndex, amount: pays });
   };
-  act(copy, first);
+  if (first) act(copy, first);
   play(copy, REACH, (x) => {
     const b = x.businesses.cases.find((one) => one.id === id);
     if (!b || woundDown(x, b as BusinessCase, x.meta.monthIndex)) {

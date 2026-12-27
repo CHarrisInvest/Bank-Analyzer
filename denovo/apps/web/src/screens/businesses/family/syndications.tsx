@@ -8,6 +8,7 @@ import { NumberField } from '../../../components/NumberField';
 import { NOTED } from '../../../components/noted';
 import { TableScroll } from '../../../components/TableScroll';
 import { monthNameAt, share } from '../../../figures';
+import { limitName } from '../../../risk-lines';
 import type { UndatedOrders } from '../../../state/signed';
 import { useView } from '../../../state/use-view';
 import table from '../../decision-table.module.css';
@@ -137,7 +138,7 @@ export function BuyingPanel({ view }: { readonly view: Pick<SyndicationsView, 'r
       <div className={table.noteBlock}>
         <Figures className={NOTED}>
           <Figure label="Most of one part" value={short(rule.each)}>Under the rule and the bank’s own limit on one borrower.</Figure>
-          <Figure label="Parts the bank holds" value={short(rule.outstanding)}>{`The rule stops proposing at ${short(rule.most)}.`}</Figure>
+          <Figure label={limitName({ kind: 'boughtParts', line: '' })} value={short(rule.outstanding)}>{`The rule stops proposing at ${short(rule.most)}.`}</Figure>
           {funds ? <Figure label="Cash to pay for them" value={short(funds.cash)}>Left after what it must keep and has promised.</Figure> : null}
           {funds ? <Figure label="Room for them" value={short(funds.principal)}>What its cash and its capital leave.</Figure> : null}
         </Figures>

@@ -189,8 +189,8 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
           <Figures>
             <Figure label="Loans kept one by one" value={`${String(view.loans.length)}, owing ${formatMoney(view.total)} (${formatPercent(view.shareOfLoans, { kind: 'ratio' })} of loans)`} />
             <Figure label="A loan is kept one by one from" value={formatMoney(view.threshold)} title={formatMoneyFull(view.threshold)} />
-            <Figure label="Legal lending limit, one borrower" value={formatMoney(view.legalLimit)} title={formatMoneyFull(view.legalLimit)} />
-            <Figure label="The bank’s own limit" value={formatMoney(view.houseLimit)} title={formatMoneyFull(view.houseLimit)} />
+            <Figure label="The law’s limit on one borrower" value={formatMoney(view.legalLimit)} title={formatMoneyFull(view.legalLimit)} />
+            <Figure label="The bank’s own limit on one borrower" value={formatMoney(view.houseLimit)} title={formatMoneyFull(view.houseLimit)} />
             <Figure label="Sold to other banks at closing, last month" value={formatMoney(view.month.participated)} />
             <Figure label="Turned away for the limit, last month" value={formatMoney(view.month.overLimit)} />
             <Figure label="Charged off on these loans, last month" value={formatMoney(view.month.chargedOff)} />

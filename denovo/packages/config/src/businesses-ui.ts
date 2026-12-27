@@ -50,6 +50,8 @@ export const businessesUiSchema = versioned(1, {
   orders: z.strictObject({
     says: z.record(z.string().regex(/^[A-Za-z]+(\.[a-z]+)?$/), sentence),
     parts: z.record(line, sentence),
+    /** Who decides on it from then on, where the order changes that. */
+    decides: z.strictObject({ manual: sentence, policy: sentence, delegated: sentence }),
     goes: z.record(z.string().regex(/^[A-Za-z]+(\.[a-z]+)?$/), sentence),
     rest: sentence,
   }),

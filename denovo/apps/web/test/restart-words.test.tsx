@@ -1,4 +1,4 @@
-import { businessesUi, businessOrdersUi, guidanceConfig, type BusinessCase } from '@denovo/config';
+import { businessesUi, businessOrdersUi, guidanceConfig, homeUi, type BusinessCase } from '@denovo/config';
 import type { BusinessAct, CatalogLine, LineHeld, OrdersOpen, PayIn, Refusal, Stand } from '@denovo/sim';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -7,7 +7,7 @@ import { Closed } from '../src/screens/businesses/LineDetail';
 import { NotOpen } from '../src/screens/businesses/Orders';
 import { heldTexts, outcomeTexts, payTexts, standsOf, standStop } from '../src/screens/businesses/restart-words';
 import { closingTexts } from '../src/screens/businesses/terms-words';
-import type { Business, BusinessesView } from '../src/screens/businesses/words';
+import { askedText, verdictOf, type Business, type BusinessesView } from '../src/screens/businesses/words';
 
 /** What is said of a business that is stopped, refused or closed for good (Stage 35, corrections of parts A to D). */
 const plain = (text: string) => expect(text).not.toMatch(/[·→_{}]|undefined|null|NaN|\bcents\b|\b[a-z]+[A-Z]\w*|month \d/);
@@ -56,7 +56,7 @@ describe('each thing that stands against starting a business again', () => {
   });
 });
 
-const lack = (more: Partial<PayIn> = {}): PayIn => ({ owes: 1_658_000, holds: 0, burns: 1_432_000, signed: 0, busy: false, amount: 4_522_000, proposed: 4_600_000, payments: 1, held: null, works: 41, clears: 42, restarts: true, winding: false, ends: null, later: [], tied: false, serves: false, hands: null, way: null, ...more });
+const lack = (more: Partial<PayIn> = {}): PayIn => ({ owes: 1_658_000, holds: 0, burns: 1_432_000, signed: 0, busy: false, amount: 4_522_000, proposed: 4_600_000, payments: 1, held: null, works: 41, clears: 42, restarts: true, winding: false, ends: null, later: [], tied: false, serves: false, hands: null, way: null, owner: 'parent', shut: null, closes: null, next: null, ...more });
 describe('what a company short of money is told beside the order to pay it in', () => {
   const says = (more: Partial<PayIn>, stopped = true) => {
     const text = payTexts(lack(more), stopped).join(' ');
@@ -85,6 +85,37 @@ describe('what a company short of money is told beside the order to pay it in', 
     expect(text).toContain(part);
     if ('busy' in more && more.busy) expect(text).not.toContain('Money paid in now');
   });
+});
+describe('what is told of bills an owner cannot pay', () => {
+  const ways = businessOrdersUi.payIn.ways, none = { amount: 0, proposed: 0, payments: null, held: null, clears: null, restarts: false } as const, never = { ...none, amount: 900_000, proposed: 900_000, held: 'cash' } as const;
+  const { waits } = homeUi, by = (text: string, here: boolean) => text.replace('{by}', here ? waits.by.here : waits.by.page);
+  const cases: readonly (readonly [name: string, more: Partial<PayIn>, home: string | null, page: string | null, form: readonly string[]])[] = [
+    ['it pays them by itself', { ...none, payments: 0, clears: 42 }, null, null, ['What it takes in will pay them: nothing needs to be paid in.']],
+    ['one payment does it', {}, waits.unpaid, waits.unpaidHere, ['paid in now.']],
+    ['several do', { payments: 7, held: 'board' }, by(waits.months, false), by(waits.months, true), ['Paid each month, that does it after 7 payments.']],
+    ['orders are signed, and next month will do', { ...none, busy: true, next: true }, waits.unpaidLater, waits.unpaidLater, ['What it lacks can be paid in next month.']],
+    ['orders are signed, and no later month will do', { ...none, busy: true, next: false, closes: false }, by(waits.owner, false), by(waits.owner, true), [businessOrdersUi.payIn.busyNever, ways.parent, ways.closing]],
+    ['some is signed for it, and the rest will never come', { ...none, busy: true, signed: 100_000, next: false, closes: false }, by(waits.owner, false), by(waits.owner, true), ['as things stand its owner cannot pay in the rest.', ways.parent]],
+    ['the holding company has too little', { ...never, closes: false }, by(waits.owner, false), by(waits.owner, true), ['does not do it.', ways.parent, ways.closing]],
+    ['the bank has too little', { ...never, owner: 'bank', closes: false }, by(waits.owner, false), by(waits.owner, true), [ways.bank, ways.closing]],
+    ['the board lets too little in', { ...never, held: 'board', closes: false }, by(waits.owner, false), by(waits.owner, true), [ways.board, ways.closing]],
+    ['its owner has nothing at all', { ...none, held: 'cash', next: false, closes: false }, by(waits.owner, false), by(waits.owner, true), ['Its owner can put nothing in now', ways.parent]],
+    ['closing it does', { ...never, closes: true }, by(waits.close, false), by(waits.close, true), ['does not do it.', ways.close]],
+    ['its owner has nothing now and will have', { ...none, next: true }, by(waits.soon, false), by(waits.soon, true), ['Its owner can put nothing in now', ways.soon]],
+    ['no payment is taken now, and some will be', { ...none, shut: 'Authority unavailable', next: true }, by(waits.soon, false), by(waits.soon, true), ['Nothing can be paid in now. An approval', ways.soon]],
+    ['no payment is taken', { ...none, shut: 'Authority unavailable', next: false, closes: false }, by(waits.shut, false), by(waits.shut, true), ['Nothing can be paid in now. An approval, an agreement or a license it rests on is not in hand.', ways.shut]],
+  ];
+  it.each(cases)('is one thing on Home, on its page and in the order, where %s', (_, more, home, page, form) => {
+    const pay = lack(more), c = { entity: { asked: { what: 'pay', busy: pay.busy } } } as unknown as Business, told = payTexts(pay, false).join(' ');
+    expect([askedText(c, false, pay), askedText(c, true, pay)]).toEqual([home, page]);
+    for (const part of form) expect(told).toContain(part);
+    // No way is told in the order that Home does not tell, and none that is denied beside it.
+    const verdict = verdictOf(pay), others = (Object.keys(ways) as (keyof typeof ways)[]).filter((way) => told.includes(ways[way]));
+    expect(others.length > 0).toBe(['owner', 'close', 'shut', 'soon'].includes(verdict));
+    if (['owner', 'close', 'shut'].includes(verdict)) expect(home).not.toMatch(/can pay in what it lacks|One payment/);
+    if (told.includes('does not do it')) expect(['owner', 'close']).toContain(verdict);
+  });
+  it('is only that they are there, where it is not known yet what does it', () => expect(askedText({ entity: { asked: { what: 'pay', busy: false } } } as unknown as Business)).toBe(by(waits.bills, false)));
 });
 describe('an order signed for a stopped business', () => {
   const another = 'Another order for it is signed this month. Give this one next month.';

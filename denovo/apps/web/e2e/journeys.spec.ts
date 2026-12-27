@@ -27,6 +27,8 @@ async function play(page: Page, times = 1) {
 /** Leaves the page of a business and comes back: a screen keeps what it said until the engine has answered for the new month, so what is read right after a month may be the month before's. */
 async function drawnAnew(page: Page) {
   const at = await page.evaluate(() => location.hash);
+  // The page stands whole as the month left it, before it is left.
+  await expect(stands(page)).toBeVisible();
   await go(page, 'settings');
   await expect(stands(page)).toHaveCount(0);
   await page.evaluate((to) => { location.hash = to; }, at);

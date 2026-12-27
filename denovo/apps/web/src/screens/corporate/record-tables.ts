@@ -238,7 +238,7 @@ export const planTables = ({ plans, proposal }: Pick<Governance, 'plans' | 'prop
   { title: 'Plans the board approved', units: { ...units('date', 'Approved', 'From'), ...units('percent', 'Growth', 'Return on assets', 'Expenses, of assets') }, rows: [...(proposal ? [{ Plan: 'Proposed now', Approved: null, From: null, Growth: proposal.growth, 'Return on assets': proposal.roa, 'Expenses, of assets': proposal.expenseRatio }] : []), ...plans.toReversed().map((p) => ({ Plan: p.proposed ? 'Yours' : 'The board’s own', Approved: p.approved, From: p.from, Growth: p.budget.growth, 'Return on assets': p.budget.roa, 'Expenses, of assets': p.budget.expenseRatio }))] },
   { title: 'Targets by quarter', units: { Quarter: 'date', ...units('money', 'Assets', 'Income', 'Expenses') }, rows: plans.toReversed().flatMap((p) => p.targets.map((t) => ({ Quarter: t.month, Assets: t.assets, Income: t.income, Expenses: t.expenses }))) },
 ];
-type Minute = Governance['minutes'][number];
+type Minute = Omit<Governance['minutes'][number], 'about'>;
 export const ballotTables = (m: Minute): ReportTable[] => [
   lines('What the board weighed', 'money', 'Amount', [['What it costs', m.proposal.cost], ...(m.proposal.amount ? [['What it raises or pays in', m.proposal.amount] as const] : []), ['Equity then', m.equity], ['Cash then', m.cash]]),
   { title: 'How shareholders voted', units: {}, rows: (m.vote?.ballots ?? []).map((b) => ({ Owners: blockName(b.holder), Shares: b.shares, Vote: b.yes ? 'For' : 'Against' })) },

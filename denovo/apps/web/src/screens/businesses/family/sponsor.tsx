@@ -7,6 +7,7 @@ import { NOTED } from '../../../components/noted';
 import { NumberField } from '../../../components/NumberField';
 import { TableScroll } from '../../../components/TableScroll';
 import { monthNameAt, rate, share } from '../../../figures';
+import { limitName, limitText } from '../../../risk-lines';
 import type { UndatedOrders } from '../../../state/signed';
 import { useView } from '../../../state/use-view';
 import table from '../../decision-table.module.css';
@@ -276,8 +277,8 @@ export function BankLimits({ view, now }: { readonly view: Pick<CorrespondentVie
       <Figures className={NOTED}>
         <Figure label="Lent to each bank" value={`Up to ${short(view.limit)}`} />
         <Figure label="Placed with each bank" value={`Up to ${short(view.placement)}`}>{view.recalled > 0 ? `${short(view.recalled)} is called back and not returned yet.` : ''}</Figure>
-        <Figure label="Most at risk with one bank" value={short(view.largest)}>{`The bank’s capital allows ${short(view.single)}.`}</Figure>
-        <Figure label="At risk with all of them" value={short(view.exposed)}>{`The bank’s capital allows ${short(view.aggregate)}. Credit promised and not drawn counts.`}</Figure>
+        <Figure label={limitName({ kind: 'clientOne', line: '' })} value={short(view.largest)}>{limitText('clientOne', short(view.single))}</Figure>
+        <Figure label={limitName({ kind: 'clientAll', line: '' })} value={short(view.exposed)}>{limitText('clientAll', short(view.aggregate))}</Figure>
         {rates ? <Figure label="Paid on what they keep here" value={rate(rates.paid)} /> : null}
         {rates ? <Figure label="Earned on loans to them" value={rate(rates.lent)} /> : null}
         {rates ? <Figure label="Earned on what is placed" value={rate(rates.placed)} /> : null}

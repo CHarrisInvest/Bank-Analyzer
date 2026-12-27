@@ -40,9 +40,13 @@ export const businessOrdersUiSchema = versioned(1, {
     source: sentence, cushion: z.strictObject({ over: z.number().min(0).max(1), unit: z.int().positive() }), closing: z.strictObject({ followed: z.int().positive(), ahead: z.int().positive() }), name: sentence, sign: sentence,
     owes: sentence.includes('{owes}').includes('{holds}'), under: sentence.includes('{holds}'), burns: sentence.includes('{burns}'), works: sentence.includes('{works}'), enough: sentence,
     one: sentence.includes('{amount}'), over: sentence, after: sentence.includes('{burns}'), board: sentence.includes('{amount}').includes('{payments}'), cash: sentence.includes('{amount}').includes('{payments}'),
-    never: sentence.includes('{amount}'), none: sentence, signed: sentence.includes('{signed}'), signedShort: sentence.includes('{signed}'), busy: sentence,
+    never: sentence.includes('{amount}'), none: sentence, /** Bills its own income pays, or a payment that is not taken now, after which stands why. */ earns: sentence, shut: sentence, signedNever: sentence.includes('{signed}'), busyNever: sentence,
+    /** Where no payment does it: what does. By what keeps its owner from paying enough, and by whose money it is. */
+    ways: z.strictObject({ soon: sentence, close: sentence, parent: sentence, bank: sentence, board: sentence, closing: sentence, shut: sentence }), signed: sentence.includes('{signed}'), signedShort: sentence.includes('{signed}'), busy: sentence,
     again: sentence.includes('{clears}'), stopsFirst: sentence.includes('{clears}'), clear: sentence.includes('{clears}'), others: sentence.includes('{clears}'),
     /** Of one that winds down: what to do this month (settle, hand on, pay), what comes after, and when nothing is left of it, or why that cannot be told. */
+    /** The same where nobody can take over those it serves: `waitTied`, `waitDownTied` and `runTied`. */
+    waitTied: sentence, waitDownTied: sentence, runTied: sentence,
     way: sentence, winding: sentence, settle: sentence, settleSigned: sentence, settleLater: sentence, closes: sentence.includes('{amount}'), goesOn: sentence.includes('{amount}'), ahead: sentence.includes('{short}'), aheadAll: sentence, mostBoard: sentence.includes('{amount}'), mostCash: sentence.includes('{amount}'), covered: sentence, coversNow: sentence, wait: sentence, waitDown: sentence, nothing: sentence, tied: sentence, incident: sentence, run: sentence, owner: sentence, far: sentence, more: sentence.includes('{later}'), handsNow: sentence, handsSigned: sentence, queued: sentence, tooFew: sentence, tooDear: sentence, hands: sentence.includes('{hands}'), leave: sentence,
     ends: sentence.includes('{ends}'), tooMuch: sentence.includes('{owes}'),
   }),

@@ -8,10 +8,11 @@
  */
 import { businessOrdersUi } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
+import type { DecisionPatch } from '../game/decisions';
 import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
 import { interrupted } from '../shocks/interrupted';
-import { followed, stepOf, type Submit } from './closing';
+import { closesNow, followed, stepOf, type Submit } from './closing';
 import { openingPaid, owedBefore, woundDown } from './companies';
 import { wanting } from './community';
 import { seizedAt } from './insurer';
@@ -36,6 +37,14 @@ export interface PayIn {
   readonly proposed: number;
   /** How many months running it is to be paid that way; nothing where no payment is needed, null where two years of them do not do it. */
   readonly payments: number | null;
+  /** Whose money it is: the bank's own, or its holding company's. */
+  readonly owner: 'bank' | 'parent';
+  /** Why the game would take no payment, or let none go as the month is played, in its own word; null where it would. */
+  readonly shut: string | null;
+  /** Of one no payment helps: whether closing it instead comes to an end with what its owner has, followed as its page would then tell it. Null of every other, and where it cannot be closed now. */
+  readonly closes: boolean | null;
+  /** Where nothing can be paid in now, since the month's orders for the group's money are signed, none is taken or its owner has no cash: whether as much as may be paid each month from the next one does it. */
+  readonly next: boolean | null;
   /** What holds one payment to less than it lacks. */
   readonly held: 'board' | 'cash' | null;
   /** The first month of the game money signed for now pays bills in. */
@@ -79,13 +88,20 @@ const SHORT = new Set<Restart['stands'][number]['what']>(['unpaid', 'failed', 'm
 export const lacksMoney = (restart: Restart | null): boolean => !!restart?.stands.some((stand) => SHORT.has(stand.what) || /capital/i.test(stand.why));
 /** Months one payment is followed for, and months of payments. */
 const ONE = 6, MANY = 24;
+/** The least an order is for, cents. */
+const LEAST = 100;
 
-export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState, id: number, play: PlayOn, submit: Submit): PayIn | null {
+/** The board's own word where its confidence leaves nothing to be paid. */
+const LOW = 'Restore capital, cash or board confidence before expanding';
+
+/** `brief`: only whether anything is to be paid in at all (`payments` is 0 where nothing is), without how: what a run of months asks of every month. */
+export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState, id: number, play: PlayOn, submit: Submit, /** Why an order would not be taken now, in the engine's own word; null where it would. */ refusal: (patch: DecisionPatch) => string | null, brief = false): PayIn | null {
   const month = s.meta.monthIndex, business = (x: GameState) => x.businesses.cases.find((b) => b.id === id), b = business(s);
-  if (!b || !['effective', 'suspended', 'runoff'].includes(b.status) || seizedAt(s, id) !== undefined || woundDown(s, b, month) || !childOf(s.entityBooks, id) || !openingPaid(s, b)) return null;
+  const child = childOf(s.entityBooks, id);
+  if (!b || !child || !['effective', 'suspended', 'runoff'].includes(b.status) || seizedAt(s, id) !== undefined || woundDown(s, b, month) || !openingPaid(s, b)) return null;
   const winding = b.status === 'runoff', { community, titleCompany } = b.terms;
   /** What is past its date, as each line's own rule counts it: in a closing its owner may pay in that and not a cent more. */
-  const lacks = (x: GameState) => (winding && community ? wanting(c, x, id) : winding && titleCompany ? dueOf(x, id, x.meta.monthIndex) : owedBefore(x, id, x.meta.monthIndex));
+  const owedOf = (closing: boolean) => (x: GameState) => (closing && community ? wanting(c, x, id) : closing && titleCompany ? dueOf(x, id, x.meta.monthIndex) : owedBefore(x, id, x.meta.monthIndex)), lacks = owedOf(winding);
   const short = (x: GameState) => {
     const now = business(x);
     return !now || lacks(x) > 0 || lacksMoney(restartOf(c, regional, x, now));
@@ -129,7 +145,7 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState, 
     const copy = { ...s };
     return sign(copy, amount) ? until(copy, months, each) : null;
   };
-  const about = { winding, later: [], hands: null, tied: false, way: null, held: null, serves: false, ends: null, owes: lacks(s), holds: cash(s), signed, busy: !!s.entityBooks?.pending.length, works: month + 1 };
+  const about = { winding, owner: child.owner === 2 ? 'parent' as const : 'bank' as const, shut: null, closes: null, next: null, later: [], hands: null, tied: false, way: null, held: null, serves: false, ends: null, owes: lacks(s), holds: cash(s), signed, busy: !!s.entityBooks?.pending.length, works: month + 1 };
   if (winding) {
     const closing = { c, id, owes: lacks, submit }, step = stepOf(closing, s), still = serves(s, id), order = handOn(c, s, b), tied = still && !!b.terms.agency?.loans;
     // What cannot be told: an incident or a run on the bank ends when it ends, and nobody is handed on before; and no projection follows the loans credit insurance is on.
@@ -145,20 +161,38 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState, 
       way: { settle: settling ? 'signed' : step.settle ? 'now' : still && held(s, id) ? 'later' : null, hand: handing ? 'signed' : step.hand ? 'now' : null, lacks: tied ? null : step.lacks, waits: step.waits, untold: down ?? (!told && !tied ? (poor ? 'owner' : 'far') : null) },
     };
   }
-  const alone = paid(0), most = mostAtOnce(c, s, b), limit = Math.max(0, Math.min(most.board, most.cash));
+  const alone = paid(0), unmet = { burns: 0, amount: 0, proposed: 0, payments: null, held: null, clears: null, restarts: false };
+  if (brief && !alone) return { ...about, ...unmet };
+  const most = mostAtOnce(c, s, b), limit = Math.max(0, Math.min(most.board, most.cash));
+  /** Closed now and carried on as its page would then tell it: whether that comes to an end with what its owner has. */
+  const closes = (): boolean | null => closesNow({ c, id, owes: owedOf(true), submit }, s, play);
+  /** Why the most there is to pay would not be taken, or would not go through as the month is played. No cash at all is told by itself. */
+  const shut = (): string | null => (most.cash < LEAST ? null : most.board < LEAST ? most.bar || LOW : refusal({ entityOrders: [{ action: 'capitalize', id, month, amount: limit }] }));
   // What is signed already for the group is all that is signed this month.
   const all = about.busy || limit < 1 ? null : paid(limit);
   if (alone && (!all || alone.clears <= all.clears)) return { ...about, burns: alone.burns, amount: 0, proposed: 0, payments: 0, held: null, clears: alone.clears, restarts: alone.restarts };
+  let payments = 1;
+  /** The most there is to pay, in a month it is still short. */
+  const put = (x: GameState) => {
+    const next = mostAtOnce(c, x, business(x) ?? b), amount = Math.max(0, Math.min(next.board, next.cash));
+    if (amount >= 1 && sign(x, amount)) payments++;
+  };
+  /** Nothing paid now, and as much as may be in each month from the next one. */
+  const laterOn = () => until({ ...s }, MANY, put) !== null;
   // Orders are signed, and do not do it: the rest is for the month after.
-  if (about.busy) return { ...about, burns: 0, amount: 0, proposed: 0, payments: null, held: null, clears: null, restarts: false };
+  if (about.busy) {
+    const next = laterOn();
+    return { ...about, ...unmet, next, held: next || most.board > most.cash || most.cash < LEAST ? null : 'board', closes: next ? null : closes() };
+  }
   if (!all) {
     // Paid the most there is to pay, month after month.
-    let payments = 1;
-    const done = limit < 1 ? null : paid(limit, MANY, (x) => {
-      const next = mostAtOnce(c, x, business(x) ?? b), amount = Math.max(0, Math.min(next.board, next.cash));
-      if (amount >= 1 && sign(x, amount)) payments++;
-    });
-    return { ...about, burns: done?.burns ?? 0, amount: limit, proposed: limit, payments: done && payments, held: most.board <= most.cash ? 'board' : 'cash', clears: done?.clears ?? null, restarts: done?.restarts ?? false };
+    const why = shut();
+    if (why !== null || limit < LEAST) {
+      const next = laterOn();
+      return { ...about, ...unmet, shut: why, next, held: next || why !== null ? null : 'cash', closes: next ? null : closes() };
+    }
+    const done = paid(limit, MANY, put);
+    return { ...about, burns: done?.burns ?? 0, amount: limit, proposed: limit, payments: done && payments, held: most.board <= most.cash ? 'board' : 'cash', clears: done?.clears ?? null, restarts: done?.restarts ?? false, closes: done ? null : closes() };
   }
   // The least that does it as soon. What is over or short in that month is the next guess, and the engine's month says whether it holds.
   const months = all.clears - month;

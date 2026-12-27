@@ -51,6 +51,24 @@ describe('an order signed for the month about to be played, in the player’s wo
       `${config.businessesUi.lines['settlement']?.name}: Hand it to Closing company 1, which runs it from then on.`,
     ]);
   });
+  it('says who decides where that is all that changes, and its terms where they do too (review 3, finding 8)', () => {
+    const b = companyBench(), s = b.opening(), { engine } = b, ids = b.authorize(s, lineOf('ria'), lineOf('settlement'), lineOf('swapOffice'));
+    for (const id of ids) { b.form(s, id); b.open(s, id); }
+    b.play(s, 2);
+    const says = (x: typeof s) => engine.signedOrders(x).map((order) => { const text = orderText(order).says; readable(text); return text; }), was = new Map(engine.deskTerms(s).map((row) => [row.id, row.mode]));
+    const [adviser = 0, closings = 0] = ids, words = { manual: 'Decide on it yourself, by hand.', policy: 'Let a policy decide on it.', delegated: 'Let a department head decide on it.' };
+    for (const mode of ['manual', 'policy', 'delegated'] as const) for (const id of ids) if (was.get(id) !== mode) {
+      const copy = engine.load(engine.save(s)), { patch } = engine.changeTerms(copy, [id], { mode });
+      if (!patch) throw new Error('nothing to sign');
+      b.sign(copy, patch);
+      expect([id, mode, says(copy)]).toEqual([id, mode, [words[mode]]]);
+    }
+    const sign = (id: number, change: Parameters<typeof engine.changeTerms>[2]) => { const copy = engine.load(engine.save(s)), { patch } = engine.changeTerms(copy, [id], change); if (!patch) throw new Error('nothing to sign'); b.sign(copy, patch); return says(copy); };
+    const other = was.get(adviser) === 'policy' ? 'delegated' : 'policy';
+    expect(sign(adviser, { pricing: 'premium' })).toEqual(['Set its terms.']);
+    expect(sign(closings, { pricing: 'premium' })).toEqual(['Set its terms.']);
+    expect(sign(adviser, { mode: other, pricing: 'premium' })).toEqual([`${words[other].slice(0, -1)} and set its terms.`]);
+  }, 60_000);
   it('says every other order there is', () => {
     const say = (order: Partial<SignedOrder>) => orderText({ key: 'business', action: 'order', id: 1, line: 'treasury', patch: {}, why: null, ...order });
     const month = 1, id = 1;

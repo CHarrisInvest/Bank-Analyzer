@@ -21,6 +21,8 @@ export const riskLinesUiSchema = versioned(1, {
   kinds: words('loan', 'pastDue', 'sale', 'security', 'commitment', 'deferredFees', 'deferredCommitmentFee', 'trust', 'trustOff', 'underwriting', 'swapCustomer', 'swapDealer', 'swapCustomerAddOn', 'swapDealerAddOn', 'swapSecured',
     'communityLoans', 'communityLate', 'communityDeposits', 'communityClaims', 'communityFunds', 'communityUndrawn', 'otherBanksDebt', 'unknown'),
   limits: z.strictObject(Object.fromEntries(LIMITS.map((key) => [key, limit])) as Record<(typeof LIMITS)[number], typeof limit>),
+  /** The name of `promisedOne` where a line lends to funds: what counts together is all of one fund house. */
+  fundHouses: sentence,
   signers: words('bank', 'company'),
   standing: words('inside', 'full', 'outside', 'closing', 'unmeasured'),
   limitsNote: sentence,

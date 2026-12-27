@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { businessChange, eventText, isBusinessChange, plain, refusalReason } from '../src/business-words';
 import { alertText, changeLine, refusalText } from '../src/labels';
 import { CHANGES, SAMPLES } from './business-sentences';
+import { DESK_LINES, DESK_NEWS } from './desk-lines';
+import { faultOf } from './news-faults';
 
 /** Nothing of the engine's in what the player reads: no raw cents, number of a business, key, code, arrow or joined phrase. */
 const readable = (text: string) => {
@@ -120,6 +122,26 @@ describe('what the engine writes of a business', () => {
     expect(eventText('treasury staff and utilization limits → 3 producers, standard, intake room 12.34')).toBe('Treasury management: Room for 12 new customers. It aims at 3 people to bring in business, at the usual price. Its people and your limits set the room.');
   });
 
+  it('tells a desk that is stopped or winds down as that, with no room, aim or number of a client', () => {
+    const told = (to: string) => businessChange({ control: 'business.underwriting.1', to }).to;
+    expect(told('suspended. Signed . Left 32003: Over the largest commitment, 32004: Over the largest commitment')).toBe('It is stopped. It signed nothing new.');
+    expect(told('Inside the player’s bounds. Signed nothing. Left 32003: Over the largest commitment, 32004: Over the largest commitment')).toMatch(/^It works inside your bounds\. It signed nothing new\. Left 2 others: it is larger /);
+    expect(told('suspended. FHC powers require capital, management and CRA clearance')).toMatch(/^It is stopped and takes nothing new\. It needs a financial holding company/);
+    expect(eventText('agency intake stopped → 2 producers, standard, intake room 0.00')).toBe('Insurance agency: It takes nothing new.');
+    expect(eventText('ria cash short → 2 producers, standard, intake room 0.00')).toMatch(/: It takes nobody new: it is short of cash\.$/);
+    expect(eventText('treasury service backlog → 2 producers, standard, intake room 0.00')).toMatch(/: It takes nobody new: work waiting comes first\.$/);
+    // At work it goes on telling what it aims at.
+    expect(eventText('ria hiring → 2 producers, standard, intake room 0.00')).toMatch(/It aims at 2 people .* It is hiring\.$/);
+    expect(eventText('runoff 8 prior files 4 slots 0 sale share 0.0125 fee ')).toMatch(/: It is winding down\.$/);
+    expect(businessChange({ control: 'business.swaps.1', to: 'runoff capacity 0 cents, review true' }).to).toBe('It is winding down.');
+    expect(businessChange({ control: 'business.trust.2', to: 'suspended capacity 0 cents' }).to).toBe('It is stopped.');
+  });
+  it('says what each sum of a processor’s client banks was paid for', () => {
+    expect(eventText('processing #1 Client bank 3 was given notice as the business closes 4302756 cents. Client bank 1 was given notice as the business closes. Client bank 2 gave notice in the downturn 100000 cents. Client bank 4 failed, bills lost. Client bank 5 failed, bills lost 200000 cents. Client bank 6 conversion slipped a month 300000 cents')).toBe(
+      'Processing for other banks: Client bank 3 was given notice as the business closes, and its deposit of $43.0K went back. Client bank 1 was given notice as the business closes. Client bank 2 gave notice in the downturn and has left, owing $1.00K for the months it had signed for. Client bank 4 failed. Client bank 5 failed, bills lost $2.00K. Client bank 6 conversion slipped a month, at a cost of $3.00K.',
+    );
+  });
+
   it('shows a sentence it does not know with its figures and names put right, and leaves the bank’s own news as it is', () => {
     expect(plain('something new for 250000 cents, due 3, from baas_sponsor → merchantSub #4')).toBe('something new for $2.50K, due October 2026, from Sponsor bank to Merchant services company of the bank');
     expect(eventText('processing #1 a new thing of 5000 cents')).toBe('Processing for other banks: A new thing of $50.');
@@ -157,6 +179,31 @@ describe('the month’s change list', () => {
 
   it('tells an alert of a business the same way', () => {
     expect(alertText({ month: 3, kind: 'organization', severity: 'amber', policy: 'treasury #1 sale proposed at 1250000000 cents, no buyer. Book and obligations retained.' } as Alert)).toBe('Treasury management: It was offered for $12.5M. Nobody bought it, and it goes on as before.');
+  });
+});
+
+describe('a desk in every state its month can open in', () => {
+  it('has a line for every reason in the engine’s code', () => {
+    const reasons = sources.flatMap((source) => [...source.text.matchAll(/\breason\s*=(?!=)([^;]*);/g)].flatMap(([, given = '']) => [...given.matchAll(/'([A-Z][a-z][^']+)'/g)].map(([, reason = '']) => reason)));
+    expect(new Set(reasons).size).toBeGreaterThan(50);
+    const all = [...DESK_LINES.map(([, to]) => to), ...DESK_NEWS, ...SAMPLES].join('\n');
+    expect([...new Set(reasons)].filter((reason) => !all.includes(reason))).toEqual([]);
+  });
+  it('is told with no word of the engine’s own, no number of a client and no broken sentence', () => {
+    const told = [...DESK_LINES.flatMap(([control, to]) => { const { what, to: says } = businessChange({ control, to }); return [[to, what], [to, says]] as const; }), ...DESK_NEWS.map((sentence) => [sentence, eventText(sentence)] as const)];
+    expect(told.flatMap(([from, says]) => { const fault = faultOf(says); return fault === null ? [] : [`${fault}: ${from} => ${says}`]; })).toEqual([]);
+    for (const [, says] of told) expect(says).toMatch(/^[A-Z0-9$−]/);
+  });
+  it('tells a stopped processor and what was ordered of it', () => {
+    const told = (to: string) => businessChange({ control: 'business.processing.1', to }).to;
+    expect(told('suspended')).toBe('It is stopped and takes nothing new.');
+    expect(told('suspended. Notice to clients 1')).toBe('It is stopped and takes nothing new. Notice is given to 1 client bank.');
+    expect(told('suspended. Contracts sent for clients 3, 5. Notice to clients 1, 2')).toBe('It is stopped and takes nothing new. Contracts are sent to 2 client banks. Notice is given to 2 client banks.');
+    expect(told('runoff. Notice to clients 1, 2')).toBe('It is winding down. Notice is given to 2 client banks.');
+    expect(eventText('processing #1 Client bank 5 refused: suspended. Client bank 2 is live, conversion cost 4300000 cents. Outage of 1 hours, credits 0 cents, repair 2000000. 1 accounts waited for platform')).toBe(
+      'Processing for other banks: Client bank 5 was not taken on. It is stopped. Client bank 2 is served from the month after. Bringing its accounts over cost $43.0K. Its platform was down for 1 hour, $20.0K spent on repair. 1 account waited: its platform had no room for more.',
+    );
+    expect(businessChange({ control: 'business.lease.6', to: 'Equipment 6 Prior losses Outside servicer 2' }).to).toBe('No new leases this month. Its losses of the month before outran its income. Outside servicer 2 serves those it has.');
   });
 });
 

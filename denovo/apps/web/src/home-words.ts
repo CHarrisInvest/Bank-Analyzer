@@ -4,13 +4,13 @@
  * business's own mode. The engine's sentences stay as they were written and are said again here. Pure, so that each is tested.
  */
 import { bankConfig, homeUi, type ControlMode, type DecisionArea } from '@denovo/config';
-import type { Alert, DecisionPatch, DeskTerms, MonthRef, TermsPlan } from '@denovo/sim';
+import type { Alert, DecisionPatch, DeskTerms, MonthRef, PayIn, TermsPlan } from '@denovo/sim';
 import { formatMoneyFull } from '@denovo/ui/format';
 import { plain, tell } from './business-words';
 import { monthNameAt } from './figures';
 import type { EngineApi } from './engine/api';
 import { alertText, AREA_NAMES } from './labels';
-import { closingOwes, dollars, lineName, pageLink, waitsOf, type BusinessesView } from './screens/businesses/words';
+import { askedText, closingOwes, dollars, lineName, pageLink, waitsOf, type BusinessesView } from './screens/businesses/words';
 
 const words = homeUi;
 const fill = (text: string, values: Readonly<Record<string, string>>): string => text.replace(/\{([a-z]+)\}/g, (all, key: string) => values[key] ?? all);
@@ -27,6 +27,8 @@ export interface Waiting {
   readonly what: string;
   /** A company that winds down is one thing from month to month, whatever it owes and whatever its page asks for. */
   readonly closing?: true;
+  /** What only its owner can do with its money, for as long as it goes on: whether other orders are signed this month says nothing new. */
+  readonly money?: 'pay' | 'send';
 }
 export interface Ahead extends Waiting {
   readonly month: number;
@@ -34,20 +36,31 @@ export interface Ahead extends Waiting {
 /** The month an approval is to be renewed in before it is found to have run out: the one its business could open in, where it does not last beyond that (`renewable` of the engine). */
 const renewalOf = ({ status, pending, consent, earliest }: BusinessesView['cases'][number], now: number): number | null =>
   status === 'building' && !pending && earliest !== null && earliest >= now && consent + bankConfig.governance.expires <= earliest ? earliest : null;
+/** The companies whose bills wait for their owner, each with what can be done about them, where that is known (`owing` of the engine). One left out will pay them by itself. */
+export type Owing = readonly { readonly id: number; readonly pay: PayIn | null }[];
+/** Of the view of the businesses, those that must be asked of. */
+export const billsWait = (view: BusinessesView): number[] => view.cases.flatMap((c) => (c.entity?.asked?.what === 'pay' ? [c.id] : []));
 /** Of every business: what goes on only when the player signs, and the dates ahead, the first one first. */
-export function waitingOf(view: BusinessesView): { readonly answers: Waiting[]; readonly dates: Ahead[] } {
+export function waitingOf(view: BusinessesView, owing?: Owing): { readonly answers: Waiting[]; readonly dates: Ahead[] } {
   const answers: Waiting[] = [], dates: Ahead[] = [];
-  for (const c of view.cases) {
+  for (const one of view.cases) {
+    const judged = owing?.find(({ id }) => id === one.id)?.pay ?? null, c = owing && one.entity?.asked?.what === 'pay' && !owing.some(({ id }) => id === one.id) ? { ...one, entity: { ...one.entity, asked: null } } : one;
     const about = { id: c.id, name: lineName(c.terms.line), link: pageLink(c.id) };
     // A company its state winds up asks nothing of anybody.
     if (c.standing.seized) continue;
+    const money = askedText(c, false, judged);
+    // One that is over waits for nothing else, and its page says so.
+    if (c.standing.finished) {
+      if (money !== null) answers.push({ ...about, what: money, money: 'send' });
+      continue;
+    }
     const renewal = renewalOf(c, view.month);
     if (renewal !== null) dates.push({ ...about, what: words.waits.renewal, month: renewal });
     // No sum is asked for here: only the page plays the closing forward and knows what this month needs.
     const owes = closingOwes(c);
     if (owes !== null) answers.push({ ...about, what: owes > 0 ? fill(words.waits.owes, { amount: dollars(owes) }) : words.waits.clear, closing: true });
-    for (const { what, month } of waitsOf(view, c, view.month, null, false)) {
-      if (month === null) answers.push({ ...about, what });
+    for (const { what, month } of waitsOf(view, c, view.month, judged, false)) {
+      if (month === null) answers.push({ ...about, what, ...(what === money && c.entity?.asked ? { money: c.entity.asked.what } : {}) });
       else if (!c.pending || month > view.month) dates.push({ ...about, what, month });
     }
   }
@@ -55,7 +68,7 @@ export function waitingOf(view: BusinessesView): { readonly answers: Waiting[]; 
 }
 
 /** An answer by the business and by what is asked of it, whatever the sum: money owed that grows from month to month is one thing. */
-export const answerKey = ({ id, what, closing }: Pick<Waiting, 'id' | 'what' | 'closing'>): string => closing ? `${String(id)} closing` : `${String(id)} ${what.replace(/(?:the )?\$[\d,]+(?: it owes)?/g, '$')}`;
+export const answerKey = ({ id, what, closing, money }: Pick<Waiting, 'id' | 'what' | 'closing' | 'money'>): string => money ? `${String(id)} ${money}` : closing ? `${String(id)} closing` : `${String(id)} ${what.replace(/(?:the )?\$[\d,]+(?: it owes)?/g, '$')}`;
 
 export type AlertKindOfNews = keyof typeof words.alerts;
 export interface AlertLine {
@@ -66,8 +79,8 @@ export interface AlertLine {
 }
 const ORDER: readonly AlertKindOfNews[] = ['serious', 'answer', 'notice', 'news'];
 /** The month's alerts by what they ask of the player, the gravest first. News of a business needs an answer only while something of it waits for one. */
-export function alertLines(alerts: readonly Alert[], view: BusinessesView | null): AlertLine[] {
-  const waits = new Map((view ? waitingOf(view).answers : []).map((one) => [one.id, one]));
+export function alertLines(alerts: readonly Alert[], view: BusinessesView | null, owing?: Owing): AlertLine[] {
+  const waits = new Map((view ? waitingOf(view, owing).answers : []).map((one) => [one.id, one]));
   return alerts
     .map((alert): AlertLine => {
       const id = alert.kind === 'organization' ? /^[A-Za-z_]+ #(\d+) /.exec(alert.policy ?? '')?.[1] : undefined, waiting = id === undefined ? undefined : waits.get(Number(id));
@@ -80,12 +93,36 @@ export function alertLines(alerts: readonly Alert[], view: BusinessesView | null
 /* ---- the board, the stock and the debt ---- */
 
 type Briefing = ReturnType<EngineApi['briefing']>;
-/** What the board made of a proposal, in a sentence or two. */
-export function minuteText({ kind, decision, reason, accepted, withdrawn }: Pick<Briefing['decisions'][number], 'kind' | 'decision' | 'reason' | 'accepted' | 'withdrawn'>): string {
-  const { board } = words, what = board.what[kind], known = board.reasons.find((one) => one.code === reason);
-  if (withdrawn) return fill(board.withdrawn, { what });
-  const says = fill(accepted ? board.agreed : decision === 'counter' ? board.counter : decision === 'refused' ? board.refused : board.lost, { what });
-  return [says, known ? known.says : ended(capital(plain(reason)))].filter(Boolean).join(' ');
+type Decision = Briefing['decisions'][number];
+type Minute = Pick<Decision, 'kind' | 'decision' | 'reason' | 'accepted' | 'withdrawn'> & { readonly about?: readonly NonNullable<Decision['about']>[] };
+const listed = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`);
+/** What was asked of the board for a business or several, by name and sum; what is about none has the word for its kind. */
+export function proposedText({ kind, about = [] }: Pick<Minute, 'kind' | 'about'>): string {
+  const [first] = about, names = [...new Set(about.map(({ line }) => lineName(line)))], sum = about.reduce((all, { amount }) => all + (amount ?? 0), 0);
+  return first ? fill(words.board.orders[first.order][names.length > 1 ? 'more' : 'one'], { names: listed(names), amount: formatMoneyFull(sum / 100, { cents: sum % 100 !== 0 }) }) : words.board.what[kind];
+}
+/** What came of a proposal, by the key of its words: Home's sentence and the board's own table are told from this one. */
+export const outcomeOf = ({ decision, accepted, withdrawn, about = [] }: Pick<Minute, 'decision' | 'accepted' | 'withdrawn' | 'about'>): keyof typeof words.board.outcomes =>
+  withdrawn ? (about.some((one) => one.blocked) ? 'blocked' : 'withdrawn') : accepted ? 'agreed' : decision === 'counter' ? 'counter' : decision === 'refused' ? 'refused' : 'lost';
+/** What the board made of a proposal, in a sentence or two. `about`: the businesses it was for, where it was for any. */
+export function minuteText({ kind, decision, reason, accepted, withdrawn, about = [] }: Minute): string {
+  const { board } = words, what = proposedText({ kind, about }), known = board.reasons.find((one) => one.code === reason);
+  const says = fill(board[outcomeOf({ decision, accepted, withdrawn, about })], { what });
+  return withdrawn ? says : [says, known ? known.says : ended(capital(plain(reason)))].filter(Boolean).join(' ');
+}
+/** One minute of the board's own record: what was put to it, what came of it in a few words, and Home's sentence of it. */
+export function minuteRow({ proposal: { kind }, decision, reason, accepted, withdrawn, effective, about }: Omit<Minute, 'kind' | 'about'> & { readonly effective: number | null; readonly proposal: Pick<Minute, 'kind'>; readonly about: Decision['about'] }): { readonly asked: string; readonly outcome: string; readonly says: string; /** What still holds of a consent that stands and is not carried out. */ readonly again: string | null } {
+  const minute = { kind, decision, reason, accepted, withdrawn, about: about ? [about] : [] };
+  return { asked: capital(proposedText(minute)), outcome: words.board.outcomes[outcomeOf(minute)], says: minuteText(minute), again: accepted && !withdrawn && effective === null ? words.board.again : null };
+}
+/** The month's minutes, each kind of proposal answered alike told once, with all the businesses it was for: the orders for the group's money are signed together. */
+export function minutesOf(decisions: readonly Decision[]): (Minute & Pick<Decision, 'month'>)[] {
+  const said = new Map<string, Decision[]>();
+  for (const one of decisions) {
+    const { about, kind, month, decision, reason, accepted, withdrawn } = one, key = JSON.stringify([about ? [about.order, about.blocked] : kind, month, decision, reason, accepted, withdrawn]);
+    said.set(key, [...(said.get(key) ?? []), one]);
+  }
+  return [...said.values()].flatMap((all) => (all[0] ? [{ ...all[0], about: all.flatMap(({ about }) => about ?? []) }] : []));
 }
 const money = (cents: number | null | undefined): string => formatMoneyFull((cents ?? 0) / 100);
 const companyOf = (entity: number | string | null | undefined): string => (entity === 2 || entity === 'Parent' ? 'holding company' : 'bank');
@@ -105,7 +142,7 @@ export function companyLines(v: Briefing, now: MonthRef): CompanyLine[] {
   return [
     ...v.mandates.map((x) => text(x.action === 'policy' ? fill(company.dividend, { entity: capital(companyOf(x.entity)), mode: capital(x.mode), kind: capital(keyText(x.policy.kind)), most: money(x.limit) }) : fill(company.special, { entity: capital(companyOf(x.entity)) }))),
     ...v.events.map((x) => text(`${fill(company.event, { month: at(x.month), amount: money(x.amount), entity: companyOf(x.entity), status: statusText(x.status) })}${because(x.reason)}`)),
-    ...v.decisions.map((x) => text(`${at(x.month)}: ${lowered(minuteText(x))}`)),
+    ...minutesOf(v.decisions).map((x) => text(`${at(x.month)}: ${lowered(minuteText(x))}`)),
     ...v.ratings.map((x) => text(fill(company.rating[x.action], { month: at(x.month), entity: companyOf(x.issuer), amount: money(x.cents) }))),
     ...v.commonOutcomes.map((x) => text(`${fill(company.order, { month: at(x.month), what: `the order of shares (${keyText(x.action)})`, status: statusText(x.status) })}${because(x.reason)}${x.net === undefined ? '' : ` ${fill(company.net, { net: money(x.net) })}`}`, CAPITAL)),
     ...v.financeOutcomes.map((x) => text(`${fill(company.order, { month: at(x.month), what: `the ${companyOf(x.entity)}’s order of debt (${keyText(x.action)})`, status: statusText(x.status) })}${because(x.reason)}`, DEBT)),

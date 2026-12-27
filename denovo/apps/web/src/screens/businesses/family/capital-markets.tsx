@@ -9,6 +9,7 @@ import { NOTED } from '../../../components/noted';
 import { TableScroll } from '../../../components/TableScroll';
 import { monthNameAt, rate, share } from '../../../figures';
 import { monthName } from '../../../labels';
+import { limitName } from '../../../risk-lines';
 import type { UndatedOrders } from '../../../state/signed';
 import { useAsk } from '../../../state/use-ask';
 import { useView } from '../../../state/use-view';
@@ -373,7 +374,7 @@ export function UnderwritingPanels({ business, now }: FamilyProps) {
               {view.limits.company && !view.winding && view.limits.least > view.limits.issue ? <>{' '}<a className={styles.link} href={`#/play/corporate/structure?with=${String(view.id)}`}>Pay in more capital</a></> : null}
             </Figure>
             <Figure label="All it may hold" value={short(view.limits.total)}>
-              {`It holds ${short(view.limits.held)}.`}
+              {`${limitName({ kind: 'issues', line: '' })}: ${short(view.limits.held)}.`}
             </Figure>
             {netCapital ? (
               <Figure label="Net capital to spare" value={short(netCapital.excess)}>

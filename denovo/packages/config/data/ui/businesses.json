@@ -175,6 +175,11 @@
       "transfer": "Hand its customers to {counterparty}.",
       "allocation.order": "Change the way they are shared among the lines."
     },
+    "decides": {
+      "manual": "decide on it yourself, by hand",
+      "policy": "let a policy decide on it",
+      "delegated": "let a department head decide on it"
+    },
     "parts": {
       "policy": "set its terms",
       "renew": "renew its agreement",
@@ -434,6 +439,7 @@
     { "code": "Share issues left out", "says": "Your bounds leave out issues of shares." },
     { "code": "Stressed market", "says": "The market is too unsettled for more." },
     { "code": "House pace", "says": "It has taken as many as it does in a month." },
+    { "code": "Nothing may be written", "says": "Your bound lets it write nothing." },
     { "code": "Platform capacity", "says": "The platform has no room for its accounts." },
     { "code": "Cash for the conversion", "says": "There is too little cash to bring its accounts over." },
     { "code": "Grade", "says": "Its credit is weaker than your rule takes." },

@@ -27,6 +27,7 @@ import { CapitalActions, Stock, Analysts } from './Equity';
 import { Debt, Dividends } from './Income';
 import { EntityChoice } from './EntityChoice';
 import { filings, filingTexts } from '../../group-words';
+import { minuteRow } from '../../home-words';
 import { Chart, Group } from './Group';
 import { tabs } from './tabs';
 export type Org = View<'organization'>;
@@ -439,22 +440,22 @@ function Board({ active, reset, mo, year }: Context) {
                   select={select}
                   selected={minute}
                   rows={minutes.map((x) => ({
-                    Proposal: words(x.proposal.kind),
+                    'What was asked': minuteRow(x).asked,
                     Month: x.month,
                     Entity: entityName(x.entity),
-                    Decision: x.withdrawn ? 'Withdrawn' : coded(x.decision),
-                    Accepted: x.accepted ? 'Yes' : 'No',
+                    'What came of it': minuteRow(x).outcome,
                     For: x.vote?.yes,
                     Eligible: x.vote?.eligible,
                     Expires: x.expires,
                     Effective: x.effective,
                   }))}
                   units={{ Month: 'date', Expires: 'date', Effective: 'date' }}
+                  wide={{ 'What was asked': 560, 'What came of it': 260 }}
                 />
                 {m ? (
                   <>
                     <p>
-                      {m.reason}. {counterText(m.counter) ?? m.condition}
+                      {[minuteRow(m).says, m.counter === null ? null : `${counterText(m.counter) ?? ''}.`, minuteRow(m).again].filter(Boolean).join(' ')}
                     </p>
                     <Records title="What the board weighed, and the votes" tables={() => ballotTables(m)} />
                   </>

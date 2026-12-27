@@ -2,10 +2,10 @@
 import { businessesUi, businessOrdersUi } from '@denovo/config';
 import type { LineHeld, PayIn, Refusal, Stand } from '@denovo/sim';
 import { formatMoneyFull } from '@denovo/ui';
-import { stopOf, type Stop } from '../../business-words';
+import { stopOf, why, type Stop } from '../../business-words';
 import { monthOfGame } from '../../game-months';
 import { nameOf, partnershipsPath } from './partnership-words';
-import { dollars, licenseLink, reviewName, type Business } from './words';
+import { dollars, licenseLink, reviewName, verdictOf, type Business } from './words';
 
 const { stands: words, outcomes } = businessesUi;
 type Words = keyof typeof words;
@@ -49,21 +49,22 @@ function moneyTexts(pay: PayIn): string[] {
   return signed > 0 ? [pays.signed]
     : amount > 0 ? [held !== null ? (held === 'board' ? pays.mostBoard : pays.mostCash) : needs || untellable || amount > short ? pays.goesOn : pays.closes, ...(holds > 0 && amount > short ? [short > 0 ? pays.ahead : pays.aheadAll] : [])]
       : owes === 0 ? (hand || (hands !== null && lacks !== 'service') || settle ? [] : [pays.nothing])
-        : waits || (needs && holds < owes && held === null && !pay.busy) ? [untold === 'incident' || untold === 'run' ? pays.waitDown : pays.wait]
+        : waits || (needs && holds < owes && held === null && !pay.busy) ? [untold === 'incident' || untold === 'run' ? (pay.tied ? pays.waitDownTied : pays.waitDown) : pay.tied ? pays.waitTied : pays.wait]
           : holds >= owes ? [needs ? pays.covered : untellable ? pays.coversNow : pays.enough]
             : [pay.busy ? pays.busy : pays.none];
 }
+/** What keeps its end from being told while it lasts. Of one whose policies nobody can take over, handing them on is no part of it. */
+const downText = ({ tied, way }: PayIn): string[] => (way?.untold === 'incident' ? [pays.incident] : way?.untold === 'run' ? [tied ? pays.runTied : pays.run] : []);
 /** Why nothing of it waits though it owes: what it owes, and the form's own words for this month. */
 export function idleText(pay: PayIn): string {
-  const untold = pay.way?.untold;
-  return [pays.owes, ...(untold === 'incident' || untold === 'run' ? [pays[untold]] : []), ...moneyTexts(pay)].map((text) => filled(text, pay)).join(' ');
+  return [pays.owes, ...downText(pay), ...moneyTexts(pay)].map((text) => filled(text, pay)).join(' ');
 }
 /** What to do for a company that winds down, in the order it is done: what stands in the way, those it serves, the money; then what comes after, and when it is over or why that cannot be told. */
 function windingTexts(pay: PayIn): string[] {
   const { later, hands, ends, works, serves } = pay, { settle, hand, lacks, untold } = pay.way ?? NOTHING;
   const those = hand === 'signed' ? [pays.handsSigned] : hands !== null && hands < works ? [pays.handsNow] : lacks === 'service' ? [pays.queued] : lacks === 'people' ? [pays.tooFew] : lacks === 'cash' ? [pays.tooDear] : [];
   return [
-    ...(settle === 'now' ? [pays.settle] : settle === 'signed' ? [pays.settleSigned] : settle === 'later' ? [pays.settleLater] : []), ...(untold === 'incident' || untold === 'run' ? [pays[untold]] : []),
+    ...(settle === 'now' ? [pays.settle] : settle === 'signed' ? [pays.settleSigned] : settle === 'later' ? [pays.settleLater] : []), ...downText(pay),
     ...those, ...moneyTexts(pay), ...(later.length > 0 ? [pays.more] : []),
     ...(hands !== null && hands >= works ? (lacks === 'service' ? [] : [pays.hands]) : serves && ends !== null && hands === null && hand === null ? [pays.leave] : []),
     ...(pay.tied ? [pays.tied] : ends !== null ? [pays.ends] : untold === 'far' || untold === 'owner' ? [pays[untold]] : []),
@@ -73,18 +74,24 @@ const NOTHING: NonNullable<PayIn['way']> = { settle: null, hand: null, lacks: nu
 /** When the money has done its work, and whether the business may then start again. `stopped`: whether it is stopped now. */
 const thenText = (pay: PayIn, stopped: boolean): string | null =>
   pay.clears === null ? null : filled(stopped ? (pay.restarts ? pays.again : pays.others) : pay.restarts ? pays.stopsFirst : pays.clear, pay);
+/** Where no payment does it: what does, as things stand. */
+function waysText(pay: PayIn): string[] {
+  const { ways } = pays, verdict = verdictOf(pay);
+  return verdict === 'soon' ? [ways.soon] : verdict === 'close' ? [ways.close] : verdict === 'shut' ? [ways.shut] : verdict === 'owner' ? [pay.held === 'board' ? ways.board : ways[pay.owner], ...(pay.closes === false ? [ways.closing] : [])] : [];
+}
 /** How what it lacks may be paid in, and what follows: the least that does it, or why one payment, or any, cannot. */
 export function howPaid(pay: PayIn, stopped: boolean): string[] {
   if (pay.winding) return windingTexts(pay);
-  const { payments, held, clears } = pay;
-  const how = pay.signed > 0 ? [clears === null ? pays.signedShort : pays.signed]
-    : payments === 0 ? [pays.enough]
-      : pay.busy ? [pays.busy]
+  const { payments, held, clears } = pay, never = pay.next === false;
+  const how = pay.signed > 0 ? [clears !== null ? pays.signed : never ? pays.signedNever : pays.signedShort]
+    : payments === 0 ? [pay.holds < pay.owes ? pays.earns : pays.enough]
+      : pay.busy ? [never ? pays.busyNever : pays.busy]
+        : pay.shut !== null ? [pays.shut, why(pay.shut)]
         : pay.amount === 0 ? [pays.none]
           : clears === null ? [pays.never]
             : [payments === 1 ? pays.one : held === 'cash' ? pays.cash : pays.board];
   const then = thenText(pay, stopped);
-  return [...how.map((text) => filled(text, pay)), ...(then ? [then] : [])];
+  return [...how.map((text) => filled(text, pay)), ...waysText(pay), ...(then ? [then] : [])];
 }
 /** What stands on the order to pay a company's lack in: what it owes, holds and costs, when money works, the sum and what follows. */
 export function payTexts(pay: PayIn, stopped: boolean): string[] {

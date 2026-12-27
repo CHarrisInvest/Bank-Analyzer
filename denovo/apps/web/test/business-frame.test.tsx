@@ -250,7 +250,7 @@ describe('a word for each figure beside it', () => {
 });
 
 describe('a company that winds down and owes, or is over and holds (findings R3-1, R3-18)', () => {
-  const pay: PayIn = { winding: true, later: [], hands: null, way: null, tied: false, serves: false, ends: 50, owes: 49_278_950, holds: 0, burns: 0, signed: 0, busy: false, amount: 49_278_950, proposed: 49_278_950, payments: 1, held: null, works: 43, clears: 44, restarts: false };
+  const pay: PayIn = { winding: true, later: [], hands: null, way: null, tied: false, serves: false, ends: 50, owes: 49_278_950, holds: 0, burns: 0, signed: 0, busy: false, amount: 49_278_950, proposed: 49_278_950, payments: 1, held: null, works: 43, clears: 44, restarts: false, owner: 'parent', shut: null, closes: null, next: null };
   it('is told what stands, the payment that ends it to the cent, and when nothing is left', () => {
     const text = payTexts(pay, false).join(' ');
     plain(text);
@@ -316,6 +316,14 @@ describe('a company that winds down and owes, or is over and holds (findings R3-
     expect(panel(null, holds)).toContain('It has not paid $492,789 that is past its date, and holds enough to pay it.');
     for (const said of [panel({}), panel(null, holds)]) expect(said).not.toContain('Nothing has a date');
     expect(panel(null, some({ status: 'runoff', entity: { support: { lacks: 0, holds: 0 } } }))).toContain('Nothing has a date or waits for a decision.');
+  });
+  it('is never told of a successor where nobody can take over those it serves, whatever its month is like', () => {
+    const c = some({ status: 'runoff', entity: { support: { lacks: 49_278_950, holds: 0 } } }), text = businessOrdersUi.payIn, seen = new Set<string>();
+    for (const untold of ['incident', 'run', 'owner', 'far', null] as const) for (const waits of [true, false]) for (const amount of [0, 49_278_950]) for (const holds of [0, 60_000_000]) for (const owes of [0, 49_278_950]) for (const held of ['board', 'cash', null] as const) for (const busy of [true, false]) for (const later of [[], [{ month: 46, amount: 5_000_000 }]]) {
+      const one: PayIn = { ...pay, tied: true, serves: true, ends: null, payments: null, amount, holds, owes, held, busy, later, way: { settle: null, hand: null, lacks: null, waits, untold } };
+      for (const said of [howPaid(one, false).join(' '), textOf(renderToStaticMarkup(<Waits view={{ ...none, month: 42 as BusinessesView['month'] }} business={c} now={now} pay={one} />))]) { seen.add(said); expect(said).not.toMatch(/successor|hand(?:ed|s)? (?:on|to)|hands/i); }
+    }
+    for (const said of [text.waitTied, text.waitDownTied, text.runTied, text.tied]) expect([...seen].some((all) => all.includes(said))).toBe(true);
   });
   it('is not asked again for a payment that waits in it', () => {
     const c = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 49_278_900 } } }), part = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 9_278_900 } } });

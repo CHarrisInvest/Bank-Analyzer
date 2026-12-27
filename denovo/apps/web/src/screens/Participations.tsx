@@ -87,7 +87,7 @@ function Editor({ view, market }: { readonly view: ParticipationsView; readonly 
             <Figure label="The bank’s fee for servicing them" value={`${share(sold.feeRate, 2)} a year of what they hold`} />
             <Figure label="Servicing fees last month" value={formatMoney(sold.feesLastMonth)} />
             <Figure label="Sold to other banks last month" value={formatMoney(sold.soldLastMonth)} />
-            <Figure label="The most the bank lends one borrower" value={`${formatMoney(view.houseLimit)} (the law allows ${formatMoney(view.legalLimit)})`} />
+            <Figure label="The bank’s own limit on one borrower" value={`${formatMoney(view.houseLimit)} (the law allows ${formatMoney(view.legalLimit)})`} />
           </Figures>
           <p className={table.muted}>
             A loan too large for the bank to hold alone can be shared: other banks buy part of it, and the bank goes on dealing with the borrower and is paid for servicing their part. What a new loan asks for over the bank’s limit is sold this way the day it closes, if you

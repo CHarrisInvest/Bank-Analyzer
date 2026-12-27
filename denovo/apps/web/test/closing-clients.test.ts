@@ -94,6 +94,11 @@ describe('a company that closes in debt while it still serves clients', () => {
   it('is told no month where what it serves ends with loans of the bank, and is over once it is paid as its bills come', () => {
     const { s, id } = closed('limitedAgency');
     expect(need(engine.payIn(s, id))).toMatchObject({ tied: true, ends: null, hands: null, later: [] });
+    // Closed as it runs dry it owes too little to be paid yet. Nobody can take its policies over, and its page does not speak of it.
+    const dry = closed('limitedAgency', 0), idle = need(engine.payIn(dry.s, dry.id)), said = payTexts(idle, false).join(' ');
+    expect(idle).toMatchObject({ amount: 0, tied: true, way: { waits: true } });
+    expect(said).toContain('Pay in nothing this month.');
+    expect(`${said} ${page(dry.s, dry.id, idle).waits}`).not.toMatch(/successor|handed/);
     for (let k = 0; !page(s, id, null).c.standing.finished; k++) {
       expect(k).toBeLessThan(24);
       const pay = engine.payIn(s, id);

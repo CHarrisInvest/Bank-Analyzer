@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   Button,
@@ -352,6 +352,69 @@ describe('controls', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Raise capital' })));
+  });
+
+  it('leaves the focus with whoever moved it on before it came to hand it back', async () => {
+    const user = userEvent.setup();
+    function Screen() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          {['First', 'Second'].map((name) => (
+            <button key={name} type="button" onClick={() => setOpen(true)}>
+              {name}
+            </button>
+          ))}
+          <Dialog open={open} onOpenChange={setOpen} title="Withdraw this order?" />
+        </>
+      );
+    }
+    render(<Screen />);
+    screen.getByRole('button', { name: 'First' }).focus();
+    await user.keyboard('{Enter}');
+    const close = within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' });
+    // The dialog is gone, and the moment in which it gives the focus back is still to come: the player is on the next button already.
+    vi.useFakeTimers();
+    try {
+      act(() => { fireEvent.click(close); });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      const second = screen.getByRole('button', { name: 'Second' });
+      act(() => { second.focus(); });
+      act(() => { vi.runAllTimers(); });
+      expect(document.activeElement).toBe(second);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('gives it back past a dialog under it that took it for want of anything else', async () => {
+    function Screen() {
+      const [open, setOpen] = useState(true), [asks, setAsks] = useState(false), [row, setRow] = useState(true), said = useRef<HTMLParagraphElement>(null);
+      return (
+        <Dialog open={open} onOpenChange={setOpen} title="Changes">
+          <p ref={said} tabIndex={-1}>
+            {row ? 'Signed.' : 'Withdrawn.'}
+          </p>
+          {row ? (
+            <button type="button" onClick={() => setAsks(true)}>
+              Withdraw
+            </button>
+          ) : null}
+          <Dialog open={asks} onOpenChange={setAsks} returnTo={row ? undefined : said} title="Withdraw this order?" footer={<Button onClick={() => { setAsks(false); setRow(false); }}>Withdraw the order</Button>} />
+        </Dialog>
+      );
+    }
+    render(<Screen />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Withdraw' }));
+    const sure = await screen.findByRole('button', { name: 'Withdraw the order' });
+    vi.useFakeTimers();
+    try {
+      act(() => { fireEvent.click(sure); });
+      act(() => { screen.getByRole('dialog', { name: 'Changes' }).focus(); });
+      act(() => { vi.runAllTimers(); });
+      expect(document.activeElement).toBe(screen.getByText('Withdrawn.'));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('toggles a checkbox by its label and a segmented control by its options', async () => {

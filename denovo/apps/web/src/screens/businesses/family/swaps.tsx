@@ -8,6 +8,7 @@ import { asPercent, NumberField } from '../../../components/NumberField';
 import { NOTED } from '../../../components/noted';
 import { TableScroll } from '../../../components/TableScroll';
 import { monthNameAt, rate, share, termText } from '../../../figures';
+import { limitName } from '../../../risk-lines';
 import type { UndatedOrders } from '../../../state/signed';
 import { useView } from '../../../state/use-view';
 import table from '../../decision-table.module.css';
@@ -203,7 +204,7 @@ export function SwapLimits({ view, now, business }: { readonly view: Omit<SwapsV
         <Figure label="Cash at the dealer" value={short(atDealer)}>It comes back as swaps end.</Figure>
         {view.dealerFailed ? null : <Figure label="Most the dealer may owe" value={short(Math.min(view.most, view.dealerLimit))}>With the bank’s cash there, and what rates may still move.</Figure>}
         <Figure label="Most a customer would owe today" value={short(owes)}>{`On swaps. With its loans beside them the bank’s capital allows ${short(view.most)}.`}</Figure>
-        <Figure label="Signed in 12 months, both sides" value={short(view.year)}>{`Over ${short(view.headroom)} more would make the bank register as a swap dealer.`}</Figure>
+        <Figure label={limitName({ kind: 'swapsYear', line: '' })} value={short(view.year)}>{`Over ${short(view.headroom)} more would make the bank register as a swap dealer.`}</Figure>
       </Figures>
       {view.gap > 0 ? <p className={table.outside}>{`The bank is ${short(view.gap)} short of the collateral the dealer asks for. It signs nothing until that is paid.`}</p> : null}
       {view.arrears > 0 ? <p className={table.outside}>{`${short(view.arrears)} it owes on its swaps is not paid.`}</p> : null}

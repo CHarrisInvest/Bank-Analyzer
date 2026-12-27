@@ -36,7 +36,8 @@ test('explicit bank instructions, refusal, cancellation and continuing authority
   await page.getByText('Submit for the record').click();
   await expect(page.getByRole('dialog', { name: 'Decision declined' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByText(/Excessive delinquency/).first()).toBeVisible();
+  // The board's record tells it by Home's words, with the terms it would take.
+  await expect(page.getByRole('region', { name: 'Consent and shareholder votes' })).toContainText(/The board asked for other terms for new limits on risk\. It would let too many loans fall behind\. Credit Limit [\d.]+%\./);
   await tab(page, 'Capital actions');
   const action = page.getByLabel('Capital instruction');
   await action.selectOption('ipo');
