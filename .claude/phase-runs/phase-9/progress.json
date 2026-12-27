@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1396,
+  "sequence": 1397,
   "lock": {
     "id": "fe649dcf57b4bc27404454a4e6f6179bcbbfdfb369af4055f48ab1950c68d931",
     "started": "2026-12-27T19:03:32.629Z",
-    "heartbeat": "2026-12-27T21:47:56.843Z"
+    "heartbeat": "2026-12-27T21:48:21.013Z"
   },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
@@ -8434,6 +8434,13 @@
       "sha256": "1153cacf9918c2f13e769faca335775bf37386141bc084b3a4f89de179333eac"
     },
     {
+      "path": "s36-p1-review-use.md",
+      "mode": "100644",
+      "blob": "bee0117756841a3e09f9f2f9bdde9293efe3a79f",
+      "bytes": 8379,
+      "sha256": "d0193d92c1ec4ee271818e2891abfe678de03aa6fcf930ddf8d17a2f7f2e72d1"
+    },
+    {
       "path": "tool-clock.sh.txt",
       "mode": "100644",
       "blob": "3038d3fa6a94ae5305db9424b40b90fe919e0333",
@@ -8548,7 +8555,8 @@
     ],
     "assumptions": [],
     "reviewFindings": [
-      "Piece 1, review of the game (27 December): FAIL, two blocking: the broker-dealer page reads the signed end of a renewed agreement; a service of a treasury desk or trust department that is handed over is told of the wrong desk. Correction round 1 begun by a fresh builder."
+      "Piece 1, review of the game (27 December): FAIL, two blocking: the broker-dealer page reads the signed end of a renewed agreement; a service of a treasury desk or trust department that is handed over is told of the wrong desk. Correction round 1 begun by a fresh builder.",
+      "Piece 1, review of use (27 December): FAIL, six blocking (B1 to B6: services after a handover, a proposal whose host closed, last month told as over, a closing agreement told as renewable, rank of a second life, no test of the money-home half of item 147). Same correction round 1."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there, 138 to 149 added by parts F to H; before Stage 36 on the owner’s word: 123 (9.35.10) and 141 (9.35.78); Stage 36: 120, 142, 145, 146, 149.",
@@ -8566,8 +8574,8 @@
     "ciCheck": null,
     "nextAction": "Correction round 1 of piece 1 in side/fx1; review of the screens and piece 2 (side/p2) under way; then recheck, whole chain, W13, records, one commit. Never begin the acceptance."
   },
-  "parent": "2c1432c14a7c551a283d544ad37a19cdf88f78f6",
+  "parent": "a1821f1718da496843f2d6a3ddd7b4638e24d3d7",
   "event": "save",
-  "nonce": "12eecba2-3026-436d-b56f-852609449c94",
-  "recordedAt": "2026-12-27T21:47:56.843Z"
+  "nonce": "2a448cdc-b134-42c9-a374-d05e988e1f20",
+  "recordedAt": "2026-12-27T21:48:21.013Z"
 }
