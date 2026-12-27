@@ -1,5 +1,5 @@
 diff --git a/denovo/apps/web/e2e/starting-again.spec.ts b/denovo/apps/web/e2e/starting-again.spec.ts
-index 3716bb7e..0804b005 100644
+index 3716bb7e..6295258c 100644
 --- a/denovo/apps/web/e2e/starting-again.spec.ts
 +++ b/denovo/apps/web/e2e/starting-again.spec.ts
 @@ -27,7 +27,7 @@ test('a line that is over waits for a service of it, leads to that one, and is o
@@ -11,6 +11,42 @@ index 3716bb7e..0804b005 100644
    await plain(page);
    await look(page, 'service-left');
    await orders(page).getByRole('button', { name: 'Close it', exact: true }).press('Enter');
+@@ -41,6 +41,35 @@ test('a line that is over waits for a service of it, leads to that one, and is o
+   await plain(page);
+ });
+ 
++test('a desk is handed over: the form says what becomes of its services, and each page then names the one thing to do', async ({ page }) => {
++  const game = await openBusinesses(page, 'payments'), idOf = (line: string) => game.businesses.cases.find((one) => one.terms.line === line)?.id ?? 0, desk = await goToBusiness(page, game, 'treasury'), box = idOf('achOrigin'), sweep = idOf('sweep');
++  expect([desk, box, sweep].every((id) => id > 0)).toBe(true);
++  await orders(page).getByRole('button', { name: 'Hand it to an outside company', exact: true }).press('Enter');
++  await expect(orders(page)).toContainText('The services set up at this desk stop with it and never start again: each is to be closed. One that is not set up yet can go on with the outside company’s desk, once that is at work.');
++  await plain(page);
++  await look(page, 'handover-form');
++  await orders(page).getByRole('button', { name: /^Order the handover in / }).press('Enter');
++  await expect(orders(page)).toContainText('Hand it to an outside company.');
++  const month = page.getByRole('banner').getByText(/^[A-Z][a-z]+ 20\d\d$/).first(), was = (await month.textContent()) ?? '';
++  await page.getByRole('button', { name: 'Continue', exact: true }).click();
++  await expect(month).not.toHaveText(was);
++  // One at work stays with the desk that was handed over: it is closed, and never offered a restart.
++  await go(page, `businesses/line/${String(box)}`);
++  await expect(region(page, 'Where it stands')).toContainText(businessesUi.left.says);
++  await expect(region(page, 'Where it stands').getByRole('link', { name: nameOf('treasury') })).toHaveAttribute('href', `#/play/businesses/line/${String(desk)}`);
++  await expect(region(page, 'What waits')).toContainText(businessesUi.left.waits);
++  await expect(orders(page).getByRole('button', { name: 'Close it', exact: true })).toBeVisible();
++  await expect(orders(page).getByRole('button', { name: 'Start it again', exact: true })).toHaveCount(0);
++  await plain(page);
++  await look(page, 'service-of-a-desk-handed-over');
++  // The one on its way waits for the outside company's desk, and is that one's.
++  await go(page, `businesses/line/${String(sweep)}`);
++  await expect(region(page, 'What waits')).toContainText(businessesUi.awaits.opening.replace('{line}', nameOf('treasury')));
++  await expect(region(page, 'Where it stands').getByRole('link', { name: nameOf('treasury') })).not.toHaveAttribute('href', `#/play/businesses/line/${String(desk)}`);
++  await plain(page);
++  await look(page, 'service-that-goes-on');
++});
++
+ test('two card programs, one after the other, are told apart wherever both are listed, and each link leads to its own', async ({ page }) => {
+   const game = await openBusinesses(page, 'twice'), name = nameOf('agentCards'), [first = 0, second = 0] = game.businesses.cases.filter((one) => one.terms.line === 'agentCards').map((one) => one.id);
+   await go(page, 'businesses/active');
 diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
 index 0d1a716d..f9177e17 100644
 --- a/denovo/apps/web/src/business-words.ts
@@ -254,7 +290,7 @@ index 2fa36782..8fb9a8fc 100644
    const fill = (text: string) =>
      text
 diff --git a/denovo/apps/web/src/screens/businesses/words.ts b/denovo/apps/web/src/screens/businesses/words.ts
-index dee95ded..80189b9b 100644
+index dee95ded..9ad10aaf 100644
 --- a/denovo/apps/web/src/screens/businesses/words.ts
 +++ b/denovo/apps/web/src/screens/businesses/words.ts
 @@ -45,6 +45,11 @@ export function placeOf(link: string): string {
@@ -269,7 +305,7 @@ index dee95ded..80189b9b 100644
  /** A step of the trees of add-ons: a line of business under its own name, anything else under the one it has there. */
  export const stepName = (step: string): string => addOnsUi.steps[step]?.name ?? lineName(step);
  /** The line of the catalog that opens a product, where nothing else does. */
-@@ -56,13 +61,20 @@ export const isPurchase = (c: Business): boolean => c.terms.route.mode === 'buy'
+@@ -56,15 +61,22 @@ export const isPurchase = (c: Business): boolean => c.terms.route.mode === 'buy'
  export const isForming = (c: Business): boolean => ['queued', 'review', 'building', 'expired', 'marketplace'].includes(c.status) || (c.status === 'effective' && !c.standing.opened);
  /** Whether the bank has a business in its line, is closing one, or has no more than proposed to start or to buy one. */
  export const hasText = (c: Business): string => (isPurchase(c) ? words.purchase.has : isForming(c) ? 'The bank has proposed this business' : c.status === 'runoff' ? 'The bank is closing this business' : 'The bank has this business');
@@ -291,8 +327,11 @@ index dee95ded..80189b9b 100644
 +  // A closed service of the trust department keeps its clients there, whatever becomes of the department.
 +  if (c.status === 'runoff' && c.standing.opened && c.standing.host !== null) return { ...words.stages.runoff, says: words.outlasts };
    if (isPurchase(c) && (c.status === 'building' || c.status === 'expired')) return words.purchase[c.status];
-   return c.status === 'effective' && !c.standing.opened ? words.unopened : words.stages[c.status];
+-  return c.status === 'effective' && !c.standing.opened ? words.unopened : words.stages[c.status];
++  return c.standing.opened || (c.status !== 'effective' && c.status !== 'suspended') ? words.stages[c.status] : c.status === 'effective' ? words.unopened : words.unstarted;
  }
+ 
+ /** Who owns a line, or would: the catalog gives each line one owner. */
 @@ -86,27 +98,36 @@ export function nextOf(c: Business, now: number): Dated | null {
    // A company its state winds up has no date of its own any more: its license may run out, and nothing hangs on it.
    if (!next || c.standing.seized) return null;
@@ -611,10 +650,10 @@ index d415e8f8..5e8804db 100644
      expect(engine.submitDecisions(s, { business: { action: 'cancel', id: mine.id, month: s.meta.monthIndex } })).toMatchObject({ ok: true });
 diff --git a/denovo/apps/web/test/left-services.test.tsx b/denovo/apps/web/test/left-services.test.tsx
 new file mode 100644
-index 00000000..b3d6230f
+index 00000000..0502ffce
 --- /dev/null
 +++ b/denovo/apps/web/test/left-services.test.tsx
-@@ -0,0 +1,165 @@
+@@ -0,0 +1,179 @@
 +import { businessesUi, handoverOf, homeUi, renewAgreement } from '@denovo/config';
 +import type { Alert, GameState } from '@denovo/sim';
 +import { renderToStaticMarkup } from 'react-dom/server';
@@ -739,6 +778,20 @@ index 00000000..b3d6230f
 +  b.sign(s, b.act(s, 'runoff', kept));
 +  b.play(s, 3);
 +  expect([read(s, kept).c.standing.finished, stageOf(read(s, kept).c)]).toEqual([false, { name: businessesUi.stages.runoff.name, says: businessesUi.outlasts }]);
++});
++
++it('one approved and not paid for says that it is not set up, and starts at the next desk', () => {
++  const s = b.opening(), desk = setUp(s, propose(s, 'treasury')), way = propose(s, 'lockbox');
++  while (b.caseOf(s, way).status !== 'effective') b.play(s);
++  const next = s.businesses.next;
++  b.sign(s, { business: { action: 'convert', id: desk, month: at(s), ...handoverOf(need(need(engine.ordersOpen(s, desk)).handover)) } });
++  b.play(s);
++  expect([b.caseOf(s, way).status, stageOf(read(s, way).c), taken(s, 'restart', way)]).toEqual(['suspended', businessesUi.unstarted, false]);
++  expect(said(s, way)).not.toMatch(/customers it has|cannot be started again\./);
++  setUp(s, next);
++  b.sign(s, b.act(s, 'restart', way));
++  b.play(s);
++  expect(stageOf(read(s, way).c)).toEqual(businessesUi.unopened);
 +});
 +
 +it('Home tells of an approval in its last month once: to be renewed, and not that it may open', () => {
@@ -923,21 +976,22 @@ index 1ebab9ba..8648ea04 100644
        "stay": "Its people stay while there is work left, and are paid for {after} after.",
        "leave": "Its people leave as it closes, and are paid for {after} more. What is left is followed without them, at a cost.",
 diff --git a/denovo/packages/config/data/ui/businesses.json b/denovo/packages/config/data/ui/businesses.json
-index 2fa641ca..d064f780 100644
+index 2fa641ca..d30498bf 100644
 --- a/denovo/packages/config/data/ui/businesses.json
 +++ b/denovo/packages/config/data/ui/businesses.json
-@@ -125,7 +125,9 @@
+@@ -125,7 +125,10 @@
      "leads": "Go to its page to withdraw it"
    },
    "finished": { "name": "Closed", "says": "It has wound down. Nobody is left to serve and nothing is owed." },
 -  "left": { "name": "Stopped", "says": "The business it was part of is closed. It takes nothing new and cannot be started again: it is to be closed as well." },
 +  "left": { "name": "Stopped", "says": "The business it is part of was closed or handed over. It takes nothing new and cannot be started again: it is to be closed as well.", "gone": "The business it is part of was closed or handed over.", "waits": "It is to be wound down: nothing starts it again" },
 +  "never": { "name": "Cannot open", "says": "The business it was to be part of was closed or handed over, and it cannot open. The proposal is to be withdrawn.", "gone": "It is never set up.", "waits": "The proposal is to be withdrawn: it cannot open" },
++  "unstarted": { "name": "Stopped", "says": "It is approved and not set up. That waits until what stopped it is cleared and it is restarted." },
 +  "outlasts": "It takes nothing new. It is over once nothing is left of the business it is part of.",
    "seized": { "name": "Taken over by its state", "says": "Its state has taken it over and winds it up. It never starts again, nothing can be paid into it, and nothing comes home from it." },
    "unopened": { "name": "Approved, not set up", "says": "It is allowed to work, and waits for the payment that sets it up." },
    "reviews": {
-@@ -150,6 +152,11 @@
+@@ -150,6 +153,11 @@
      "license": "Its license ran out",
      "agreement": "Its agreement ran out"
    },
@@ -949,7 +1003,7 @@ index 2fa641ca..d064f780 100644
    "pending": {
      "restart": "A restart is ordered. It is decided as the month is played.",
      "cancel": "Its withdrawal is ordered and takes effect as the month is played.",
-@@ -242,13 +249,13 @@
+@@ -242,13 +250,13 @@
      { "code": "National small-place power not evidenced by opening county proxy", "says": "It is open only to a national bank whose home county is small enough.", "mend": "Nothing mends this for a bank founded elsewhere: the home county counts as it was at the opening. A financial holding company may own a full agency instead." },
      { "code": "Missing home jurisdiction", "says": "The bank’s home state is not on file.", "mend": "Nothing mends this: the state has no rules in the game for a license of this kind." },
      { "code": "Requires active commercial cards", "says": "It needs the bank’s commercial cards at work first.", "mend": "Open own card issuing first, and have business cards out." },
@@ -967,7 +1021,7 @@ index 2fa641ca..d064f780 100644
      { "code": "Wealth supervision unavailable", "says": "The bank’s compliance programs are too weak to supervise it." },
      { "code": "Dealer net capital deficient. Capitalize before explicit restart", "says": "The dealer’s net capital is below its minimum.", "mend": "Its owner pays capital in, and you start it again once that is enough." },
      { "code": "Clearing refused", "says": "The clearing firm refused it." },
-@@ -256,30 +263,33 @@
+@@ -256,30 +264,33 @@
      { "code": "Qualified trust officer required", "says": "It needs a qualified trust officer." },
      { "code": "Capital below minimum", "says": "The bank’s capital is below what fiduciary powers require." },
      { "code": "Fiduciary controls insufficient", "says": "The bank’s compliance programs are too weak for fiduciary work." },
@@ -1012,7 +1066,7 @@ index 2fa641ca..d064f780 100644
    "unknownBar": "A condition of its approval is not met.",
    "reasons": [
      { "code": "runoff", "says": "It is winding down.", "about": "work" },
-@@ -389,6 +399,7 @@
+@@ -389,6 +400,7 @@
    "launched": "The projection has no other banks in it: those that seek the same customers stay as they are today, and take none of the steps they would take against the bank. Reviews are taken to be answered as they most likely will be. No failure, storm, exam finding or run is drawn. Of the orders you have yet to sign, those named above are counted and no others.",
    "refusals": [
      { "code": "The bank has proposed to buy this business, and no purchase is completed in this game. Withdraw that proposal first.", "says": "The bank has proposed to buy this business, and no purchase is completed in this game.", "mend": "Withdraw that proposal first, on its own page.", "to": "/play/businesses/active" },
@@ -1070,7 +1124,7 @@ index b5049a51..480ce14c 100644
      people: z.strictObject({ stay: sentence.includes('{after}'), leave: sentence.includes('{after}'), outside: sentence }),
      /** `{owner}` is who owns the company. */
 diff --git a/denovo/packages/config/src/businesses-ui.ts b/denovo/packages/config/src/businesses-ui.ts
-index 2f0eab07..03bc5b61 100644
+index 2f0eab07..652c7bc0 100644
 --- a/denovo/packages/config/src/businesses-ui.ts
 +++ b/denovo/packages/config/src/businesses-ui.ts
 @@ -5,6 +5,7 @@ import { parseConfig, versioned } from './parse';
@@ -1081,7 +1135,7 @@ index 2f0eab07..03bc5b61 100644
  /** Each word the engine gives as a reason, once, with what the player reads in its place. */
  const translation = z.strictObject({ code: sentence, says: sentence });
  /** The same of what stops a launch: the way to mend it, and the page of the game where that is done, if there is one. */
-@@ -34,8 +35,11 @@ export const businessesUiSchema = versioned(1, {
+@@ -34,8 +35,13 @@ export const businessesUiSchema = versioned(1, {
    purchase: z.strictObject({ has: sentence, building: named, expired: named, next: sentence, funded: sentence, staffed: sentence, working: sentence, room: sentence, waits: sentence, leads: sentence }),
    /** A business that has wound down to nothing. */
    finished: named,
@@ -1090,12 +1144,14 @@ index 2f0eab07..03bc5b61 100644
 +  /** A stopped service of a business the bank has closed or handed over, and a proposal of one: where it stands, what its questions are answered with, and the one thing to do. */
 +  left,
 +  never: left,
++  /** One that was stopped before its owner paid for setting it up. */
++  unstarted: named,
 +  /** A closed service whose clients stay with the business it is part of. */
 +  outlasts: sentence,
    /** An insurer its state has taken over, whatever stage it was in. */
    seized: named,
    /** One that may work and whose owner has not paid for setting it up. */
-@@ -44,6 +48,10 @@ export const businessesUiSchema = versioned(1, {
+@@ -44,6 +50,10 @@ export const businessesUiSchema = versioned(1, {
    next: z.record(z.enum(['filing', 'opening', 'license', 'agreement']), sentence),
    /** The same of a date that has gone by. */
    past: z.record(z.enum(['license', 'agreement']), sentence),
@@ -1106,7 +1162,7 @@ index 2f0eab07..03bc5b61 100644
    pending: z.record(pending.unwrap(), sentence),
    /**
     * An order signed for the month about to be played: what it says, by its key and what it does; for a line's own order, each
-@@ -57,17 +65,19 @@ export const businessesUiSchema = versioned(1, {
+@@ -57,17 +67,19 @@ export const businessesUiSchema = versioned(1, {
      goes: z.record(z.string().regex(/^[A-Za-z]+(\.[a-z]+)?$/), sentence),
      rest: sentence,
    }),

@@ -484,7 +484,7 @@ index 498d4c08..682d96ed 100644
    /** What came to need the player's answer in the last month of the run, where that stop was chosen. */
    readonly answers: readonly Waiting[];
 diff --git a/denovo/apps/web/src/engine/host.ts b/denovo/apps/web/src/engine/host.ts
-index ecff8b85..df72e5b4 100644
+index ecff8b85..5b0b9ea9 100644
 --- a/denovo/apps/web/src/engine/host.ts
 +++ b/denovo/apps/web/src/engine/host.ts
 @@ -57,6 +57,7 @@ import {
@@ -495,16 +495,19 @@ index ecff8b85..df72e5b4 100644
    type HedgeOrder,
    type ImpactView,
    type OfficeOrder,
-@@ -150,7 +151,19 @@ export function createHost(options: HostOptions): EngineApi & {
+@@ -150,7 +151,22 @@ export function createHost(options: HostOptions): EngineApi & {
      const header = readSaveHeader(bytes);
      return { revision, identity, saveVersion: header.saveVersion, bytes, bankName: header.bankName, monthIndex: header.monthIndex, month: monthOf(header.monthIndex), status: header.status, stateHash: header.stateHash };
    }
 -  const snapshot = (): Snapshot => ({ shell: shellView(catalog, calendar, game()), revision });
 +  /** News of a business with the line it is of: the engine writes the same sentence among what happened to that business. */
 +  const named = <A extends Alert>(alerts: readonly A[]): (A & { readonly line?: string })[] => {
-+    const { events, cases } = game().businesses;
++    const { events, cases } = game().businesses, told = new Map<string, number>();
 +    return alerts.map((alert) => {
-+      const id = alert.kind === 'organization' ? events.findLast((event) => event.month === alert.month && event.message === alert.policy)?.id : undefined;
++      const says = alert.kind === 'organization' ? alert.policy : undefined, key = `${String(alert.month)} ${says ?? ''}`, nth = told.get(key) ?? 0;
++      told.set(key, nth + 1);
++      // Two businesses may have the same news in a month: it comes in the same order in both lists.
++      const id = says === undefined ? undefined : events.filter((event) => event.month === alert.month && event.message === says)[nth]?.id;
 +      const line = cases.find((one) => one.id === id)?.terms.line;
 +      return line === undefined ? alert : { ...alert, line };
 +    });
@@ -516,7 +519,7 @@ index ecff8b85..df72e5b4 100644
    const changed = (): Snapshot => {
      revision += 1;
      return snapshot();
-@@ -343,7 +356,7 @@ export function createHost(options: HostOptions): EngineApi & {
+@@ -343,7 +359,7 @@ export function createHost(options: HostOptions): EngineApi & {
          netIncome: recap.turns.reduce((total, turn) => total + turn.summary.netIncome, 0) / cents,
          start: recap.start ? point(recap.start) : null,
          end: point(recap.end),
@@ -1375,10 +1378,10 @@ index 26c51df6..19943c9d 100644
    readonly advancing: boolean;
 diff --git a/denovo/apps/web/test/alert-names.test.ts b/denovo/apps/web/test/alert-names.test.ts
 new file mode 100644
-index 00000000..2bfcedd6
+index 00000000..34b9c3fb
 --- /dev/null
 +++ b/denovo/apps/web/test/alert-names.test.ts
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,77 @@
 +import { businessesUi } from '@denovo/config';
 +import type { Engine, EngineAssets, GameState } from '@denovo/sim';
 +import { describe, expect, it } from 'vitest';
@@ -1402,10 +1405,10 @@ index 00000000..2bfcedd6
 +    const { alerts } = k === 0 ? opened.value.shell : host.advance({ target: { months: 1 }, stopOn: [] }).snapshot.shell;
 +    if (k > 0) engine.advance(s, { target: { months: 1 }, stopOn: [] });
 +    expect(alerts.map((alert) => alert.policy)).toEqual(s.alerts.map((alert) => alert.policy));
-+    for (const alert of alerts) {
-+      const of = s.businesses.events.filter((event) => event.month === alert.month && event.message === alert.policy).map(({ id }) => need(s.businesses.cases.find((one) => one.id === id)).terms.line);
++    for (const [i, alert] of alerts.entries()) {
++      const before = alerts.slice(0, i).filter((one) => one.month === alert.month && one.policy === alert.policy).length, of = s.businesses.events.filter((event) => event.month === alert.month && event.message === alert.policy).map(({ id }) => need(s.businesses.cases.find((one) => one.id === id)).terms.line);
 +      if (alert.kind !== 'organization' || of.length === 0) continue;
-+      const line = need(of.at(-1)), text = alertText(alert);
++      const line = need(of[before]), text = alertText(alert);
 +      expect(text.startsWith(`${need(businessesUi.lines[line]).name}: `), `${line}: ${text}`).toBe(true);
 +      const kinds = seen.get(line) ?? new Set<string>();
 +      seen.set(line, kinds.add((alert.policy ?? '').split(' ')[0] ?? ''));
@@ -1440,6 +1443,14 @@ index 00000000..2bfcedd6
 +    game.alerts.push({ month, kind: 'organization', severity: 'amber', policy: message });
 +    expect(follow(engine, game, 0)).toBe(true);
 +    expect(seen.get('ria')).toContain('Wealth');
++    // The same news of two of the family in one month, as when neither has a client left, is each one's own.
++    const both = b.opening(), [first = 0, second = 0] = b.authorize(both, lineOf('ria'), lineOf('brokerDealer')), same = 'Wealth 0.00 mandates, score 50.00, fees 0 cents';
++    for (const one of [first, second]) b.form(both, one);
++    for (const one of [first, second]) b.open(both, one);
++    b.play(both, 1);
++    for (const one of [first, second]) { both.businesses.events.push({ id: one, month, message: same }); both.alerts.push({ month, kind: 'organization', severity: 'amber', policy: same }); }
++    expect(follow(engine, both, 0)).toBe(true);
++    expect(seen.get('brokerDealer')).toContain('Wealth');
 +  }, 60_000);
 +  it('is its family’s where only the sentence is known, and none is named twice', () => {
 +    const says = 'Wealth advisor left. Service interrupted. 80.00 mandates, score 58.67, fees 4500000 cents';
