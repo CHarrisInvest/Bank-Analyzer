@@ -1,0 +1,339 @@
+diff --git a/denovo/apps/web/src/engine/api.ts b/denovo/apps/web/src/engine/api.ts
+index 38e64df8..225cb028 100644
+--- a/denovo/apps/web/src/engine/api.ts
++++ b/denovo/apps/web/src/engine/api.ts
+@@ -1,4 +1,4 @@
+-import type { briefing, review } from './corporate';
++import type { boardOf, briefing, review } from './corporate';
+ import type { Waiting } from '../home-words';
+ /**
+  * The engine as the UI sees it (01_architecture.md §5). The game state lives on the other side
+@@ -376,7 +376,7 @@ export interface EngineApi {
+   organization():ReturnType<Engine['organization']>;
+   instruments():ReturnType<Engine['instruments']>;
+   distributions():ReturnType<Engine['distributions']>;
+-  governance():ReturnType<Engine['governance']>;
++  governance():ReturnType<typeof boardOf>;
+   ratings():ReturnType<Engine['ratings']>;
+   noteDraft(patch:DecisionPatch,revision:number):Uint8Array|null;
+   notes():NonNullable<ReturnType<Engine['bankNote']>>[];
+diff --git a/denovo/apps/web/src/engine/corporate.ts b/denovo/apps/web/src/engine/corporate.ts
+index 4b706b63..36833d7d 100644
+--- a/denovo/apps/web/src/engine/corporate.ts
++++ b/denovo/apps/web/src/engine/corporate.ts
+@@ -17,19 +17,21 @@ interface Papers {
+   readonly relicense?: object;
+   readonly terms?: { readonly line: string; readonly route: { readonly mode: string }; readonly merchant?: { readonly upgradeFrom?: number } };
+ }
+-/** Read from the minute's own papers and from where the business stood that month; null for what is about none. */
++const BUSINESS_KINDS: readonly string[] = ['business', 'fhcActivity', 'acquisition'];
++/**
++ * Read from the minute's own papers, and from where the business they are of stood that month; null for what is about none.
++ * A proposal the board refused leaves its number to the next one signed, so a business is that of a minute only where it
++ * was signed on the minute's own terms.
++ */
+ export function askedOfBoard({ businesses: { cases, events } }: Pick<GameState, 'businesses'>, { month, proposal, withdrawn }: Pick<Minute, 'month' | 'proposal' | 'withdrawn'>): AskedOfBoard | null {
+-  if (!['business', 'fhcActivity', 'acquisition'].includes(proposal.kind)) return null;
+-  const { id, entityOrder, relicense, terms } = JSON.parse(proposal.terms) as Papers, mine = cases.find((b) => b.id === id), line = terms?.line ?? mine?.terms.line;
++  if (!BUSINESS_KINDS.includes(proposal.kind)) return null;
++  const { id, entityOrder, relicense, terms } = JSON.parse(proposal.terms) as Papers, numbered = cases.find((b) => b.id === id), line = terms?.line ?? numbered?.terms.line;
+   if (line === undefined) return null;
+   if (entityOrder) return { order: entityOrder.action, line, amount: entityOrder.amount, blocked: withdrawn };
+   const told = (order: AskedOfBoard['order'], of = line, blocked = withdrawn): AskedOfBoard => ({ order, line: of, amount: null, blocked });
+   if (relicense) return told('relicense');
+-  // A proposal the board refused leaves no business behind it, and its number goes to the next.
+-  if (mine && month > mine.signed) {
+-    if (mine.effective !== null && mine.effective < month) return told('restart');
+-    return told('renew', line, false);
+-  }
++  const mine = numbered && JSON.stringify(numbered.terms) === JSON.stringify(terms) ? numbered : undefined;
++  if (mine && month > mine.signed) return mine.effective !== null && mine.effective < month ? told('restart') : told('renew', line, false);
+   const own = month === mine?.signed ? mine : undefined, before = withdrawn && events.some((e) => e.id === id && e.month === month && e.message.endsWith(' filing blocked'));
+   if (terms?.merchant?.upgradeFrom !== undefined) return told('raise', line, before);
+   const handed = own ? cases.find((b) => b.id === own.converts) : terms?.route.mode === 'partner' ? cases.find((b) => b.terms.line === line && b.effective !== null && b.effective < month && b.terms.route.mode !== 'partner' && !events.some((e) => e.id === b.id && e.month < month && /runoff/i.test(e.message))) : undefined;
+@@ -37,6 +39,12 @@ export function askedOfBoard({ businesses: { cases, events } }: Pick<GameState,
+   return told(terms?.route.mode === 'buy' ? 'buy' : 'launch', line, before);
+ }
+ 
++/** The board's package for its own screen: each minute with the business it is about, by the reading Home gives of it. */
++export function boardOf(engine: Pick<Engine, 'governance'>, state: GameState) {
++  const board = engine.governance(state);
++  return { ...board, minutes: board.minutes.map((minute) => ({ ...minute, about: askedOfBoard(state, minute) })) };
++}
++
+ // Transfer just the relevant close and event trail, never the forecast game.
+ export function review(engine: Engine, state: GameState, patch: DecisionPatch, note?: Uint8Array) {
+   const draft = note ? engine.loadForecast(note) : structuredClone(state);
+diff --git a/denovo/apps/web/src/engine/host.ts b/denovo/apps/web/src/engine/host.ts
+index 7ab6245d..65086d57 100644
+--- a/denovo/apps/web/src/engine/host.ts
++++ b/denovo/apps/web/src/engine/host.ts
+@@ -1,4 +1,4 @@
+-import {review,briefing} from './corporate';
++import {review,briefing,boardOf} from './corporate';
+ import { answerKey, waitingOf } from '../home-words';
+ /**
+  * The engine behind `EngineApi`: holds the game and answers the UI. It runs in a worker in the
+@@ -289,7 +289,7 @@ export function createHost(options: HostOptions): EngineApi & {
+     organization:()=>engine.organization(whole()),
+     instruments:()=>engine.instruments(whole()),
+     distributions:()=>engine.distributions(whole()),
+-    governance:()=>engine.governance(whole()),
++    governance:()=>boardOf(engine,whole()),
+     ratings:()=>engine.ratings(whole()),
+     statements:r=>engine.statements(whole(),r),
+     noteDraft(patch,expected){
+diff --git a/denovo/apps/web/src/home-words.ts b/denovo/apps/web/src/home-words.ts
+index 816e8542..4efe539e 100644
+--- a/denovo/apps/web/src/home-words.ts
++++ b/denovo/apps/web/src/home-words.ts
+@@ -91,17 +91,24 @@ type Briefing = ReturnType<EngineApi['briefing']>;
+ type Decision = Briefing['decisions'][number];
+ type Minute = Pick<Decision, 'kind' | 'decision' | 'reason' | 'accepted' | 'withdrawn'> & { readonly about?: readonly NonNullable<Decision['about']>[] };
+ const listed = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`);
+-/** What was asked of the board for a business or several, by name; what is about none has the word for its kind. */
+-function proposedText({ kind, about = [] }: Pick<Minute, 'kind' | 'about'>): string {
++/** What was asked of the board for a business or several, by name and sum; what is about none has the word for its kind. */
++export function proposedText({ kind, about = [] }: Pick<Minute, 'kind' | 'about'>): string {
+   const [first] = about, names = [...new Set(about.map(({ line }) => lineName(line)))], sum = about.reduce((all, { amount }) => all + (amount ?? 0), 0);
+   return first ? fill(words.board.orders[first.order][names.length > 1 ? 'more' : 'one'], { names: listed(names), amount: formatMoneyFull(sum / 100, { cents: sum % 100 !== 0 }) }) : words.board.what[kind];
+ }
++/** What came of a proposal, by the key of its words: Home's sentence and the board's own table are told from this one. */
++export const outcomeOf = ({ decision, accepted, withdrawn, about = [] }: Pick<Minute, 'decision' | 'accepted' | 'withdrawn' | 'about'>): keyof typeof words.board.outcomes =>
++  withdrawn ? (about.some((one) => one.blocked) ? 'blocked' : 'withdrawn') : accepted ? 'agreed' : decision === 'counter' ? 'counter' : decision === 'refused' ? 'refused' : 'lost';
+ /** What the board made of a proposal, in a sentence or two. `about`: the businesses it was for, where it was for any. */
+ export function minuteText({ kind, decision, reason, accepted, withdrawn, about = [] }: Minute): string {
+   const { board } = words, what = proposedText({ kind, about }), known = board.reasons.find((one) => one.code === reason);
+-  if (withdrawn) return fill(about.some((one) => one.blocked) ? board.blocked : board.withdrawn, { what });
+-  const says = fill(accepted ? board.agreed : decision === 'counter' ? board.counter : decision === 'refused' ? board.refused : board.lost, { what });
+-  return [says, known ? known.says : ended(capital(plain(reason)))].filter(Boolean).join(' ');
++  const says = fill(board[outcomeOf({ decision, accepted, withdrawn, about })], { what });
++  return withdrawn ? says : [says, known ? known.says : ended(capital(plain(reason)))].filter(Boolean).join(' ');
++}
++/** One minute of the board's own record: what was put to it, what came of it in a few words, and Home's sentence of it. */
++export function minuteRow({ proposal: { kind }, decision, reason, accepted, withdrawn, about }: Omit<Minute, 'kind' | 'about'> & { readonly proposal: Pick<Minute, 'kind'>; readonly about: Decision['about'] }): { readonly asked: string; readonly outcome: string; readonly says: string } {
++  const minute = { kind, decision, reason, accepted, withdrawn, about: about ? [about] : [] };
++  return { asked: capital(proposedText(minute)), outcome: words.board.outcomes[outcomeOf(minute)], says: minuteText(minute) };
+ }
+ /** The month's minutes, each kind of proposal answered alike told once, with all the businesses it was for: the orders for the group's money are signed together. */
+ export function minutesOf(decisions: readonly Decision[]): (Minute & Pick<Decision, 'month'>)[] {
+diff --git a/denovo/apps/web/src/screens/corporate/Workspace.tsx b/denovo/apps/web/src/screens/corporate/Workspace.tsx
+index 94357797..2fe0a4b5 100644
+--- a/denovo/apps/web/src/screens/corporate/Workspace.tsx
++++ b/denovo/apps/web/src/screens/corporate/Workspace.tsx
+@@ -27,6 +27,7 @@ import { CapitalActions, Stock, Analysts } from './Equity';
+ import { Debt, Dividends } from './Income';
+ import { EntityChoice } from './EntityChoice';
+ import { filings, filingTexts } from '../../group-words';
++import { minuteRow } from '../../home-words';
+ import { Chart, Group } from './Group';
+ import { tabs } from './tabs';
+ export type Org = View<'organization'>;
+@@ -439,22 +440,22 @@ function Board({ active, reset, mo, year }: Context) {
+                   select={select}
+                   selected={minute}
+                   rows={minutes.map((x) => ({
+-                    Proposal: words(x.proposal.kind),
++                    'What was asked': minuteRow(x).asked,
+                     Month: x.month,
+                     Entity: entityName(x.entity),
+-                    Decision: x.withdrawn ? 'Withdrawn' : coded(x.decision),
+-                    Accepted: x.accepted ? 'Yes' : 'No',
++                    'What came of it': minuteRow(x).outcome,
+                     For: x.vote?.yes,
+                     Eligible: x.vote?.eligible,
+                     Expires: x.expires,
+                     Effective: x.effective,
+                   }))}
+                   units={{ Month: 'date', Expires: 'date', Effective: 'date' }}
++                  wide={{ 'What was asked': 560, 'What came of it': 260 }}
+                 />
+                 {m ? (
+                   <>
+                     <p>
+-                      {m.reason}. {counterText(m.counter) ?? m.condition}
++                      {minuteRow(m).says} {counterText(m.counter) ?? m.condition}
+                     </p>
+                     <Records title="What the board weighed, and the votes" tables={() => ballotTables(m)} />
+                   </>
+diff --git a/denovo/apps/web/src/screens/corporate/record-tables.ts b/denovo/apps/web/src/screens/corporate/record-tables.ts
+index 45fab670..2efe9639 100644
+--- a/denovo/apps/web/src/screens/corporate/record-tables.ts
++++ b/denovo/apps/web/src/screens/corporate/record-tables.ts
+@@ -238,7 +238,7 @@ export const planTables = ({ plans, proposal }: Pick<Governance, 'plans' | 'prop
+   { title: 'Plans the board approved', units: { ...units('date', 'Approved', 'From'), ...units('percent', 'Growth', 'Return on assets', 'Expenses, of assets') }, rows: [...(proposal ? [{ Plan: 'Proposed now', Approved: null, From: null, Growth: proposal.growth, 'Return on assets': proposal.roa, 'Expenses, of assets': proposal.expenseRatio }] : []), ...plans.toReversed().map((p) => ({ Plan: p.proposed ? 'Yours' : 'The board’s own', Approved: p.approved, From: p.from, Growth: p.budget.growth, 'Return on assets': p.budget.roa, 'Expenses, of assets': p.budget.expenseRatio }))] },
+   { title: 'Targets by quarter', units: { Quarter: 'date', ...units('money', 'Assets', 'Income', 'Expenses') }, rows: plans.toReversed().flatMap((p) => p.targets.map((t) => ({ Quarter: t.month, Assets: t.assets, Income: t.income, Expenses: t.expenses }))) },
+ ];
+-type Minute = Governance['minutes'][number];
++type Minute = Omit<Governance['minutes'][number], 'about'>;
+ export const ballotTables = (m: Minute): ReportTable[] => [
+   lines('What the board weighed', 'money', 'Amount', [['What it costs', m.proposal.cost], ...(m.proposal.amount ? [['What it raises or pays in', m.proposal.amount] as const] : []), ['Equity then', m.equity], ['Cash then', m.cash]]),
+   { title: 'How shareholders voted', units: {}, rows: (m.vote?.ballots ?? []).map((b) => ({ Owners: blockName(b.holder), Shares: b.shares, Vote: b.yes ? 'For' : 'Against' })) },
+diff --git a/denovo/apps/web/test/board-words.test.ts b/denovo/apps/web/test/board-words.test.ts
+index 624e20a7..f2dae81c 100644
+--- a/denovo/apps/web/test/board-words.test.ts
++++ b/denovo/apps/web/test/board-words.test.ts
+@@ -2,9 +2,10 @@ import { bankConfig, homeUi } from '@denovo/config';
+ import type { AgencyView, GameState } from '@denovo/sim';
+ import { beforeAll, describe, expect, it } from 'vitest';
+ import { companyBench, lineOf } from '../../../packages/sim/bin/company-lines';
++import { terms as communityDesk } from '../../../packages/sim/bin/community';
+ import { exposure } from '../../../packages/sim/src/businesses/powers';
+-import { briefing } from '../src/engine/corporate';
+-import { companyLines, minutesOf, minuteText } from '../src/home-words';
++import { boardOf, briefing } from '../src/engine/corporate';
++import { companyLines, minuteRow, minutesOf, minuteText } from '../src/home-words';
+ import { BUSINESS_GAMES, marketAssets, WITH_CLIENTS, type BusinessGame, type Played } from './business-games';
+ 
+ /** What the board was asked of the businesses, as Home and the changes of the month tell it (Stage 35, correction 1 of parts F to H): every order goes to it under one kind, and is told as what it was. */
+@@ -74,6 +75,98 @@ describe('what the board was asked of a business', () => {
+     const raised = need(all.find((one) => one.kind === 'raise'));
+     expect(minutesOf([raised, raised] as never)).toHaveLength(1);
+   });
++  /** The board's own record of the last two months, as its screen shows it: what was asked, what came of it, and Home's sentence. */
++  const record = (s: GameState, engine = b.engine) => boardOf(engine, s).minutes.filter((one) => one.month >= s.meta.monthIndex - 1).map((one) => minuteRow(one));
++  /** Home and the board's own screen tell each minute by the same words, of the same businesses. */
++  const alike = (s: GameState, engine = b.engine) => { for (const { says } of record(s, engine)) readable(says); expect(record(s, engine).map(({ says }) => says)).toEqual(briefing(s).decisions.map((one) => minuteText({ ...one, about: one.about ? [one.about] : [] }))); };
++  const REFUSED = 'It wants more capital, more cash or better results first.', swaps = 'Swap company of the bank', closings = 'Settlement company';
++  const asNew = (name: string) => `${name} as a new line of business`;
++  const down = (s: GameState, sign: () => void) => { const { sentiment } = s.governance; s.governance = { ...s.governance, sentiment: 0 }; sign(); s.governance = { ...s.governance, sentiment }; };
++  describe.each([[swaps, 'swapOffice', closings, 'settlement'], [closings, 'settlement', swaps, 'swapOffice']] as const)('of %s first and another after it, under the same number', (first, line, second, other) => {
++    const launch = (s: GameState, id: string) => { b.sign(s, b.launch(s, lineOf(id).terms)); }, month = (s: GameState) => { b.engine.advance(s, { target: { months: 1 }, stopOn: [] }); };
++    it.each([false, true])('tells the one refused by its own name (the other a month after: %s)', (after) => {
++      const s = b.opening();
++      down(s, () => expect(b.engine.submitDecisions(s, b.launch(s, lineOf(line).terms)).ok).toBe(false));
++      if (after) month(s);
++      launch(s, other);
++      expect(b.caseOf(s, 1).terms.line).toBe(other);
++      const told = [`the board refused ${asNew(first)}. ${REFUSED}`, `the board agreed to ${asNew(second)}.`];
++      expect(said(s)).toEqual(told);
++      expect(record(s)).toMatchObject([{ asked: asNew(first), outcome: 'The board refused' }, { asked: asNew(second), outcome: 'The board agreed' }]);
++      alike(s);
++      if (after) return;
++      month(s);
++      expect(said(s)).toEqual(told);
++      alike(s);
++    });
++    it('tells nothing of one withdrawn in its own month, and the one after it by its own name', () => {
++      const s = b.opening();
++      launch(s, line);
++      const [order] = b.engine.signedOrders(s);
++      expect(b.engine.withdraw(s, { key: need(order).key, action: need(order).action, id: need(order).id })).toMatchObject({ ok: true });
++      launch(s, other);
++      expect(said(s)).toEqual([`the board agreed to ${asNew(second)}.`]);
++      month(s);
++      expect(said(s)).toEqual([`the board agreed to ${asNew(second)}.`]);
++      alike(s);
++    });
++    it.each([false, true])('tells the one withdrawn later as taken back (the other a month after: %s)', (after) => {
++      const s = b.opening();
++      launch(s, line);
++      month(s);
++      b.sign(s, b.act(s, 'cancel', 1));
++      if (after) month(s);
++      launch(s, other);
++      if (!after) month(s);
++      const all = briefing({ ...s, meta: { ...s.meta, monthIndex: 1 } } as GameState).decisions.filter((one) => one.about).map((one) => minuteText({ ...one, about: one.about ? [one.about] : [] }));
++      expect(all).toEqual([`You took back ${asNew(first)}, to which the board had agreed.`, `The board agreed to ${asNew(second)}.`]);
++      expect(boardOf(b.engine, s).minutes.filter((one) => one.about).map((one) => minuteRow(one).outcome)).toEqual(['Agreed, and you took it back', 'The board agreed']);
++    });
++    it('tells one that could not be filed as come to nothing, beside another refused and another signed after it', () => {
++      const s = b.opening();
++      down(s, () => expect(b.engine.submitDecisions(s, b.launch(s, lineOf(other).terms)).ok).toBe(false));
++      launch(s, line);
++      // An agreement of its supervisors comes between the signing and the month: nothing new is filed under it.
++      s.enforcement.action = 2;
++      month(s);
++      expect(b.caseOf(s, 1)).toMatchObject({ status: 'cancelled', terms: { line } });
++      s.enforcement.action = 0;
++      expect(said(s)).toEqual([`the board refused ${asNew(second)}. ${REFUSED}`, `the board agreed to ${asNew(first)}. Nothing came of it as the month was played.`]);
++      launch(s, other);
++      expect(said(s).at(-1)).toBe(`the board agreed to ${asNew(second)}.`);
++      expect(record(s).map(({ outcome }) => outcome)).toEqual(['The board refused', 'Agreed, and nothing came of it', 'The board agreed']);
++      alike(s);
++    });
++    it('tells an approval that ran out by its own name, renewed or not, beside another', () => {
++      const s = b.opening();
++      launch(s, line);
++      month(s);
++      const mine = b.caseOf(s, 1);
++      mine.status = 'expired';
++      launch(s, other);
++      b.sign(s, b.act(s, 'renew', 1));
++      expect(said(s)).toEqual([`the board agreed to ${asNew(first)}.`, `the board agreed to ${asNew(second)}.`, `the board agreed to another approval for ${first}.`]);
++      alike(s);
++    });
++  });
++  it('tells money that did not go through as come to nothing on both, and what is asked after it by itself', () => {
++    const s = open(), [office = 0] = ids;
++    b.sign(s, b.batch(s, [office, 'capitalize', 100_000_000]));
++    s.supervision.ratings.fill(5);
++    need(s.organization.parent?.review).restricted = true;
++    b.engine.advance(s, { target: { months: 1 }, stopOn: [] });
++    expect(need(s.governance.minutes.at(-1)).withdrawn).toBe(true);
++    s.supervision.ratings.fill(1);
++    need(s.organization.parent?.review).restricted = false;
++    down(s, () => expect(b.engine.submitDecisions(s, b.launch(s, lineOf('cdcCompany').terms)).ok).toBe(false));
++    b.sign(s, b.batch(s, [office, 'capitalize', 50_000_000]));
++    expect(record(s)).toMatchObject([
++      { asked: '$1,000,000 of capital for Swap company of the bank', outcome: 'Agreed, and nothing came of it' },
++      { asked: 'Community development corporation of the holding company as a new line of business', outcome: 'The board refused' },
++      { asked: '$500,000 of capital for Swap company of the bank', outcome: 'The board agreed' },
++    ]);
++    alike(s);
++  });
+   const games = new Map<string, Played>();
+   beforeAll(async () => { for (const clients of [true, false]) { const assets = await marketAssets(clients); for (const name of ['proposing', 'handingOver', 'restarting', 'expired', 'licensed'] as const) if (WITH_CLIENTS.has(name) === clients) games.set(name, BUSINESS_GAMES[name](assets)); } }, 115_000);
+   const game = (name: BusinessGame) => { const { engine, game } = need(games.get(name)); return { engine, s: engine.load(engine.save(game)) }; };
+@@ -89,6 +182,19 @@ describe('what the board was asked of a business', () => {
+     expect(engine.submitDecisions(s, order.patch).ok).toBe(false);
+     expect(said(s)).toEqual(['the board refused handing Municipal dealer in the bank to an outside company. It wants more capital, more cash or better results first.']);
+   });
++  it.each([false, true])('tells a handover and a proposal refused and signed in one month each by its own papers, and the month after (the handover refused: %s)', (first) => {
++    const { engine, s } = game('handingOver'), order = need(engine.signedOrders(s)[0]), desk = { business: { action: 'launch' as const, id: s.businesses.next, month: s.meta.monthIndex, terms: communityDesk } };
++    expect(engine.withdraw(s, { key: order.key, action: order.action, id: order.id })).toMatchObject({ ok: true });
++    const id = s.businesses.next, asked = ['handing Municipal dealer in the bank to an outside company', 'Community development desk as a new line of business'], [no, yes] = first ? asked : asked.toReversed(), [refused, signed] = first ? [order.patch, desk] : [desk, order.patch];
++    down(s, () => expect(engine.submitDecisions(s, { ...refused, ...('business' in refused && refused.business?.action === 'launch' ? { business: { ...refused.business, id } } : {}) }).ok).toBe(false));
++    expect(engine.submitDecisions(s, signed.business?.action === 'launch' ? { business: { ...signed.business, id } } : signed)).toMatchObject({ ok: true });
++    const told = [`the board refused ${no}. ${REFUSED}`, `the board agreed to ${yes}.`];
++    expect(said(s)).toEqual(told);
++    alike(s, engine);
++    engine.advance(s, { target: { months: 1 }, stopOn: [] });
++    expect(said(s)).toEqual(told);
++    alike(s, engine);
++  });
+   it('tells an approval renewed, and a license filed again', () => {
+     const lapsed = game('expired'), late = need(lapsed.s.businesses.cases.at(-1)).id;
+     expect(lapsed.engine.submitDecisions(lapsed.s, { business: { action: 'renew', id: late, month: lapsed.s.meta.monthIndex } })).toMatchObject({ ok: true });
+diff --git a/denovo/packages/config/data/ui/home.json b/denovo/packages/config/data/ui/home.json
+index 13485f57..b965cd5e 100644
+--- a/denovo/packages/config/data/ui/home.json
++++ b/denovo/packages/config/data/ui/home.json
+@@ -38,6 +38,14 @@
+     "lost": "The shareholders did not agree to {what}.",
+     "withdrawn": "You took back {what}, to which the board had agreed.",
+     "blocked": "The board agreed to {what}. Nothing came of it as the month was played.",
++    "outcomes": {
++      "agreed": "The board agreed",
++      "refused": "The board refused",
++      "counter": "The board asked for other terms",
++      "lost": "The shareholders did not agree",
++      "withdrawn": "Agreed, and you took it back",
++      "blocked": "Agreed, and nothing came of it"
++    },
+     "what": {
+       "bhc": "forming a holding company",
+       "listing": "listing the stock",
+diff --git a/denovo/packages/config/src/home-ui.ts b/denovo/packages/config/src/home-ui.ts
+index d93a6e7f..46398baf 100644
+--- a/denovo/packages/config/src/home-ui.ts
++++ b/denovo/packages/config/src/home-ui.ts
+@@ -15,6 +15,8 @@ export const homeUiSchema = versioned(1, {
+   /** The board's minutes: what was put to it, what came of it, and why, by the engine's own words. */
+   board: z.strictObject({
+     agreed: holding('what'), refused: holding('what'), counter: holding('what'), lost: holding('what'), withdrawn: holding('what'), /** It agreed, and nothing came of it. */ blocked: holding('what'),
++    /** The same in a few words, for the board's own record. */
++    outcomes: keyed('agreed', 'refused', 'counter', 'lost', 'withdrawn', 'blocked'),
+     what: keyed('bhc', 'listing', 'fhc', 'charter', 'stateEntry', 'appetite', 'budget', 'disclosure', 'engagement', 'acquisition', 'repurchase', 'raise', 'dividendPolicy', 'fhcActivity', 'business', 'support'),
+     /** What was asked of it for a business, by name: for one, and for several at once. */
+     orders: each(z.strictObject({ one: holding('names'), more: holding('names') }), 'launch', 'buy', 'renew', 'restart', 'convert', 'raise', 'relicense', 'capitalize', 'commit', 'advance', 'distribute'),
