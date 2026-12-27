@@ -490,6 +490,79 @@ index 3d143c6c..300031b1 100644
    /** The group again, its settlement company stopped: its terms were changed to go without a review. */
    suspended: (assets) => {
      const { b, s } = stopped(assets);
+diff --git a/denovo/apps/web/test/desk-accounts.test.ts b/denovo/apps/web/test/desk-accounts.test.ts
+index 60db0042..300b1736 100644
+--- a/denovo/apps/web/test/desk-accounts.test.ts
++++ b/denovo/apps/web/test/desk-accounts.test.ts
+@@ -13,6 +13,7 @@ import { attach, openTrust } from '../../../packages/sim/bin/trust';
+ import { openBroker } from '../../../packages/sim/bin/brokerage';
+ import { openWealth, partner } from '../../../packages/sim/bin/wealth';
+ import { mandate } from '../../../packages/sim/bin/agency';
++import { endedIn } from '../../../packages/sim/src/businesses/companies';
+ import { unpack } from '../../../packages/sim/src/businesses/profit';
+ import { classTotal } from '../../../packages/sim/src/bank/measures';
+ import { businessPeople, headOfficePeople } from '../../../packages/sim/src/game/operations';
+@@ -112,7 +113,11 @@ describe('what a page has left before tax', () => {
+       check();
+     }
+     if (['trust', 'privateBanking', 'agency', 'outside'].includes(name)) expect(handed).toBe(true);
+-    expect(need(shown(view()).results.at(-1)).month).toBeGreaterThanOrEqual(at + 6);
++    // Up to the month last closed, or to its own last one where it is over by then; and the books have nothing of it after that.
++    const ended = endedIn(s, { id });
++    expect(s.meta.monthIndex).toBeGreaterThan(at + 6);
++    expect(need(shown(view()).results.at(-1)).month).toBe(ended ?? s.meta.monthIndex - 1);
++    for (let month = (ended ?? s.meta.monthIndex) + 1; month < s.meta.monthIndex; month++) expect([month, books(month)]).toEqual([month, 0]);
+   }, 60_000);
+ });
+ 
+diff --git a/denovo/apps/web/test/desk-states.test.tsx b/denovo/apps/web/test/desk-states.test.tsx
+index ab1d8e55..50b96122 100644
+--- a/denovo/apps/web/test/desk-states.test.tsx
++++ b/denovo/apps/web/test/desk-states.test.tsx
+@@ -11,6 +11,7 @@ import * as homes from '../../../packages/sim/bin/servicing';
+ import { engine, play, sign } from '../../../packages/sim/bin/treasury';
+ import { openTrust } from '../../../packages/sim/bin/trust';
+ import { advice, network, openWealth, partner, team } from '../../../packages/sim/bin/wealth';
++import { endedIn } from '../../../packages/sim/src/businesses/companies';
+ import { Policies } from '../src/screens/businesses/family/agency';
+ import { noneText } from '../src/screens/businesses/family/agency-words';
+ import { monthRows, short } from '../src/screens/businesses/family/clients-words';
+@@ -140,8 +141,9 @@ describe('mortgage banking and servicing', () => {
+     expect([rowsOf(s).lost, /\$\d/.test(need(rowsOf(s).away)) && rowsOf(s).away !== '$0']).toEqual(['$0', true]);
+     homes.sign(s, close(s));
+     homes.play(s, 14);
+-    // A year on nothing of it was for want of room, and the bank makes no such loan: its closing says that.
+-    expect([rowsOf(s).lost, rowsOf(s).away !== '$0', need(m(s).months.at(-1)).record.locked]).toEqual([undefined, true, 0]);
++    // In its last month nothing of it was for want of room, and the bank makes no such loan: its closing says that. The page tells its last year, and no month after its end.
++    expect([rowsOf(s).lost, rowsOf(s).away !== '$0', need(m(s).months.at(-1)).record.locked]).toEqual(['$0', true, 0]);
++    expect(need(m(s).months.at(-1)).record.month).toBe(endedIn(s, { id: 1 }));
+     expect(need(lendingUi.mortgage.how.find((one) => one.title === 'Closing it')).says).toMatch(/makes no more loans of this kind/);
+   });
+   it('counts all it turned away while it buys, and nothing less for what it bought', () => {
+diff --git a/denovo/apps/web/test/family-accounts.test.ts b/denovo/apps/web/test/family-accounts.test.ts
+index d01cc06c..409ca6f5 100644
+--- a/denovo/apps/web/test/family-accounts.test.ts
++++ b/denovo/apps/web/test/family-accounts.test.ts
+@@ -1,6 +1,7 @@
+ import { describe, expect, it } from 'vitest';
+ import type { Engine, FamilyView, GameState } from '@denovo/sim';
+ import * as abl from '../../../packages/sim/bin/abl';
++import { endedIn } from '../../../packages/sim/src/businesses/companies';
+ import * as programs from '../../../packages/sim/bin/baas';
+ import * as muni from '../../../packages/sim/bin/capital-markets';
+ import { launchCards } from '../../../packages/sim/bin/cards';
+@@ -94,7 +95,10 @@ describe('the result of its page is what the line has in the accounts, at work a
+       if (month === WORK) expect(engine.submitDecisions(s, { business: { id, month: s.meta.monthIndex, action: 'runoff' } }).ok).toBe(true);
+       else if (month < WORK) order?.(s);
+       engine.advance(s, { target: { months: 1 }, stopOn: [] });
+-      seen.add(agree(engine, s, id, line));
++      // One that is over shows its last month and no later one, and the accounts have nothing of it since.
++      const ended = endedIn(s, { id });
++      if (ended !== null && ended < s.meta.monthIndex - 1) expect(accountsOf(engine, s, line)).toBe(0);
++      else seen.add(agree(engine, s, id, line));
+     }
+     expect(seen.size).toBeGreaterThan(3);
+   });
 diff --git a/denovo/apps/web/test/risk-lines.test.tsx b/denovo/apps/web/test/risk-lines.test.tsx
 index 2cb07d83..7a65a8ce 100644
 --- a/denovo/apps/web/test/risk-lines.test.tsx
