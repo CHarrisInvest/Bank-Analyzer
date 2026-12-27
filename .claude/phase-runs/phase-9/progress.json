@@ -2,8 +2,12 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1386,
-  "lock": null,
+  "sequence": 1387,
+  "lock": {
+    "id": "fe649dcf57b4bc27404454a4e6f6179bcbbfdfb369af4055f48ab1950c68d931",
+    "started": "2026-12-27T19:03:32.629Z",
+    "heartbeat": "2026-12-27T19:03:35.835Z"
+  },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
   "files": [],
@@ -8972,8 +8976,8 @@
     "ciCheck": "160775561791",
     "nextAction": "Stage 35 is DONE in three commits (ee5d2130, bd74c75c, 2434a8d9). Stop. On the owner's word alone, before Stage 36: the small piece 9.35.10 (STATUS item 123) and item 141 (9.35.78). Then Stage 36. Never Phase 10."
   },
-  "parent": "820788067e0be853ea28efe0122a2b341c28bb40",
-  "event": "release",
-  "nonce": "f1433a74-e34a-4084-b796-83f4ce622a1c",
-  "recordedAt": "2026-12-27T18:59:57.591Z"
+  "parent": "00544b69160d09e293c2513106bf97656f370a6a",
+  "event": "acquire",
+  "nonce": "bac72d5a-9dae-407c-82fb-50d5ee0f51d4",
+  "recordedAt": "2026-12-27T19:03:35.835Z"
 }
