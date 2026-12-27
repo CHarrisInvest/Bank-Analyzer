@@ -281,6 +281,8 @@ export function compete(
       const stock=p.awards.find(w=>w.id===l.d.id)?.stock??0;
       return n+(l.last?.stock?stock*l.last.attached/l.last.stock:0);
     },0)):eligible;
+    // In a forecast the card market of a program paid for this month is there from the start, and its desk a month later: it waits, as in the game it is not there yet.
+    if (p.pool === 'cards' && !relevant.length) continue;
     const active = relevant.filter((l) => l.a.room > 0).length;
     const bankScore = Number(s.satisfaction.score[p.pool === 'insurance' || p.pool==='cards' ? 0 : 1]);
 

@@ -63,7 +63,18 @@ test('the page tells what the holding company owes and the order that pays it, a
   await expect(review).toBeEnabled({ timeout: 30_000 });
   await review.click();
   await page.getByRole('dialog').getByRole('button', { name: 'Authorize instruction' }).click();
-  for (let k = 0; k < 4; k++) await playMonth(page);
+  // In every month until it has come the panel tells the order as signed, with the month it frees the company, and no other way.
+  for (let k = 0; k < 4; k++) {
+    await go(page, 'corporate/structure');
+    if (k < 3) {
+      await expect(panel).toContainText('Signed: it offers');
+      await expect(panel).toContainText('No other order is needed.');
+      await expect(panel).not.toContainText('close a company');
+      await expect(panel.getByRole('combobox')).toHaveCount(0);
+    }
+    if (k === 0) await look(page, 'owed-signed');
+    await playMonth(page);
+  }
   await go(page, 'corporate/structure');
   await expect(panel).toContainText('The holding company owes nothing past its date.');
   await expect(page.getByRole('region', { name: groupMoneyUi.standing.title })).toHaveCount(0);

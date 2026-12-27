@@ -1,5 +1,5 @@
 /** What storms and failed companies still do to the bank (04 §5; Stage 33; Stage 35, F2): the counties struck with what is still to come, the offices shut, who is down, and what the player must start again. */
-import { riskLinesUi } from '@denovo/config';
+import { businessesUi, riskLinesUi } from '@denovo/config';
 import type { MonthRef, PartnershipsView, ShocksView } from '@denovo/sim';
 import { Panel, cx, formatMoney } from '@denovo/ui';
 import type { Place } from '../../data/assets';
@@ -94,7 +94,7 @@ function Shut({ shocks, offices, now }: { readonly shocks: ShocksView; readonly 
 }
 
 function Asks({ partnerships, headOffice, now }: { readonly headOffice: number | null; readonly partnerships: Pick<PartnershipsView, 'relied' | 'businesses'>; readonly now: MonthRef }) {
-  const say = words.asks, rows = askRows(partnerships, headOffice, now), down = headOffice !== null || partnerships.relied.some((row) => row.back !== null);
+  const say = words.asks, rows = askRows(partnerships, headOffice, now), down = partnerships.businesses.length > 0 && (headOffice !== null || partnerships.relied.some((row) => row.back !== null && row.stops.length > 0)), others = partnerships.businesses.length > rows.length;
   return (
     <Panel title={say.title} flush>
       {rows.length === 0 ? null : (
@@ -118,7 +118,7 @@ function Asks({ partnerships, headOffice, now }: { readonly headOffice: number |
         </TableScroll>
       )}
       {rows.length === 0 ? <p className={table.note}>{say.none}</p> : null}
-      {down ? <p className={table.note}>{say.noteDown}</p> : null}
+      {down && others ? <p className={table.note}>{rows.length === 0 ? businessesUi.headOffice.alone : say.noteDown}</p> : null}
     </Panel>
   );
 }

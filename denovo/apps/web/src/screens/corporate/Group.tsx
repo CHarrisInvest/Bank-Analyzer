@@ -6,7 +6,7 @@ import { useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { SignedOrders } from '../../components/SignedOrders';
 import { TableScroll } from '../../components/TableScroll';
-import { about, actName, barTexts, batchOf, exactly, lostTexts, NOTHING, owedTexts, owesText, ownerName, roomTexts, shortText, spareTexts, sumOf, waitTexts, wayName, wayTexts, type Drafted } from '../../group-words';
+import { about, actName, barTexts, batchOf, exactly, lostTexts, NOTHING, owedTexts, owesText, ownerName, ownerOwes, roomTexts, shortText, signedTexts, spareTexts, sumOf, waitTexts, wayName, wayTexts, type Drafted } from '../../group-words';
 import { useGame } from '../../state/game';
 import { useAsk, useKept } from '../../state/use-ask';
 import { useView } from '../../state/use-view';
@@ -49,7 +49,7 @@ export function Companies({ org, view, cases }: { readonly org: Org; readonly vi
                 <td>Open</td>
                 <td className={table.num}>{about(books.parent.cash)}</td>
                 <td className={table.num}>{about(books.parent.equity)}</td>
-                <td>{view.owner && view.owner.unpaid > 0 ? words.group.owes.bills.replace('{amount}', about(view.owner.unpaid)) : say.owes.nothing}</td>
+                <td className={cx(table.prose, view.owner && (view.owner.unpaid > 0 || view.owner.missed.length > 0) && table.outside)}>{ownerOwes(view.owner)}</td>
                 <td className={table.num}>{about(books.parent.netIncome)}</td>
                 <td className={table.num}><a href="#/play/reports/statements">In Reports</a></td>
               </tr>
@@ -120,10 +120,11 @@ export function Owed({ view, active, now, reset }: { readonly view: GroupMoney; 
         <div className={table.stack}>
           {line}
           {owedTexts(owner, now).map((says) => <p key={says}>{says}</p>)}
+          {signedTexts(owner, view.companies, now).map((says) => <p key={says}>{says}</p>)}
           {owner.ways.length === 0 ? null : (
             <ul className={table.plainText} aria-label={say.choose}>
               {owner.ways.map((way) => (
-                <li key={keyOf(way)}><strong>{`${wayName(way, view.companies)}.`}</strong> {wayTexts(way, owner.followed, now).join(' ')}</li>
+                <li key={keyOf(way)}><strong>{`${wayName(way, view.companies)}.`}</strong> {wayTexts(way, owner.followed, now, owner.signed.length > 0).join(' ')}</li>
               ))}
             </ul>
           )}

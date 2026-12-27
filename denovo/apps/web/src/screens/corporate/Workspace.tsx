@@ -3,7 +3,7 @@ import { governanceConfig, ratings } from '@denovo/config';
 import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { useAsk, useKept } from '../../state/use-ask';
 import { useGame } from '../../state/game';
-import { awardTables, ballotTables, coded, coverageTables, methodTables, notes, noticeTables, planTables, quarterTables, scoreTables } from './record-tables';
+import { awardTables, ballotTables, coded, coverageTables, methodTables, notes, noticeTables, planTables, pointsOf, quarterTables, ratingSays, scoreTables } from './record-tables';
 import { Records } from './Records';
 import {
   Await,
@@ -253,6 +253,7 @@ function Structure({ org, active, reset }: Context) {
   );
 }
 
+const yesNo = (value: boolean) => (value ? 'Yes' : 'No');
 function Ratings({ entity, active, reset, month }: Context) {
   const data = useAsk((c) => c.ratings(), 'ratings', 0);
   const [edit, set] = useState(false);
@@ -273,8 +274,8 @@ function Ratings({ entity, active, reset, month }: Context) {
                     Published: r.pricing.issuer,
                     'Private comparison': r.privateComparison?.grade,
                     Through: at(r.current?.through ?? r.privateComparison?.through),
-                    Outlook: r.current?.outlook,
-                    Watch: String(r.current?.watch ?? '—'),
+                    Outlook: r.current ? words(r.current.outlook) : null,
+                    Watch: r.current ? yesNo(r.current.watch) : null,
                     'Annual fee': cash(v.annualFee),
                     Since: at(r.since),
                     'Review through': at(r.pending),
@@ -325,15 +326,15 @@ function Ratings({ entity, active, reset, month }: Context) {
                     Published: x.month,
                     Through: x.through,
                     Rating: ratings.scale[x.grade]?.[0],
-                    Outlook: x.outlook,
-                    Watch: String(x.watch),
-                    Score: x.card.score,
+                    Outlook: words(x.outlook),
+                    Watch: yesNo(x.watch),
+                    Score: pointsOf(x.card.score),
                     Drivers: x.card.reasons.join(', '),
                   }))}
                   units={{ Published: 'date', Through: 'date' }}
                 />
                 <Records title="Points, figures read and what changed" tables={() => scoreTables(r)} />
-                <Records title="How the agency rates" tables={methodTables} />
+                <Records title="How the agency rates" note={ratingSays()} tables={methodTables} />
                 <Records title="Ratings asked for and paid" tables={() => coverageTables(r.events)} />
               </div>
             </Panel>

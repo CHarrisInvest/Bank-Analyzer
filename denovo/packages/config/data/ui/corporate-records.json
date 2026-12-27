@@ -127,20 +127,21 @@
     "cet1": "Common equity ratio",
     "total": "Total capital ratio",
     "leverage": "Leverage ratio",
-    "allIn": "Common equity ratio with securities at market",
-    "npa": "Loans behind, of loans",
+    "allIn": "Tangible equity with securities at market, of assets",
+    "npa": "Loans behind and property taken over, of loans",
     "nco": "Loans charged off in a year, of loans",
-    "concentration": "Largest concentration, of its limit",
-    "roa": "Return on assets",
+    "concentration": "Its largest kind of loans, of all loans",
+    "roa": "Return on assets, without one-time gains",
     "ltd": "Loans to deposits",
-    "wholesale": "Wholesale funding, of all funding",
+    "wholesale": "Wholesale funding, of all it owes",
     "uninsured": "Uninsured deposits, of deposits",
     "coverage": "Liquid assets to money that may leave",
     "assets": "Assets",
     "counties": "Counties with an office",
-    "businesses": "Lines of business",
+    "businesses": "Kinds of loans it holds",
     "cycle": "The economy against its trend",
-    "parentCashYears": "Years of its bills the holding company has in cash"
+    "parentCashYears": "Years of its bills and interest the holding company has in cash",
+    "profitable": "Months with a profit, of the months it has"
   },
   "notes": {
     "signed": "The full terms, as each order was signed, and what it brought.",
@@ -148,6 +149,8 @@
     "appetite": "The limits in force are set, and stand, under Risk > Limits and Bank > Capital.",
     "value": "How the value of a share is reached: what it earns in a normal year, and what shareholders ask for the risk.",
     "tax": "After a change of owners the tax law limits how much of older losses may be set against a year’s income.",
+    "rating": "A bank is rated once a quarter. Its points give the rating the agency aims at: the first rating is that one at once, and later ones move toward it by steps. It rises one step in a quarter, and only where the quarter before pointed higher already. It falls one step, or up to {steps} at once where it stands {gap} or more too high or banks are under stress. So a rating may stand under its points for some quarters. With under {months} months of results it is {short} at best. The holding company is rated one step under its points, and {penalty} more while it holds less than a year of its bills or cannot support the bank as it is asked to. A bank that fails, and bills or debts past their date, bring it to {worst} at once.",
+    "points": "Half of the points for earnings are for the share of months with a profit. A weak economy takes off up to {economy} points, all of them where it stands {trend} under its trend, and failures of banks up to {sector}.",
     "ticket": "The table compares both paths at their end. Each month of the path in force stands under Capital plan.",
     "journal": "What each contract booked, by account."
   }

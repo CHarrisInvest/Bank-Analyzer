@@ -4,7 +4,7 @@
  * with the orders that would bring it the cash. No rule is told here a second time: every amount is tried on a copy by the engine
  * that would take it, and whether an order has the bills paid is found by playing it. A read model: nothing in the month reads it.
  */
-import type { BusinessCase, EntityOrder } from '@denovo/config';
+import { groupMoneyUi, type BusinessCase, type EntityOrder } from '@denovo/config';
 import { ledgerBalance } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import { classTotal } from '../bank/measures';
@@ -12,6 +12,8 @@ import { commonPrices } from '../corporate/common';
 import type { DecisionPatch, ValidationResult } from '../game/decisions';
 import type { GameState } from '../game/state';
 import { openingPaid, owedBefore } from './companies';
+import { administrative } from '../corporate/access';
+import { retirement } from '../corporate/programs';
 import { ownerBills, ownerFree } from './data-services';
 import { capitalShort, firstCapital } from './issue-room';
 import type { PlayOn } from './pay-in';
@@ -25,7 +27,7 @@ export interface MoneyRoom {
   readonly most: number;
   /** The one sum it takes: what setting a business up costs. */
   readonly exact: boolean;
-  /** The least it takes: what a company must be formed on. */
+  /** The least it takes: what a company must be formed on, or a loan that costs a cent. */
   readonly least: number;
   /** A sum to begin with, where the game proposes one. */
   readonly proposed: number | null;
@@ -66,13 +68,24 @@ export interface OwnerWay {
   readonly shares: number | null;
   /** The company of the group that sends the money. */
   readonly id: number | null;
-  /** The month of the game at whose start its bills are paid and nothing bars its companies for them any more, following this order alone; null where that does not come within the months played. */
+  /** The month of the game from whose start all is paid and nothing bars its companies for it, with this order beside what is signed already; null where that does not come within the months played. */
   readonly clears: number | null;
+  /** The month from which something is unpaid again within them, where it does not last. */
+  readonly again: number | null;
   readonly why: string | null;
+}
+/** An order for the holding company's cash that is signed, or authorized and not settled yet. */
+export interface OwnerSigned {
+  readonly way: OwnerWay['way'] | 'debt';
+  readonly amount: number;
+  readonly shares: number | null;
+  readonly id: number | null;
+  /** The month of the game in whose play the cash comes; null where none comes within the months played. */
+  readonly comes: number | null;
 }
 export interface OwnerDebts {
   readonly cash: number;
-  /** Bills that found no cash, since which month, and what the coming month adds. */
+  /** Bills that found no cash, since which month, and what bills the coming month adds. */
   readonly unpaid: number;
   readonly since: number | null;
   readonly monthly: number;
@@ -81,8 +94,14 @@ export interface OwnerDebts {
   /** They are past their date, and whether its supervisor has restricted it for that. */
   readonly overdue: boolean;
   readonly restricted: boolean;
-  /** What it owes now, its next bills, and a year of them: what would have it out of trouble for a year. */
+  /** What falls due in the year ahead beside what is past its date: its bills, interest and repayments on its loans and notes, and dividends it has declared. */
+  readonly year: { readonly bills: number; readonly interest: number; readonly principal: number; readonly dividends: number };
+  /** What it owes now and all of that year: what would have it out of trouble for a year. */
   readonly needs: number;
+  /** What is on its way to it already, and what that comes to with what it holds: the month from which it is free, and the one from which something is unpaid again. */
+  readonly signed: readonly OwnerSigned[];
+  readonly settled: Pick<OwnerWay, 'clears' | 'again'>;
+  /** The ways open beside that: none where that has the holding company free for a good while. */
   readonly ways: readonly OwnerWay[];
   /** For how many months each is followed. */
   readonly followed: number;
@@ -103,24 +122,32 @@ type Take = (patch: DecisionPatch) => ValidationResult;
 /** What the business view already says of a company's money. */
 export interface EntityFacts { readonly id: number; readonly finished: boolean; readonly entity: { readonly cash: number; readonly due: number; readonly distributionCeiling: number; readonly distributionBar: string; readonly waiting: number; readonly support: { readonly lacks: number } | null } | null }
 
-const YEAR = 12, STEPS = 14, LEAST = 100;
+const YEAR = 12, { least: LEAST, climb: CLIMB, steps: STEPS } = groupMoneyUi.reckoned.room;
 const whole = (cents: number) => Math.floor(Math.max(0, cents) / 100) * 100;
 const reasonOf = (result: ValidationResult): string | null => (result.ok ? null : (result.issues[0]?.reason ?? 'The order is not open now.'));
 
 function companyOf(c: Catalog, s: GameState, b: BusinessCase, facts: EntityFacts | undefined, take: Take): GroupCompany {
   const month = s.meta.monthIndex, { entity } = profile(c, b.terms.line), desk = entity === 'bank', x = s.entityBooks?.children.find((one) => one.scope === b.id);
   const order = (action: MoneyAct, amount: number) => reasonOf(take({ entityOrders: [{ id: b.id, month, action, amount }] }));
-  /** The most of an order between a dollar and `most`: all of it, or as far as the game goes. */
+  /**
+   * The most of an order up to `most`: all of it, or as far as the game goes. The smallest sums may be refused where larger ones are
+   * taken (what a loan of a dollar costs rounds to nothing), so the search climbs from `from` until one is, and the least is told too.
+   */
   const room = (action: MoneyAct, most: number, none: string | null, proposed: number | null = null, from = LEAST): MoneyRoom => {
-    if (most < LEAST) return { most: 0, exact: false, least: 0, proposed: null, why: none ?? order(action, LEAST) };
-    const why = order(action, most);
-    if (why === null) return { most, exact: false, least: 0, proposed: proposed === null ? null : Math.min(most, proposed), why: null };
-    const first = order(action, from);
-    if (first !== null) return { most: 0, exact: false, least: 0, proposed: null, why: first };
-    let [low, high] = [from, most];
-    for (let k = 0; k < STEPS; k++) { const at = whole((low + high) / 2); if (order(action, at) === null) low = at; else high = at; }
+    const shut = (why: string | null): MoneyRoom => ({ most: 0, exact: false, least: 0, proposed: null, why });
+    if (most <= 0) return shut(none ?? order(action, LEAST));
+    const start = Math.min(from, most), first = order(action, start);
+    let refused = 0, taken = first === null ? start : null;
+    for (let at = start; taken === null && at < most; ) { refused = at; at = Math.min(most, at * CLIMB); if (order(action, at) === null) taken = at; }
+    if (taken === null) return shut(first);
+    let least = taken;
+    if (refused > 0) for (let k = 0; k < STEPS && least - refused > 1; k++) { const at = Math.floor((refused + least) / 2); if (order(action, at) === null) least = at; else refused = at; }
+    const told = (sum: number, why: string | null): MoneyRoom => ({ most: sum, exact: false, least: refused > 0 ? least : 0, proposed: proposed === null ? null : Math.min(sum, proposed), why });
+    if (taken === most || order(action, most) === null) return told(most, null);
+    let [low, high] = [taken, most];
+    for (let k = 0; k < STEPS; k++) { const at = Math.max(low, whole((low + high) / 2)); if (order(action, at) === null) low = at; else high = at; }
     // The reason is the one just past the most, not that of a sum far beyond it.
-    return { most: low, exact: false, least: 0, proposed: proposed === null ? null : Math.min(low, proposed), why: order(action, high) };
+    return told(low, order(action, high));
   };
   const winding = b.status === 'runoff', equity = x ? classTotal(c, x.ledger.balances, 'equity') : 0, short = x && !winding ? capitalShort(c, b.terms, equity) : null;
   const cost = exposure(b.terms.route), orders: Partial<Record<MoneyAct, MoneyRoom>> = {}, set = openingPaid(s, b);
@@ -139,7 +166,7 @@ function companyOf(c: Catalog, s: GameState, b: BusinessCase, facts: EntityFacts
       const { cash: free, liquid } = purseOf(c, s);
       if (!winding) orders.advance = room('advance', whole(Math.min(free, liquid)), null);
       const ceiling = facts?.entity?.distributionCeiling ?? 0;
-      orders.distribute = ceiling > 0 ? { most: ceiling, exact: false, least: 0, proposed: ceiling, why: order('distribute', ceiling) } : { most: 0, exact: false, least: 0, proposed: null, why: facts?.entity?.distributionBar || null };
+      orders.distribute = ceiling > 0 ? room('distribute', ceiling, null, ceiling) : { most: 0, exact: false, least: 0, proposed: null, why: facts?.entity?.distributionBar || null };
     }
   }
   const periods = x?.ledger.periods.slice(-YEAR) ?? [], waiting = facts?.entity?.waiting ?? 0;
@@ -147,61 +174,114 @@ function companyOf(c: Catalog, s: GameState, b: BusinessCase, facts: EntityFacts
     id: b.id, line: b.terms.line, owner: isParent(profile(c, b.terms.line)) ? 'parent' : 'bank', formed: !!x, desk, cash: facts?.entity?.cash ?? 0, equity,
     bills: x ? owedBefore(s, b.id, month) : 0, tax: x?.tax.payable ?? 0, lent: facts?.entity?.due ?? 0,
     last: periods.at(-1)?.netIncome ?? null, year: periods.length > 0 ? periods.reduce((sum, period) => sum + period.netIncome, 0) : null,
-    shortOfIssue: short?.least ?? null, orders, waiting, waits: waiting > 0 ? homeBar(c, s, b) || null : null,
+    // What is stopped signs none for another reason, and is told that.
+    shortOfIssue: b.status === 'effective' ? (short?.least ?? null) : null, orders, waiting, waits: waiting > 0 ? homeBar(c, s, b) || null : null,
   };
 }
 
-/** Months an order for the holding company's cash is followed for, and how often a sale of shares is made larger until it has the bills paid. */
-const FOLLOWED = 6, LARGER = 6;
 type Draft = (patch: DecisionPatch) => { readonly result: ValidationResult; readonly state: GameState };
+interface Sent { readonly way: OwnerSigned['way']; readonly amount: number; readonly shares: number | null; readonly id: number | null; /** The month its terms name. */ readonly due: number; /** Whether the cash has come, on a copy played on. */ readonly came: (copy: GameState) => boolean }
+/** Every order signed for the holding company's cash that has not brought it yet: a company's money, a dividend of the bank's, a sale of shares, a loan or notes. */
+function signedFor(s: GameState): Sent[] {
+  const month = s.meta.monthIndex, owned = (id: number) => s.entityBooks?.children.some((x) => x.scope === id && x.owner === 2) ?? false, sale = s.common.orders.at(-1);
+  return [
+    ...(s.entityBooks?.pending ?? []).flatMap((o): Sent[] => (o.action !== 'distribute' || !owned(o.id) ? [] : [{
+      way: 'company', amount: o.amount, shares: null, id: o.id, due: month,
+      came: (x) => { const row = x.entityBooks?.children.find((one) => one.scope === o.id)?.history.at(-1); return row?.period === month && row.order?.action === 'distribute'; },
+    }])),
+    ...s.distributions.orders.flatMap((o): Sent[] => (!o.internal || o.paid !== null || !['scheduled', 'pending', 'approved', 'declared', 'arrears'].includes(o.status) ? [] : [{
+      way: 'dividend', amount: o.amount, shares: null, id: null, due: Math.max(month, o.due ?? o.execute + o.mandate.command.lag), came: (x) => (x.distributions.orders.find((one) => one.id === o.id)?.paid ?? null) !== null,
+    }])),
+    ...(sale?.status !== 'pending' || sale.terms.issuer !== 2 || administrative(sale.terms.action) || retirement(sale.terms.action) || ['split', 'takePrivate'].includes(sale.terms.action) ? [] : [{
+      way: 'stock' as const, amount: sale.terms.shares * sale.terms.price, shares: sale.terms.shares, id: null, due: sale.terms.settle, came: (x: GameState) => x.common.orders.some((one) => one.id === sale.id && one.status === 'settled'),
+    }]),
+    ...s.bank.finance.orders.flatMap((o): Sent[] => (o.status !== 'pending' || o.command.entity !== 2 || !['issue', 'draw'].includes(o.command.action) ? [] : [{
+      way: 'debt', amount: o.command.amount, shares: null, id: null, due: o.due, came: (x) => x.bank.finance.orders.some((one) => one.id === o.id && one.status === 'settled'),
+    }])),
+  ];
+}
+/** What the holding company has to pay in the year ahead, as the engine will ask it: a loan is paid its interest by the quarter and its principal at its end, and preferred stock may go without. */
+function yearAhead(c: Catalog, s: GameState): OwnerDebts['year'] {
+  const month = s.meta.monthIndex, { commitment } = c.config.instruments;
+  let bills = 0, interest = 0, principal = 0;
+  for (let k = 0; k < YEAR; k++) bills += ownerBills(c, s, month + k);
+  for (const i of s.bank.finance.issues) {
+    if (i.terms.entity !== 2 || i.terms.kind === 'preferred' || i.retired !== null) continue;
+    const end = i.maturity ?? Infinity, months = Math.min(YEAR, Math.max(1, end - month + 1));
+    // What a missed payment has run up to already is told as owed.
+    interest += (i.missed === null ? i.accrued : 0) + Math.ceil(((i.par * i.coupon + (i.terms.kind === 'line' ? (i.quote.subscribed - i.par) * commitment : 0)) / YEAR) * months);
+    if (end < month + YEAR && (i.missed === null || end > month)) principal += i.par;
+  }
+  return { bills, interest, principal, dividends: s.distributions.orders.reduce((sum, o) => sum + (o.entity === 2 && o.paid === null && o.declared !== null ? o.amount : 0), 0) };
+}
 function ownerDebts(c: Catalog, s: GameState, facts: readonly EntityFacts[], draft: Draft, play: PlayOn): OwnerDebts | null {
-  const { parent } = s.organization, month = s.meta.monthIndex;
+  const { parent } = s.organization, month = s.meta.monthIndex, { followed, tries, larger, lasting, lot, cushion } = groupMoneyUi.reckoned.ways;
   if (!parent) return null;
-  const at = (code: string) => ledgerBalance(c, parent.ledger, code), unpaid = 0 - at(c.roles.accruedExpenses), monthly = ownerBills(c, s), { review } = parent;
+  const at = (code: string) => ledgerBalance(c, parent.ledger, code), unpaid = 0 - at(c.roles.accruedExpenses), cash = at(c.roles.cash), monthly = ownerBills(c, s), { review } = parent;
   const missed = s.bank.finance.issues.flatMap((i) => (i.terms.entity === 2 && i.missed !== null ? [{ id: i.id, kind: i.terms.kind as string, since: i.missed, owed: i.accrued + (i.maturity !== null && i.maturity <= month ? i.par : 0) }] : []));
-  const owed = unpaid + missed.reduce((sum, one) => sum + one.owed, 0), overdue = !!review?.input.overdue, needs = owed + (YEAR + 1) * monthly;
-  /** The first month at whose start nothing of it is owed and nothing bars the companies for it, playing on with the order signed; and why the order is refused. */
-  const follow = (patch: DecisionPatch): { readonly clears: number | null; readonly why: string | null } => {
-    const { result, state } = draft(patch);
-    if (!result.ok) return { clears: null, why: reasonOf(result) };
-    let clears: number | null = null;
-    play(state, FOLLOWED, (copy) => {
+  const owed = unpaid + missed.reduce((sum, one) => sum + one.owed, 0), overdue = !!review?.input.overdue, year = yearAhead(c, s), needs = owed + year.bills + year.interest + year.principal + year.dividends;
+  const sent = signedFor(s), pay = overdue || owed > 0, horizon = Math.max(followed, ...sent.map((one) => one.due - month + 2));
+  /** The first month from whose start nothing of it is owed and nothing bars the companies for it, and the first after that in which something is again. */
+  const follow = (state: GameState, each?: (copy: GameState) => void): Pick<OwnerWay, 'clears' | 'again'> => {
+    let clears: number | null = null, again: number | null = null;
+    play(state, horizon, (copy) => {
       const own = copy.organization.parent;
-      if (!own || own.unpaidSince !== null || own.review?.input.overdue || own.review?.restricted) return false;
-      clears = copy.meta.monthIndex;
-      return true;
+      each?.(copy);
+      if (own && own.unpaidSince === null && !own.review?.input.overdue && !own.review?.restricted) clears ??= copy.meta.monthIndex;
+      else if (clears !== null) again ??= copy.meta.monthIndex;
+      return again !== null;
     });
-    return { clears, why: null };
+    return { clears, again };
   };
+  /** Free for `months` at the least, or for as long as is followed. */
+  const free = (one: Pick<OwnerWay, 'clears' | 'again'>, months = Infinity) => one.clears !== null && (one.again === null || one.again - one.clears >= months);
+  const none = (why: string | null) => ({ patch: null, clears: null, again: null, why });
+  const tried = (patch: DecisionPatch): Pick<OwnerWay, 'patch' | 'clears' | 'again' | 'why'> => {
+    const { result, state } = draft(patch);
+    if (!result.ok) return none(reasonOf(result));
+    // A dividend the board signs is left out in its month where the bank may not pay it: that is no way.
+    const paid = patch.dividend ? state.distributions.orders.at(-1)?.id : undefined;
+    let came = paid === undefined;
+    const told = follow(state, (copy) => { came ||= (copy.distributions.orders.find((one) => one.id === paid)?.paid ?? null) !== null; });
+    return came ? { patch, ...told, why: null } : none('It would not be paid.');
+  };
+  const comes = new Map<Sent, number>();
+  // What is signed is followed first: a way is told beside it, and none where it is enough.
+  const settled = pay ? follow(s, (copy) => { for (const one of sent) if (!comes.has(one) && one.came(copy)) comes.set(one, copy.meta.monthIndex - 1); }) : { clears: null, again: null };
+  const signed = pay ? sent.map((one): OwnerSigned => ({ way: one.way, amount: one.amount, shares: one.shares, id: one.id, comes: comes.get(one) ?? null })) : [];
   const ways: OwnerWay[] = [];
-  if (owed > 0 || overdue) {
-    const amount = Math.ceil(needs / 100) * 100;
+  if (pay && !free(settled, lasting)) {
+    const coming = signed.reduce((sum, one) => sum + (one.comes === null ? 0 : one.amount), 0), dollars = (amount: number) => Math.ceil(amount / 100) * 100;
+    // Prices and rates move in a month that is played, so an order is drawn up for a little more.
+    const amount = dollars(Math.max(monthly, needs - cash - coming) * (1 + cushion));
     // What a company of its own may send home stays in the group; what the bank pays up leaves the bank; new shares bring new money.
     for (const one of facts) {
       const most = one.entity?.distributionCeiling ?? 0;
-      if (most <= 0 || !s.entityBooks?.children.some((x) => x.scope === one.id && x.owner === 2)) continue;
-      const patch: DecisionPatch = { entityOrders: [{ id: one.id, month, action: 'distribute', amount: Math.min(most, amount) }] };
-      ways.push({ way: 'company', patch, amount: Math.min(most, amount), shares: null, id: one.id, ...follow(patch) });
+      if (most <= 0 || !s.entityBooks?.children.some((x) => x.scope === one.id && x.owner === 2) || sent.some((x) => x.id === one.id)) continue;
+      ways.push({ way: 'company', amount: Math.min(most, amount), shares: null, id: one.id, ...tried({ entityOrders: [{ id: one.id, month, action: 'distribute', amount: Math.min(most, amount) }] }) });
     }
-    const dividend: DecisionPatch = { dividend: { authorized: true, entity: 1, action: 'special', amount, declare: month, lag: 0, seekExcess: false } }, paid = follow(dividend);
-    ways.push({ way: 'dividend', patch: paid.why === null ? dividend : null, amount, shares: null, id: null, ...paid });
-    const settles = c.config.access.review, price = (shares: number) => commonPrices(c, s, shares).find((one) => one.action === 'placement')?.quote;
-    let shares = 0, told: OwnerWay | null = null;
-    for (let k = 0; k < LARGER && (told?.clears ?? null) === null; k++) {
-      const quote = price(Math.max(1, shares));
-      if (!quote?.available || !(quote.price > 0)) { told ??= { way: 'stock', patch: null, amount: 0, shares: null, id: null, clears: null, why: null }; break; }
-      shares = k === 0 ? Math.ceil(amount / quote.price / 1000) * 1000 : shares * 2;
-      const patch: DecisionPatch = { common: { authorized: true, action: 'placement', issuer: 2, shares, price: quote.price, minimum: 1, settle: month + settles } }, tried = follow(patch);
-      told = { way: 'stock', patch: tried.why === null ? patch : null, amount: shares * quote.price, shares, id: null, ...tried };
-      if (tried.why !== null) break;
+    // One dividend and one sale at a time: while one is signed there is no other to tell of.
+    if (!sent.some((one) => one.way === 'dividend')) ways.push({ way: 'dividend', amount, shares: null, id: null, ...tried({ dividend: { authorized: true, entity: 1, action: 'special', amount, declare: month, lag: 0, seekExcess: false } }) });
+    if (!sent.some((one) => one.way === 'stock')) {
+      const settles = c.config.access.review, quoted = (shares: number) => commonPrices(c, s, shares).find((one) => one.action === 'placement')?.quote, lots = (shares: number) => Math.ceil(shares / lot) * lot;
+      let shares = 0, told: OwnerWay = { way: 'stock', amount: 0, shares: null, id: null, ...none(null) };
+      for (let k = 0; k < tries && !(told.patch && free(told)); k++) {
+        const quote = quoted(Math.max(1, shares));
+        if (!quote?.available || !(quote.price > 0)) break;
+        shares = lots(k === 0 ? amount / (quote.price * (1 - quote.fee)) : shares * larger);
+        const one = tried({ common: { authorized: true, action: 'placement', issuer: 2, shares, price: quote.price, minimum: 1, settle: month + settles } });
+        // A larger sale that is refused leaves the last one that was taken.
+        if (one.patch || !told.patch) told = { way: 'stock', amount: shares * quote.price, shares, id: null, ...one };
+        if (!one.patch) break;
+      }
+      ways.push(told);
     }
-    if (told) ways.push(told);
   }
-  return { cash: at(c.roles.cash), unpaid, since: parent.unpaidSince, monthly, missed, overdue, restricted: !!review?.restricted, needs, ways, followed: FOLLOWED };
+  return { cash, unpaid, since: parent.unpaidSince, monthly, missed, overdue, restricted: !!review?.restricted, year, needs, signed, settled, ways, followed: horizon };
 }
 
 export function groupMoney(c: Catalog, s: GameState, facts: readonly EntityFacts[], submit: (state: GameState, patch: DecisionPatch) => ValidationResult, play: PlayOn): GroupMoney {
-  // Tried on a game with none of the month's money signed: what is signed already is told by itself, and shuts the way to more.
+  // Tried beside what is signed for the month already: that is told by itself, and shuts the way to more of the same.
   const signed = s.entityBooks?.pending ?? [];
   const draft: Draft = (patch) => { const state = { ...s }; return { result: submit(state, patch), state }; }, take: Take = (patch) => draft(patch).result;
   const open = s.businesses.cases.filter((b) => {

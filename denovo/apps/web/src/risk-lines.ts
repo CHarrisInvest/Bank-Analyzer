@@ -1,5 +1,5 @@
 /** What the Risk screens, Bank > Capital and Economy > Disasters say of the lines of business, of storms and of companies that fail (`ui/risk-lines.json`). */
-import { riskLinesUi, shocksConfig } from '@denovo/config';
+import { businessesUi, riskLinesUi, shocksConfig } from '@denovo/config';
 import type { LineLicense, LineLimit, MonthRef, PartnershipsView, RiskItemView, ShocksView, StruckView } from '@denovo/sim';
 import { formatMoney } from '@denovo/ui';
 import { monthNameAt } from './figures';
@@ -110,9 +110,9 @@ export function nationText({ nation }: Pick<ShocksView, 'nation'>, now: MonthRef
 export interface AskRow { readonly id: number; readonly line: string; readonly says: string; readonly now: boolean }
 /** The businesses the player must start again, or will have to, after a company they rely on failed or a storm shut the head office: each once, by what keeps it longest. `headOffice`: the month its people are back, or null. */
 export function askRows({ relied, businesses }: Pick<PartnershipsView, 'relied' | 'businesses'>, headOffice: number | null, now: MonthRef): AskRow[] {
-  return businesses.flatMap(({ id, line }): AskRow[] => {
+  return businesses.flatMap(({ id, line, stopped }): AskRow[] => {
     const down = relied.filter((row) => row.back !== null && row.restarts.includes(id)).sort((a, b) => Number(b.back) - Number(a.back))[0];
-    if (headOffice !== null && headOffice >= Number(down?.back ?? 0) && relied.some((row) => row.restarts.includes(id))) return [{ id, line, says: put(words.asks.office, { month: monthNameAt(now, headOffice) }), now: false }];
+    if (headOffice !== null && headOffice >= Number(down?.back ?? 0) && relied.some((row) => row.restarts.includes(id))) return [{ id, line, says: put(stopped ? words.asks.office : businessesUi.headOffice.stops, { month: monthNameAt(now, headOffice) }), now: false }];
     if (down) return [{ id, line, says: put(down.waiting.includes(id) ? words.asks.later : words.asks.will, { company: companyOf(down.name), month: monthNameAt(now, Number(down.back)) }), now: false }];
     return relied.some((row) => row.waiting.includes(id)) ? [{ id, line, says: words.asks.now, now: true }] : [];
   });

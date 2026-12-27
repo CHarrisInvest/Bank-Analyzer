@@ -320,6 +320,11 @@
     { "code": "No recoverable servicing value", "says": "Servicing the loans it was to sell would not pay.", "about": "work" },
     { "code": "Funded limits", "says": "The sale would have broken the bank’s own limits.", "about": "work" }
   ],
+  "headOffice": {
+    "still": "A storm shut the head office. Every business of the bank stands still until its people are back.",
+    "stops": "It stops as the month is played, until the head office’s people are back at work in {month}: start it then, on its page",
+    "alone": "The businesses that stand still for it take up their work again by themselves."
+  },
   "unknownReason": "It took nothing new, and its own records do not say why.",
   "holds": {
     "dealer": { "says": "The swap dealer of its agreement has failed, and the agreement can name no other: started again or not, nothing new can be signed under it.", "mend": "Find another dealer for the swaps that stand open, or end them, and close the business." },
@@ -403,7 +408,7 @@
     { "code": "Unfunded commitment", "says": "The company has too little cash of its own. Its owner is to put more in first." },
     { "code": "Trapped cash or deficit", "says": "The company has not earned that much, or does not have it in cash." },
     { "code": "Over what it may send home", "says": "It is more than the company can send home and still meet the month ahead." },
-    { "code": "Outstanding operating arrears", "says": "The company has bills past their date. They are paid before anything is lent to it." },
+    { "code": "Outstanding operating arrears", "says": "In the month the loan is for, the company would still owe others money: bills its cash does not reach, or what it holds back from its merchants out of their card sales. The bank lends to a company only where it owes nobody else." },
     { "code": "No market quote or fee cover", "says": "The company cannot cover what the loan would cost for the month." },
     { "code": "Reg W collateral or limit", "says": "The bank may lend its own companies only so much, and only against cash they already hold." },
     { "code": "Statutory capital", "says": "It would leave the insurer with less capital than its state requires." },

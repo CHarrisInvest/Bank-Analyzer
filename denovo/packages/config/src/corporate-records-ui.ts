@@ -11,7 +11,7 @@ export const corporateRecordsUiSchema = versioned(1, {
   /** What is done with common stock: some of these codes name an owner or a filer too. */
   acts: z.record(sentence, sentence),
   inputs: z.record(sentence, sentence),
-  notes: z.strictObject({ signed: sentence, limits: sentence, appetite: sentence, value: sentence, tax: sentence, ticket: sentence, journal: sentence }),
+  notes: z.strictObject({ signed: sentence, limits: sentence, appetite: sentence, value: sentence, tax: sentence, rating: sentence, points: sentence, ticket: sentence, journal: sentence }),
 });
 export type CorporateRecordsUi = z.infer<typeof corporateRecordsUiSchema>;
 export const corporateRecordsUi: CorporateRecordsUi = parseConfig('ui/corporate-records.json', corporateRecordsUiSchema, raw);

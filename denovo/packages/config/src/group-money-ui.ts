@@ -9,12 +9,21 @@ const ACTS = ['capitalize', 'form', 'commit', 'advance', 'distribute'] as const;
 /** The words of Corporate > Structure for the group's companies and its money. `{amount}`, `{month}` and the like are the game's own. No save digests this file. */
 export const groupMoneyUiSchema = versioned(1, {
   source: sentence,
-  group: words('title', 'says', 'bank', 'parent', 'holders', 'none', 'bankOwes', 'unformed', 'early').extend({ owes: words('bills', 'tax', 'lent', 'nothing') }),
+  group: words('title', 'says', 'bank', 'parent', 'holders', 'none', 'bankOwes', 'unformed', 'early').extend({ owes: words('bills', 'tax', 'lent', 'missed', 'nothing') }),
   /** What holds the group's money back, and a lost standing as a financial holding company with each reason for it. */
   standing: words('title', 'says', 'waits', 'lost', 'due', 'noLines').extend({ reasons: words('capital', 'management', 'cra', 'restricted', 'parentCapital', 'parentRestricted') }),
-  owed: words('title', 'clear', 'bills', 'missed', 'over', 'bars', 'soon', 'how', 'clears', 'unclear', 'choose', 'none').extend({
+  owed: words('title', 'clear', 'reaches', 'bills', 'missed', 'over', 'bars', 'soon', 'how', 'holds', 'clears', 'lapses', 'unclear', 'besides', 'besideLapses', 'besideUnclear', 'choose', 'none').extend({
     kinds: words('term', 'line', 'senior', 'sub', 'perpetual', 'preferred'),
+    /** What falls due in the year ahead, a part at a time. */
+    year: words('bills', 'interest', 'principal', 'dividends'),
+    /** An order for its cash that is signed and has not come: what it is, when it comes, and what all of them come to. */
+    signed: words('company', 'dividend', 'stock', 'debt', 'comes', 'never', 'settles', 'held', 'lapses', 'short'),
     ways: z.strictObject({ company: words('name', 'sign'), dividend: words('name', 'shut'), stock: words('name', 'shut', 'says') }),
+  }),
+  /** How far the page looks: sums in cents and factors for the most of an order; months, tries and shares for a way out of the holding company's debts. No result of a game rests on them. */
+  reckoned: z.strictObject({
+    room: z.strictObject({ least: z.int().positive(), climb: z.int().min(2), steps: z.int().positive() }),
+    ways: z.strictObject({ followed: z.int().min(12), tries: z.int().positive(), larger: z.number().gt(1), lasting: z.int().positive(), lot: z.int().positive(), cushion: z.number().min(0).lt(1) }),
   }),
   /** The bank's place in its group, and what it has asked the Federal Reserve for. */
   filings: words('form', 'elect', 'open', 'shut', 'since', 'barred').extend({

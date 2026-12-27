@@ -1,7 +1,7 @@
 /** The records behind Corporate's pages as tables, every figure with its name and unit (`ui/corporate-records.json`; Stage 35, F1b). They took the place of the engine's data printed as it is kept, in cents. Pure: the amounts are the engine's. */
 import { coaConfig, corporateRecordsUi, ratings } from '@denovo/config';
 import type { Engine } from '@denovo/sim';
-import { formatMoneyFull } from '@denovo/ui';
+import { formatMoneyFull, formatMultiple } from '@denovo/ui';
 import type { EngineApi } from '../../engine/api';
 import { share } from '../../figures';
 import type { ReportTable, Unit } from './report-words';
@@ -214,22 +214,31 @@ export const indicationTables = (common: Plan['options']['common']): ReportTable
 }];
 
 /* Ratings */
-/** Each figure the agency reads is of its own kind, so it is written with its unit. */
-const inputText = (key: string, value: number | null | undefined): string => (value === null || value === undefined ? '' : key === 'assets' ? formatMoneyFull(value / 100, { cents: false }) : ['counties', 'businesses', 'parentCashYears', 'coverage'].includes(key) ? String(Math.round(value * 100) / 100) : share(value, 1));
+/** Each figure the agency reads is of its own kind, so it is written with its unit. Its assets are in dollars, as the agency's own scale has them, and not in cents. */
+const inputText = (key: string, value: number | null | undefined): string => (value === null || value === undefined ? '' : key === 'assets' ? formatMoneyFull(value, { cents: false }) : key === 'coverage' ? formatMultiple(value) : ['counties', 'businesses', 'parentCashYears'].includes(key) ? String(Math.round(value * 100) / 100) : share(value, 1));
 const inputName = (key: string): string => inputs[key] ?? coded(key);
 export const scoreTables = ({ current, movement }: Pick<Rating, 'current' | 'movement'>): ReportTable[] => {
   if (!current) return [];
-  const { input, factors } = current.card, moved = new Map(movement.map((m) => [m.factor, m.delta])), most = ratings.weights as Readonly<Record<string, number>>, round = (n: number) => Math.round(n * 10) / 10;
+  const { input, factors } = current.card, moved = new Map(movement.map((m) => [m.factor, m.delta])), most = ratings.weights as Readonly<Record<string, number>>, round = pointsOf;
   const figures = input as unknown as Readonly<Record<string, unknown>>;
   return [
-    { title: 'Points by factor', units: {}, rows: Object.entries(factors).map(([key, value]) => ({ Factor: coded(key), Points: round(value), 'At most': most[key] ?? null, 'Since the rating before': round(moved.get(key) ?? 0) })) },
-    { title: 'What the agency read', units: {}, rows: Object.keys(ratings.bounds).flatMap((key) => { const value = key === 'parentCashYears' ? input.parent?.cashYears : figures[key]; return typeof value === 'number' ? [{ Line: inputName(key), Figure: inputText(key, value) }] : []; }) },
+    { title: 'Points by factor', units: {}, rows: Object.entries(factors).map(([key, value]) => ({ Factor: coded(key), Points: round(value), 'At most': most[key] ?? 0, 'Since the rating before': round(moved.get(key) ?? 0) })) },
+    { title: 'What the agency read', units: {}, rows: [...Object.keys(ratings.bounds), 'profitable'].flatMap((key) => { const value = key === 'parentCashYears' ? input.parent?.cashYears : figures[key]; return typeof value === 'number' ? [{ Line: inputName(key), Figure: inputText(key, value) }] : []; }) },
   ];
+};
+export const pointsOf = (score: number): number => Math.round(score * 10) / 10;
+/** How a rating follows from its points, in the agency's own figures. */
+export const ratingSays = (): string => {
+  const { stressSteps, watchGap, shortMonths, cashPenalty, macroPoints, sectorPoints, bounds, scale } = ratings, value: Readonly<Record<string, string>> = {
+    steps: String(stressSteps), gap: String(watchGap), months: String(shortMonths), short: 'BB', penalty: String(cashPenalty), worst: scale.at(-1)?.[0] ?? '', economy: String(macroPoints), sector: String(sectorPoints), trend: share(Math.abs(bounds.cycle[1]), 0),
+  };
+  return `${notes.rating} ${notes.points}`.replace(/\{(\w+)\}/g, (all, key: string) => value[key] ?? all);
 };
 export const methodTables = (): ReportTable[] => [
   { title: 'The scale', units: {}, rows: ratings.scale.filter(([, least]) => least >= 0 && least <= 100).map(([grade, least]) => ({ Rating: grade, 'Points it takes': least })) },
   { title: 'What each factor counts', units: {}, rows: Object.entries(ratings.weights).map(([key, weight]) => ({ Factor: coded(key), 'Points at most': weight })) },
-  { title: 'From no points to all of them', units: {}, rows: Object.entries(ratings.bounds).map(([key, [weakest, strongest]]) => ({ Line: inputName(key), Weakest: inputText(key, weakest), Strongest: inputText(key, strongest) })) },
+  { title: 'From no points to all of them', units: {}, // The economy gives no points: it takes some off, which the note over the tables says.
+    rows: Object.entries(ratings.bounds).filter(([key]) => key !== 'cycle').map(([key, [weakest, strongest]]) => ({ Line: inputName(key), Weakest: inputText(key, weakest), Strongest: inputText(key, strongest) })) },
 ];
 export const coverageTables = (events: Rating['events']): ReportTable[] => [{ title: 'Ratings asked for and paid', units: { Month: 'date', Amount: 'money' }, rows: events.toReversed().map((e) => ({ Month: e.month, What: coded(e.action), Amount: e.cents })) }];
 

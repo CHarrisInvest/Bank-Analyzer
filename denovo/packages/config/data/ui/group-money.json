@@ -1,6 +1,10 @@
 {
   "schemaVersion": 1,
-  "source": "The words of Corporate > Structure for the group's companies and its money (13 §2; 12 §§1, 3; STATUS items 119, 121, 127 and 135; Stage 35, F1b). What there is, what the game takes and why not are the engine's; no save digests this file.",
+  "source": "The words of Corporate > Structure for the group's companies and its money (13 §2; 12 §§1, 3; STATUS items 119, 121, 127 and 135; Stage 35, F1b). What there is, what the game takes and why not are the engine's; no save digests this file. Under `reckoned` stand first values by judgment, for what the page looks up and never for a result: a year is followed, since a year is what the orders are drawn up for; an order for the holding company’s cash is drawn up for a twentieth more than it needs, since prices and rates move; a sale of shares goes in lots of 1,000 and is made half as large again, six times at most, until it does; what is signed or held is enough for the page to ask for no more where it lasts six months; the most of an order is looked for from $1 (100 cents) up, ten times as much at each step, and then in 14 halvings.",
+  "reckoned": {
+    "room": { "least": 100, "climb": 10, "steps": 14 },
+    "ways": { "followed": 12, "tries": 6, "larger": 1.5, "lasting": 6, "lot": 1000, "cushion": 0.05 }
+  },
   "group": {
     "title": "The companies of the group",
     "says": "Each keeps books of its own. What it earns is its owner’s, and its money goes home only by an order.",
@@ -12,6 +16,7 @@
       "bills": "{amount} of bills",
       "tax": "{amount} of tax",
       "lent": "{amount} to the bank, lent for a month",
+      "missed": "{amount} missed on its {kind}",
       "nothing": "Nothing"
     },
     "bankOwes": "See its balance sheet",
@@ -36,7 +41,14 @@
   },
   "owed": {
     "title": "What the holding company owes past its date",
-    "clear": "The holding company owes nothing past its date. Its bills come to about {monthly} a month, and it pays them out of its own cash of {cash}.",
+    "clear": "The holding company owes nothing past its date. In the year ahead it has to pay about {year}, out of its own cash of {cash}.",
+    "reaches": "Its cash does not reach that far: more has to come from the bank, its companies or its shareholders before it runs out.",
+    "year": {
+      "bills": "{amount} of bills",
+      "interest": "{amount} of interest",
+      "principal": "{amount} of loans and notes that come due",
+      "dividends": "{amount} of dividends it has declared"
+    },
     "bills": "{amount} of bills have found no cash since {month}. The coming month adds about {monthly}.",
     "missed": "A payment of {amount} on its {kind} was missed in {month}.",
     "kinds": {
@@ -50,9 +62,26 @@
     "over": "They are past their date.",
     "bars": "Its supervisor restricts it for that, and its companies may take on nothing new.",
     "soon": "If they stay unpaid its supervisor restricts it, and its companies may then take on nothing new.",
-    "how": "They are paid by themselves, the oldest first, as soon as the holding company has the cash: so what pays them is an order that brings it cash. {needs} would pay what it owes and a year of its bills.",
+    "how": "They are paid by themselves, the oldest first, as soon as the holding company has the cash: so what pays them is an order that brings it cash. {needs} would pay what it owes now and what falls due in the year ahead, about {year}.",
+    "holds": "It holds {cash} of that.",
     "clears": "Following this order alone, it owes nothing past its date and is free again from {month}.",
+    "lapses": "Following this order alone, it is free again from {month}, but something is unpaid again from {again}: it takes more.",
     "unclear": "Following this order alone, it is not free again within the {count} months followed here.",
+    "besides": "With this order beside what is signed, it owes nothing past its date and is free again from {month}.",
+    "besideLapses": "With this order beside what is signed, it is free again from {month}, but something is unpaid again from {again}: it takes more.",
+    "besideUnclear": "With this order beside what is signed, it is not free again within the {count} months followed here.",
+    "signed": {
+      "company": "Signed: {company} sends {amount} home.",
+      "dividend": "Signed: the bank pays it a dividend of {amount}.",
+      "stock": "Signed: it offers {shares} new shares at {price} each, {amount} before fees if all of them find a buyer.",
+      "debt": "Signed: it borrows or raises {amount}.",
+      "comes": "The cash comes as {month} is played.",
+      "never": "As things stand, no cash comes of it in the {count} months followed here.",
+      "settles": "With what is signed, it owes nothing past its date and is free again from {month}. No other order is needed.",
+      "held": "It has the cash for that by now: it is free again from {month}, and no order is needed.",
+      "lapses": "As it stands, it is free again from {month}. Something is unpaid again from {again}, unless more cash comes by then.",
+      "short": "With what is signed alone, it is not free again within the {count} months followed here."
+    },
     "ways": {
       "company": {
         "name": "{company} sends money home",
@@ -65,11 +94,11 @@
       "stock": {
         "name": "It sells new shares to a few investors",
         "shut": "No price for its shares is to be had now.",
-        "says": "{shares} shares at {price} each, less fees: {amount} before them."
+        "says": "{shares} shares offered at {price} each: {amount} before fees if all of them find a buyer."
       }
     },
     "choose": "How it is to get the cash",
-    "none": "No order open now would bring it cash. It can close a company and wait for what is left to come home."
+    "none": "None of these is open this month. Each is tried again every month. What it could borrow, or raise by notes and preferred stock, stands under Debt."
   },
   "money": {
     "title": "Money for the businesses",

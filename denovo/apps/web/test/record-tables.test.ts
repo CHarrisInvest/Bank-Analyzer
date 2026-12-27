@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import * as tables from '../src/screens/corporate/record-tables';
 import type { ReportTable } from '../src/screens/corporate/report-words';
 import { need } from '../../../packages/sim/bin/company-lines';
+import { review } from '../../../packages/sim/src/corporate/scorecard';
 import { BUSINESS_GAMES, marketAssets } from './business-games';
 
 /** The records of Corporate in words (Stage 35, F1b): no figure without a name and a unit, no code of the engine's. */
@@ -91,6 +92,31 @@ describe('each code', () => {
 });
 it('the other banks’ fees, kept in dollars, are told in cents like every amount', () => {
   for (const { engine, game } of games) { const { reports } = engine.valuation(game), [table] = tables.peerTables(reports); expect(table?.rows.map((row) => row['Their fees a year'])).toEqual(reports.toReversed().map((r) => Math.round(r.fees * 100))); }
+});
+it('what the agency read of a bank is told in the units it is kept in, under names that say what it is', () => {
+  const { engine, game } = need(games[0]), r = engine.ratings(game).bank, input = need(r.current).card.input, last = need(game.summaries.findLast((one) => one.month === r.current?.through)), read = need(tables.scoreTables(r)[1]), of = (rows: ReportTable['rows'], line: string) => need(rows.find((row) => row['Line'] === line));
+  // The agency's assets are in dollars, the bank's own in cents.
+  expect(input.assets).toBe(last.totalAssets / 100);
+  expect(of(read.rows, 'Assets')['Figure']).toBe(`$${Math.round(last.totalAssets / 100).toLocaleString('en-US')}`);
+  expect(of(read.rows, 'Its largest kind of loans, of all loans')['Figure']).toBe(`${(need(input.concentration ?? undefined) * 100).toFixed(1)}%`);
+  expect(of(read.rows, 'Kinds of loans it holds')['Figure']).toBe(String(input.businesses));
+  expect(of(read.rows, 'Months with a profit, of the months it has')['Figure']).toMatch(/%$/);
+  const scale = need(tables.methodTables()[2]).rows;
+  expect(of(scale, 'Assets')).toMatchObject({ Weakest: '$100,000,000', Strongest: '$50,000,000,000' });
+  expect([ratings.bounds.assets, of(scale, 'Liquid assets to money that may leave')]).toEqual([[1e8, 5e10], { Line: 'Liquid assets to money that may leave', Weakest: '0.50x', Strongest: '1.50x' }]);
+  // The economy only takes points off, so it has no place on a scale from none to all of them.
+  expect(scale.some((row) => row['Line'] === corporateRecordsUi.inputs['cycle'])).toBe(false);
+});
+it('says how a rating follows from its points, a step at a time, in the figures the agency uses', () => {
+  const says = tables.ratingSays(), top = ratings.scale.findIndex(([grade]) => grade === 'BBB-'), better = top - 2;
+  expect(says).not.toMatch(/[{}_]|undefined|NaN/);
+  // The sentence is held to the rule itself: up one step and only after a quarter that pointed higher, down one step, or up to three from two too high or under stress.
+  expect([review(top, false, better, 0).grade, review(top, true, better, 0).grade, review(better, false, better + 1, 0).grade, review(better, false, better + 5, 0).grade, review(better, false, better + 1, ratings.stress).grade - better]).toEqual([top, top - 1, better + 1, better + ratings.stressSteps, 1]);
+  expect(says).toContain('It rises one step in a quarter, and only where the quarter before pointed higher already. It falls one step, or up to 3 at once where it stands 2 or more too high or banks are under stress.');
+  expect(says).toContain('With under 12 months of results it is BB at best.');
+  expect(says).toContain('bring it to D at once');
+  expect(says).toContain('up to 6 points, all of them where it stands 5% under its trend, and failures of banks up to 7.');
+  expect(tables.pointsOf(88.930855)).toBe(88.9);
 });
 it('what a value is made of adds up: earnings before and after tax, and what shareholders ask for', () => {
   for (const { engine, game } of games) {

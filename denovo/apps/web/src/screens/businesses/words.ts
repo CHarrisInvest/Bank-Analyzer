@@ -187,7 +187,7 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
     if (!opened) return row('Working', 'Not yet', 'It starts once it is set up.');
     // One sentence for every line: what is left to serve is on the page of its family.
     if (c.status === 'runoff') return row('Working', false, 'It is winding down.');
-    if (standing.interrupted) return row('Working', false, standing.down.length ? `${standing.down.join(' and ')}, on which it relies, ${standing.down.length === 1 ? 'is' : 'are'} down.` : 'An incident at the bank interrupted its work.');
+    if (standing.interrupted) return row('Working', false, standing.down.length ? `${standing.down.join(' and ')}, on which it relies, ${standing.down.length === 1 ? 'is' : 'are'} down.` : standing.away ? words.headOffice.still : 'An incident at the bank interrupted its work.');
     if (standing.seized) return row('Working', false, 'Its state winds it up.');
     if (!close) return row('Working', 'Not yet', 'Its first month has not been played.');
     if (joins !== null && c.status === 'effective') return row('Working', 'Not yet', 'It starts work when its first people do.');
