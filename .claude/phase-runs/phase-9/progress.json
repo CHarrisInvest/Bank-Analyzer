@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1378,
+  "sequence": 1379,
   "lock": {
     "id": "e78550677684fb9a15fd1091bb0272ee525de54882ae3fde939fdd3c4efe0022",
     "started": "2026-12-26T23:41:23.712Z",
-    "heartbeat": "2026-12-27T01:04:17.523Z"
+    "heartbeat": "2026-12-27T01:10:31.605Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -7657,6 +7657,13 @@
       "sha256": "44c90e577ea9b50e539c2202a2811907ac3e0aa63cac0b970dbfaba8da0b84c5"
     },
     {
+      "path": "s35-round2-examples-2.txt",
+      "mode": "100644",
+      "blob": "011e23edd32702b6888a0c03bda62b74d14166ed",
+      "bytes": 1977,
+      "sha256": "91305f6ddd0dc6a2bbfe17b9dd7b9a6754016bcd5c0723649d77eb9a5a980a5e"
+    },
+    {
       "path": "s35-round2-examples.txt",
       "mode": "100644",
       "blob": "72a0591db084ec4959c7a390bebcd6e082de83ac",
@@ -8209,6 +8216,20 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s35-round1-final-chain.txt"
+      },
+      {
+        "id": "s35-chain-E-2",
+        "command": "The whole chain on GitHub, run 52033637515, part E after round 2 (tree 59b11454): 10,127 unit in 474 files, 224 browser, each once, fourteen steps, both pins; its comparison of the examples did not know one figure this part adds (entity.support.holds)",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s35-round2-chain.txt"
+      },
+      {
+        "id": "s35-chain-E-2b",
+        "command": "Unit tests, types, lint and all 45 examples again on GitHub, run 52034965253, same tree, with that figure named: 10,127 unit, nothing in the examples changed or lost. Run 52034868351 before it skipped them and is not counted",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-round2-examples-2.txt"
       }
     ],
     "decisions": [
@@ -8291,8 +8312,8 @@
     "ciCheck": null,
     "nextAction": "Verdicts on tree 59b11454 (side/fin-1 to fin-4) and the whole chain. On PASS: records (s35/records-E), commit 2 'Phase 9, Stage 35 correction: ...' pushed to phase-9, six checks, F1 begins. On anything blocking: stop and ask the owner"
   },
-  "parent": "dfd1a461f3e0f47a16c15e9b5c61ee435037c9ae",
+  "parent": "7be1d2a3e677f97c99f5adff34c353d78ade0317",
   "event": "save",
-  "nonce": "2eb70be1-5b4d-42bc-9e41-f16faa07ef07",
-  "recordedAt": "2026-12-27T01:04:17.523Z"
+  "nonce": "a1cc0815-3e69-4d19-aa1d-0fb233e42b7b",
+  "recordedAt": "2026-12-27T01:10:31.605Z"
 }
