@@ -1,0 +1,118 @@
+4
+6.18.44-fc-v5796
+v24.24.0
+Mem:           16087         619       12425          16        3387       15467
+2026-12-27T17:08:43Z
+root      4132  0.6  1.3 39649100 226356 ?     Sl   03:27   5:08 /opt/claude-code/bin/claude --preload /home/claude/.claude/remote/spare.soc
+root         1  0.2  0.0  67840 11076 ?        SLl  03:27   2:16 /process_api --firecracker-init --addr 0.0.0.0:2024 --max-ws-buffer-size 32
+root        15  0.0  0.0      0     0 ?        I    03:27   0:19 [rcu_preempt]
+root     11768  0.0  0.0      0     0 ?        I    16:53   0:00 [kworker/u16:11-ext4-rsv-conversion]
+root      4123  0.0  0.2 1742340 33616 ?       Sl   03:27   0:07 /usr/local/bin/environment-manager task-run --stdin --session cse_01LWh2jPD
+
+== base-1
+load 2.32 4.38 4.41
+exit 0
+seconds 102
+fe8f0ce09bba94994e1d13cd3d19faf88a29e7629bc2e82109dbd309e6f3abab  /tmp/claude-0/s/549235183359/scratchpad/s35/w13-final/base-1.log
+Participations: $0.0M bought ($0K walked away from, $0K spent looking), $0.0M held; other banks hold $0K of loans the bank services, for $0K in fees.
+State hash 51a5881f26086403
+Net income in the quarter to June 2029, the game's month 36: $0.06M.
+Budgets (game.json), on the game as it ends, as at a phase's acceptance: forecast and preview each the middle of 15 runs:
+  Slowest quarter-end month                                     1044 ms   budget 3000 ms
+  Mean month, every bank and county market                       760 ms   budget 1500 ms
+  Samples (ms): 159.47, 153.81, 146.48, 152.79, 144.17, 131.81, 128.93, 137.18, 130.49, 132.83, 131.97, 131.90, 164.55, 202.94, 198.93
+  A forecast of 24 months                                        144 ms   budget 150 ms
+  Samples (ms): 170.77, 171.06, 160.61, 165.95, 169.25, 154.10, 148.12, 153.10, 150.19, 152.16, 155.38, 149.34, 148.00, 151.00, 148.98
+  A preview of a change (two forecasts of 12 months)             153 ms   budget 300 ms
+  The save after 120 months                                     27.3 MB   budget 40.0 MB
+
+== cand-1
+load 1.52 3.54 4.10
+exit 1
+seconds 107
+b1ec535c097dff71807a90bca37219fc6feda72331486dd462213599fa62c801  /tmp/claude-0/s/549235183359/scratchpad/s35/w13-final/cand-1.log
+Participations: $0.0M bought ($0K walked away from, $0K spent looking), $0.0M held; other banks hold $0K of loans the bank services, for $0K in fees.
+State hash 51a5881f26086403
+Net income in the quarter to June 2029, the game's month 36: $0.06M.
+Budgets (game.json), on the game as it ends, as at a phase's acceptance: forecast and preview each the middle of 15 runs:
+  Slowest quarter-end month                                     1175 ms   budget 3000 ms
+  Mean month, every bank and county market                       782 ms   budget 1500 ms
+  Samples (ms): 188.15, 164.28, 159.89, 156.86, 162.04, 152.43, 147.06, 152.85, 155.62, 151.23, 161.80, 156.11, 150.95, 147.93, 147.47
+  A forecast of 24 months                                        156 ms   budget 150 ms   OVER
+  Samples (ms): 180.90, 211.72, 216.11, 300.85, 256.56, 215.53, 160.60, 165.48, 160.57, 158.83, 169.13, 162.91, 169.59, 162.08, 159.12
+  A preview of a change (two forecasts of 12 months)             169 ms   budget 300 ms
+  The save after 120 months                                     27.3 MB   budget 40.0 MB
+sim:run: over budget: A forecast of 24 months
+[ELIFECYCLE] Command failed with exit code 1.
+== base-2
+load 1.57 2.97 3.83
+exit 1
+seconds 110
+20c277336ee2a463e8f51618efbd3d698648651c115c3bc70d94c543b207f284  /tmp/claude-0/s/549235183359/scratchpad/s35/w13-final/base-2.log
+Participations: $0.0M bought ($0K walked away from, $0K spent looking), $0.0M held; other banks hold $0K of loans the bank services, for $0K in fees.
+State hash 51a5881f26086403
+Net income in the quarter to June 2029, the game's month 36: $0.06M.
+Budgets (game.json), on the game as it ends, as at a phase's acceptance: forecast and preview each the middle of 15 runs:
+  Slowest quarter-end month                                     1279 ms   budget 3000 ms
+  Mean month, every bank and county market                       827 ms   budget 1500 ms
+  Samples (ms): 211.60, 176.76, 171.70, 176.06, 181.79, 161.13, 154.47, 154.62, 147.99, 147.71, 145.49, 140.73, 163.77, 145.53, 150.97
+  A forecast of 24 months                                        155 ms   budget 150 ms   OVER
+  Samples (ms): 182.24, 173.25, 180.20, 201.47, 180.68, 180.37, 172.52, 170.06, 168.72, 162.97, 160.10, 173.66, 160.25, 157.95, 156.69
+  A preview of a change (two forecasts of 12 months)             173 ms   budget 300 ms
+  The save after 120 months                                     27.3 MB   budget 40.0 MB
+sim:run: over budget: A forecast of 24 months
+[ELIFECYCLE] Command failed with exit code 1.
+== cand-2
+load 1.66 2.53 3.57
+exit 1
+seconds 110
+e1b0ab755eb256f8e1e12166488af39d888c53c02c72913c0ded55f24b5cc29a  /tmp/claude-0/s/549235183359/scratchpad/s35/w13-final/cand-2.log
+Participations: $0.0M bought ($0K walked away from, $0K spent looking), $0.0M held; other banks hold $0K of loans the bank services, for $0K in fees.
+State hash 51a5881f26086403
+Net income in the quarter to June 2029, the game's month 36: $0.06M.
+Budgets (game.json), on the game as it ends, as at a phase's acceptance: forecast and preview each the middle of 15 runs:
+  Slowest quarter-end month                                     1188 ms   budget 3000 ms
+  Mean month, every bank and county market                       813 ms   budget 1500 ms
+  Samples (ms): 188.27, 164.01, 161.72, 151.08, 142.11, 144.86, 146.65, 152.58, 195.74, 188.36, 167.31, 134.73, 131.69, 134.05, 133.95
+  A forecast of 24 months                                        151 ms   budget 150 ms   OVER
+  Samples (ms): 171.79, 184.35, 165.29, 163.94, 179.78, 161.71, 158.41, 165.09, 184.45, 197.25, 164.90, 163.78, 157.18, 150.56, 152.71
+  A preview of a change (two forecasts of 12 months)             165 ms   budget 300 ms
+  The save after 120 months                                     27.3 MB   budget 40.0 MB
+sim:run: over budget: A forecast of 24 months
+[ELIFECYCLE] Command failed with exit code 1.
+== base-3
+load 1.30 2.12 3.30
+exit 1
+seconds 106
+999c8ea97784a9231a720764abc583b7f2fbaac216a57c81c34e27ce58056726  /tmp/claude-0/s/549235183359/scratchpad/s35/w13-final/base-3.log
+Participations: $0.0M bought ($0K walked away from, $0K spent looking), $0.0M held; other banks hold $0K of loans the bank services, for $0K in fees.
+State hash 51a5881f26086403
+Net income in the quarter to June 2029, the game's month 36: $0.06M.
+Budgets (game.json), on the game as it ends, as at a phase's acceptance: forecast and preview each the middle of 15 runs:
+  Slowest quarter-end month                                     1152 ms   budget 3000 ms
+  Mean month, every bank and county market                       796 ms   budget 1500 ms
+  Samples (ms): 190.53, 181.35, 169.25, 166.54, 163.74, 149.96, 157.32, 153.54, 146.83, 156.72, 148.58, 143.04, 139.44, 141.69, 142.99
+  A forecast of 24 months                                        154 ms   budget 150 ms   OVER
+  Samples (ms): 179.43, 179.88, 177.65, 172.14, 169.66, 160.44, 192.36, 165.97, 162.82, 169.58, 169.37, 158.17, 164.65, 159.07, 154.83
+  A preview of a change (two forecasts of 12 months)             169 ms   budget 300 ms
+  The save after 120 months                                     27.3 MB   budget 40.0 MB
+sim:run: over budget: A forecast of 24 months
+[ELIFECYCLE] Command failed with exit code 1.
+== cand-3
+load 1.55 1.93 3.10
+exit 1
+seconds 111
+88b6d896919c66a6a7299480a6497a40d968bd023a85b6f6cdd6efb0678919ca  /tmp/claude-0/s/549235183359/scratchpad/s35/w13-final/cand-3.log
+Participations: $0.0M bought ($0K walked away from, $0K spent looking), $0.0M held; other banks hold $0K of loans the bank services, for $0K in fees.
+State hash 51a5881f26086403
+Net income in the quarter to June 2029, the game's month 36: $0.06M.
+Budgets (game.json), on the game as it ends, as at a phase's acceptance: forecast and preview each the middle of 15 runs:
+  Slowest quarter-end month                                     1131 ms   budget 3000 ms
+  Mean month, every bank and county market                       806 ms   budget 1500 ms
+  Samples (ms): 224.25, 196.48, 173.47, 164.46, 167.67, 153.66, 150.21, 152.81, 152.91, 144.75, 134.54, 135.67, 187.49, 164.09, 138.37
+  A forecast of 24 months                                        154 ms   budget 150 ms   OVER
+  Samples (ms): 200.63, 193.09, 184.42, 248.48, 206.90, 185.38, 179.70, 168.48, 168.44, 176.96, 173.55, 168.20, 173.25, 175.68, 174.45
+  A preview of a change (two forecasts of 12 months)             177 ms   budget 300 ms
+  The save after 120 months                                     27.3 MB   budget 40.0 MB
+sim:run: over budget: A forecast of 24 months
+[ELIFECYCLE] Command failed with exit code 1.

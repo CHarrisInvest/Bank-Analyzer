@@ -1,0 +1,758 @@
+diff --git a/denovo/apps/web/test/left-services.test.tsx b/denovo/apps/web/test/left-services.test.tsx
+index 0502ffce..ed0d6a7c 100644
+--- a/denovo/apps/web/test/left-services.test.tsx
++++ b/denovo/apps/web/test/left-services.test.tsx
+@@ -162,16 +162,14 @@ describe('the last month of an agreement', () => {
+     expect(last).toContain('Its agreement ends this month');
+     expect(last).toContain('It ends this month, unless it is renewed.');
+     expect(home(s, id)).toEqual([['Its agreement ends this month'], []]);
+-    // Renewed in it, nothing says any more that it ends; and where the processor's new term still stops the business, that is told before it does.
++    // Renewed in it, nothing says any more that it ends, and it does not stop (27 December 2026: a card processor's no longer does either).
+     const renewed = engine.load(engine.save(s)), patch = JSON.parse(JSON.stringify(renewAgreement(order.order, order.proposed))) as Record<string, { month?: number }>;
+     for (const one of Object.values(patch)) one.month = at(s);
+     b.sign(renewed, patch as never);
+     expect(nextOf(read(renewed, id).c, at(s))).toEqual({ what: 'Its agreement runs out', month: order.proposed });
+     expect(`${said(renewed, id)} ${agreement(renewed, id)}`).not.toMatch(/ends this month|ran out|run out|has ended/);
+-    const stops = /It stops as this month is played/.test(said(renewed, id));
+     b.play(renewed);
+-    expect(b.caseOf(renewed, id).status).toBe(stops ? 'suspended' : 'effective');
+-    expect(stops).toBe(line === 'merchant');
++    expect(b.caseOf(renewed, id).status).toBe('effective');
+     b.play(s);
+     expect([b.caseOf(s, id).status, nextOf(read(s, id).c, at(s))]).toEqual(['suspended', { what: 'Its agreement ran out', month: null }]);
+     expect(agreement(s, id)).toContain(`It has ended. It ran out in ${monthOfGame(ends)}.`);
+diff --git a/denovo/packages/config/data/ui/businesses.json b/denovo/packages/config/data/ui/businesses.json
+index d30498bf..3d953d16 100644
+--- a/denovo/packages/config/data/ui/businesses.json
++++ b/denovo/packages/config/data/ui/businesses.json
+@@ -278,7 +278,6 @@
+     { "code": "respondent agreement expired", "says": "Its agreement with the other banks has run out.", "ends": "agreement" },
+     { "code": "Correspondent agreement expired", "says": "Its agreement with the other banks has run out.", "ends": "agreement" },
+     { "code": "Settlement interrupted. Review before restarting.", "says": "An incident interrupted its settlements. Review what happened, then restart it." },
+-    { "code": "Processor renewed from next month", "says": "Its agreement is renewed from next month. It stops as this month is played, and is then to be started again." },
+     { "code": "processor expired", "says": "The card processor’s agreement has run out.", "ends": "agreement" },
+     { "code": "issuer contract expired", "says": "The card issuer’s agreement has run out.", "ends": "agreement" },
+     { "code": "No loan to insure", "says": "The bank has no loan of its own, held one by one and in good standing, that this cover could be tied to.", "mend": "Make a loan large enough to be followed by itself, and keep it in good standing.", "to": "/play/lending/material-loans" },
+diff --git a/denovo/packages/sim/src/businesses/abl.ts b/denovo/packages/sim/src/businesses/abl.ts
+index c8339169..c9bb1d8e 100644
+--- a/denovo/packages/sim/src/businesses/abl.ts
++++ b/denovo/packages/sim/src/businesses/abl.ts
+@@ -15,6 +15,7 @@ import type { GameState } from '../game/state';
+ import { demandMultiple } from '../markets/loan-demand';
+ import { demandInputs } from '../game/credit';
+ import type { Desk, Plan } from './service';
++import { ruleHolds } from './who-decides';
+ 
+ export const ablProduct = 'abl';
+ const product = (c: Catalog) => c.loans.findIndex(p => p.id === ablProduct);
+@@ -76,7 +77,7 @@ export function lockAbl(parts: EngineParts, s: GameState, d: Desk, b: BusinessCa
+   const authorized = !!(a.authority && a.operational && a.staffing && a.funding && t.reviewed && t.accepted &&
+     a.month < t.expires && !disrupted && !s.runs.player.months && cap?.wellCapitalized && !cap.deNovoLeverageShortfall &&
+     !s.enforcement.held && s.compliance.strength.length && !(group && (group.restricted || group.plan.deficient || (!group.size.small && !group.capital.minimumMet))) &&
+-    t.limit <= single && !(a.policy.mode !== 'manual' && (prior?.deficiency || prior?.charged || prior?.blocked || prior?.late)));
++    t.limit <= single && !(a.policy.mode !== 'manual' && ruleHolds(d.history.at(-1))));
+   const deposits = totalDeposits(c, s.bank.ledger.balances);
+   const floor = deposits * chosen.minimumCashShareOfDeposits;
+   const available = netCash - seniorCash;
+diff --git a/denovo/packages/sim/src/businesses/addon-trees.ts b/denovo/packages/sim/src/businesses/addon-trees.ts
+index bbc0e04a..2b7cfc75 100644
+--- a/denovo/packages/sim/src/businesses/addon-trees.ts
++++ b/denovo/packages/sim/src/businesses/addon-trees.ts
+@@ -22,6 +22,7 @@ import { issuerBars } from './mortgage';
+ import { commercialCards, exposure, profile } from './powers';
+ import { proposedTerms } from './proposed-terms';
+ import { standing } from './standing';
++import { termsByHand } from './who-decides';
+ 
+ type LaunchMode = BusinessTerms['route']['mode'];
+ export const TREES = ['brokerage', 'trust', 'homeLoans', 'payments', 'cards', 'merchant', 'lending'] as const;
+@@ -231,7 +232,7 @@ export function orderFor(c: Catalog, s: GameState, step: string, id: number | nu
+   const policy = office && { ...office.policy, limit: office.policy.limit || capacity * ticket };
+   if (step === 'servicingKept') return policy ? { servicing: { id, month, policy: { ...policy, retain: true } } } : null;
+   if (step === 'subservicing') return policy ? { servicing: { id, month, policy, contract: ticket } } : null;
+-  if (step === 'cardRewards') return cards?.issuing ? { service: { month, lines: [{ id, policy: cards.policy, issuing: { ...cards.issuing, reward: { kind: 'cash', rate: launchTerms.terms.cards.reward } } }] } } : null;
++  if (step === 'cardRewards') return cards?.issuing ? { service: { month, lines: [{ id, policy: cards.policy, issuing: { ...(termsByHand(s, cards).issuing ?? cards.issuing), reward: { kind: 'cash', rate: launchTerms.terms.cards.reward } } }] } } : null;
+   if (step === 'sbaSales') return sba ? { sba: { id, month, policy: { ...sba.policy, share: sba.policy.share || c.config.sba.shares[1] } } } : null;
+   return null;
+ }
+diff --git a/denovo/packages/sim/src/businesses/cards-view.ts b/denovo/packages/sim/src/businesses/cards-view.ts
+index 8f873dd9..1dcb585e 100644
+--- a/denovo/packages/sim/src/businesses/cards-view.ts
++++ b/denovo/packages/sim/src/businesses/cards-view.ts
+@@ -15,6 +15,7 @@ import type { Desk, ServiceClose } from './service';
+ import { recent, serviceMonth, type ServiceMonth } from './service-view';
+ import { clientsBusy, handoverBar } from './treasury';
+ import { cardsReplaced } from './holds';
++import { termsByHand } from './who-decides';
+ 
+ const deskOf = (s: GameState, id: number): Desk | undefined => s.entityBooks?.services?.desks.find((d) => d.id === id);
+ 
+@@ -98,7 +99,7 @@ function cardMonth(d: Desk, h: ServiceClose): CardMonth {
+ export function cardsDetail(c: Catalog, s: GameState, b: BusinessCase): CardsView | null {
+   const d = deskOf(s, b.id), { cards, issuing } = b.terms;
+   if (!d || (!cards && !issuing)) return null;
+-  const last = d.history.at(-1), policy = d.issuing ?? issuing?.policy, over = d.exit !== undefined || b.status === 'runoff', company = cards?.issuer ?? issuing?.processor ?? '';
++  const last = d.history.at(-1), policy = termsByHand(s, d).issuing ?? d.issuing ?? issuing?.policy, over = d.exit !== undefined || b.status === 'runoff', company = cards?.issuer ?? issuing?.processor ?? '';
+   const accepted = policy ? underwriting(c, policy).weights : [];
+   return {
+     family: 'cards', id: b.id, own: !!issuing, replaced: cardsReplaced(s, b), winding: over, company, brand: issuing?.coBrand ?? null, expires: endsIn(b) ?? 0, customers: last?.stock ?? 0, outstanding: last?.cards?.receivable ?? last?.issuing?.outstanding ?? 0,
+@@ -157,7 +158,7 @@ export function merchantDetail(c: Catalog, s: GameState, b: BusinessCase): Merch
+   const last = d.history.at(-1), x = last?.merchant, over = d.exit !== undefined || b.status === 'runoff', next = NEXT[t.model], raised = next && !over ? merchantTerms(c, s, b.terms.line, next, b) : null;
+   const busy = d.merchant ? 'An order for its agreement with the processor is signed this month already. Withdraw that one to give another.' : b.pending ? 'It is to be closed, raised or started again this month, and takes no other order beside that.' : null;
+   return {
+-    family: 'merchant', id: b.id, model: t.model, winding: over, processor: t.processor, network: t.network ?? null, expires: x?.carry.expires ?? t.expires, merchants: last?.stock ?? 0, share: b.terms.route.mode === 'partner' ? b.terms.route.bankShare : 1,
++    family: 'merchant', id: b.id, model: t.model, winding: over, processor: t.processor, network: t.network ?? null, expires: d.merchant?.action === 'renew' ? d.merchant.expires : (x?.carry.expires ?? t.expires), merchants: last?.stock ?? 0, share: b.terms.route.mode === 'partner' ? b.terms.route.bankShare : 1,
+     statement: { held: x?.carry.held ?? false, sum: x?.restricted ?? 0 }, reserve: x?.reserve ?? 0, settlement: x?.carry.settlement ?? 0, due: (x?.carry.lots ?? []).map((lot) => ({ month: lot.due, withheld: lot.withheld, disputed: lot.dispute })),
+     settleClosed: busy ?? merchantBar(b, d, { action: 'reconcile', held: x?.restricted ?? 0, processor: t.processor, verified: true }, month), handoverClosed: busy ?? merchantBar(b, d, { action: 'transfer', counterparty: 'another', cost: 1 }, month),
+     raise: next && raised ? { model: next, terms: raised } : null,
+diff --git a/denovo/packages/sim/src/businesses/correspondent.ts b/denovo/packages/sim/src/businesses/correspondent.ts
+index 44555e96..1287c51e 100644
+--- a/denovo/packages/sim/src/businesses/correspondent.ts
++++ b/denovo/packages/sim/src/businesses/correspondent.ts
+@@ -14,6 +14,7 @@ import { cents, roundHalfAway as round } from '../core/money';
+ import { decisionsOf, type MonthWork } from '../game/month/parts';
+ import type { GameState } from '../game/state';
+ import type { Desk, Plan, ServiceClose } from './service';
++import { ruleHolds } from './who-decides';
+ 
+ export const line = 'correspondent_banking';
+ export const product = 'loans_to_depositories';
+@@ -100,7 +101,7 @@ export function lockBanks(c: Catalog, s: GameState, d: Desk, b: BusinessCase, a:
+       (group.restricted || group.plan.deficient || (!group.size.small && !group.capital.minimumMet))
+     ) &&
+     t.limit + t.placement <= single &&
+-    !(a.policy.mode !== 'manual' && (prior?.impaired || prior?.blocked))
++    !(a.policy.mode !== 'manual' && ruleHolds(d.history.at(-1)))
+   );
+   if (!renew) a.room = 0;
+   if (disrupted) {
+diff --git a/denovo/packages/sim/src/businesses/lifecycle.ts b/denovo/packages/sim/src/businesses/lifecycle.ts
+index a8065745..47138c5e 100644
+--- a/denovo/packages/sim/src/businesses/lifecycle.ts
++++ b/denovo/packages/sim/src/businesses/lifecycle.ts
+@@ -7,6 +7,7 @@ import {providerDue,wealthBars} from './wealth';
+ import {officerReview,trustBars} from './trust-office';
+ import {asOf,endsIn,extended,extendedNow,extensionBar,told} from './agreement';
+ import {offMarket} from './data-services';
++import {processorEnds} from './merchant';
+ import {hostGoing,stopsOf,wouldStop} from './intake';
+ import {deskAt,openingPaid} from './companies';
+ import {bankerBars} from './capital-markets';
+@@ -442,8 +443,8 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
+ /** Run again after calendar news and the close. A cure permits a request,
+  * never an automatic restart. Parent scopes precede their add-ons. */
+ export function merchantBar(s:GameState,b:BusinessCase,month:number){
+-  const last=s.entityBooks?.services?.desks.find(d=>d.id===b.id)?.history.at(-1)?.merchant;
+-  return last?.carry.held||month>=(last?.carry.expires??b.terms.merchant?.expires??Infinity);
++  const desk=s.entityBooks?.services?.desks.find(d=>d.id===b.id);
++  return desk?.history.at(-1)?.merchant?.carry.held||month>=processorEnds(b,desk,month);
+ }
+ /** Whether the examiners' news or the close suspended a business in the month, by its own log. */
+ export function suspendedIn(state: GameState, c: BusinessCase, month: number) {
+@@ -468,10 +469,10 @@ function stopBars(catalog: Catalog, regional: RegionalModel | null, state: GameS
+ }
+ /** What bars a business as it stands: what would stop it at work, or what would block it at its next lock. For the screens. */
+ export function barsNow(catalog: Catalog, regional: RegionalModel | null, state: GameState, c: BusinessCase) {
+-  // A processor suspends an open business for one cause alone where nothing is held or interrupted: the end of its agreement this month, renewed in time for the next or not.
++  // A processor suspends an open business for one cause alone where nothing is held or interrupted: the end of its agreement this month.
+   if (c.status === 'effective' && c.terms.merchant && !interrupted(state, c.id)) {
+     const desk = state.entityBooks?.services?.desks.find((d) => d.id === c.id);
+-    if (!desk?.history.at(-1)?.merchant?.carry.held) return stopBars(catalog, regional, state, c).map((bar) => (bar !== PROCESSOR ? bar : desk?.merchant?.action === 'renew' ? 'Processor renewed from next month' : 'processor expired'));
++    if (!desk?.history.at(-1)?.merchant?.carry.held) return stopBars(catalog, regional, state, c).map((bar) => (bar !== PROCESSOR ? bar : 'processor expired'));
+   }
+   return c.status === 'effective' || c.status === 'suspended' ? stopBars(catalog, regional, state, c) :
+     ['queued', 'review', 'building', 'expired'].includes(c.status) ? lockBars(catalog, regional, state, c, null) : [];
+diff --git a/denovo/packages/sim/src/businesses/merchant.ts b/denovo/packages/sim/src/businesses/merchant.ts
+index 38e0e12b..16f5ffc8 100644
+--- a/denovo/packages/sim/src/businesses/merchant.ts
++++ b/denovo/packages/sim/src/businesses/merchant.ts
+@@ -8,6 +8,7 @@ import type {GameState} from '../game/state';
+ import {roundHalfAway as round} from '../core/money';
+ import type {Rng} from '../core/rng';
+ import {NOT_FILLED_IN} from './refusals';
++import {ruleHolds} from './who-decides';
+ 
+ interface Lot {
+   due:number;
+@@ -112,6 +113,11 @@ export function merchantBar(b:BusinessCase,d:Desk,o:MerchantAction,month:number)
+ }
+ export const badOrder=(b:BusinessCase,d:Desk,o:MerchantAction,month:number)=>merchantBar(b,d,o,month)!==null;
+ 
++/** The month its agreement with the processor ends in, as the month to be played reads it. One renewed in its last month carries a business at work on; signed earlier, or for one that is stopped, the renewal counts once its month has closed. */
++export function processorEnds(b:BusinessCase,d:Desk|undefined,month:number):number{
++  const ends=d?.history.at(-1)?.merchant?.carry.expires??b.terms.merchant?.expires??Infinity;
++  return b.status==='effective'&&ends===month&&d?.merchant?.action==='renew'?d.merchant.expires:ends;
++}
+ export function merchantResources(c:Catalog,s:GameState,d:Desk,available:number){
+   const choices=s.decisions??s.settings;
+   const sub=s.entityBooks?.children.find(x=>x.scope===d.id);
+@@ -126,8 +132,7 @@ export function merchantResources(c:Catalog,s:GameState,d:Desk,available:number)
+ export function lockMerchant(c:Catalog,d:Desk,a:Plan,b:BusinessCase,s:GameState,available:number){
+   const q=c.config.merchant,x=d.history.at(-1)?.merchant;
+   const t=b.terms.merchant,own=t?.model==='own';
+-  const expires=x?.carry.expires??t?.expires??Infinity;
+-  if(interrupted(s, b.id)||x?.carry.held||a.month>=expires){
++  if(interrupted(s, b.id)||x?.carry.held||a.month>=processorEnds(b,d,a.month)){
+     a.operational=false;a.room=0;
+   }
+   const extra=own&&a.fixed?q.pci:0;
+@@ -149,7 +154,7 @@ export function lockMerchant(c:Catalog,d:Desk,a:Plan,b:BusinessCase,s:GameState,
+     if(!a.funding||s.runs.player.months||x?.finding)a.growth=0;
+     a.room=Math.min(a.room,a.growth);
+   }
+-  if(x?.finding&&a.policy.mode!=='manual')a.room=0;
++  if(a.policy.mode!=='manual'&&ruleHolds(d.history.at(-1)))a.room=0;
+   a.room=Math.max(0,Math.min(a.room,q.maximumGrowth,funds/((q.monitor+q.review+team.each)*a.prices)));
+   if(!a.room){a.portable=0;a.transferred=!!d.history.at(-1)?.transferred;}
+   if(d.merchant?.action==='transfer'){
+diff --git a/denovo/packages/sim/src/businesses/ndfi.ts b/denovo/packages/sim/src/businesses/ndfi.ts
+index d5d6e953..6813e01e 100644
+--- a/denovo/packages/sim/src/businesses/ndfi.ts
++++ b/denovo/packages/sim/src/businesses/ndfi.ts
+@@ -14,6 +14,7 @@ import type { GameState } from '../game/state';
+ 
+ import { demandInputs } from '../game/credit';
+ import type { Desk, Plan } from './service';
++import { ruleHolds } from './who-decides';
+ 
+ export const ndfiProduct = 'ndfi_fund_finance';
+ const product = (c: Catalog) => c.loans.findIndex(p => p.id === ndfiProduct);
+@@ -79,7 +80,7 @@ export function lockNdfi(parts: EngineParts, s: GameState, d: Desk, b: BusinessC
+   const authorized = !!(a.authority && a.operational && a.staffing && a.funding && t.reviewed && t.accepted &&
+     a.month < t.expires && !disrupted && !s.runs.player.months && cap?.wellCapitalized && !cap.deNovoLeverageShortfall &&
+     !s.enforcement.held && s.compliance.strength.length && !(group && (group.restricted || group.plan.deficient || (!group.size.small && !group.capital.minimumMet))) &&
+-    t.limit <= single && !(a.policy.mode !== 'manual' && (prior?.deficiency || prior?.charged || prior?.blocked || prior?.late)));
++    t.limit <= single && !(a.policy.mode !== 'manual' && ruleHolds(d.history.at(-1))));
+   const deposits = totalDeposits(c, s.bank.ledger.balances);
+   const floor = deposits * chosen.minimumCashShareOfDeposits;
+   const available = netCash - seniorCash;
+diff --git a/denovo/packages/sim/src/businesses/selectors.ts b/denovo/packages/sim/src/businesses/selectors.ts
+index 93f1b943..8738aeb5 100644
+--- a/denovo/packages/sim/src/businesses/selectors.ts
++++ b/denovo/packages/sim/src/businesses/selectors.ts
+@@ -319,6 +319,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
+ }
+ 
+ import {cardYears} from './cards';
++import {termsByHand} from './who-decides';
+ export function businessView(
+   catalog: Catalog,
+   regional: RegionalModel | null,
+@@ -634,7 +635,7 @@ export function businessView(
+             movement:desk?.history.at(-1)?.movement,bankInterest:desk?.history.at(-1)?.dealerExpense}}:{}),
+           ...(program?{brokerage:{
+             ownership:desk?.ownership??null,
+-            policy:desk?.brokerage??program.policy,
++            policy:(desk&&termsByHand(state,desk).brokerage)??desk?.brokerage??program.policy,
+             schedule:desk?commissioning(catalog.config,program,desk.paid).map(a=>({...a,
+               remaining:Math.max(0,a.ready-desk.paid-1-(desk.history.at(-1)?.wealth?.inputs.broker?.operating??0)-Number(!!desk.history.at(-1)?.wealth?.broker?.enabled))
+             })):[],
+diff --git a/denovo/packages/sim/src/businesses/settle.ts b/denovo/packages/sim/src/businesses/settle.ts
+index 07f62682..9dae23cd 100644
+--- a/denovo/packages/sim/src/businesses/settle.ts
++++ b/denovo/packages/sim/src/businesses/settle.ts
+@@ -7,6 +7,7 @@ import {capitalBar,insurerBars,insurerDesk,seizedAt,shortfall,supports} from './
+ import {heldForPolicyholders} from './insurer-capital';
+ import {awaitingCommunity,communityDesk,earmarked,overWelfareLimit,ownerBar,wanting} from './community';
+ import {insurersMoney,keptFor,placesOf,titleCompanyBars,titleCompanyDesk,titleCompanySupport,titleOrderBar} from './title-company';
++import {processorEnds} from './merchant';
+ import {openingPaid,owedBefore,discharged} from './companies';
+ import { replacedByOwn } from './card-desks';
+ import {syndicationDesk} from './syndications';
+@@ -116,7 +117,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o:
+     (!cure&&b.terms.swap&&o.action==='commit'&&(!b.terms.swap.accepted||!b.terms.swap.approved||!b.terms.swap.isda||
+       !b.terms.swap.csa||b.terms.swap.expires<=o.month+1||s.entityBooks?.swaps?.some(d=>d.id===b.id)))||
+     (!cure&&b.terms.arranger&&(!b.terms.arranger.accepted||!b.terms.arranger.approved||b.terms.arranger.expires<=o.month+1||s.entityBooks?.trusts?.some(d=>d.id===b.id)))||
+-    (!cure&&b.terms.merchant&&(!b.terms.merchant.accepted||(s.entityBooks?.services?.desks.find(d=>d.id===o.id)?.history.at(-1)?.merchant?.carry.expires??b.terms.merchant.expires)<=o.month+1))||
++    (!cure&&b.terms.merchant&&(!b.terms.merchant.accepted||processorEnds(b,s.entityBooks?.services?.desks.find(d=>d.id===o.id),o.month)<=o.month+1))||
+     (b.terms.platform&&(!b.terms.platform.accepted||s.entityBooks?.services?.desks.some(d=>
+       d.pool==='programs'&&d.completed===undefined&&s.businesses.cases.some(other=>other.id===d.id&&
+       (other.terms.line==='hsa_custodian')===(b.terms.line==='hsa_custodian')))))||
+diff --git a/denovo/packages/sim/src/businesses/treasury-view.ts b/denovo/packages/sim/src/businesses/treasury-view.ts
+index b9939292..be14227b 100644
+--- a/denovo/packages/sim/src/businesses/treasury-view.ts
++++ b/denovo/packages/sim/src/businesses/treasury-view.ts
+@@ -11,6 +11,7 @@ import { commercialCards } from './powers';
+ import { recent, serviceMonth, type ServiceMonth } from './service-view';
+ import { hostOf } from './standing';
+ import { blockedModule, boxesBar, clientsBusy, clientTermsBar, handoverBar, liveModules, moduleName, type BoxClose } from './treasury';
++import { boxTermsByHand, termsByHand } from './who-decides';
+ 
+ export type TreasuryWait = 'remoteDeposit' | 'domesticWire' | 'businessCards';
+ export interface TreasuryServiceRow {
+@@ -71,7 +72,7 @@ export function treasuryDetail(c: Catalog, s: GameState, b: BusinessCase): Treas
+   const service = moduleName(b.terms.line) ?? null, desks = s.entityBooks?.services?.desks.filter((x) => x.pool === 'treasury') ?? [];
+   const d = service ? desks.find((x) => x.modules?.some((m) => m.id === b.id)) : desks.find((x) => x.id === b.id), host = d && s.businesses.cases.find((x) => x.id === d.id);
+   if (!d || !host) return null;
+-  const q = c.config.treasury, terms = d.terms ?? NO_TERMS(c), last = d.history.at(-1), live = liveModules(s, d), over = host.status === 'runoff' || d.exit !== undefined;
++  const q = c.config.treasury, terms = termsByHand(s, d).terms ?? d.terms ?? NO_TERMS(c), last = d.history.at(-1), live = liveModules(s, d), over = host.status === 'runoff' || d.exit !== undefined;
+   const scanner = s.settings.features[c.config.fees.features.findIndex((x) => x.id === 'remoteDeposit')] === true, domestic = live.some((m) => m.name === 'domesticWire'), cards = commercialCards(s);
+   const charged = c.config.service.pricing[d.policy.pricing] * (1 - terms.concession);
+   return {
+@@ -111,6 +112,6 @@ export function boxOffices(s: GameState): readonly BoxOffice[] {
+   const books = s.entityBooks?.boxes ?? [];
+   return s.premises.offices.filter((x) => books.some((b) => b.terms.office === x.id) || (x.kind === 'branch' && x.closes < 0 && x.modularUntil < 0)).map(({ id }) => {
+     const book = books.find((b) => b.terms.office === id);
+-    return { office: id, closed: boxesBar(s, id, 1), terms: book ? { ...book.terms } : null, occupied: book?.occupied ?? 0, months: book?.history.slice(-12) ?? [] };
++    return { office: id, closed: boxesBar(s, id, 1), terms: book ? { ...boxTermsByHand(s, book) } : null, occupied: book?.occupied ?? 0, months: book?.history.slice(-12) ?? [] };
+   });
+ }
+diff --git a/denovo/packages/sim/src/businesses/warehouse.ts b/denovo/packages/sim/src/businesses/warehouse.ts
+index fd68c3eb..4e2375b4 100644
+--- a/denovo/packages/sim/src/businesses/warehouse.ts
++++ b/denovo/packages/sim/src/businesses/warehouse.ts
+@@ -13,6 +13,7 @@ import type { GameState } from '../game/state';
+ import { demandMultiple, nonbankMultiple } from '../markets/loan-demand';
+ import { demandInputs } from '../game/credit';
+ import type { Desk, Plan } from './service';
++import { ruleHolds } from './who-decides';
+ 
+ export const warehouseProduct = 'ndfi_warehouse';
+ const product = (c: Catalog) => c.loans.findIndex(p => p.id === warehouseProduct);
+@@ -66,7 +67,7 @@ export function lockWarehouse(parts: EngineParts, s: GameState, d: Desk, b: Busi
+   const authorized = !!(a.authority && a.operational && a.staffing && a.funding && t.reviewed && t.accepted &&
+     a.month < t.expires && !disrupted && !s.runs.player.months && cap?.wellCapitalized && !cap.deNovoLeverageShortfall &&
+     !s.enforcement.held && s.compliance.strength.length && !(group && (group.restricted || group.plan.deficient || (!group.size.small && !group.capital.minimumMet))) &&
+-    t.limit <= single && !(a.policy.mode !== 'manual' && (prior?.deficiency || prior?.charged || prior?.pending)));
++    t.limit <= single && !(a.policy.mode !== 'manual' && ruleHolds(d.history.at(-1))));
+   const deposits = totalDeposits(c, s.bank.ledger.balances);
+   const floor = deposits * chosen.minimumCashShareOfDeposits;
+   const available = netCash - seniorCash;
+diff --git a/denovo/packages/sim/src/businesses/wealth-view.ts b/denovo/packages/sim/src/businesses/wealth-view.ts
+index 2fcd7e73..b21db46d 100644
+--- a/denovo/packages/sim/src/businesses/wealth-view.ts
++++ b/denovo/packages/sim/src/businesses/wealth-view.ts
+@@ -19,6 +19,7 @@ import { clientMonths, handing, payrollOf, slumpOf, type ClientMonth, type Handi
+ import type { Desk, ServiceClose } from './service';
+ import { spanOf, type AssetFlows } from './trust-view';
+ import { providerDue } from './wealth';
++import { termsByHand } from './who-decides';
+ 
+ export interface WealthClients {
+   /** How their assets are looked after: `delivered` accounts came over from the outside broker. */
+@@ -134,7 +135,7 @@ function brokerageOf(c: Catalog, s: GameState, b: BusinessCase, d: Desk): Broker
+   const rests = restsOf(b, d);
+   const from = d.team.producers >= c.config.service.pools.wealth.minimum ? month : due.length ? Math.max(month, ...due) : month + (b.terms.route.mode === 'liftout' ? staffMonths : producerMonths);
+   return {
+-    policy: { ...d.brokerage }, ran: r ? { ...r.policy } : null, cap: (w?.inputs.broker?.sofr ?? 0) * c.config.brokerage.competition,
++    policy: { ...(termsByHand(s, d).brokerage ?? d.brokerage) }, ran: r ? { ...r.policy } : null, cap: (w?.inputs.broker?.sofr ?? 0) * c.config.brokerage.competition,
+     rests, services: BROKER_SERVICES.flatMap((service) => {
+       const at = plan.find((x) => x.product === service), live = !!r?.live.some((x) => x.product === service);
+       return at ? [{ service, live, ready: live || rests ? null : from + Math.max(0, at.ready - d.paid - 1 - worked), adoption: at.adoption }] : [];
+diff --git a/denovo/packages/sim/src/businesses/who-decides.ts b/denovo/packages/sim/src/businesses/who-decides.ts
+index dcfd090e..ee6b93d3 100644
+--- a/denovo/packages/sim/src/businesses/who-decides.ts
++++ b/denovo/packages/sim/src/businesses/who-decides.ts
+@@ -6,7 +6,8 @@ import {handedTo as communityHanded} from './community';
+ import {handedTo as servicesHanded} from './data-services';
+ import {handedTo as insurersHanded} from './insurer';
+ import {handedTo as trustsHanded} from './securitization';
+-import type {Desk as ServiceDesk} from './service';
++import {keptOf} from '../game/kept';
++import type {Desk as ServiceDesk,ServiceClose} from './service';
+ import {handedTo as swapsHanded} from './swaps';
+ import {handedTo as syndicationsHanded} from './syndications';
+ import {handedTo as closingsHanded} from './title-company';
+@@ -43,13 +44,50 @@ export function handOver(c:Catalog,s:GameState,mode:Mode){
+ }
+ /** An order that names a policy, signed in the month staffing is taken back by hand, is the hand's: its bounds, and inside them what is in force. As the month opens, before its decisions are set. */
+ export function followHand(c:Catalog,s:GameState){
+- if(takenBack(s))edit(s,(line,d)=>d.pending?.policy&&d.pending.policy.mode!=='manual'?{...d,pending:{...d.pending,policy:handed(c,s,line,d,'manual',d.pending.policy)}}:d);
++ if(!takenBack(s))return;
++ edit(s,(line,d)=>d.pending?.policy&&d.pending.policy.mode!=='manual'?{...d,pending:{...d.pending,policy:handed(c,s,line,d,'manual',d.pending.policy)}}:d);
++ const {services,boxes}=s.entityBooks??{};
++ for(const d of services?.desks??[])Object.assign(d,termsByHand(s,d));
++ for(const b of boxes??[])b.terms=boxTermsByHand(s,b);
+ }
+-/** A service desk's: it hires by the work in hand whoever decides. A lean posture or a stop on growth that a rule had put on it stays, and an exact number of people is the player's alone. */
++/** What a rule holds against taking on more in a month, by what the last close found: a finding of the card processor's, or trouble among the lenders, borrowers or banks it lends to. By hand it is the player's to judge. */
++export function ruleHolds(last:Pick<ServiceClose,'merchant'|'ndfi'|'abl'|'warehouse'|'interbank'>|undefined):boolean{
++ const {merchant,ndfi,abl,warehouse,interbank}=last??{},lent=ndfi??abl;
++ return !!(merchant?.finding||lent&&(lent.deficiency||lent.charged||lent.blocked||lent.late)||warehouse&&(warehouse.deficiency||warehouse.charged||warehouse.pending)||interbank&&(interbank.impaired||interbank.blocked));
++}
++type Terms=Pick<ServiceDesk,'terms'|'issuing'|'brokerage'>;
++/**
++ * What a service desk offers its clients (sweeps and a concession, the card terms, a broker's) once it is taken back by hand: what
++ * was in force at its last close, until the player says otherwise. Read by the screens for the month to come, and set as that month
++ * opens, so that staffing given away again before then leaves the player's own terms as they were. What an order of the month
++ * itself says stands as signed. Nothing where nothing else is in force than the player has set.
++ */
++export function termsByHand(s:Pick<GameState,'settings'|'decisions'|'changes'|'meta'|'businesses'>,d:ServiceDesk):Terms{
++ const h=d.history.at(-1);
++ if(!takenBack(s)||d.exit!==undefined||d.policy.mode!=='manual'||!h||h.policy.mode==='manual')return {};
++ const kept=keptOf(s,'service',d.id),signed=(k:'issuing'|'brokerage')=>!!kept&&(!!kept.said||JSON.stringify(kept[k])!==JSON.stringify(d[k]));
++ const swept=!!h.modules?.some(id=>d.modules?.some(m=>m.id===id&&m.name==='sweep')),{terms}=h,out:{-readonly [K in keyof Terms]:Terms[K]}={};
++ if(d.terms&&terms&&h.authority&&d.changed!==s.meta.monthIndex){
++  // No sweeps where the service itself was not at work are none a rule had stopped.
++  const now={...d.terms,concession:Math.min(d.terms.concession,terms.concession),fraction:swept?Math.min(d.terms.fraction,terms.fraction):d.terms.fraction};
++  if(now.concession!==d.terms.concession||now.fraction!==d.terms.fraction)out.terms=now;
++ }
++ if(d.issuing&&h.issuing&&!signed('issuing'))out.issuing={...h.issuing.policy};
++ if(d.brokerage&&h.wealth?.broker&&!signed('brokerage'))out.brokerage={...h.wealth.broker.policy};
++ return out;
++}
++/** The rent of an office's safe boxes, by the same rule. */
++export function boxTermsByHand(s:Pick<GameState,'settings'|'decisions'|'meta'>,b:Pick<NonNullable<NonNullable<GameState['entityBooks']>['boxes']>[number],'terms'|'changed'|'history'>):typeof b.terms{
++ const rent=b.history.at(-1)?.rent;
++ return takenBack(s)&&b.terms.mode==='manual'&&b.changed!==s.meta.monthIndex&&rent!==undefined&&rent<b.terms.rent?{...b.terms,rent}:b.terms;
++}
++/** A service desk's: it hires by the work in hand whoever decides. A lean posture, a stop on growth or on taking on more that a rule had put on it stays, and an exact number of people is the player's alone. */
+ export function serviceHanded(s:Pick<GameState,'decisions'>,d:Pick<ServiceDesk,'policy'|'history'>,mode:Mode,terms:ServicePolicy=d.policy):ServicePolicy{
+  if(mode===terms.mode)return terms;
+  const h=d.history.at(-1),was=h?.policy.mode;
+- const byHand=(p:ServicePolicy):ServicePolicy=>({...p,mode:'manual',producers:null,...(h&&was!=='manual'&&s.decisions?.staffingLean?{posture:'lean' as const}:{}),...(was==='delegated'&&h?.authority&&!h.growth?{growth:0}:{})});
++ const byHand=(p:ServicePolicy):ServicePolicy=>({...p,mode:'manual',producers:null,...(h&&was!=='manual'&&s.decisions?.staffingLean?{posture:'lean' as const}:{}),...(!h?.authority||was==='manual'?{}:was==='delegated'&&!h.growth?{growth:0}:
++  // Its people stay as they are: a pace of nothing would have some of them go.
++  ruleHolds(d.history.at(-2))?{utilization:0}:{})});
+  if(mode==='manual')return byHand(terms);
+  // Given away again before the month is played: the terms it was run on.
+  return {...(h&&was!=='manual'&&JSON.stringify(byHand(h.policy))===JSON.stringify(terms)?h.policy:terms),mode,producers:null};
+diff --git a/denovo/packages/sim/src/businesses/withdraw.ts b/denovo/packages/sim/src/businesses/withdraw.ts
+index 067be0bc..cebe16ea 100644
+--- a/denovo/packages/sim/src/businesses/withdraw.ts
++++ b/denovo/packages/sim/src/businesses/withdraw.ts
+@@ -20,7 +20,7 @@ import { terms as licenseTerms } from './agency-license';
+ import { proposal } from './lifecycle';
+ import type { Desk } from './service';
+ import { fundingProposal } from './settle';
+-import { handed, LINES, serviceHanded } from './who-decides';
++import { handed, LINES, serviceHanded, termsByHand } from './who-decides';
+ 
+ /** The desks that keep a month's order whole, in `pending`, until the month is locked: by the order's key, where they are. */
+ const BOOKS = {
+@@ -193,7 +193,8 @@ function serviceOrders(s: GameState): Entry[] {
+   return desksOf(s).flatMap((d): Entry[] => {
+     const kept = keptOf(s, 'service', d.id), dated = (Object.keys(DATED) as (keyof typeof DATED)[]).filter((k) => d[k] !== undefined);
+     if (!kept && !dated.length) return [];
+-    const { policy, brokerage, issuing, digital } = d, value = (k: keyof typeof DATED) => (k === 'delivery' ? d.delivery?.order : k === 'ownership' ? d.ownership?.existing : d[k]);
++    // Taken back by hand this month, it has the terms that were in force where the order says no others.
++    const { policy, brokerage, issuing, digital } = { ...d, ...termsByHand(s, d) }, value = (k: keyof typeof DATED) => (k === 'delivery' ? d.delivery?.order : k === 'ownership' ? d.ownership?.existing : d[k]);
+     const row = {
+       id: d.id, policy, ...Object.fromEntries(dated.map((k) => [DATED[k], value(k)])),
+       ...(brokerage ? { brokerage } : {}), ...(issuing ? { issuing } : {}), ...(digital !== undefined ? { digital } : {}),
+@@ -202,7 +203,7 @@ function serviceOrders(s: GameState): Entry[] {
+       key: 'service', action: 'order', id: d.id, line: s.businesses.cases.find((b) => b.id === d.id)?.terms.line ?? null, patch: { service: { month: s.meta.monthIndex, lines: [row] } }, why: kept ? null : LOST_RECORD,
+       ...(kept ? { terms: termsAsked(kept.policy, policy, (mode) => serviceHanded(s, { ...d, policy: kept.policy }, mode)) } : {}),
+       undo: kept ? (x) => {
+-        editDesk(x, d.id, (y) => put(y, kept, SERVICE_FIELDS));
++        editDesk(x, d.id, (y) => put(y, without(kept, 'said'), SERVICE_FIELDS));
+         dropKept(x, 'service', d.id);
+       } : null,
+     }];
+diff --git a/denovo/packages/sim/src/game/kept.ts b/denovo/packages/sim/src/game/kept.ts
+index 20c41a40..d4c6b317 100644
+--- a/denovo/packages/sim/src/game/kept.ts
++++ b/denovo/packages/sim/src/game/kept.ts
+@@ -11,7 +11,7 @@ import { boxTerms, brokeragePolicy, businessBookSchema, issuePolicy, servicePoli
+ import { z } from 'zod';
+ import type { DecisionPatch } from './decisions';
+ import type { ChangeEntry, GameState } from './state';
+-import { serviceHanded } from '../businesses/who-decides';
++import { serviceHanded, takenBack } from '../businesses/who-decides';
+ import type { Desk } from '../businesses/service';
+ 
+ /** How the control of a kept row begins; the rest is what it is of, and its number. */
+@@ -27,7 +27,8 @@ type Boxes = NonNullable<NonNullable<GameState['entityBooks']>['boxes']>;
+ /** By what was replaced. A field that was not there is left out, and so is what an office without boxes, or a business without a price, had. */
+ const count = z.int().nonnegative();
+ const SHAPES = {
+-  service: z.strictObject({ policy: servicePolicy, brokerage: brokeragePolicy.optional(), issuing: issuePolicy.optional(), digital: count.optional() }),
++  /** `said`: an order of the month sets the card or the broker's terms itself, once staffing was taken by hand: they stand as signed, what was in force or not (`who-decides.ts`). */
++  service: z.strictObject({ policy: servicePolicy, brokerage: brokeragePolicy.optional(), issuing: issuePolicy.optional(), digital: count.optional(), said: z.literal(true).optional() }),
+   desk: z.strictObject({ terms: treasuryTerms.optional(), changed: count.optional() }),
+   /** `place`: where the contract stood in the list as the month opened. A new one goes to the end. */
+   boxes: z.strictObject({ contract: z.strictObject({ terms: boxTerms, changed: count, place: count }).optional() }),
+@@ -35,7 +36,7 @@ const SHAPES = {
+ } as const;
+ type Kind = keyof typeof SHAPES;
+ interface Kept {
+-  readonly service: Pick<Desk, 'policy' | 'brokerage' | 'issuing' | 'digital'>;
++  readonly service: Pick<Desk, 'policy' | 'brokerage' | 'issuing' | 'digital'> & { readonly said?: true };
+   readonly desk: Pick<Desk, 'terms' | 'changed'>;
+   readonly boxes: { readonly contract?: Pick<Boxes[number], 'terms' | 'changed'> & { readonly place: number } };
+   readonly offer: Pick<BusinessCase, 'offer'>;
+@@ -49,6 +50,10 @@ export function keptOf<K extends Kind>(s: Pick<GameState, 'changes'>, kind: K, i
+ export function dropKept(s: GameState, kind: Kind, id: number) {
+   s.changes = s.changes.filter((entry) => entry.control !== controlOf(kind, id));
+ }
++function says(rows: ChangeEntry[], id: number) {
++  const at = rows.findIndex((row) => row.control === controlOf('service', id)), row = rows[at];
++  if (row) rows[at] = { ...row, to: JSON.stringify({ ...(JSON.parse(String(row.to)) as Kept['service']), said: true }) };
++}
+ const fields = <T extends object, K extends keyof T>(from: T, keys: readonly K[]) => Object.fromEntries(keys.filter((k) => from[k] !== undefined).map((k) => [k, from[k]])) as Pick<T, K>;
+ const desksOf = (s: GameState) => s.entityBooks?.services?.desks ?? [];
+ 
+@@ -71,11 +76,12 @@ export function boxesWithout(s: GameState, office: number): Boxes {
+  * nothing had been signed.
+  */
+ export function keep(before: GameState, after: GameState, patch: DecisionPatch) {
+-  const rows = [...after.changes], month = after.meta.monthIndex, count = rows.length;
++  const rows = [...after.changes], month = after.meta.monthIndex, opening = [...rows];
+   const add = <K extends Kind>(kind: K, id: number, value: Kept[K]) => {
+     if (keptOf(after, kind, id) === undefined) rows.push({ month, area: 'corporate', mode: 'manual', kind: 'action', control: controlOf(kind, id), to: JSON.stringify(value), unit: 'text' });
+   };
+-  for (const { id } of patch.service?.lines ?? []) { const d = desksOf(before).find((x) => x.id === id); if (d) add('service', id, fields(d, ['policy', 'brokerage', 'issuing', 'digital'])); }
++  for (const { id, issuing, brokerage } of patch.service?.lines ?? []) { const d = desksOf(before).find((x) => x.id === id); if (d) add('service', id, fields(d, ['policy', 'brokerage', 'issuing', 'digital']));
++    if (d && takenBack(after) && (issuing || brokerage)) says(rows, id); }
+   if (patch.treasury?.action === 'boxes') {
+     const { office } = patch.treasury.terms, list = boxesAtOpening(before), place = list.findIndex((b) => b.terms.office === office), was = list[place];
+     add('boxes', office, was ? { contract: { terms: was.terms, changed: was.changed, place } } : {});
+@@ -85,7 +91,7 @@ export function keep(before: GameState, after: GameState, patch: DecisionPatch)
+   }
+   if (patch.business?.action === 'offer') { const { id } = patch.business, b = before.businesses.cases.find((x) => x.id === id); if (b) add('offer', id, fields(b, ['offer'])); }
+   const handed = patch.style !== undefined || patch.modes?.staffing !== undefined;
+-  if (rows.length !== count || (handed && rows.some(isKept))) after.changes = handed ? rows.map((row) => handOver(after, row)) : rows;
++  if (rows.length !== opening.length || rows.some((row, i) => row !== opening[i]) || (handed && rows.some(isKept))) after.changes = handed ? rows.map((row) => handOver(after, row)) : rows;
+ }
+ function handOver(s: GameState, row: ChangeEntry): ChangeEntry {
+   const [, kind, id] = row.control.split('.'), mode: ControlMode = s.settings.modes.staffing, to = (value: object): ChangeEntry => ({ ...row, to: JSON.stringify(value) });
+diff --git a/denovo/packages/sim/test/merchant.test.ts b/denovo/packages/sim/test/merchant.test.ts
+index 5758c4e6..5e4b7789 100644
+--- a/denovo/packages/sim/test/merchant.test.ts
++++ b/denovo/packages/sim/test/merchant.test.ts
+@@ -1,4 +1,4 @@
+-import {it,expect} from 'vitest';
++import {describe,it,expect} from 'vitest';
+ import {engine,install,play,row,desk,models,competing} from '../bin/merchant';
+ 
+ it.each(models)('funds %s through open books',model=>{
+@@ -246,3 +246,71 @@ it('detects both crossings around the staff step and denies payback without exte
+   expect(empty.paths[2]?.suspended).toBe(1);
+   expect(empty.paths[2]?.cashGap).toBeGreaterThan(0);
+ });
++
++describe('an agreement renewed in its last month',()=>{
++  const END=20,MORE=60;
++  const month=(s:GameState)=>s.meta.monthIndex,one=(s:GameState)=>need(s.businesses.cases[0]);
++  const opened=(model:Parameters<typeof quote>[0])=>{const t=quote(model),s=opening({...t,merchant:{...need(t.merchant),expires:END}},true);while(month(s)<END-1)play(s);return s;};
++  const renew=(s:GameState,expires=MORE)=>{order(s,{action:'renew',processor:'atlas',expires,verified:true});};
++  it.each(models)('carries the business on without a stop, as one signed for so long from the start: %s',model=>{
++    const s=opened(model),long=structuredClone(s),left=structuredClone(s);
++    play(s);
++    expect([month(s),one(s).status]).toEqual([END,'effective']);
++    renew(s);
++    expect(engine.businesses(s).cases[0]?.bars).not.toContain('processor expired');
++    expect(engine.familyView(s,1)).toMatchObject({expires:MORE});
++    const copy=engine.load(engine.save(s)),packet=engine.loadForecast(engine.forecastPacket(s));
++    const ahead=engine.forecast(s,{months:3});
++    expect(engine.forecast(packet,{months:3})).toEqual(ahead);
++    // Renewed a month earlier, it is as it was: the renewal has counted since that month closed.
++    renew(long);play(long);
++    for(let n=0;n<6;n++){
++      play(s);play(copy);play(long);
++      expect(engine.hash(copy)).toBe(engine.hash(s));
++      const books=(x:GameState)=>({status:one(x).status,...x.entityBooks?.services,balances:[...x.bank.ledger.balances]});
++      const plain=(x:GameState)=>JSON.parse(JSON.stringify(books(x),(key,value:unknown)=>['expires','order'].includes(key)?undefined:value)) as object;
++      expect(plain(s)).toEqual(plain(long));
++    }
++    expect(one(s).status).toBe('effective');
++    expect(row(s)?.operational).toBe(true);
++    expect(s.businesses.events.some(e=>e.message.includes('suspended'))).toBe(false);
++    // Not renewed, it stops in that month.
++    play(left,2);
++    expect(one(left).status).toBe('suspended');
++  });
++  it('is as if it was never signed once it is withdrawn, and starts nothing that has stopped',()=>{
++    const s=opened('iso');play(s);
++    const before=engine.hash(s);
++    renew(s);
++    const [signed]=engine.signedOrders(s);
++    expect(engine.withdraw(s,{key:need(signed).key,action:need(signed).action,id:need(signed).id}).ok).toBe(true);
++    expect(engine.hash(s)).toBe(before);
++    play(s);
++    expect(one(s).status).toBe('suspended');
++    // The month after, it is renewed and started again a month later, as before.
++    renew(s);
++    const restart=()=>engine.submitDecisions(structuredClone(s),{business:{action:'restart',id:1,month:month(s)}}).ok;
++    expect(restart()).toBe(false);
++    play(s);
++    expect(one(s).status).toBe('suspended');
++    expect(restart()).toBe(true);
++  });
++  it('lets its company be given capital in that month, as the other families do',()=>{
++    const s=competing(),now=month(s),capital=()=>engine.submitDecisions(structuredClone(s),{entityOrders:[{id:2,month:now,action:'capitalize',amount:1000000}]}).ok;
++    const carry=need(s.entityBooks?.services?.desks.find(d=>d.id===2)?.history.at(-1)?.merchant).carry;
++    expect(capital()).toBe(true);
++    carry.expires=now;
++    expect(capital()).toBe(false);
++    const d=need(s.entityBooks?.services?.desks.find(x=>x.id===2));
++    sign(s,{service:{month:now,lines:[{id:2,policy:d.policy,merchant:{action:'renew',processor:'atlas',expires:MORE,verified:true}}]}});
++    expect(capital()).toBe(true);
++  });
++  it('does not start a business that an incident had stopped in the month its agreement ends',()=>{
++    const s=opened('iso');play(s);
++    one(s).status='suspended';
++    renew(s);
++    expect(engine.submitDecisions(structuredClone(s),{business:{action:'restart',id:1,month:month(s)}}).ok).toBe(false);
++    play(s);
++    expect([one(s).status,row(s)?.operational]).toEqual(['suspended',false]);
++  });
++});
+diff --git a/denovo/packages/sim/test/terms-by-hand.test.ts b/denovo/packages/sim/test/terms-by-hand.test.ts
+new file mode 100644
+index 00000000..2c2f2a0e
+--- /dev/null
++++ b/denovo/packages/sim/test/terms-by-hand.test.ts
+@@ -0,0 +1,162 @@
++import {serviceConfig,type DecisionPatch} from '@denovo/config';
++import {describe,expect,it} from 'vitest';
++import * as brokers from '../bin/brokerage';
++import * as banks from '../bin/correspondent';
++import {launchIssuing} from '../bin/issuing';
++import * as funds from '../bin/ndfi';
++import {engine,launch,openTreasury,play,sign,terms} from '../bin/treasury';
++import type {GameState} from '../src/index';
++import {boxTermsByHand,ruleHolds,serviceHanded,termsByHand} from '../src/businesses/who-decides';
++
++/**
++ * What a rule or a department head held a service desk's own terms to stays in force once staffing is taken by hand: overnight
++ * sweeps and a concession, the cards' tier, a broker's rate and credit, and whether it takes on more (STATUS item 118; 26 §1).
++ * Expected figures are those of the month that closed, or the player's own as signed.
++ */
++const need=<T>(x:T|undefined|null):T=>{if(x===undefined||x===null)throw Error('Missing');return x;};
++const month=(s:GameState)=>s.meta.monthIndex,hand:DecisionPatch={modes:{staffing:'manual'}},given:DecisionPatch={modes:{staffing:'delegated'}};
++const deskOf=(s:GameState,id=1)=>need(s.entityBooks?.services?.desks.find(d=>d.id===id)),last=(s:GameState,id=1)=>need(deskOf(s,id).history.at(-1));
++/** The same game after a save, and in the worker's copy. */
++function survives(s:GameState){
++ const copy=engine.load(engine.save(s));expect(engine.hash(copy)).toBe(engine.hash(s));
++ expect(engine.forecast(engine.loadForecast(engine.forecastPacket(s)),{months:2})).toEqual(engine.forecast(s,{months:2}));
++ return copy;
++}
++
++describe('the terms of a treasury desk’s clients',()=>{
++ /** Under a department head, whose last month saw an incident: no sweep and no concession in it. */
++ const s=launch();play(s,3);
++ sign(s,{treasury:{action:'terms',month:month(s),id:1,terms}});play(s);
++ sign(s,given);play(s);
++ expect(last(s).terms).toMatchObject({fraction:.4,concession:.05});
++ s.incidents.tail=1;play(s);s.incidents.tail=0;
++ expect(last(s).terms).toMatchObject({fraction:0,concession:0});
++ const page=(x:GameState)=>(engine.familyView(x,1) as {terms:object}).terms,fresh=()=>structuredClone(s);
++ it('stay without sweeps by hand, until the player says otherwise',()=>{
++  const x=fresh(),before=engine.hash(x);
++  expect(page(x)).toEqual(terms);
++  sign(x,hand);
++  // Told as they will stand, and nothing written before the month is played.
++  expect(page(x)).toEqual({...terms,fraction:0,concession:0});expect(deskOf(x).terms).toEqual(terms);
++  const copy=survives(x);
++  for(const y of [x,copy])play(y);
++  expect(engine.hash(copy)).toBe(engine.hash(x));
++  expect(last(x).terms).toMatchObject({fraction:0,concession:0,adoption:1});
++  play(x,2);expect(last(x).terms).toMatchObject({fraction:0,concession:0});survives(x);
++  sign(x,{treasury:{action:'terms',month:month(x),id:1,terms}});play(x);
++  expect(last(x).terms).toMatchObject({fraction:.4,concession:.05});
++  // Given back before the month is played, nothing is left behind.
++  const y=fresh();sign(y,hand);sign(y,given);expect(engine.hash(y)).toBe(before);expect(page(y)).toEqual(terms);
++ });
++ it('are the player’s own where he signs them in the month, whichever is signed first, and are kept again once that is withdrawn',()=>{
++  const order=(x:GameState):DecisionPatch=>({treasury:{action:'terms',month:month(x),id:1,terms}});
++  for(const first of [true,false]){
++   const x=fresh();if(first)sign(x,order(x));sign(x,hand);if(!first)sign(x,order(x));
++   expect(page(x)).toEqual(terms);
++   const back=structuredClone(x);
++   play(x);expect(last(x).terms).toMatchObject({fraction:.4,concession:.05});
++   expect(engine.withdraw(back,{key:'treasury',action:'terms',id:1}).ok).toBe(true);
++   expect(page(back)).toMatchObject({fraction:0,concession:0});play(back);expect(last(back).terms).toMatchObject({fraction:0,concession:0});
++  }
++ });
++ it('are not cut for a sweep that was not at work: no rule had stopped it',()=>{
++  const x=fresh(),h=last(x);sign(x,hand);
++  const sweep=need(deskOf(x).modules?.find(m=>m.name==='sweep')).id;
++  (h as {modules?:number[]}).modules=h.modules?.filter(id=>id!==sweep)??[];
++  expect(termsByHand(x,deskOf(x)).terms).toEqual({...terms,concession:0});
++ });
++});
++
++describe('the terms of the bank’s own cards',()=>{
++ const base=launchIssuing();play(base,3);
++ const own=need(deskOf(base).issuing);
++ sign(base,{...given,service:{month:month(base),lines:[{id:1,policy:{...deskOf(base).policy,mode:'delegated',producers:null,pricing:'premium'}}]}});
++ // The last month left more charged off than a department head takes for good.
++ for(const b of need(last(base).issuing).books)(b as {chargedOff:number}).chargedOff=b.balance;
++ play(base);
++ const held=need(last(base).issuing).policy;
++ const shown=(x:GameState)=>need((engine.familyView(x,1) as {terms:{issuing?:{policy:object}}}).terms.issuing).policy;
++ it('stay a tier lower, with lines cut and at the dearer rate',()=>{
++  expect(held).toEqual({...own,tier:own.tier-1,review:'cut',spread:own.spread+Number(engine.catalog.config.issuing.premiumPrice)});
++  const s=structuredClone(base);sign(s,hand);expect(shown(s)).toEqual(held);expect(deskOf(s).issuing).toEqual(own);
++  play(s);expect(need(last(s).issuing).policy).toEqual(held);play(s);expect(need(last(s).issuing).policy).toEqual(held);
++  expect(deskOf(s).issuing).toEqual(held);
++ });
++ it('are the player’s own where an order says so, though it names the very terms he had',()=>{
++  const s=structuredClone(base);sign(s,hand);
++  const before=engine.hash(s),policy=deskOf(s).policy;
++  sign(s,{service:{month:month(s),lines:[{id:1,policy:{...policy,maximum:policy.maximum-1}}]}});
++  // An order for its people says nothing of the cards.
++  expect(shown(s)).toEqual(held);
++  sign(s,{service:{month:month(s),lines:[{id:1,policy,issuing:own}]}});
++  expect(shown(s)).toEqual(own);
++  const back=structuredClone(s);
++  play(s);expect(need(last(s).issuing).policy).toEqual(own);
++  const row=need(engine.signedOrders(back).find(o=>o.key==='service'));
++  expect(row.patch.service?.lines[0]?.issuing).toEqual(own);
++  expect(engine.withdraw(back,{key:row.key,action:row.action,id:row.id}).ok).toBe(true);
++  expect(engine.hash(back)).toBe(before);expect(shown(back)).toEqual(held);
++ });
++});
++
++it('a broker’s rate, research and credit stay as they were in force, and are the player’s to change',()=>{
++ const s=brokers.openBroker();play(s,4);
++ const own=need(deskOf(s).brokerage);
++ sign(s,given);
++ (need(last(s).wealth?.broker) as {bankCalls:number}).bankCalls=1;
++ play(s);
++ const held=need(last(s).wealth?.broker).policy;
++ // Under stress: credit at the usual share of what is pledged, and never dearer than what the market pays.
++ expect(held).toMatchObject({ltv:engine.catalog.config.brokerage.initial,free:false});expect(held.rate).toBeLessThanOrEqual(own.rate);expect(held).not.toEqual(own);
++ const x=structuredClone(s);sign(x,hand);
++ const view=(y:GameState)=>(engine.familyView(y,1) as {brokerage:{policy:object}|null}).brokerage?.policy;
++ expect(view(x)).toEqual(held);
++ play(x);expect(need(last(x).wealth?.broker).policy).toEqual(held);
++ const y=structuredClone(s);sign(y,hand);sign(y,{service:{month:month(y),lines:[{id:1,policy:deskOf(y).policy,brokerage:own}]}});
++ play(y);expect(need(last(y).wealth?.broker).policy).toEqual(own);
++});
++
++describe('taking on more, where a rule had stopped it for what a close found',()=>{
++ it.each([['ndfi',funds],['interbank',banks]] as const)('%s: stays stopped by hand, with its people, and starts again at the player’s word',(kind,line)=>{
++  const s=line.opening();line.play(s,6);
++  line.sign(s,{modes:{staffing:'policy'}});line.play(s);
++  const book=need(line.row(s)?.[kind]) as {blocked?:unknown;impaired?:unknown};
++  book.blocked=true;
++  line.play(s);
++  expect(need(line.row(s)).room).toBe(0);
++  const free=structuredClone(s);
++  line.sign(s,hand);
++  expect(need(line.desk(s)).policy).toMatchObject({mode:'manual',utilization:0,growth:serviceConfig.defaults.growth});
++  const goal=need(line.row(s)).goal;
++  line.play(s);
++  expect(need(line.row(s))).toMatchObject({room:0,goal});
++  line.sign(s,{service:{month:month(s),lines:[{id:1,policy:{...need(line.desk(s)).policy,utilization:serviceConfig.defaults.utilization}}]}});
++  line.play(s);expect(need(line.row(s)).room).toBeGreaterThan(0);
++  // Given back before the month is played it is as it was.
++  const before=line.engine.hash(free);line.sign(free,hand);line.sign(free,{modes:{staffing:'policy'}});expect(line.engine.hash(free)).toBe(before);
++ });
++ it('by every finding each line stops for, and by none of another month',()=>{
++  const row=(x:object)=>x as Parameters<typeof ruleHolds>[0];
++  for(const x of [{merchant:{finding:true}},...['deficiency','charged','blocked','late'].flatMap(k=>[{ndfi:{[k]:1}},{abl:{[k]:1}}]),...['deficiency','charged','pending'].map(k=>({warehouse:{[k]:1}})),...['impaired','blocked'].map(k=>({interbank:{[k]:1}}))])
++   expect([x,ruleHolds(row(x))]).toEqual([x,true]);
++  for(const x of [undefined,{},{merchant:{finding:false}},{ndfi:{}},{abl:{}},{warehouse:{late:1}},{interbank:{late:1}}])expect(ruleHolds(row(x as object))).toBe(false);
++  const policy={...serviceConfig.defaults,mode:'policy' as const},d=(finding:boolean,authority=true)=>({policy,history:[{policy,authority:true,merchant:{finding}},{policy,authority,growth:25,merchant:{finding:!finding}}]}) as never;
++  const none={decisions:null} as unknown as GameState;
++  expect(serviceHanded(none,d(true),'manual').utilization).toBe(0);
++  expect(serviceHanded(none,d(false),'manual').utilization).toBe(policy.utilization);
++  expect(serviceHanded(none,d(true,false),'manual').utilization).toBe(policy.utilization);
++ });
++});
++
++it('the rent of safe boxes stays what a rule had it at',()=>{
++ const s=openTreasury(),q=engine.catalog.config.treasury.boxes,office=need(s.premises.offices[0]).id;
++ sign(s,{treasury:{action:'boxes',month:month(s),terms:{office,capacity:400,rent:q.rent*2,mode:'manual'}}});play(s);
++ sign(s,given);play(s);
++ const box=(x:GameState)=>need(x.entityBooks?.boxes?.[0]),shown=(x:GameState)=>engine.boxOffices(x).find(o=>o.office===office)?.terms?.rent;
++ expect(box(s).history.at(-1)?.rent).toBe(q.rent);
++ sign(s,hand);
++ expect([shown(s),box(s).terms.rent]).toEqual([q.rent,q.rent*2]);
++ expect(boxTermsByHand(s,box(s)).rent).toBe(q.rent);
++ const x=survives(s);play(s);play(x);expect(engine.hash(x)).toBe(engine.hash(s));
++ expect([box(s).history.at(-1)?.rent,box(s).terms.rent]).toEqual([q.rent,q.rent]);
++});

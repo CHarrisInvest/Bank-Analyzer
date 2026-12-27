@@ -1,0 +1,37 @@
+# Review 3 of parts F to H: Use, G and H. Verdict: FAIL (4 blocking, all of them words; no figure, order or save was wrong)
+Copy side/rev-f3, tree a4d8ffc7, put back as it was. Own games, saves, pictures and scripts: scratchpad/rev-final-3 (`scripts/`, `*.denovo`, `pic/`, `look/`, `*.txt`). Browser: production build on port 5201, invariants on.
+
+| Row | Verdict | How I know |
+|---|---|---|
+| G1.1 Reports, CSV | PASS | Two games of my own (5 and 3 businesses), all 7 scopes, every statement, year to date and 12 months. Files of returns and line results opened and added up: returns = income tax ($5,319.50), lines = net income (−$2,271,902.97), rows = page. Companies' books = Structure. An insurer that is stopped as well |
+| G2.1 Home, alerts, changes, digest | **FAIL** | Findings 1 and 2. The rest read in 22 games: waits, dates, results, alerts by kind true and in words |
+| G2.1 Delegation | PASS | Set all to Policy, one to Manual, staffing changed and back, applied, a month played: each mode in force and in the change list; one withdrawn by itself; follows, closing, not set up, part of another: each says why |
+| Optional stop | PASS | Off at first; came after 9 months (4 approvals), again after 1 (a fifth), went on 12 months past all five, came again after a renewal (a payment), ran to the quarter's end; summary names, says and links |
+| Interrupted writes | PASS | My own: engine stopped at the signing for two companies' money, before and after it had it; stopped with 12 months played and the answer lost; save failing through an order AND a month, then retried and reloaded; answers of two months let through in the wrong order: page as fresh. Nothing kept that should not be, nothing signed twice |
+| H1.1 matrix | PASS | Ten rows drawn by lot (seed 9271), every test named in them read: each does what the row says. Its game never reads the digest after money is paid (finding 1) |
+| H2.1 looks | PASS | Ten rows by lot, dark 1440, light 1280, light 200%, measured by `faults` and looked at; Home, Reports, Delegation, Structure in compact and touch. Only the known "Autosave #1 · This game" |
+| Keyboard alone | PASS | Reports, Delegation, Structure: reached, worked, signed, withdrawn, ring seen; finding 6 |
+| H2-images.md | PASS | Its names set beside the 106 committed images and `visual.spec.ts`: none left out |
+| Existing tests changed | PASS | desk-accounts, family-accounts, desk-states, seized-frame, corporate.spec, business-frame, restart-words, business-orders-ui: as strict or stricter |
+| Item 129 (the board's minute) | **FAIL** | Finding 1 |
+
+**The two sentences nobody had seen: both reached and read, both true.**
+- `coversNow`: a limited (credit insurance) agency formed on $150,000, closed 6 months after it ran dry, paid as its page says; in its third month (February 2030) "It owes $52,562.53 past its date, and holds $172,700 of its own. … What it holds pays what it owes now, so nothing is to be paid in this month." It was over two months later. Well placed in the form and in "What waits" (`pic/covers-limitedAgency-page.png`).
+- Home's "It is winding down and owes nothing now. Its page says what to do this month": easy to reach: an adviser on $2M, a broker-dealer on $4M or a merchant company on $1.5M closed while solvent; also the last step of one paid as told. The page did have something to do each time (hand the clients on), and doing it ended the company in the month told (`pic/clear-ria-home.png`).
+
+## Blocking
+1. **Home and the change list say the board agreed to "a new line of business" when it agreed to money for an old one** (G2; `packages/config/data/ui/home.json`, `board.what.business`; `apps/web/src/home-words.ts` `minuteText`; the kind comes from `settle.ts:49`, `agency-license.ts:20`). The minute's kind is `business` for every order about a business of the bank's, or of a plain holding company's: capital, a restart, a handover, and by the code a loan, money home, a license filed again. Shown: `mine-group`, sign $125,000 for the merchant company on Structure, play: Home > Done for you: "September 2029: the board agreed to a new line of business", and nothing was started. The same for $172,700 paid into an agency that is closing, for a restart (`restarting`), for a handover (`handingOver`). A refusal would read "The board refused a new line of business". The test holds the sentence by a made-up minute.
+2. **Raw client numbers and a broken sentence in the digest and the change list of a stopped dealer** (G2, words of A2/E10; `apps/web/src/business-words.ts:81`, the rule for "suspended." takes it before the one at :158 that leaves numbers out). Shown: `providerDown`, Home, March 2029: "It is stopped and takes nothing new. Signed . Left 32003: Over the largest commitment. 32004: Over the largest commitment. 32002: …" (six). Rows 0.3 and G2.1: no id. `family-news` plays this very game: `readable` looks only for six digits and more.
+3. **Structure tells a sound merchant company that it has unpaid bills** (F1b; `ui/businesses.json:401`, shown by `Group.tsx`; `settle.ts:520`). `mine-group`: cash $1,921,270, "Owes now: Nothing", and in the form below "The bank can lend it nothing now. The company has bills past their date. They are paid before anything is lent to it." It owes none (`owedBefore` 0): what is counted is the $42,420 it withholds from its merchants, and holds in cash. True of a merchant company as long as it withholds, so the bar never lifts and the player looks for bills that are not there. The refusal is a rule of the game; the words are not.
+4. **The closing form promises what the same page says cannot be** (F1a; `restart-words.ts:52`, `pays.wait`). A credit insurance agency closed as it ran dry ($200,000, first month): "Pay in nothing this month. … what it owes now would not carry it until those it serves are handed on", and further down "An agency for credit insurance alone cannot hand its policies over." No money is lost by it: it ended with its loans as told. Smallest of the four.
+
+## Non-blocking
+5. The digest says of an adviser that winds down, and of a stopped agency, "Room for 0 new customers. It aims at 2 people to bring in business, at the usual price. It takes nothing new." The last words mend the ones before. Part E's sentence.
+6. After "Set control modes" by keyboard the focus falls to the page's body, since the button goes dead under it ("No changes to apply" is announced). `DecisionPage` is unchanged, so all decision screens have it: older. H2's list marks Delegation as worked for this.
+7. Home, of an approval in its last month, lists "it may open" beside "its approval runs out unless you renew it in that month"; the table of businesses has the first alone. Not renewed, it ran out. The warning is there.
+8. A change of mode alone reads "Set its terms." among the signed orders; who decides is seen only after the month.
+9. Alerts of nothing: "News. Treasury management: 0 customers waiting to be served, 0 turned away"; "Serious. Insurance agency: $0 of premium placed, 0 policies renewed …". The engine's news and its red flag, older.
+10. Reports and Corporate write "Aug 2029" where 19 §7 has "August 2029"; older.
+
+## Not run
+Whole suites, `visual`, the pins, the existing browser files (read, not run); no deliberate errors put in (finding 2 shows one gap of a test); supplied data; Edge; forced colors. The families' own forms only where they met my rows; a take-over read up to the month before it.
