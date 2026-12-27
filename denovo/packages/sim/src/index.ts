@@ -793,7 +793,7 @@ export type { BrokerageView, DealerView, WealthTeam, WealthView } from './busine
 export type { BreakEvenRow, NoBreakEven } from './businesses/break-even';
 export type { ChangePart, HealthChange, HealthRow, HealthView } from './businesses/business-health';
 export type { PerformanceBooks, PerformanceCut, PerformanceFigures, PerformanceGap, PerformanceKind, PerformanceRequest, PerformanceRow, PerformanceSpan, PerformanceView, ServicesPart } from './businesses/performance';
-export type { AgreementKind, AgreementRow, OfferRow, PartnershipsView, ProgramProposal, ReliedRow, Renewal } from './businesses/partnerships';
+export type { AgreementKind, AgreementRow, OfferRow, OwnAgreement, PartnershipsView, ProgramProposal, ReliedRow, Renewal } from './businesses/partnerships';
 export type { AddonStep, AddonTrees, StepBond, StepKind, StepState, TreeId } from './businesses/addon-trees';
 export { BUSINESS_ACTS, DESK_CONTROLS, type BusinessAct, type ChangedLine, type ChangedTerm, type CommonTerms, type DeskControl, type DeskTerms, type LineResult, type OpenAct, type OrdersOpen, type TermsChange, type TermsPlan } from './businesses/desk-terms';
 export type { LineHeld, RefusedReview, Refusal } from './businesses/line-history';

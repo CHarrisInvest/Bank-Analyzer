@@ -1,3 +1,4 @@
+import { endsIn } from './agreement';
 import {swapDesk} from './swaps';
 import {ownerBills,ownerFree,servicesCredit,servicesDesk,servicesHeld,servicesOrderBar,servicesSupport} from './data-services';
 import {underwritingDesk} from './capital-markets';
@@ -6,7 +7,8 @@ import {capitalBar,insurerBars,insurerDesk,seizedAt,shortfall,supports} from './
 import {heldForPolicyholders} from './insurer-capital';
 import {awaitingCommunity,communityDesk,earmarked,overWelfareLimit,ownerBar,wanting} from './community';
 import {insurersMoney,keptFor,placesOf,titleCompanyBars,titleCompanyDesk,titleCompanySupport,titleOrderBar} from './title-company';
-import {openingPaid,owedBefore,woundDown} from './companies';
+import {openingPaid,owedBefore,discharged} from './companies';
+import { replacedByOwn } from './card-desks';
 import {syndicationDesk} from './syndications';
 import {trustDesk} from './securitization';
 import {supervisedPrograms} from '../game/compliance';
@@ -41,7 +43,7 @@ import type { RegionalModel } from '../regional/model';
 import { coverage, closeEntities, form, taxDue, type EntityBooks, type Subsidiary } from './books';
 import { log, mandate } from './lifecycle';
 import { exposure, isParent, powers, profile, schedule, standingBars } from './powers';
-import { ANOTHER_MONTH, NOT_FILLED_IN, NOT_YET_OPEN, refused } from './refusals';
+import { ANOTHER_MONTH, NOT_FILLED_IN, NOT_YET_OPEN, refused, worded } from './refusals';
 
 export function fundingProposal(c: Catalog, b: BusinessCase, order: EntityOrder): Proposal {
   const p = profile(c, b.terms.line);
@@ -84,7 +86,7 @@ export function homeward(s: GameState, b: BusinessCase, o: EntityOrder) {
   return (
     o.action === 'distribute' &&
     b.status === 'runoff' &&
-    woundDown(s, b, o.month) &&
+    discharged(s, b, o.month) &&
     seizedAt(s, b.id) === undefined &&
     !!s.entityBooks?.children.some((x) => x.scope === b.id)
   );
@@ -129,11 +131,11 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
     b.terms.route.mode === 'buy' ||
     (!cure&&b.terms.lease?.vendor&&b.terms.lease.vendor.expires<=o.month+1)||
     (!cure&&b.terms.agency&&(agencyBars(s,b).length||licenseExpiry(b,o.month)<=o.month+1))||
-    (!cure&&b.terms.wealth&&(wealthBars(c,s,b).length||b.terms.wealth.expires<=o.month+1))||
-    (b.terms.cards&&s.entityBooks?.services?.desks.some(d=>d.issuing))||
-    (b.terms.issuing && (!b.terms.issuing.accepted||b.terms.issuing.expires<=o.month+1||
+    (!cure&&b.terms.wealth&&(wealthBars(c,s,b).length||(endsIn(b)??0)<=o.month+1))||
+    replacedByOwn(s.entityBooks?.services?.desks,b)||
+    (b.terms.issuing && (!b.terms.issuing.accepted||(endsIn(b)??0)<=o.month+1||
       (b.terms.issuing.conversion&&!s.businesses.cases.some(x=>x.id===b.terms.issuing?.conversion?.agent&&x.status==='effective'&&!x.pending&&x.terms.cards?.issuer===b.terms.issuing.conversion.issuer))))||
-    (b.terms.cards && (!b.terms.cards.accepted || b.terms.cards.expires<=o.month+1)) ||
+    (b.terms.cards && (!b.terms.cards.accepted || (endsIn(b)??0)<=o.month+1)) ||
     b.effective === null ||
     b.effective >= o.month ||
     b.reviews.some((r) => !r.granted) ||
@@ -321,7 +323,7 @@ export function homeBar(c: Catalog, s: GameState, b: BusinessCase): string {
   if (group) return group + '. The money waits in the company and goes home once that is cured.';
   if (cap && (!cap.wellCapitalized || cap.deNovoLeverageShortfall)) return 'The bank is under well capitalized. The money waits in the company and goes home once the bank is back.';
   const m = deliberate(c, s, fundingProposal(c, b, { month: s.meta.monthIndex, id: b.id, action: 'distribute', amount: 1 }), true);
-  return m.accepted ? '' : 'The board does not consent: ' + m.reason + '.';
+  return m.accepted ? '' : 'The board does not consent: ' + worded(c, s, m.reason) + '.';
 }
 /**
  * The most the board lets a company's owner put into it in one order now (its rule on size and on its own confidence), and the

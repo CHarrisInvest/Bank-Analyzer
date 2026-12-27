@@ -12,7 +12,7 @@ import type { GameState } from '../game/state';
 import { openingPaid } from './companies';
 import { aheadOf, type LineAhead } from './impact';
 import { revenue } from './profit';
-import { finished, hostOf } from './standing';
+import { finished } from './standing';
 
 /** A run of the forecast's months, from the first, both ends among them. */
 export interface Span { readonly from: number; readonly to: number }
@@ -71,7 +71,7 @@ export function linesForecast(catalog: Catalog, state: GameState, forecast: Fore
     .filter((one) => one.periods.some((period) => period !== null && (Math.abs(period.net) >= 0.5 || Math.abs(period.revenue) >= 0.5)))
     .sort((a, b) => b.net - a.net || (a.line < b.line ? -1 : 1));
   // One that is over as the forecast begins has no path: nothing is told of it.
-  const cases = state.businesses.cases.filter((c) => !['refused', 'cancelled', 'marketplace'].includes(c.status) && !finished(state, c, hostOf(catalog, state, c)));
+  const cases = state.businesses.cases.filter((c) => !['refused', 'cancelled', 'marketplace'].includes(c.status) && !finished(state, c));
   const turns = cases.flatMap((c): LineTurn[] => {
     const rows = forecast.businesses.map((month) => month.find((one) => one.id === c.id)), end = rows.at(-1);
     if (!end) return [];

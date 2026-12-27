@@ -11,12 +11,13 @@ import type { Catalog } from '../bank/catalog';
 import type { DecisionPatch, ValidationResult } from '../game/decisions';
 import type { EngineParts } from '../game/month/parts';
 import type { GameState } from '../game/state';
-import { deskAt, deskDone } from './companies';
+import { deskAt, endedIn, openingPaid } from './companies';
 import { profitability } from './health';
 import { profile } from './powers';
 import { proposedTerms } from './proposed-terms';
+import { worded } from './refusals';
 import { isOutsourced, isStressed, type Team } from './service';
-import { hostOf } from './standing';
+import { finished, hostOf } from './standing';
 import { priceOf, type Desk as TitleDesk } from './title-company';
 import { handed, LINES, serviceHanded, takenBack, type Line } from './who-decides';
 
@@ -55,14 +56,14 @@ function handoverBar(c: Catalog, s: GameState, b: BusinessCase, terms: BusinessT
   if (b.terms.route.mode === 'partner') return WITH_US;
   if (b.terms.cards || b.terms.issuing) return CARDS;
   if (profile(c, b.terms.line).addonOf) return PART;
-  return terms ? barOf(tryOut({ business: { action: 'convert', month: s.meta.monthIndex, id: b.id, ...handoverOf(terms) } })) : NO_PARTNER;
+  return terms ? worded(c, s, barOf(tryOut({ business: { action: 'convert', month: s.meta.monthIndex, id: b.id, ...handoverOf(terms) } }))) : NO_PARTNER;
 }
 
 /** What is open to a business, whatever it stands at. Null where the bank has no such business. */
 export function ordersOpen(c: Catalog, s: GameState, id: number, tryOut: TryOut): OrdersOpen | null {
   const b = s.businesses.cases.find((x) => x.id === id), month = s.meta.monthIndex;
   if (!b) return null;
-  const terms = handoverTerms(c, s, b), ask = (business: BusinessCommand) => barOf(tryOut({ business }));
+  const terms = handoverTerms(c, s, b), ask = (business: BusinessCommand) => worded(c, s, barOf(tryOut({ business })));
   const why = (action: BusinessAct) =>
     action === 'convert' ? handoverBar(c, s, b, terms, tryOut) : action === 'offer' ? ask({ action, month, id, share: 1, askingCents: 1 }) : ask({ action, month, id });
   return { acts: BUSINESS_ACTS.map((action) => ({ action, why: why(action) })), handover: terms };
@@ -162,8 +163,7 @@ function termsOf(c: Catalog, s: GameState, b: BusinessCase, lean: () => boolean)
   const follows = line === 'sba' || b.terms.lease ? 'loanPricing' as const : b.terms.mortgage || b.terms.servicing ? 'mortgageSales' as const : null;
   const opened = !!deskAt(s.entityBooks, id) || !!s.mortgages?.some((d) => d.id === id);
   if (follows && opened) return { ...none, follows, takes: exit ? same(ENDING) : { mode: FOLLOWS[follows], pricing: OWN_PRICE, growth: OWN_LIMIT, posture: OWN_TEAM } };
-  const over = b.status === 'refused' || b.status === 'cancelled' || (exit && deskDone(s, b, s.meta.monthIndex));
-  return { ...none, takes: same(over ? FINISHED : exit ? ENDING : hostOf(c, s, b) ? PART_OF : NOT_SET_UP) };
+  return { ...none, takes: same(finished(s, b) ? FINISHED : exit ? ENDING : hostOf(c, s, b) ? PART_OF : NOT_SET_UP) };
 }
 /** Every business's terms, in the order they were proposed. `lean`: whether a rule has the bank's functions run lean in the coming month; asked at most once. */
 export function deskTerms(c: Catalog, s: GameState, lean: () => boolean): DeskTerms[] {
@@ -277,8 +277,10 @@ export function lineResults(parts: EngineParts, s: GameState): LineResult[] {
   if (!s.management.history.length || !s.businesses.cases.length) return [];
   const lines = new Set(s.businesses.cases.map((b) => b.terms.line));
   return profitability(parts, s, { dimension: 'line', span: 'trailing' }).health.filter((row) => lines.has(row.name)).map((row) => {
-    // The months before it was there say nothing of it.
-    const first = row.monthly.findIndex((m) => m.net !== 0 || m.revenue !== 0 || m.direct !== 0 || m.allocated !== 0 || m.overhead !== 0);
-    return { line: row.name, net: row.net, months: first < 0 ? [] : row.monthly.slice(first).map(({ month, net }) => ({ month, net })) };
+    // The months before it was there say nothing of it, nor do those of one the bank had in the line before it.
+    const mine = s.businesses.cases.filter((b) => b.terms.line === row.name && openingPaid(s, b)), ended = Math.max(-1, ...mine.slice(0, -1).map((b) => endedIn(s, b) ?? -1));
+    const first = row.monthly.findIndex((m) => m.month > ended && (m.net !== 0 || m.revenue !== 0 || m.direct !== 0 || m.allocated !== 0 || m.overhead !== 0));
+    const months = first < 0 ? [] : row.monthly.slice(first).map(({ month, net }) => ({ month, net }));
+    return { line: row.name, net: ended < 0 ? row.net : months.reduce((all, one) => all + one.net, 0), months };
   });
 }

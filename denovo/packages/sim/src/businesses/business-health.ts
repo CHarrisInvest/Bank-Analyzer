@@ -103,7 +103,7 @@ export function businessHealth(parts: EngineParts, s: GameState, span: Performan
     }
   }
   const monthsOf = (report: typeof now | null, key: string) => report?.health.find((row) => row.name === key)?.monthly.slice(-count) ?? [];
-  const about = describer(parts, s, 'line', companies, () => false);
+  const about = describer(parts, s, 'line', companies, earlier ? from - count : from, () => false);
   // A line that has closed since is a line still, with nothing in the months told: its going is a part of the change.
   const gone = (earlier?.health ?? []).filter((row) => !view.rows.some((one) => one.key === row.name) && row.monthly.slice(-count).some(something)).map((row): PerformanceRow => ({
     key: row.name, ...about(row.name), figures: slim(contribution([], count, coe)), either: { revenue: 0, rwa: 0 }, seen: 0, first: null, months: view.months.map(({ month }) => ({ month, revenue: 0, pretax: 0, net: 0 })),

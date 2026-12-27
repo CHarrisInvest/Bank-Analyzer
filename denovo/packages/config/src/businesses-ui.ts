@@ -8,7 +8,7 @@ const named = z.strictObject({ name: sentence, says: sentence });
 /** Each word the engine gives as a reason, once, with what the player reads in its place. */
 const translation = z.strictObject({ code: sentence, says: sentence });
 /** The same of what stops a launch: the way to mend it, and the page of the game where that is done, if there is one. */
-const mendable = translation.extend({ mend: sentence.optional(), to: z.string().regex(/^\/play\/[a-z-]+\/[a-z-]+$/).optional(), /** Nothing mends it, ever. */ final: z.literal(true).optional() });
+const mendable = translation.extend({ mend: sentence.optional(), to: z.string().regex(/^\/play\/[a-z-]+\/[a-z-]+$/).optional() });
 const once = (rows: readonly { readonly code: string }[]) => new Set(rows.map((row) => row.code)).size === rows.length;
 const TWICE = 'A word is explained twice';
 
@@ -34,6 +34,8 @@ export const businessesUiSchema = versioned(1, {
   purchase: z.strictObject({ has: sentence, building: named, expired: named, next: sentence, funded: sentence, staffed: sentence, working: sentence, room: sentence, waits: sentence, leads: sentence }),
   /** A business that has wound down to nothing. */
   finished: named,
+  /** A stopped service of a business the bank has closed. */
+  left: named,
   /** An insurer its state has taken over, whatever stage it was in. */
   seized: named,
   /** One that may work and whose owner has not paid for setting it up. */
@@ -61,9 +63,11 @@ export const businessesUiSchema = versioned(1, {
   /** A line's name in the middle of that sentence, where the name alone does not read. */
   inSentence: z.record(line, sentence),
   /** For one that waits for a line the bank closed for good. */
-  goneLine: sentence.includes('{line}'),
   /** The way to mend that. */
   mendsLine: sentence,
+  /** Of a service whose line was closed: that it never starts again, and what to do. */
+  closedLine: sentence.includes('{line}'),
+  mendsClosed: sentence,
   unknownBar: sentence,
   /**
    * Why a business took nothing new in the month last closed, and which of its answers that is about: the people it lacks,
@@ -83,11 +87,11 @@ export const businessesUiSchema = versioned(1, {
    * Partnerships where it is renewed. `{month}`, `{companies}` and `{amount}` are the business's own.
    */
   stands: z.record(
-    z.enum(['renewable', 'renewed', 'endedAgain', 'endedOnce', 'license', 'licenseFiled', 'supplier', 'office', 'incident', 'gone', 'statement', 'unpaidCompany', 'unpaidDesk', 'review', 'compliance', 'failed', 'missed', 'gap', 'arrears']),
+    z.enum(['renewable', 'renewed', 'endedAgain', 'license', 'licenseFiled', 'supplier', 'office', 'incident', 'gone', 'statement', 'unpaidCompany', 'unpaidDesk', 'review', 'compliance', 'failed', 'missed', 'gap', 'arrears']),
     z.strictObject({ says: sentence, mend: sentence, to: z.string().regex(/^(agreement|\/play\/[a-z-]+\/[a-z-]+)$/).optional() }),
   ),
   /** What became of a business that is over, and whether its line may be proposed again. */
-  outcomes: z.strictObject({ reviewed: sentence, declined: sentence, cost: sentence, later: sentence, now: sentence, since: sentence, withdrawn: sentence, over: sentence, left: sentence.includes('{cash}'), kept: sentence.includes('{why}'), seized: sentence, again: sentence, once: sentence }),
+  outcomes: z.strictObject({ reviewed: sentence, declined: sentence, cost: sentence, later: sentence, now: sentence, since: sentence, withdrawn: sentence, over: sentence, left: sentence.includes('{cash}'), kept: sentence.includes('{why}'), seized: sentence, again: sentence, againWith: sentence }),
   /** The lines of business a projection names one by one, and the least change in a line's result it names, in dollars: a small one is the bank's common costs shared a little otherwise. */
   effect: z.strictObject({ shown: z.number().int().positive(), least: z.number().positive() }),
   /** What a projection of a business leaves out. */

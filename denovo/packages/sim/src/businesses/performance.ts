@@ -7,6 +7,7 @@
 import type { EngineParts } from '../game/month/parts';
 import type { GameState } from '../game/state';
 import { openPeriod } from '../accounting/ledger';
+import { endedIn, openingPaid } from './companies';
 import type { Method } from './profit';
 import { contribution, profitability, UntiedError, type ProfitRequest } from './health';
 
@@ -118,8 +119,8 @@ const MONEY = ['interestIncome', 'interestExpense', 'fees', 'gains', 'ftp', 'pro
 export const slim = (figures: PerformanceFigures): PerformanceFigures => Object.fromEntries(FIGURES.map((key) => [key, figures[key]])) as PerformanceFigures;
 export const something = (figures: PerformanceFigures) => MONEY.some((key) => figures[key] !== 0);
 
-/** What a row of the management accounts is, by its key. `isPool`: whether the key is one of the pools of common costs, where the rows are products. */
-export function describer({ catalog: c }: EngineParts, s: GameState, cut: PerformanceCut, companies: readonly PerformanceBooks[], isPool: (key: string) => boolean) {
+/** What a row of the management accounts is, by its key. `from`: the first month told. `isPool`: whether the key is one of the pools of common costs, where the rows are products. */
+export function describer({ catalog: c }: EngineParts, s: GameState, cut: PerformanceCut, companies: readonly PerformanceBooks[], from: number, isPool: (key: string) => boolean) {
   const caseOf = (id: number) => s.businesses.cases.find((one) => one.id === id);
   const profiles = new Set(c.config.authority.profiles.map((profile) => profile.id));
   const products = new Set([...c.loans, ...c.deposits].map((product) => product.id));
@@ -143,8 +144,8 @@ export function describer({ catalog: c }: EngineParts, s: GameState, cut: Perfor
       // The pools of common costs, by what each is shared by.
       if (isPool(key)) return { ...none, kind: 'shared' };
     }
-    // A line's row is one business's, unless the bank has had more than one of the line.
-    const [first, ...others] = s.businesses.cases.filter((one) => one.terms.line === key);
+    // A line's row is one business's, unless the bank had more than one of the line at work in the months told: one that was over before them is no part of it.
+    const all = s.businesses.cases.filter((one) => one.terms.line === key), [first, ...others] = all.length < 2 ? all : all.filter((one) => openingPaid(s, one) && (endedIn(s, one) ?? from) >= from);
     return { ...none, kind: lineKind(key), line: key, business: first && others.length === 0 ? first.id : null };
   };
 }
@@ -168,7 +169,7 @@ export function performanceWith(parts: EngineParts, s: GameState, { cut, span, b
     throw error;
   }
   const { from, totals, health, series, statement } = report, count = to - from + 1;
-  const about = describer(parts, s, cut, companies, (key) => series.some((h) => h.rows.some((row) => row.driver === key)));
+  const about = describer(parts, s, cut, companies, from, (key) => series.some((h) => h.rows.some((row) => row.driver === key)));
   const brief = ({ month, revenue, pretax, net }: { month: number; revenue: number; pretax: number; net: number }) => ({ month, revenue, pretax, net });
   const rows = health.map((row): PerformanceRow => {
     const { name, monthly } = row, there = monthly.filter(something);

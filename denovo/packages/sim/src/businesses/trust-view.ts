@@ -4,6 +4,7 @@
  * its services; and its months beside each other. Every figure is the desk's own record. Reads alone: nothing in the month reads
  * this file, and nothing of it is saved. Money in cents.
  */
+import { asOf } from './agreement';
 import { trustModules, type BusinessCase, type BusinessTerms, type TrustModule } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { roundHalfAway as round } from '../core/money';
@@ -121,7 +122,7 @@ export function trustDetail(c: Catalog, s: GameState, b: BusinessCase): TrustVie
     }),
     flows: rows.length > 0 || year.length > 0 ? { last: trustFlows(rows), year: spanOf(year) } : null,
     funds: collective ? { held: sum(rows, (r) => r.collective), fees: sum(rows, (r) => r.management) } : null,
-    share: route.mode === 'partner' ? route.bankShare : 1, terms: { schedule: trust.schedule, custodyBps: trust.custodyBps, equity: trust.equity, expires: trust.expires }, price: c.config.service.pricing[d.policy.pricing],
+    share: route.mode === 'partner' ? route.bankShare : 1, terms: { schedule: trust.schedule, custodyBps: trust.custodyBps, equity: trust.equity, expires: asOf(trust, owner).expires }, price: c.config.service.pricing[d.policy.pricing],
     owed: t?.claim ?? 0, atRisk: t?.attrition ?? 0, largest: t?.concentration ?? 0, slump: slumpOf(c, total, trust.equity),
     handing: handing(s, owner, d, 'trustTransfer', t?.accounts ?? 0, q.referralCost), months: clientMonths(d),
   };

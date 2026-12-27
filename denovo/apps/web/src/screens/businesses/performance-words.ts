@@ -45,14 +45,14 @@ export function rowName(row: PerformanceRow, { cut, companies }: Pick<Performanc
     }
   }
 }
-const ORDER = ['first', 'second', 'third'];
-/** Every row's name. A line entered again after it was closed is two businesses of one name: they are told apart by which came first. */
+const ORDER = ['First', 'Second', 'Third'];
+/** Every row's name. A line entered again after it was closed is two businesses of one name: they are told apart by which came first, before the name, since a list cuts a long one at its end. */
 export function rowNames(view: Pick<PerformanceView, 'cut' | 'companies' | 'rows'>, now: MonthRef): string[] {
   const names = view.rows.map((row) => rowName(row, view, now));
   return names.map((name, i) => {
     const twins = view.rows.filter((_, k) => names[k] === name).map((row) => row.business ?? 0).sort((a, b) => a - b);
     const at = twins.indexOf(view.rows[i]?.business ?? 0);
-    return twins.length > 1 ? `${name}, ${ORDER[at] ?? `number ${String(at + 1)}`}` : name;
+    return twins.length > 1 ? `${ORDER[at] ?? `Number ${String(at + 1)}`}: ${name}` : name;
   });
 }
 /** What a row is, in a few words: a line that serves no one kind of customer is there because it has to be somewhere. */

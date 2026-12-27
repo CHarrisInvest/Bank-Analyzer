@@ -1,4 +1,5 @@
 /** The card programs and merchant services (12_business_lines.md §4.2; Stage 35, E2): cards sold for an issuer, the bank's own with their credit terms, and the merchants whose sales it passes on, each with its orders, what it holds and its figures. */
+import { AgreementEnd } from './agreement';
 import { beyondUsual, cardsUi, companiesLike, companyKey, fieldsOf, launchForm, takeoverKey, termAt, termsHold, type BusinessTerms, type LaunchField } from '@denovo/config';
 import type { CardsView, LaunchReview, MerchantView, MonthRef } from '@denovo/sim';
 import { Checkbox, Figure, Figures, Panel, cx } from '@denovo/ui';
@@ -137,7 +138,7 @@ export function CardPanels({ business, now }: FamilyProps) {
             {issuing ? <Figure label="Merchants pay" value={share(issuing.interchange, 1)}>Of each purchase.</Figure> : null}
             {issuing ? <Figure label="The processor keeps" value={share(1 - (terms.route.mode === 'partner' ? terms.route.bankShare : 1))}>Of what merchants pay.</Figure> : null}
             <Figure label="It runs until" value={monthNameAt(now, view.expires)}>
-              No order makes it longer: see it under Partnerships.
+              <AgreementEnd business={business} />
             </Figure>
             <Figure label={own ? 'Owed by cardholders, with rewards due' : 'Owed by the issuer'} value={short(view.outstanding)}>
               {own ? 'Nothing may be left of it before the cards are handed over.' : 'Paid the month after.'}

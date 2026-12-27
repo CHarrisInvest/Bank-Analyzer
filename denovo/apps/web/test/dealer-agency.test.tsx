@@ -108,7 +108,7 @@ describe('the broker-dealer in words', () => {
 
 describe('an agency whose license has run out', () => {
   it('leads from its reasons to its own order, and no other business does', () => {
-    const stand = { what: 'license' as const, why: 'Its license has run out.', until: null, companies: [], agreement: null, signed: false, owed: 0, holds: 0 }, standing = { again: true } as Parameters<typeof standStop>[1]['standing'], base = { entity: null, standing } as Parameters<typeof standStop>[1];
+    const stand = { what: 'license' as const, why: 'Its license has run out.', until: null, companies: [], agreement: null, signed: false, owed: 0, holds: 0 }, standing = {} as Parameters<typeof standStop>[1]['standing'], base = { entity: null, standing } as Parameters<typeof standStop>[1];
     const agency = standStop(stand, { ...base, id: 3, terms: proposedTerms('agency') }), title = standStop(stand, { ...base, id: 3, terms: { ...proposedTerms('agency'), agency: undefined } as never });
     expect([agency.to, placeOf(need(agency.to)), title.to]).toEqual(['#/play/businesses/line/3?order=license', '“File for a new license”', null]);
   });

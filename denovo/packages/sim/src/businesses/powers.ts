@@ -1,3 +1,4 @@
+import { issuingDesk } from './card-desks';
 import { interrupted } from '../shocks/interrupted';
 import {bankingLine,brokerProgram} from '@denovo/config';
 import { CHARTERS, type AuthorityProfile, type BusinessCase, type BusinessTerms } from '@denovo/config';
@@ -27,7 +28,7 @@ export function isParent(p: AuthorityProfile) {
 }
 
 export function commercialCards(state:GameState){
- const d=state.entityBooks?.services?.desks.find(d=>d.issuing);
+ const d=issuingDesk(state.entityBooks?.services?.desks);
  const h=d?.history.at(-1);
  return h?.authority&&h.operational&&!!d&&!interrupted(state, d.id)&&state.businesses.cases.some(b=>b.id===d?.id&&b.status==='effective'&&!b.pending)
    ?h.issuing?.books[1]?.active??0:0;

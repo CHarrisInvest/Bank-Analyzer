@@ -4,6 +4,7 @@
  * came to, and its months beside each other. Every figure is the desk's own record, or read where the month reads it. Reads alone:
  * nothing in the month reads this file, and nothing of it is saved. Money in cents.
  */
+import { asOf } from './agreement';
 import { brokerProgram, BROKER_SERVICES, type BrokeragePolicy, type BrokerService, type BusinessCase, type BusinessTerms } from '@denovo/config';
 import { kindOfSegment } from '../game/customers';
 import type { Catalog } from '../bank/catalog';
@@ -169,7 +170,7 @@ export function wealthDetail(c: Catalog, s: GameState, b: BusinessCase): WealthV
     large: total > 0 ? sum(rows.filter((r) => r.ticket > 1), (r) => r.ending) / total : 0,
     flows: year.length > 0 ? { last: wealthFlows(rows), year: spanOf(year) } : null,
     score: w ? { now: w.score, neutral: c.config.satisfaction.neutral, complaints: w.complaints } : null,
-    terms: { schedule: t.schedule, equity: t.equity, fund: t.fund, model: t.model, expires: t.expires }, fundsFrom: t.fund + t.model > 0 && month < opens && b.status === 'effective' && d.exit === undefined ? opens : null, price: c.config.service.pricing[d.policy.pricing],
+    terms: { schedule: t.schedule, equity: t.equity, fund: t.fund, model: t.model, expires: asOf(t, b).expires }, fundsFrom: t.fund + t.model > 0 && month < opens && b.status === 'effective' && d.exit === undefined ? opens : null, price: c.config.service.pricing[d.policy.pricing],
     owed: w?.claim ?? 0, atRisk: w?.attrition ?? 0, slump: slumpOf(c, w?.broker ? w.broker.equities + w.broker.pending : total, w?.broker ? 1 : t.equity),
     look: review && looks !== undefined && month <= looks ? { month: looks, least: review.minimumAssets, held: w?.providerAssets ?? 0, leaves: providerDue(s, b) } : null,
     brokerage: brokerageOf(c, s, b, d), dealer: dealerOf(c, s, b, d),

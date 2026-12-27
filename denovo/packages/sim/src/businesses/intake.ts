@@ -25,9 +25,13 @@ function takesOn(s:GameState,id:number){
  return !!(of(e?.communities)?.pending?.takes?.length||of(e?.underwriters)?.pending?.takes?.length||of(e?.swaps)?.pending?.tickets?.length||of(e?.trusts)?.pending?.issue);
 }
 /** Whether the line an add-on is part of has an order of its own for the month, which would end it or leave it unsettled. */
-function hostGoing(c:Catalog,s:GameState,b:Pick<BusinessCase,'terms'>):boolean{
+export function hostGoing(c:Catalog,s:GameState,b:Pick<BusinessCase,'terms'>):boolean{
  const {addonOf}=profile(c,b.terms.line);
  return !!addonOf&&s.businesses.cases.some(x=>x.terms.line===addonOf&&x.status==='effective'&&(!!x.pending||hostGoing(c,s,x)));
+}
+/** Whether the approval of an add-on is renewed in a month in which the business it is part of has an order that ends it: the lock would let the renewal lapse. */
+export function renewedInVain(c:Catalog,s:GameState){
+ return s.businesses.cases.some(b=>b.pending==='renew'&&hostGoing(c,s,b));
 }
 /** Whether a restart, or something new to take on, signed for the month would come to nothing at the lock: asked of each order, and of whatever is signed after it. */
 export function undone(c:Catalog,s:GameState){

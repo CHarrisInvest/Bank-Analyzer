@@ -92,8 +92,6 @@ export function firstCapital(text: string | null, usual: number, least: number):
   const cents = text === null ? usual : text.trim() === '' ? NaN : Math.round(Number(text.replace(/[\s,$]/g, '')) * 100);
   return cents >= least ? { cents } : { cents, problem: `Enter ${dollars(least)} or more.` };
 }
-/** Before it is signed, of a line the bank may have once: that its closing is for good, with whatever works through it. */
-export const onceText = (line: string): string => launchForm.once[authority.profiles.some((profile) => profile.addonOf === line) ? 'with' : 'alone'];
 /** Of a service the treasury desk works itself, beside its people: the desk's customers, what it has room for while it still gains them, and how many so many people would serve. */
 export function laneText({ customers, ready, each, needed, team }: ServiceLane, people: number): string {
   if (!each) return '';

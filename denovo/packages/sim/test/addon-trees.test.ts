@@ -242,7 +242,7 @@ describe('the trees of add-ons', () => {
     expect(last()).not.toBe(reason);
     const none = Object.fromEntries(one.engine.catalog.loans.flatMap((p, i) => (one.s.settings.loanOffered[i] && (name === 'mortgage' ? p.id.startsWith('res_1st') : p.family === 'commercial' && p.id !== 'sba_7a' && p.id !== 'usda_bi') ? [[p.id, false]] : [])));
     expect(one.engine.submitDecisions(one.s, { loanOffered: none })).toEqual({ ok: true, issues: [] });
-    expect(stepOf(one, name).on.find((x) => x.step === book)).toEqual({ step: book, asks: 'work', met: false, gone: false });
+    expect(stepOf(one, name).on.find((x) => x.step === book)).toEqual({ step: book, asks: 'work', met: false });
     play(one);
     expect(last()).toBe(reason);
   });

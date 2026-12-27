@@ -50,16 +50,12 @@ describe('the terms of a launch in words', () => {
     expect(readable(field('cards.bps', 'agentCards partner'), 15, now)).toBe('15 bps');
   });
 
-  it.each(proposals)('say at the field what the end of the agreement means, and before signing where it is the end for good: %s', (_, terms) => {
-    const end = endOf(terms), review = b.engine.launchReview(strong, terms);
-    const signs = renderToStaticMarkup(<Review terms={terms} proposed={terms} now={month} review={review} launch={null} />).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+  it.each(proposals)('say at the field what the end of the agreement means: %s', (_, terms) => {
+    const end = endOf(terms);
     if (end) {
       expect(hintText(end)).toBe(`Between 12 and 120. ${launchForm.endings[need(end.ending)]}`);
       expect(end.risks).toBe(`It has to last beyond the opening. ${launchForm.endings[need(end.ending)]}`);
     }
-    const last = end?.ending === 'once' && terms.route.mode !== 'buy';
-    expect(signs.includes(launchForm.endings.once)).toBe(last);
-    if (last) expect(signs).toContain(`The agreement runs until ${monthNameAt(month, Number(termAt(terms, end.path)))}.`);
   });
 
   it('say what an issuer pays for card spending in basis points wherever it stands', () => {
@@ -117,12 +113,9 @@ describe('the terms of a launch in words', () => {
     expect(drawUp(terms, { 'route.portableClients': '900', 'route.attrition': '0' }, 10)).toEqual({ terms, problems: {} });
   });
 
-  it.each(proposals)('say before signing that a line may be had once, and only where it may: %s', (_, terms) => {
+  it.each(proposals)('say of no line that its end is for good: %s', (_, terms) => {
     const review = b.engine.launchReview(strong, terms), text = renderToStaticMarkup(<Review terms={terms} proposed={terms} now={month} review={review} launch={null} />);
-    const told = [launchForm.once.alone, launchForm.once.with, launchForm.endings.once].filter((says) => text.includes(says));
-    // Once, whichever of the three says it: with its services where it has any.
-    expect(told).toHaveLength(review.once ? 1 : 0);
-    if (review.once && endOf(terms)?.ending !== 'once') expect(told).toEqual([authority.profiles.some((p) => p.addonOf === terms.line) ? launchForm.once.with : launchForm.once.alone]);
+    expect(text).not.toMatch(/for good|have this business once|never (be )?start/i);
   });
 
   it('take a first capital of the least or more, and say what the least is', () => {
@@ -183,14 +176,12 @@ describe('what the launch page says of a line that cannot be proposed', () => {
     expect(refused).toMatch(/^Not open to the bank Closed to the bank until [A-Z][a-z]+ 20\d\d\. /);
     expect(refused).toMatch(/turned it down in [A-Z][a-z]+ 20\d\d\./);
   });
-  it('says of a line closed for good that it is', () => {
-    // Closed as it was approved and set up, a year and more ago: nothing is left of it.
-    const over = { effective: 1, status: 'runoff' } as const;
-    const once = authority.profiles.map((p) => [p.id, page(p.id, over)] as const).filter(([, text]) => text.startsWith('Not open to the bank Closed to the bank for good.'));
-    expect(once.map(([id]) => id)).toEqual(expect.arrayContaining(['treasury', 'trust', 'agentCards', 'mortgage']));
-    for (const [, text] of once) {
-      plain(text);
-      expect(text).not.toMatch(/mended first|Start that line first/);
+  it('opens the launch of every line that was closed and is over, and says of none that it is closed for good', () => {
+    // Closed as it was approved and never set up, a year and more ago: nothing is left of it, and the page is as for a line the bank never had.
+    for (const { id } of authority.profiles) {
+      const text = page(id, { effective: 1, status: 'runoff' });
+      expect(text, id).toBe(page(id, { status: 'cancelled' }));
+      expect(text, id).not.toMatch(/for good/);
     }
   });
 });

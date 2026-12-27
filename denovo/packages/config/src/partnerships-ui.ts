@@ -25,7 +25,9 @@ export const partnershipsUiSchema = versioned(1, {
   /** When it ends and what follows if it is not renewed. */
   ends: words('business', 'license', 'lender', 'stops', 'windsDown', 'another', 'leaves', 'uncovered'),
   notice: words('none', 'own', 'lender', 'cover', 'steady'),
-  renewals: words('order', 'started', 'atEnd', 'newCover', 'none', 'again', 'once', 'business'),
+  renewals: words('order', 'started', 'atEnd', 'newCover', 'none', 'again', 'business'),
+  /** Of an agreement no outside company is part of, on the page of its business: before its end, in the month of it, and after. */
+  own: words('title', 'link', 'runs', 'now', 'ended'),
   fails: words('relied', 'none'),
   /** Of a company that has failed for good: under its own agreement, and where a successor goes on with another. */
   failed: words('end', 'renewal', 'notice', 'fails', 'successor', 'relied'),

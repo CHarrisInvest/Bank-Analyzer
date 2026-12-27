@@ -18,7 +18,7 @@ import {servicesQuote,servicesView} from './data-services-economics';
 import {underwritingValuation} from './capital-markets-economics';
 import {communityView} from './community-view';
 import {dividendRoom,earmarked,wanting} from './community';
-import {costAt,deskAt,owedBefore,woundDown} from './companies';
+import {costAt,deskAt,owedBefore,discharged} from './companies';
 import {homeBar,mostAtOnce,submitEntities} from './settle';
 import {closersOf,dividendCeiling,dueOf,owedAt,titleCompanyBars,type Desk as TitleCompanyDesk} from './title-company';
 import {openFiles,sum as total} from './title-company-book';
@@ -53,7 +53,7 @@ import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
 import { exposure, liquidity, powers, profile, readiness } from './powers';
 import { moneyOf } from './restart';
-import { finished, hostOf, standing } from './standing';
+import { finished, standing } from './standing';
 
 import { leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { periodRecord, type Ledger } from '../accounting/ledger';
@@ -133,7 +133,7 @@ function subsidiary(c: Catalog, s: GameState, id: number, markets?: MarketModel 
   const processor = s.businesses.cases.find((b) => b.id === id && b.terms.dataServices), served = s.entityBooks?.dataServices?.find((d) => d.id === id);
   // An insurer pays out only what is over the player's own margin on its required minimum.
   const spare = company?.required ? Math.max(0, company.surplus - Math.ceil(margin * company.required)) : Infinity;
-  const seized = seizedAt(s, id) !== undefined, wound = !!b && !seized && woundDown(s, b, month);
+  const seized = seizedAt(s, id) !== undefined, wound = !!b && !seized && discharged(s, b, month);
   // At work it needs its cash for the month ahead first: as much as the last one cost where the line has no closer reckoning of its own.
   const ahead = b?.status === 'effective' ? costAt(s.entityBooks, id) : 0;
   // A company that has wound down gives back all it has; a broker-dealer at work, nothing.
@@ -309,7 +309,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
       line: c.terms.line,
       status: c.status,
       /** There once nothing of it is left: many a desk is closed each month after that too, with nothing in it. */
-      ...(c.status === 'runoff' && finished(s, c, hostOf(catalog, s, c)) ? { over: true as const } : {}),
+      ...(c.status === 'runoff' && finished(s, c) ? { over: true as const } : {}),
       earliest: c.earliest,
       effective: c.effective,
       ...(c.relicensing?{relicensing:c.relicensing}:{}),

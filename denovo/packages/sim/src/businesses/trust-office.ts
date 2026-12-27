@@ -1,4 +1,5 @@
 import { trustModules, type BusinessCase } from '@denovo/config';
+import { asOf } from './agreement';
 import { credit, debit, post } from '../accounting/ledger';
 import { cashBalance } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
@@ -33,7 +34,7 @@ export function trustHost(s: GameState, b: BusinessCase) {
 }
 
 export function trustBars(c: Catalog, s: GameState, b: BusinessCase) {
-  const terms = b.terms.trust;
+  const terms = b.terms.trust && asOf(b.terms.trust, b);
   if (!terms) return [];
   const bars: string[] = [];
   const d = s.entityBooks?.services?.desks.find((x) => x.id === b.id);

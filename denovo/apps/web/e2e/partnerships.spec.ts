@@ -75,10 +75,18 @@ test('renews a partner’s agreement by the keyboard, takes the renewal back, an
   await expect(agreements(page).getByRole('row', { name: /^Merchant processor 1/ })).toContainText('May 2034');
   await expect(processor.getByRole('button', { name: /^Renew the agreement in / })).toBeVisible();
 
-  // One that no order can make longer says what happens instead, and offers none.
+  // The issuer of an agent's cards is renewed in the same way, by an order of the business itself; what follows its end is told beside it.
   await agreements(page).getByRole('button', { name: 'Card issuer 1', exact: true }).press('Enter');
-  await expect(detail(page, 'Card issuer 1')).toContainText('It cannot be renewed. The bank may have this line once: when it has closed, it cannot be started again.');
-  await expect(detail(page, 'Card issuer 1').getByRole('button', { name: /^Renew/ })).toHaveCount(0);
+  const issuer = detail(page, 'Card issuer 1');
+  await expect(issuer).toContainText('An order in any month makes it longer on the same terms, with the same company.');
+  await issuer.getByRole('textbox', { name: 'How long it runs from now' }).fill('100');
+  await issuer.getByRole('button', { name: /^Renew the agreement in / }).press('Enter');
+  await expect(issuer.getByText(/^Signed for .*: its renewal\./)).toBeFocused();
+  await expect(signed(page)).toContainText('Renew its agreement.');
+  await expect(agreements(page).getByRole('row', { name: /^Card issuer 1/ })).toContainText('Renewal signed');
+  await play(page);
+  await expect(agreements(page).getByRole('row', { name: /^Card issuer 1/ })).toContainText('In force');
+  await plain(page);
   await detail(page, 'Card issuer 1').getByRole('button', { name: 'Back to the list' }).press('Enter');
   await expect(agreements(page).getByRole('button', { name: 'Card issuer 1', exact: true })).toBeFocused();
 });

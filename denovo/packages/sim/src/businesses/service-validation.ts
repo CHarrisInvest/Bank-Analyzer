@@ -1,3 +1,4 @@
+import { asOf } from './agreement';
 import {badOrder,heldByBank} from './merchant';
 import {invalidMerchant} from './merchant-validation';
 import type {ServiceClose} from './service';
@@ -14,6 +15,7 @@ import {brokeragePolicy} from '@denovo/config';
 import {invalidWealth} from './wealth-validation';
 import {invalidTrust,invalidRelease} from './trust-validation';
 import {invalidIssuing,invalidStatements} from './issuing-validation';
+import { cardDesk } from './card-desks';
 import {issuePolicy} from '@denovo/config';
 import {invalidCards} from './card-validation';
 import {invalidInvoice} from './treasury-validation';
@@ -295,7 +297,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
           (d.completed===h.month&&(x.due||x.book.programs.length))||
           (h.month>=journalFrom(s.bank.ledger)&&programJournalMismatch(c,s,b.terms.line,d.id,h))))return true;
       }
-      if (invalidMerchant(c,s,d,b,h,prev,packet)||invalidProgram(c,b,h,prev,packet)||invalidNdfi(c,s,d,b,h,prev,packet)||invalidAbl(c,s,d,b,h,prev,packet)||invalidWarehouse(c,s,d,b,h,prev,packet)||invalidBanks(c,b,h,prev,h.month===d.paid+1)||invalidAgency(c,s,d,b,h,prev,packet)||invalidCustody(c,s,d,h,prev)||invalidWealth(c,s,d,b,h,prev,packet,k)||invalidTrust(c,s,d,b,h,prev,packet,k)||invalidIssuing(c,h,prev,b.terms.issuing,route.mode==="partner"?route.bankShare:1,h.month===d.paid+1)||invalidCards(c,h,prev,b.terms.cards)||invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !((h.merchant||h.program||h.interbank||h.agency||h.wealth||h.trust||h.treasury||h.cards||h.issuing)&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
+      if (invalidMerchant(c,s,d,b,h,prev,packet)||invalidProgram(c,b,h,prev,packet)||invalidNdfi(c,s,d,b,h,prev,packet)||invalidAbl(c,s,d,b,h,prev,packet)||invalidWarehouse(c,s,d,b,h,prev,packet)||invalidBanks(c,b,h,prev,h.month===d.paid+1)||invalidAgency(c,s,d,b,h,prev,packet)||invalidCustody(c,s,d,h,prev)||invalidWealth(c,s,d,b,h,prev,packet,k)||invalidTrust(c,s,d,b,h,prev,packet,k)||invalidIssuing(c,h,prev,b.terms.issuing&&asOf(b.terms.issuing,b,h.month),route.mode==="partner"?route.bankShare:1,h.month===d.paid+1)||invalidCards(c,h,prev,b.terms.cards&&asOf(b.terms.cards,b,h.month))||invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !((h.merchant||h.program||h.interbank||h.agency||h.wealth||h.trust||h.treasury||h.cards||h.issuing)&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
       if (h.shared !== (h.fixed && (!d.bank || !sharedMonths.has(h.month)) ? cfg.sharedCents : 0)) return true;
       if (h.shared && d.bank) sharedMonths.add(h.month);
       const sub = e.children.find((x) => x.scope === d.id);
@@ -334,7 +336,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
       (!packet && d.history[0]?.cards?.due) ||
       (last && !equal(Number(s.customers.holders[CUSTOMER_KINDS.indexOf('households')*HOLDINGS.length+HOLDINGS.indexOf('agentCard')]),book.desks.filter(x=>x.pool==='cards').reduce((n,x)=>{const row=x.history.at(-1);return n+(row?.issuing?.books[0]?.accounts??row?.stock??0)},0)))
     ))return true;
-    if(last?.issuing&&!equal(Number(s.customers.holders[CUSTOMER_KINDS.indexOf('smallBusinesses')*HOLDINGS.length+HOLDINGS.indexOf('agentCard')]),last.issuing.books[1]?.accounts??0))return true;
+    if(last?.issuing&&d===cardDesk(book.desks)&&!equal(Number(s.customers.holders[CUSTOMER_KINDS.indexOf('smallBusinesses')*HOLDINGS.length+HOLDINGS.indexOf('agentCard')]),last.issuing.books[1]?.accounts??0))return true;
     if((d.pool==='merchant'||d.pool==='wealth'||d.pool==='insurance')&&last){
       if(d.departed!==undefined&&(!Number.isSafeInteger(d.departed)||d.departed<=d.paid||d.departed>last.month||
          (!packet&&!(d.history[d.departed-d.paid-1]?.trust??d.history[d.departed-d.paid-1]?.wealth)?.inputs.departure)))return true;

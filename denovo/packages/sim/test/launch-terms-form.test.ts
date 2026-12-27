@@ -1,6 +1,5 @@
 import { authority, bankConfig, beyondUsual, companiesLike, endOf, factsOf, fieldsOf, launchFieldsFrom, launchForm, launchTerms, termAt, termsHold, usualAt, usualRoute, withTerm, type BusinessTerms, type LaunchField, type TermValue } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
-import { startsAgain } from '../src/businesses/lifecycle';
 import { proposedTerms } from '../src/businesses/proposed-terms';
 import { companyBench, need } from '../bin/company-lines';
 import { stormAssets } from '../bin/insurer-market';
@@ -186,12 +185,12 @@ describe('the form of a launch', () => {
     expect([least('trust build'), least('ria build'), least('sba build')]).toEqual([1, 2, 1]);
   });
 
-  it('says of the end of every agreement what the game’s own rules make of it, and proposes the longest where it is the end for good', () => {
+  it('says of the end of every agreement what the game’s own rules make of it, and proposes the usual length on every line', () => {
     const seen = new Map<string, Set<string>>();
     for (const [name, terms] of proposals) {
       // The case as it would stand once signed, read by the view of every agreement and by the rule a second launch meets.
       const id = strong.businesses.next, item = { id, terms, jurisdiction: strong.setup.homeState, vote: false, signed: month, consent: month, filed: null, earliest: null, effective: null, reviews: [], extended: false, status: 'queued' as const, pending: null };
-      const { agreements } = b.engine.partnerships({ ...strong, businesses: { ...strong.businesses, next: id + 1, cases: [item] } });
+      const view = b.engine.partnerships({ ...strong, businesses: { ...strong.businesses, next: id + 1, cases: [item] } }), agreements = [...view.agreements, ...view.own];
       // A purchase is never completed, so the bank has no agreement of it to follow: what its form asks of one is not held against the view.
       if (terms.route.mode === 'buy') {
         expect([name, agreements]).toEqual([name, []]);
@@ -205,28 +204,15 @@ describe('the form of a launch', () => {
       }
       const until = termAt(terms, end.path);
       expect([name, dated.map((row) => row.until)]).toEqual([name, dated.map(() => until)]);
-      const rule = agreements.some((row) => row.renewal.how === 'order') ? 'renewed' : startsAgain(terms) ? 'again' : 'once';
+      const rule = agreements.some((row) => row.renewal.how === 'order') ? 'renewed' : 'again';
       expect([name, end.ending]).toEqual([name, rule]);
-      expect([name, until]).toEqual([name, month + (rule === 'once' ? Number(end.max) : launchTerms.agreementMonths)]);
+      expect([name, until]).toEqual([name, month + launchTerms.agreementMonths]);
       expect(end.risks).toContain(launchForm.endings[rule]);
       seen.set(rule, (seen.get(rule) ?? new Set()).add(terms.line));
     }
-    // The longest is the form's own, and nobody is left out by mistake.
-    expect(launchTerms.onceMonths).toBe(Math.max(...launchForm.fields.filter((field) => field.kind === 'until').map((field) => Number(field.max))));
     expect(Object.fromEntries([...seen].map(([rule, lines]) => [rule, [...lines].sort()]))).toEqual({
-      once: ['advisory', 'agentCards', 'brokerDealer', 'networking', 'ownCards', 'privateBanking', 'ria', 'trust'],
-      renewed: ['cdc', 'cdcCompany', 'communityDesk', 'customerSwaps', 'investmentBank', 'merchant', 'merchantCompany', 'merchantSub', 'muniDealer', 'muniDealerCompany', 'securitization', 'securitizationOffice', 'swapOffice', 'syndications'],
+      renewed: ['advisory', 'agentCards', 'brokerDealer', 'cdc', 'cdcCompany', 'communityDesk', 'customerSwaps', 'investmentBank', 'merchant', 'merchantCompany', 'merchantSub', 'muniDealer', 'muniDealerCompany', 'networking', 'ownCards', 'privateBanking', 'ria', 'securitization', 'securitizationOffice', 'swapOffice', 'syndications', 'trust'],
       again: ['abl', 'agency', 'correspondent_banking', 'equipment', 'fund_finance', 'leasing', 'leasingCompany', 'limitedAgency', 'localAgency', 'protection', 'warehouse_lending'],
     });
-  });
-
-  it('moves no study and no figure of the catalog by the length of an agreement that ends for good', () => {
-    for (const [name, terms] of proposals) {
-      const end = endOf(terms);
-      if (end?.ending !== 'once' || terms.route.mode === 'buy') continue;
-      const five = withTerm(terms, end.path, month + launchTerms.agreementMonths);
-      expect([name, b.engine.businessStudies(strong, terms.line, five)]).toEqual([name, b.engine.businessStudies(strong, terms.line, terms)]);
-      expect([name, b.engine.launchReview(strong, five)]).toEqual([name, b.engine.launchReview(strong, terms)]);
-    }
   });
 });

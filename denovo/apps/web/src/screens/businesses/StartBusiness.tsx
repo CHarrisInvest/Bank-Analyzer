@@ -1,5 +1,5 @@
 /** Businesses > Catalog > starting one (12_business_lines.md §1): the way into the line, its terms, who must approve it and when, what it would come to, and signing it. */
-import { beyondUsual, businessCatalogUi, businessesUi, endOf, factsOf, fieldsOf, launchForm, termAt, termsHold, usualAt, type BusinessTerms, type GuidanceTopic, type LaunchField, type TermValue } from '@denovo/config';
+import { beyondUsual, businessCatalogUi, businessesUi, factsOf, fieldsOf, launchForm, termAt, termsHold, usualAt, type BusinessTerms, type GuidanceTopic, type LaunchField, type TermValue } from '@denovo/config';
 import type { CatalogLine, IssueRoom, LaunchProposal, LaunchReview, MonthRef, ServiceLane, WayStudy } from '@denovo/sim';
 import { Button, Figure, Figures, Panel, cx, formatMoney } from '@denovo/ui';
 import { useParams, useRouterState } from '@tanstack/react-router';
@@ -21,7 +21,7 @@ import styles from './Businesses.module.css';
 import { NEVER, keepsText, measureText, monthsText, standingIn, stopsOf, teamText, volumeText, type Route } from './catalog-words';
 import { FAMILY_TERMS } from './families';
 import { countedText, issueTexts } from './family/capital-markets-words';
-import { boardText, firstCapital, isCompany, laneText, onceText, payerOf, reachedText, readable, takenFor, type Launch } from './launch-words';
+import { boardText, firstCapital, isCompany, laneText, payerOf, reachedText, readable, takenFor, type Launch } from './launch-words';
 import { Closed, Stops } from './LineDetail';
 import { Facts, TermFields, drawUp, type Changes, type TermsProps } from './TermFields';
 import { useArrival } from './use-chosen';
@@ -297,7 +297,7 @@ function Projected({ launch, impact, line, now }: { readonly launch: Launch | nu
 
 /** What is signed, and what signing does. Pure, so that its words are tested on every line. */
 export function Review({ terms, proposed, now, review, launch, waits = null }: { readonly terms: BusinessTerms; readonly proposed: BusinessTerms; readonly now: MonthRef; readonly review: LaunchReview | null; readonly launch: Launch | null; /** What a service of the treasury desk lacks to do anything. */ readonly waits?: ServiceLane['waits'] }) {
-  const end = endOf(terms), filing = (review?.reviews ?? []).reduce((sum, { cost }) => sum + cost, 0);
+  const filing = (review?.reviews ?? []).reduce((sum, { cost }) => sum + cost, 0);
   return (
     <>
       <Panel title="What you sign" flush>
@@ -346,18 +346,11 @@ export function Review({ terms, proposed, now, review, launch, waits = null }: {
             </p>
           ) : null}
           {waits ? <p className={table.outside}>{launchForm.lane.waits[waits]}</p> : null}
-          {/* An agreement whose end is the end of the line has said so above. */}
-          {review?.once && end?.ending !== 'once' ? <p>{onceText(terms.line)}</p> : null}
           <p>{`The board weighs it as you sign. It is filed as ${monthName(now)} is played. Until then it can be withdrawn here, unless something else signed this month stands on it.`}</p>
           {review && !review.proposal ? (
             <p>
               {`No money is signed for here. It is approved to open in ${monthNameAt(now, now.period + review.months)} at the soonest. `}
               {isCompany(terms.line) ? `${payerOf(terms.line)} then pays the first capital into its company, and the company pays ${dollars(review.setup)} to set it up: two orders of their own, a month apart.` : `The bank then pays ${dollars(review.setup)} to set it up: an order of its own.`}
-            </p>
-          ) : null}
-          {end?.ending === 'once' && terms.route.mode !== 'buy' ? (
-            <p>
-              <strong>{`The agreement runs until ${monthNameAt(now, Number(termAt(terms, end.path)))}.`}</strong> {launchForm.endings.once}
             </p>
           ) : null}
           {launch ? <p>{`As projected: ${reachedText(launch, terms.line, now)}`}</p> : null}

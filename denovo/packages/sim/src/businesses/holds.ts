@@ -9,6 +9,7 @@ import { businessesUi, type BusinessCase } from '@denovo/config';
 import type { GameState } from '../game/state';
 import type { Catalog } from '../bank/catalog';
 import { stepRun } from '../bank/runs';
+import { replacedByOwn } from './card-desks';
 import { capitalOf } from './capital-markets';
 import { smallestTake } from './capital-markets-book';
 import { isStressed } from './service';
@@ -38,8 +39,8 @@ export function dealerGone(s: GameState, b: BusinessCase): boolean {
   const { swap } = b.terms;
   return !!swap && !!s.entityBooks?.swaps?.find((d) => d.id === b.id)?.history.at(-1)?.tape.failed.includes(swap.dealer);
 }
-/** Whether the bank has cards of its own, to which its customers are sent: an agent's program then wins nobody (`clearing.ts`). */
-export const cardsReplaced = (s: GameState, b: BusinessCase): boolean => !!b.terms.cards && !!s.entityBooks?.services?.desks.some((d) => d.issuing);
+/** Whether the bank has cards of its own beside an agent's program, to which its customers are sent: the program then wins nobody (`clearing.ts`). */
+export const cardsReplaced = (s: GameState, b: BusinessCase): boolean => replacedByOwn(s.entityBooks?.services?.desks, b);
 /** The holds that stop a lending desk altogether, its renewals with its new lines; under the others it still renews. */
 export const STOPS: ReadonlySet<Hold> = new Set<Hold>(['run', 'capital', 'newBank', 'regulator', 'ownerBills', 'ownerRestricted', 'ownerCapital', 'limit', 'behind', 'draw']);
 /** What a page says of a hold, wherever it says it: the first panel, and the panel of its family. */

@@ -124,8 +124,14 @@
     "newCover": "It is not renewed. New cover can be bought for the insurer once this has ended, at the price of that day.",
     "none": "It cannot be renewed.",
     "again": "The business can be closed at any time, and once nothing of it is left the line can be started again on a new agreement.",
-    "once": "The bank may have this line once: when it has closed, it cannot be started again.",
     "business": "There is nothing to renew."
+  },
+  "own": {
+    "title": "Renew its agreement",
+    "link": "Renew it on this page",
+    "runs": "Its agreement runs until {month}.",
+    "now": "Its agreement ends this month, unless it is renewed.",
+    "ended": "Its agreement ended in {month}. If the business has stopped for that, it must also be started again once the renewal is played."
   },
   "fails": {
     "relied": "About {percent:shocks.suppliers.annual} of such companies fail in a year. The business then takes nothing new for {count:shocks.suppliers.months.0} to {months:shocks.suppliers.months.1}, until a successor takes the agreement over on the same terms.",

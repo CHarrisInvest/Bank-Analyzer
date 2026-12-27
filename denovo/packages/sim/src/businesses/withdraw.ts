@@ -15,6 +15,7 @@ import type { DecisionPatch } from '../game/decisions';
 import { boxesWithout, dropKept, keptOf, SERVICE_FIELDS } from '../game/kept';
 import type { GameState } from '../game/state';
 import type { Proposal } from '../governance/consent';
+import { agreedWith, extendedNow } from './agreement';
 import { terms as licenseTerms } from './agency-license';
 import { proposal } from './lifecycle';
 import type { Desk } from './service';
@@ -89,6 +90,11 @@ function businessOrders(c: Catalog, s: GameState): Entry[] {
       add(b, { action: 'relicense', month, id, evidence: filing.evidence }, (x) => {
         forget(x, licenseTerms(c, b, filing));
         editCase(x, id, (y) => { const rest = (y.relicensing ?? []).slice(0, -1); return rest.length ? { ...y, relicensing: rest as typeof y.relicensing } : without(y, 'relicensing'); });
+      });
+    const longer = extendedNow(b, month);
+    if (longer !== null)
+      add(b, { action: 'extend', month, id, company: agreedWith(b), expires: longer, accepted: true }, (x) => {
+        editCase(x, id, (y) => { const rest = (y.renewals ?? []).slice(0, -1); return rest.length ? { ...y, renewals: rest as typeof y.renewals } : without(y, 'renewals'); });
       });
     if (b.status === 'queued' && b.signed === month) {
       const undo = (x: GameState) => {

@@ -1,3 +1,4 @@
+import { issuingDesk } from './card-desks';
 import {found,upheld,type Finding} from './findings';
 import { interrupted } from '../shocks/interrupted';
 import {takenBack} from './who-decides';
@@ -185,7 +186,7 @@ function remove(c:Catalog,s:GameState,a:Assignment){
   b.deferredFees[p]=Number(b.deferredFees[p])-t.fees;
   b.sales.deferredCosts[p]=Number(b.sales.deferredCosts[p])-t.costs;
   if(t.kind==='card'){
-   const r=s.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1)?.issuing;
+   const r=issuingDesk(s.entityBooks?.services?.desks)?.history.at(-1)?.issuing;
    const line=r?.books.find(x=>x.id===t.product);
    if(!line||!r)throw Error('Missing issuer');
    line.assigned=(line.assigned??0)+t.amount;line.balance-=t.amount;
@@ -206,7 +207,7 @@ export function position(id:number,x:Deal){
 }
 export function syncPositions(c:Catalog,s:GameState){
  const positions=s.bank.trustPositions=(s.entityBooks?.trusts??[]).flatMap(d=>d.deals.map(x=>position(d.id,x)));
- const desk=s.entityBooks?.services?.desks.find(d=>d.issuing),h=desk?.history.at(-1);
+ const desk=issuingDesk(s.entityBooks?.services?.desks),h=desk?.history.at(-1);
  if(h?.issuing)for(const b of h.issuing.books){
   const pooled=positions.reduce((n,x)=>n+(x.product===b.id?x.stock:0),0);
   if(!pooled&&!b.assigned)continue;

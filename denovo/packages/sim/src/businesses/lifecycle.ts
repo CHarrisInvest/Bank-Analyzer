@@ -1,20 +1,21 @@
 import { interrupted, stopped } from '../shocks/interrupted';
 import {brokerProgram} from '@denovo/config';
 import {withdrawn} from './equipment';
-import {discharged,submitLicense,reviewLicense} from './agency-license';
+import {submitLicense,reviewLicense} from './agency-license';
 import {agencyBars,creditFiles,terminated,annuityRoute,licenseExpiry} from './agency';
 import {providerDue,wealthBars} from './wealth';
 import {officerReview,trustBars} from './trust-office';
+import {asOf,endsIn,extended,extendedNow,extensionBar,told} from './agreement';
 import {offMarket} from './data-services';
-import {stopsOf,wouldStop} from './intake';
+import {hostGoing,stopsOf,wouldStop} from './intake';
 import {deskAt,openingPaid} from './companies';
 import {bankerBars} from './capital-markets';
 import {insurerBars,seizedAt} from './insurer';
 import {nameTaken} from './insurer-policies';
 import {titleCompanyBars} from './title-company';
 import {FINDINGS,type Finding} from './findings';
+import {discharged} from './companies';
 import {barMet,heldBy} from './line-history';
-export {startsAgain} from './line-history';
 import {issuerBars} from './mortgage';
 import { businessCommandSchema, type BusinessCase, type BusinessCommand } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
@@ -64,7 +65,7 @@ export function agreedUntil(state: GameState, b: BusinessCase) {
 const needsVote = (state: GameState, c: BusinessCase) =>
   c.terms.route.mode === 'buy' && !privateOwners(state.organization.listing);
 
-export function available(c: BusinessCase, action: Exclude<BusinessCommand['action'], 'launch'|'relicense'>, month: number) {
+export function available(c: BusinessCase, action: Exclude<BusinessCommand['action'], 'launch'|'relicense'|'extend'>, month: number) {
   switch (action) {
     case 'cancel': return c.effective === null && !['refused','cancelled'].includes(c.status);
     case 'offer': return ['effective','suspended','runoff'].includes(c.status) && c.offer?.month !== month;
@@ -79,7 +80,7 @@ const NOT_THERE = 'The bank has no such business.';
 const PENDING = 'Another order for it is signed this month. Give this one next month.';
 const RUN_OUT = 'The agreement it rests on has run out, or runs out this month.';
 /** Why each order is not open to a business where it stands. */
-const NOT_NOW: Record<Exclude<BusinessCommand['action'], 'launch' | 'relicense' | 'convert' | 'offer'>, string> = {
+const NOT_NOW: Record<Exclude<BusinessCommand['action'], 'launch' | 'relicense' | 'convert' | 'offer' | 'extend'>, string> = {
   cancel: 'It has been approved, or was refused or withdrawn. A business that has been approved is closed instead, whether or not it is set up.',
   runoff: 'Only a business that is at work or stopped can be closed.',
   renew: 'Only an approval that has run out can be renewed.',
@@ -113,11 +114,22 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     state.businesses = { ...state.businesses, cases: state.businesses.cases.map(b => b === prior ? { ...b, offer } : b) };
     return null;
   }
+  // The agreement of a card program, a trust department or a wealth business to a later month, on the terms it has. Nobody is asked: the board approved the terms.
+  if (parsed.data.action === 'extend') {
+    const order = parsed.data, prior = state.businesses.cases.find(b => b.id === order.id);
+    if (!prior) return reject(NOT_THERE);
+    const bar = extensionBar(state, prior, order, b => partnerGone(state, b));
+    if (bar) return reject(bar);
+    state.businesses = { ...state.businesses, cases: state.businesses.cases.map(b => b === prior ? extended(b, order) : b) };
+    return null;
+  }
   const conversion=parsed.data.action==='convert'?parsed.data:null;
   const upgrade=parsed.data.action==='launch'?parsed.data.terms.merchant?.upgradeFrom:undefined;
   // A processor's renewal waits for a desk that goes on: a runoff, a conversion or an upgrade would end it the same month.
   const ending=conversion?.id??upgrade??(parsed.data.action==='runoff'?parsed.data.id:undefined);
   if(ending!==undefined&&state.entityBooks?.services?.desks.find(d=>d.id===ending)?.merchant?.action==='renew')return reject('Its agreement with the card processor is being renewed this month. Close or convert it another month.');
+  const longer=ending===undefined?undefined:state.businesses.cases.find(b=>b.id===ending);
+  if(longer&&extendedNow(longer,month)!==null)return reject('Its agreement is being renewed this month. Close it or hand it over another month.');
   const priorDesk=state.businesses.cases.find(b=>b.id===(conversion?.id??upgrade));
   if(upgrade&&(parsed.data.action!=='launch'||!priorDesk||priorDesk.pending||priorDesk.status!=='effective'||
     state.entityBooks?.pending.some(o=>o.id===upgrade)||!state.entityBooks?.services?.desks.some(d=>d.id===upgrade)||
@@ -140,7 +152,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     action:'launch' as const,id:state.businesses.next,month,
     terms:{...(priorDesk?.terms.community?{community:asRenewed(priorDesk.terms.community)}:{}),
       ...(priorDesk?.terms.titleCompany?{titleCompany:asRenewed(priorDesk.terms.titleCompany)}:{}),
-      ...(priorDesk?.terms.syndication?{syndication:asRenewed(priorDesk.terms.syndication)}:{}),...(priorDesk?.terms.underwriter?{underwriter:asRenewed(priorDesk.terms.underwriter)}:{}),...(priorDesk?.terms.swap?{swap:asRenewed(priorDesk.terms.swap)}:{}),...(priorDesk?.terms.insurer?{insurer:asRenewed(priorDesk.terms.insurer)}:{}),...(priorDesk?.terms.arranger?{arranger:asRenewed(priorDesk.terms.arranger)}:{}),...(parsed.data.merchant?{merchant:parsed.data.merchant}:{}),...(priorDesk?.terms.platform?{platform:priorDesk.terms.platform}:{}),...(priorDesk?.terms.ndfi?{ndfi:priorDesk.terms.ndfi}:{}),...(priorDesk?.terms.abl?{abl:priorDesk.terms.abl}:{}),...(priorDesk?.terms.warehouse?{warehouse:priorDesk.terms.warehouse}:{}),...(priorDesk?.terms.correspondent?{correspondent:priorDesk.terms.correspondent}:{}),...(priorDesk?.terms.lease?{lease:{...priorDesk.terms.lease,vendor:parsed.data.vendor}}:{}),...(priorDesk?.terms.agency?{agency:{...priorDesk.terms.agency,expires:licenseExpiry(priorDesk,month)}}:{}),...(priorDesk?.terms.trust?{trust:priorDesk.terms.trust}:{}),...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),...(parsed.data.wealth?{wealth:parsed.data.wealth}:{}),line:parsed.data.wealth?'networking':priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
+      ...(priorDesk?.terms.syndication?{syndication:asRenewed(priorDesk.terms.syndication)}:{}),...(priorDesk?.terms.underwriter?{underwriter:asRenewed(priorDesk.terms.underwriter)}:{}),...(priorDesk?.terms.swap?{swap:asRenewed(priorDesk.terms.swap)}:{}),...(priorDesk?.terms.insurer?{insurer:asRenewed(priorDesk.terms.insurer)}:{}),...(priorDesk?.terms.arranger?{arranger:asRenewed(priorDesk.terms.arranger)}:{}),...(parsed.data.merchant?{merchant:parsed.data.merchant}:{}),...(priorDesk?.terms.platform?{platform:priorDesk.terms.platform}:{}),...(priorDesk?.terms.ndfi?{ndfi:priorDesk.terms.ndfi}:{}),...(priorDesk?.terms.abl?{abl:priorDesk.terms.abl}:{}),...(priorDesk?.terms.warehouse?{warehouse:priorDesk.terms.warehouse}:{}),...(priorDesk?.terms.correspondent?{correspondent:priorDesk.terms.correspondent}:{}),...(priorDesk?.terms.lease?{lease:{...priorDesk.terms.lease,vendor:parsed.data.vendor}}:{}),...(priorDesk?.terms.agency?{agency:{...priorDesk.terms.agency,expires:licenseExpiry(priorDesk,month)}}:{}),...(priorDesk?.terms.trust?{trust:asOf(priorDesk.terms.trust,priorDesk)}:{}),...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),...(parsed.data.wealth?{wealth:parsed.data.wealth}:{}),line:parsed.data.wealth?'networking':priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
   }:parsed.data;
   const book = state.businesses;
   let c: BusinessCase;
@@ -172,7 +184,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     }
     const election=brokerProgram(terms.wealth)?.annuity;
     const direct=election?.agencyId;
-    if(direct&&book.cases.some(x=>brokerProgram(x.terms.wealth)?.annuity?.agencyId===direct&&!['refused','cancelled'].includes(x.status)))return reject('That agency already places annuities for another business.');
+    if(direct&&book.cases.some(x=>brokerProgram(x.terms.wealth)?.annuity?.agencyId===direct&&!['refused','cancelled'].includes(x.status)&&!discharged(state,x,month)))return reject('That agency already places annuities for another business.');
     if(direct&&!book.cases.some(x=>x.id===direct&&x.terms.agency&&annuityRoute(x.terms.agency,election,month)&&!agencyBars(state,x).length&&x.status==='effective'&&!x.pending&&
       state.entityBooks?.services?.desks.some(d=>d.id===direct)))return reject('Annuities can be placed only through an agency of the group that is at work and licensed for them.');
     if(terms.wealth&&terms.wealth.expires<=month)return reject(RUN_OUT);
@@ -190,6 +202,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if (state.entityBooks?.pending.some(o=>o.id===request.id)) return reject('An order for its money is signed this month. Give this one next month.');
     if (prior.pending) return reject(PENDING);
     if (!available(prior, request.action, month)) return reject(NOT_NOW[request.action]);
+    if((request.action==='restart'||request.action==='renew')&&hostGoing(catalog,state,prior))return reject('The business it is part of is to be closed or handed over this month, and it would end with it. Withdraw that order first.');
     // What would stop it again at the lock stops the order here, on every line. A license and capital are asked for below, as at a launch.
     const {community,titleCompany,syndication,underwriter,insurer,swap,arranger}=prior.terms,signed=community??syndication??underwriter??swap??arranger;
     // A renewal is locked with the month: but for a corporation's, a restart waits for it.
@@ -200,6 +213,8 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
       if(first==='expired'&&agreedUntil(state,prior)>month)return reject('Its agreement is renewed as the month is played. Start it the month after.');
       if(first||short)return reject(first?FINDINGS[first]:String(short));
     }
+    // The month's renewal counts from its lock, and the restart is asked at the same lock: it waits a month, as the other families' does.
+    if(request.action==='restart'&&(endsIn(prior,month-1)??Infinity)<=month)return reject(extendedNow(prior,month)===null?RUN_OUT:'Its agreement is renewed as the month is played. Start it the month after.');
     if(prior.terms.ndfi&&request.action==='restart'&&prior.terms.ndfi.expires<=month)return reject(RUN_OUT);
     if(prior.terms.abl&&request.action==='restart'&&prior.terms.abl.expires<=month)return reject(RUN_OUT);
     if(prior.terms.warehouse&&request.action==='restart'&&prior.terms.warehouse.expires<=month)return reject(RUN_OUT);
@@ -216,7 +231,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     const bars = [...(['restart','renew'].includes(request.action) ? lockBars(catalog, regional, state, c, c.pending) : []), ...titleCompanyBars(state,c),
       ...agencyBars(state,c), ...insurerBars(catalog,state,c), ...issuerBars(catalog,state,c), ...powers(catalog, regional, state, p, c.terms.route.mode),
       ...(state.setup.homeState !== c.jurisdiction ? ['Jurisdiction changed'] : [])];
-    if (bars[0]) return reject(barMet(catalog, state, bars[0]), 'business.powers');
+    if (bars[0]) return reject(request.action === 'launch' ? bars[0] : barMet(catalog, state, c, bars[0]), 'business.powers');
     c.vote = needsVote(state, c);
     c.consent = month;
     const m = deliberate(catalog, state, proposal(catalog, c), true, false, openingPaid(state, c));
@@ -261,7 +276,7 @@ export function lockBars(catalog: Catalog, regional: RegionalModel | null, state
   if(c.terms.abl&&month>=c.terms.abl.expires)bars.push('ABL agreement expired');
   if(c.terms.warehouse&&month>=c.terms.warehouse.expires)bars.push('Warehouse agreement expired');
   if(c.terms.correspondent&&month>=c.terms.correspondent.expires)bars.push('respondent agreement expired');
-  if(c.terms.issuing&&month>=c.terms.issuing.expires)bars.push('processor expired');
+  if(c.terms.issuing&&month>=(endsIn(c)??0))bars.push('processor expired');
   if(c.terms.trust&&c.reviews.some(r=>r.kind==='powers'&&r.due<=month))bars.push(...trustBars(catalog,state,c));
   if(c.terms.wealth&&(c.status!=='queued'||action))bars.push(...wealthBars(catalog,state,c));
   bars.push(...bankerBars(catalog,state,c),...insurerBars(catalog,state,c));
@@ -269,7 +284,7 @@ export function lockBars(catalog: Catalog, regional: RegionalModel | null, state
   const host=action==='restart'||action==='renew'?hostOf(catalog,state,c):undefined;
   if(host&&stopping(catalog,regional,state,host))bars.push('Requires active '+host.terms.line);
   if(action==='restart'){
-    if(c.terms.cards&&month>=c.terms.cards.expires)bars.push('issuer contract expired');
+    if(c.terms.cards&&month>=(endsIn(c)??0))bars.push('issuer contract expired');
     // Lines that settle for others are stopped again at once by what still stands.
     if(settlesForOthers(c)&&interrupted(state,c.id))bars.push('Settlement interrupted. Review before restarting.');
   }
@@ -283,6 +298,12 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
   for (const c of state.businesses.cases) {
     if (c.offer?.month === month) log(state, c, 'sale proposed at ' + c.offer.askingCents + ' cents, no buyer. Book and obligations retained.');
     officerReview(catalog,state,c);
+    const longer=extendedNow(c,month);
+    if(longer!==null){
+      const message=told(c,longer);
+      state.businesses.events.push({id:c.id,month,message});
+      state.changes.push({month,area:'corporate',mode:'manual',kind:'action',control:'business.'+c.terms.line,to:message,unit:'text'});
+    }
     if(c.relicensing){
       const event=reviewLicense(catalog,regional,state,c,rng);
       if(event)log(state,c,event,c.relicensing.at(-1)?.granted===false);
@@ -432,8 +453,8 @@ function stopBars(catalog: Catalog, regional: RegionalModel | null, state: GameS
   if(c.terms.correspondent&&c.terms.correspondent.expires<=state.meta.monthIndex)bars.push("Correspondent agreement expired");
   bars.push(...titleCompanyBars(state,c));
   bars.push(...agencyBars(state,c),...issuerBars(catalog,state,c),...trustBars(catalog,state,c),...wealthBars(catalog,state,c),...bankerBars(catalog,state,c),...insurerBars(catalog,state,c));
-  if(c.terms.issuing&&state.meta.monthIndex>=c.terms.issuing.expires)bars.push('processor expired');
-  if(c.terms.cards && state.meta.monthIndex>=c.terms.cards.expires)bars.push('issuer contract expired');
+  if(c.terms.issuing&&state.meta.monthIndex>=(endsIn(c)??0))bars.push('processor expired');
+  if(c.terms.cards && state.meta.monthIndex>=(endsIn(c)??0))bars.push('issuer contract expired');
   if (c.jurisdiction !== state.setup.homeState) bars.push('Jurisdiction changed');
   return bars;
 }

@@ -12,7 +12,7 @@ import type {ValidationResult} from '../game/decisions';
 import {decisionsOf} from '../game/month/parts';
 import type {GameState} from '../game/state';
 import type {MarketModel} from '../markets/model';
-import {discharged} from './agency-license';
+import {discharged} from './companies';
 import {licenseExpiry} from './agency';
 import type {EntityBooks,Subsidiary} from './books';
 import {busyWith,invalidTax,NOT_SET_UP,OVER,overdueTax,PENDING} from './insurer';

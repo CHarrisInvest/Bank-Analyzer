@@ -11,7 +11,7 @@ import type { DecisionPatch } from '../game/decisions';
 import type { GameState } from '../game/state';
 import { pow } from '../core/dmath';
 import { interrupted } from '../shocks/interrupted';
-import { deskAt, woundDown } from './companies';
+import { deskAt, discharged } from './companies';
 import { billsOf, drainOf, handOn, held, serves, settleOf } from './hand-on';
 import { moneyOf } from './restart';
 import { mostAtOnce } from './settle';
@@ -115,7 +115,7 @@ export function followed(way: Closing, s: GameState, first: Step | null, play: P
   if (first) act(copy, first);
   play(copy, REACH, (x) => {
     const b = x.businesses.cases.find((one) => one.id === id);
-    if (!b || woundDown(x, b as BusinessCase, x.meta.monthIndex)) {
+    if (!b || discharged(x, b as BusinessCase, x.meta.monthIndex)) {
       ends = x.meta.monthIndex;
       return true;
     }

@@ -133,7 +133,7 @@ describe('who decides the treasury', () => {
     expect(refused(frozen, game, patch)).toEqual([]);
     frozen.advance(game, { target: { months: 3 }, stopOn: [] });
     const reopened = frozen.load(frozen.save(game));
-    expect(SAVE_VERSION).toBe(118); // 2026-12-26, the rest of Stage 34: the other banks’ businesses, interest missed at the desks, the allowance of owned companies. No account is new. 117 was its four repairs.
+    expect(SAVE_VERSION).toBe(119); // 2026-12-27, the pieces before Stage 36’s acceptance: the renewals of a business’s own agreement, there only once one is signed. No account is new. 118 was, 2026-12-26, the rest of Stage 34: the other banks’ businesses, interest missed at the desks, the allowance of owned companies. No account is new. 117 was its four repairs.
     expect(frozen.hash(reopened)).toBe(frozen.hash(game));
     expect(reopened.settings.depositPolicy).toEqual(game.settings.depositPolicy);
     expect(reopened.settings).toMatchObject({ fundingPolicy: { joinHomeLoanBank: false, useNetwork: policiesConfig.funding.house.useNetwork, bidForPublicFunds: true }, rateRiskPolicy: { hedgeBand: { low: 0.1, high: 0.5 }, swapMonths: 60 }, securitiesPolicy: { targetShareOfAssets: 0.3, heldToMaturityShare: 0.25 } });

@@ -1,3 +1,4 @@
+import { endsIn } from './agreement';
 import { bankingLine, dealerReceipt } from '@denovo/config';
 import type { BankConfig, BrokerageContract, BusinessTerms, Delivery } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
@@ -221,7 +222,7 @@ export function transferPositions(s: GameState, book: Services, locked: ReturnTy
           l.a.staffing &&
           l.a.funding &&
           l.b.terms.wealth &&
-          l.b.terms.wealth.expires > month,
+          (endsIn(l.b) ?? 0) > month,
       )
     )
       return 'No effective two-sided permission';

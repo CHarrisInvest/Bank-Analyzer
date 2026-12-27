@@ -14,6 +14,7 @@ import { parentCatalog } from '../corporate/books';
 import type { GameState } from '../game/state';
 import type { MarketModel } from '../markets/model';
 import type { RegionalModel } from '../regional/model';
+import { discharged } from './companies';
 import { companyLicense, ownerMoney, type CompanyLicense, type OwnerMoney } from './company-license';
 import { coverBar, handedTo, insurerTeam, shortfall, stopsOf, taken, type Close, type Desk } from './insurer';
 import { bears, estimate, sum, ticketOf } from './insurer-book';
@@ -183,7 +184,7 @@ export function insurerDetail(c: Catalog, s: GameState, b: BusinessCase, _: Mark
     policy: d ? { ...d.policy } : null, handed: d ? { manual: mode('manual'), policy: mode('policy'), delegated: mode('delegated') } : null, buys: d ? investing(d.policy, warned) ?? null : null,
     people: team, notice: !closing || team[1] === 0 ? null : d?.exit === last?.month ? 'go' : 'given', held,
     joins: waited && !held ? Math.max(month, d?.hire ?? month + (b.terms.route.mode === 'partner' ? 0 : c.config.staffing.hiring.producerMonths)) : null, each: policies.team * ticketOf(c.config), teams: d?.seats ?? 0, layer: d ? layerOf(c, s, d) : null,
-    agencies: d ? s.businesses.cases.filter((x) => x.terms.agency && !['cancelled', 'refused', 'marketplace'].includes(x.status)).map((x) => ({ id: x.id, line: x.terms.line, share: d.appointment?.agency === x.id ? d.appointment.share : 0, why: appointmentBar(s, d, { agency: x.id, share: 1 }) })) : [],
+    agencies: d ? s.businesses.cases.filter((x) => x.terms.agency && !['cancelled', 'refused', 'marketplace'].includes(x.status) && !discharged(s, x, s.meta.monthIndex)).map((x) => ({ id: x.id, line: x.terms.line, share: d.appointment?.agency === x.id ? d.appointment.share : 0, why: appointmentBar(s, d, { agency: x.id, share: 1 }) })) : [],
     storms: (book?.accidents ?? []).filter((a) => a.storm).map((a) => {
       const now = estimate(c.config, a, month - 1), borne = a.cover ? bears(a.cover, now) : 0;
       return { month: a.month, first: estimate(c.config, a, a.month), now, borne, kept: now - borne, received: a.cover?.received ?? 0, paid: a.paid, by: a.cover ? labelOf(a.cover.reinsurer) : null };

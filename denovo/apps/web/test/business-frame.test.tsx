@@ -217,7 +217,7 @@ describe('an insurer its state has taken over (finding R3-16)', () => {
 });
 
 const some = (more: object): Business => ({ id: 1, status: 'effective', terms: { line: 'insurer', route: { mode: 'build' } }, pending: null, reviews: [], bars: [], entity: null, exposure: 0, constraints: { funding: true, staffing: false, operational: false, capacity: 0, intake: false }, ...more,
-  standing: { bars: [], holds: [], seized: false, severance: 3, opened: true, finished: false, host: null, interrupted: false, down: [], next: null, close: null, restart: null, refusal: null, again: true, joins: null, ...(more as { standing?: object }).standing } }) as unknown as Business;
+  standing: { bars: [], holds: [], seized: false, severance: 3, opened: true, finished: false, host: null, interrupted: false, down: [], next: null, close: null, restart: null, refusal: null, services: [], joins: null, ...(more as { standing?: object }).standing } }) as unknown as Business;
 const none = { cases: [], profiles: [] } as unknown as BusinessesView;
 
 describe('a word for each figure beside it', () => {
@@ -244,7 +244,7 @@ describe('a word for each figure beside it', () => {
     expect(says('ria', 3)).toContain('are paid for three months after');
   });
   it('says that one nothing can start again is to be wound down', () => {
-    const c = some({ status: 'suspended', standing: { close, again: false, restart: { open: false, stands: [{ what: 'expired', why: 'x', until: null, companies: [], agreement: null, signed: false, owed: 0, holds: 0 }] } } });
+    const c = some({ status: 'suspended', standing: { close, restart: { open: false, stands: [{ what: 'expired', why: 'x', until: null, companies: [], agreement: null, signed: false, owed: 0, holds: 0 }] } } });
     expect(said(none, c)).toContain('It is to be wound down: nothing starts it again');
   });
 });

@@ -147,20 +147,6 @@ describe('what a launch as drafted would meet', () => {
   });
 });
 
-describe('whether a line may be had once', () => {
-  it('is told of a launch as the closing form tells it of the business, for every line', () => {
-    const onces = authority.profiles.filter((p) => {
-      const { terms } = need(p.modes.map((mode) => engine.launchProposal(strong, p.id, mode)).find((one) => one !== null)), { once } = engine.launchReview(strong, terms), s = { ...strong };
-      s.businesses = { ...s.businesses, next: 2, cases: [{ id: 1, terms, jurisdiction: s.setup.homeState, vote: false, signed: from, consent: from, filed: null, earliest: null, effective: null, reviews: [], extended: false, status: 'queued', pending: null }] };
-      expect([p.id, once]).toEqual([p.id, !need(engine.businesses(s).cases[0]).standing.again]);
-      return once;
-    }).map((p) => p.id);
-    expect(onces).toEqual(expect.arrayContaining(['treasury', 'mortgage', 'servicing', 'sba', 'baas_sponsor', 'lockbox', 'trust', 'agentCards']));
-    expect(onces).not.toContain('abl');
-    expect(engine.launchReview(strong, drawn(strong, 'mortgage', 'buy').terms).once).toBe(false);
-  });
-});
-
 describe('the odds of a launch’s reviews', () => {
   it('are those of Risk, Applications for the same kinds, on every line and way', () => {
     const { kinds } = engine.applications(strong), seen = new Set<string>();

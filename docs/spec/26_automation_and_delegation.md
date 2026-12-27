@@ -176,7 +176,8 @@ not substitute for it (20 §2.1). A checkpoint includes only applied changes.
 - **Stop conditions** (player-selected defaults): any blocking inbox item; any always-ask
   recommendation; any red alert; board or regulator letter; deal milestone; failed bank in
   footprint; macro regime change announcement; a standing-order stop; plan variance beyond a
-  tolerance; quarter end (optional).
+  tolerance; quarter end (optional); a business that comes to need the player's answer, by the rule of
+  Home's "waits for you" (optional, off until chosen: 9.35.59).
 - During auto-advance the month-end summary is condensed to a ticker; a recap covers the whole
   skipped period (KPIs start vs end, notable events, automated decisions count).
 - Speed is bounded only by processing time; no artificial delays.

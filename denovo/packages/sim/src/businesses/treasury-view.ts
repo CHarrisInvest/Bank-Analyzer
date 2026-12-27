@@ -9,6 +9,7 @@ import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import { commercialCards } from './powers';
 import { recent, serviceMonth, type ServiceMonth } from './service-view';
+import { hostOf } from './standing';
 import { blockedModule, boxesBar, clientsBusy, clientTermsBar, handoverBar, liveModules, moduleName, type BoxClose } from './treasury';
 
 export type TreasuryWait = 'remoteDeposit' | 'domesticWire' | 'businessCards';
@@ -77,7 +78,7 @@ export function treasuryDetail(c: Catalog, s: GameState, b: BusinessCase): Treas
     family: 'treasury', id: d.id, service, winding: over, terms, ran: last?.terms ?? null, automatic: d.policy.mode !== 'manual', sweeps: live.some((m) => m.name === 'sweep'),
     termsClosed: clientsBusy(s, host, d) ?? clientTermsBar(s, host, d, false), handoverClosed: clientsBusy(s, host, d) ?? handoverBar(s, host, d, '', null), customers: last?.stock ?? 0,
     services: ALL.map((name): TreasuryServiceRow => {
-      const own = s.businesses.cases.findLast((x) => x.terms.line === name && !['cancelled', 'refused'].includes(x.status)), tariff = name === 'integratedPayables' ? q.payables : q.modules[name], use = last?.treasury?.uses.find((x) => x.name === name);
+      const own = s.businesses.cases.findLast((x) => x.terms.line === name && !['cancelled', 'refused'].includes(x.status) && hostOf(c, s, x)?.id === host.id), tariff = name === 'integratedPayables' ? q.payables : q.modules[name], use = last?.treasury?.uses.find((x) => x.name === name);
       const there = own && d.modules?.some((m) => m.id === own.id);
       const waits = !blockedModule(name, scanner, domestic, cards) ? null : name === 'remoteCapture' ? 'remoteDeposit' as const : name === 'internationalWire' ? 'domesticWire' as const : 'businessCards' as const;
       return {

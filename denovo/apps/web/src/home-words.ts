@@ -10,7 +10,7 @@ import { plain, tell } from './business-words';
 import { monthNameAt } from './figures';
 import type { EngineApi } from './engine/api';
 import { alertText, AREA_NAMES } from './labels';
-import { askedText, closingOwes, dollars, lineName, pageLink, waitsOf, type BusinessesView } from './screens/businesses/words';
+import { askedText, closingOwes, dollars, isPurchase, lineName, pageLink, waitsOf, type BusinessesView } from './screens/businesses/words';
 
 const words = homeUi;
 const fill = (text: string, values: Readonly<Record<string, string>>): string => text.replace(/\{([a-z]+)\}/g, (all, key: string) => values[key] ?? all);
@@ -55,7 +55,9 @@ export function waitingOf(view: BusinessesView, owing?: Owing): { readonly answe
       continue;
     }
     const renewal = renewalOf(c, view.month);
-    if (renewal !== null) dates.push({ ...about, what: words.waits.renewal, month: renewal });
+    // In that very month it waits for the player: after it the approval has run out. A purchase is never completed, renewed or not.
+    if (renewal === view.month && !isPurchase(c)) answers.push({ ...about, what: words.waits.renewalNow });
+    else if (renewal !== null) dates.push({ ...about, what: words.waits.renewal, month: renewal });
     // No sum is asked for here: only the page plays the closing forward and knows what this month needs.
     const owes = closingOwes(c);
     if (owes !== null) answers.push({ ...about, what: owes > 0 ? fill(words.waits.owes, { amount: dollars(owes) }) : words.waits.clear, closing: true });

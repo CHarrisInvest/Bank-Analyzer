@@ -49,7 +49,7 @@ function Row({ id, name, under, chosen, asked, onChoose, children }: RowProps) {
 }
 
 /** How many more months an agreement is to run. */
-function Longer({ agreement, now, onSigned }: { readonly agreement: NonNullable<AgreementRow['renewal']['agreement']>; readonly now: MonthRef; readonly onSigned: () => void }) {
+export function Longer({ agreement, now, onSigned }: { readonly agreement: NonNullable<AgreementRow['renewal']['agreement']>; readonly now: MonthRef; readonly onSigned: () => void }) {
   const { order, least, most, proposed } = agreement;
   const [typed, setTyped] = useState(String(proposed - now.period));
   const [from, to] = [least - now.period, most - now.period];

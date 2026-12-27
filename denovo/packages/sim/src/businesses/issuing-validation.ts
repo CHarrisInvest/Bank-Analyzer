@@ -1,3 +1,4 @@
+import { issuingDesk } from './card-desks';
 import { z } from 'zod';
 import { MARKETING_CHANNELS, issuePolicy, type Processor } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
@@ -219,7 +220,7 @@ export function invalidStatements(c: Catalog, s: GameState) {
   const loans = s.bank.loans,
     g = loans.grid,
     records = g.issuing;
-  const r = s.entityBooks?.services?.desks.find((d) => d.issuing)?.history.at(-1)?.issuing;
+  const r = issuingDesk(s.entityBooks?.services?.desks)?.history.at(-1)?.issuing;
   if (!r) return records !== undefined || s.bank.rewardPayable !== undefined;
   if (
     !records ||

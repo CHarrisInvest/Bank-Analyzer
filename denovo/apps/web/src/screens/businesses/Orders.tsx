@@ -114,7 +114,6 @@ function Handover({ business, open, onSigned }: FormProps) {
   return (
     <>
       <TermFields terms={terms} fields={handoverFields(terms, proposed)} changes={changes} problems={problems} now={month.period} set={(path, value) => setChanges((all) => ({ ...all, [path]: value }))} explain={setTold} />
-      {business.standing.again ? null : <p className={table.outside}>{words.closing.handed}</p>}
       {told ? <p className={table.muted}>{`${told.label}. ${told.what} ${told.risks ?? ''}`.trim()}</p> : null}
       {given.length > 0 ? (
         <section aria-label="What comes with these terms">

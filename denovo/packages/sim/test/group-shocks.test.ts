@@ -9,7 +9,7 @@ import { need, titleBench } from '../bin/title-company';
 import { entriesBetween, periodRecord, type Ledger } from '../src/accounting/ledger';
 import { classTotal } from '../src/bank/measures';
 import { BALANCE_SHEET_CLASSES } from '../src/accounting/coa';
-import { woundDown } from '../src/businesses/companies';
+import { discharged } from '../src/businesses/companies';
 import type * as Storms from '../src/businesses/insurer-storms';
 import { exposure } from '../src/businesses/powers';
 import { derivedRng, parseSeed, type Rng } from '../src/core/rng';
@@ -410,7 +410,7 @@ describe('the way out while they last', () => {
         if (seized) expect(entity(INSURER)).toMatchObject({ distributionCeiling: 0, waiting: 0, distributionBar: expect.stringContaining('nothing comes home') as string });
         for (const id of COMPANIES) {
           const left = cashOf(s, id) - child(s, id).tax.payable;
-          if (!woundDown(s, caseOf(s, id), at) || !left) continue;
+          if (!discharged(s, caseOf(s, id), at) || !left) continue;
           const { distributionCeiling, waiting, distributionBar } = entity(id);
           expect(distributionCeiling + waiting, `company ${id} in month ${at}`).toBe(id === INSURER ? 0 : left);
           // Never a cent more, and where it waits, not one.

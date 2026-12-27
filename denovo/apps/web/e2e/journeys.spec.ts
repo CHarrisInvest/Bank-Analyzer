@@ -244,7 +244,25 @@ test('a business from the catalog to its first month, to work, to its end: every
   await expect(page.getByRole('table', { name: linesBeyondUi.forecast.title }).getByRole('row', { name: new RegExp(`^${nameOf('servicing')}`) })).toBeVisible();
   await expect(page.getByRole('main')).not.toContainText(name);
   await go(page, 'businesses/catalog?line=treasury');
-  await expect(page.getByRole('region', { name, exact: true })).toContainText('Closed to the bank for good.');
+  await expect(page.getByRole('region', { name, exact: true })).not.toContainText('Closed to the bank');
+
+  // Nothing is left of it, so the line may be had again: a business of its own number, application and results, beside the record of the first.
+  const second = game.businesses.next + 1;
+  await launch(page, line, 'partner');
+  await toApproval(page);
+  await pay(page);
+  await play(page, 2);
+  await expect(region(page, 'Can it do business').getByRole('row', { name: /^Working / })).toBeVisible();
+  await sameEverywhere(page, second, line, how);
+  await go(page, 'businesses/active');
+  const list = page.getByRole('grid', { name: 'The bank’s businesses' });
+  await expect(list.getByRole('link', { name, exact: true })).toHaveAttribute('href', `#/play/businesses/line/${String(second)}`);
+  await expect(region(page, 'Closed, refused and withdrawn').getByRole('row', { name: row })).toHaveCount(1);
+  await go(page, 'home');
+  await expect(home).toHaveCount(1);
+  await go(page, own);
+  await expect(region(page, 'What became of it')).toContainText('It has been proposed again since.');
+  await plain(page);
 });
 
 for (const [way, says] of [['liftout', 'hires a team away for a business'], ['build', 'builds a business itself']] as const)

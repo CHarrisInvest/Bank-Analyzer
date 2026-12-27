@@ -307,7 +307,7 @@ test('brings home the money of a company that is over', async ({ page }) => {
   await expect(became).toContainText('nothing is left of it');
 });
 
-test('says of a line refused who refused it and when it may be asked again, and of one closed for good that it is', async ({ page }) => {
+test('says of a line refused who refused it and when it may be asked again, and of one closed and over that it may be started again', async ({ page }) => {
   const game = await openBusinesses(page, 'refused');
   await goToBusiness(page, game, 'trust');
   const became = page.getByRole('region', { name: 'What became of it' });
@@ -319,26 +319,25 @@ test('says of a line refused who refused it and when it may be asked again, and 
   await expect(detail).toContainText(`Closed to the bank until ${again}.`);
   await expect(detail).not.toContainText('This must be mended first.');
   await goToBusiness(page, game, 'treasury');
-  await expect(became).toContainText('The line is closed to the bank for good: it cannot be started again.');
+  await expect(became).toContainText('It has wound down, and nothing is left of it. The line may be started again, as a new proposal.');
   await page.getByRole('link', { name: 'Its line in the catalog' }).press('Enter');
-  await expect(page.getByRole('region', { name: nameOf('treasury'), exact: true })).toContainText('Closed to the bank for good.');
-  // What works through it can never be there either, and nothing says to start it first.
+  await expect(page.getByRole('region', { name: nameOf('treasury'), exact: true })).not.toContainText('for good');
+  // What works through it waits for the next one.
   await page.evaluate(() => { location.hash = '#/play/businesses/catalog?line=lockbox'; });
   const service = page.getByRole('region', { name: nameOf('lockbox'), exact: true });
-  await expect(service).toContainText('which the bank has closed for good. It can never be started again.');
-  await expect(service).not.toContainText('Start that line first');
+  await expect(service).toContainText('It needs Treasury management at work first.');
+  await expect(service).toContainText('Start that line first');
   await plain(page);
 });
 
-test('tells that a line ends for good before its closing is signed, and what the month runs on beside what is set', async ({ page }) => {
+test('tells when a line may be started again before its closing is signed, and what the month runs on beside what is set', async ({ page }) => {
   const game = await openBusinesses(page, 'desks');
   await goToBusiness(page, game, 'treasury');
   await orders(page).getByRole('button', { name: 'Close it' }).press('Enter');
-  await expect(orders(page)).toContainText('The line is then closed to the bank for good, and every service that works through it with it: none of them can ever be started again.');
-  // Approved and never set up, this one would start again had it been at work: closed now, it is gone.
+  await expect(orders(page)).toContainText('Once nothing is left of it, and every service that works through it is closed too, the line may be started again, as a new proposal.');
   await goToBusiness(page, game, 'abl');
   await orders(page).getByRole('button', { name: 'Close it' }).press('Enter');
-  await expect(orders(page)).toContainText('The line is then closed to the bank for good: it can never be started again.');
+  await expect(orders(page)).toContainText('Once nothing is left of it the line may be started again, as a new proposal.');
   await plain(page);
 });
 

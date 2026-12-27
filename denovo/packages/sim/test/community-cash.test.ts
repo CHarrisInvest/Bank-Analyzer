@@ -5,7 +5,7 @@ import {leafOf} from '../src/accounting/coa';
 import {credit,debit,post} from '../src/accounting/ledger';
 import {taxLate} from '../src/businesses/books';
 import {awaitingCommunity,earmarked,wanting} from '../src/businesses/community';
-import {discharged} from '../src/businesses/agency-license';
+import {discharged} from '../src/businesses/companies';
 import {entityProblem} from '../src/businesses/entity-validation';
 import {exposure} from '../src/businesses/powers';
 import {cents} from '../src/core/money';

@@ -149,8 +149,8 @@ describe('the dates on Home', () => {
     }
   }, 30_000);
   it('have a renewal no more once an order for the same business is signed, whichever it is', async () => {
-    const { engine, game: s } = BUSINESS_GAMES.expired(await marketAssets(), true), { id } = need(s.businesses.cases.at(-1)), renewals = (x: GameState) => waitingOf(engine.businesses(x)).dates.filter((one) => one.what === homeUi.waits.renewal).map((one) => [one.id, one.month]);
-    expect(renewals(s)).toEqual([[id, s.meta.monthIndex]]);
+    const { engine, game: s } = BUSINESS_GAMES.expired(await marketAssets(), true), { id } = need(s.businesses.cases.at(-1)), renewals = (x: GameState) => waitingOf(engine.businesses(x)).answers.filter((one) => one.what === homeUi.waits.renewalNow).map((one) => one.id);
+    expect(renewals(s)).toEqual([id]);
     for (const action of ['renew', 'cancel'] as const) {
       const game = copyOf(engine, s);
       expect(engine.submitDecisions(game, { business: { id, month: s.meta.monthIndex, action } })).toMatchObject({ ok: true });

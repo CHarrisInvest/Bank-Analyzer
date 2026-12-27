@@ -23,9 +23,7 @@ export const businessOrdersUiSchema = versioned(1, {
     starts: sentence,
     /** Whether the line may be started again after it; the second where other lines are part of it; and what a handover puts at risk where it may not. */
     again: sentence,
-    once: sentence,
-    onceWith: sentence,
-    handed: sentence,
+    againWith: sentence,
     /** `{after}` is how many months its people are paid for once their work is over, which each line's own closing decides. */
     people: z.strictObject({ stay: sentence.includes('{after}'), leave: sentence.includes('{after}'), outside: sentence }),
     /** `{owner}` is who owns the company. */

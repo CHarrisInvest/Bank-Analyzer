@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {groupConfig} from '@denovo/config';
 import type {GameState} from '../src/index';
 import {priceLevel} from '../src/game/compliance';
-import {woundDown} from '../src/businesses/companies';
+import {discharged} from '../src/businesses/companies';
 import {exposure} from '../src/businesses/powers';
 import {companyBench,LINES,lineOf,need} from '../bin/company-lines';
 
@@ -38,7 +38,7 @@ describe.each(LINES.map(x=>x.id))('%s',id=>{
  it('closes from the month after it was set up, before anybody works there, and pays its people off once at most',()=>{
   const s=engine.load(start),at=need(b.authorize(s,lineOf(id))[0]);
   b.form(s,at);b.open(s,at);b.sign(s,b.act(s,'runoff',at));b.play(s);
-  for(let k=0;!woundDown(s,b.caseOf(s,at),s.meta.monthIndex);k++){
+  for(let k=0;!discharged(s,b.caseOf(s,at),s.meta.monthIndex);k++){
    if(k>40)throw Error('Never wound down');
    expect(b.entity(s,at)).toMatchObject({distributionCeiling:0,distributionBar:expect.stringContaining('winding down') as string});
    expect(b.allowed(s,b.batch(s,[at,'distribute',1]))).toBe(false);b.play(s);
@@ -100,7 +100,7 @@ describe('a company nobody rescues',()=>{
   b.play(s,3);expect(need(b.entity(s,at).support).lacks).toBeGreaterThan(lacks);
   // Told to close, its bills are paid in one order and what is left of that goes home.
   b.sign(s,b.act(s,'runoff',at));b.play(s);
-  for(let k=0;!woundDown(s,b.caseOf(s,at),s.meta.monthIndex);k++){
+  for(let k=0;!discharged(s,b.caseOf(s,at),s.meta.monthIndex);k++){
    if(k>20)throw Error('Never wound down');
    const due=need(b.entity(s,at).support).lacks;
    if(due&&b.allowed(s,b.batch(s,[at,'capitalize',due])))b.sign(s,b.batch(s,[at,'capitalize',due]));

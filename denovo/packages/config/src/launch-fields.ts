@@ -36,8 +36,8 @@ const fieldSchema = z.strictObject({
   hold: z.enum(['least', 'most', 'team']).optional(),
   because: sentence.optional(),
   decimals: z.int().min(0).max(3).optional(),
-  /** What the end of an agreement means for its line: an order renews it; or the line may be started again once it is wound down; or neither. */
-  ending: z.enum(['renewed', 'again', 'once']).optional(),
+  /** What the end of an agreement means for its line: an order renews it, or the line may be started again once it is wound down. */
+  ending: z.enum(['renewed', 'again']).optional(),
   /** A part an agreement may have or go without: a family's own form adds it, and the plain form shows it once it is there. */
   optional: z.literal(true).optional(),
   /** By value of the terms, what the player reads. */
@@ -72,14 +72,12 @@ export const launchFieldsSchema = versioned(1, {
   /** What an agency sells, by product. */
   mix: z.record(line, sentence),
   /** What is said of the end of an agreement, by its `ending`: at the field, in the guidance and in the review. */
-  endings: z.strictObject({ renewed: sentence, again: sentence, once: sentence }),
+  endings: z.strictObject({ renewed: sentence, again: sentence }),
   /** Of a service of the treasury desk, beside its people and before it is signed: the desk's customers, how many the people named would serve, and what it lacks to do anything. */
   lane: z.strictObject({
     has: sentence.includes('{customers}'), grows: sentence.includes('{customers}').includes('{ready}'), serves: sentence.includes('{people}').includes('{first}').includes('{full}'), short: sentence, most: sentence,
     waits: z.strictObject({ remoteDeposit: sentence, domesticWire: sentence, businessCards: sentence }),
   }),
-  /** What is said before signing of a line the bank may have once: by itself, or with services that work through it. */
-  once: z.strictObject({ alone: sentence, with: sentence }),
   /** What is said of terms better than the usual, which no field of the form allows. */
   beyond: sentence,
   /** What is said where each term is within its bounds and the schema still refuses them together. */

@@ -12,9 +12,10 @@ import { TermFields, type TermsProps } from '../TermFields';
 import { useFamily } from '../use-family';
 import { useFamilyTeam } from '../use-family-team';
 import { lineName, pageLink } from '../words';
+import { AgreementEnd, OwnRenewal } from './agreement';
 import { ClientOrders, Flows, handingOrder, HowItWorks, Months } from './clients';
 import { clientsText, hadClients, short } from './clients-words';
-import { apartText, endingText, feesText, kindName, kindSays, officerText, reviewText, serviceText, trustTeamTexts } from './trust-words';
+import { apartText, feesText, kindName, kindSays, officerText, reviewText, serviceText, trustTeamTexts } from './trust-words';
 
 const words = trustUi;
 
@@ -86,13 +87,18 @@ export function Clients({ view, now }: { readonly view: Pick<TrustView, 'clients
 
 export function TrustOrders({ business, now }: FamilyProps) {
   const view = useFamily('trust', business.id);
-  return view ? <ClientOrders business={business.id} now={now} orders={[handingOrder(business.id, now, view.handing, 'Trust company')]} /> : null;
+  return view ? (
+    <>
+      <OwnRenewal business={business.id} now={now} />
+      <ClientOrders business={business.id} now={now} orders={[handingOrder(business.id, now, view.handing, 'Trust company')]} />
+    </>
+  ) : null;
 }
 
 export function TrustPanels({ business, now }: FamilyProps) {
   const view = useFamily('trust', business.id), over = business.standing.finished;
   if (!view) return null;
-  const { module, officer, review, funds, slump, services, atRisk, terms } = view, ending = endingText(business.terms), last = view.months.at(-1);
+  const { module, officer, review, funds, slump, services, atRisk, terms } = view, last = view.months.at(-1);
   return (
     <>
       {over && view.clients.length === 0 ? null : <Clients view={view} now={now} />}
@@ -133,7 +139,7 @@ export function TrustPanels({ business, now }: FamilyProps) {
               </Figure>
             ) : null}
             <Figure label="Its agreement runs until" value={monthNameAt(now, terms.expires)}>
-              {ending}
+              <AgreementEnd business={business} />
             </Figure>
           </Figures>
         </Panel>

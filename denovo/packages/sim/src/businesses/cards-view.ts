@@ -4,6 +4,7 @@
  * is held and owed, the agreement's dates, and what stands against each order. Every figure is the desk's own record. Reads
  * alone; money in cents.
  */
+import { endsIn } from './agreement';
 import type { BusinessCase, BusinessTerms, IssuePolicy } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
@@ -100,7 +101,7 @@ export function cardsDetail(c: Catalog, s: GameState, b: BusinessCase): CardsVie
   const last = d.history.at(-1), policy = d.issuing ?? issuing?.policy, over = d.exit !== undefined || b.status === 'runoff', company = cards?.issuer ?? issuing?.processor ?? '';
   const accepted = policy ? underwriting(c, policy).weights : [];
   return {
-    family: 'cards', id: b.id, own: !!issuing, replaced: cardsReplaced(s, b), winding: over, company, brand: issuing?.coBrand ?? null, expires: cards?.expires ?? issuing?.expires ?? 0, customers: last?.stock ?? 0, outstanding: last?.cards?.receivable ?? last?.issuing?.outstanding ?? 0,
+    family: 'cards', id: b.id, own: !!issuing, replaced: cardsReplaced(s, b), winding: over, company, brand: issuing?.coBrand ?? null, expires: endsIn(b) ?? 0, customers: last?.stock ?? 0, outstanding: last?.cards?.receivable ?? last?.issuing?.outstanding ?? 0,
     handoverClosed: clientsBusy(s, b, d) ?? handoverBar(s, b, d, company, null),
     terms: issuing && policy ? { ...b.terms, issuing: { ...issuing, policy } } : b.terms, ran: last?.issuing?.policy ?? null, termsClosed: !issuing ? null : over ? 'It is winding down: its terms stay as they are until the last cardholder has gone.' : null,
     tiers: !policy ? [] : c.config.issuing.approve.map((approves, i) => ({ tier: i + 1, accepted: Number(accepted[i]) > 0, approves, limit: (last?.issuing?.books ?? []).reduce((n, book) => n + (book.tiers[i]?.limit ?? 0), 0) })),

@@ -140,13 +140,20 @@ describe('a line stopped as its agreement ran out', () => {
     expect(at().status).toBe('effective');
   });
 
+  /** A business whose agreement ended as the month opened, stopped for it. */
+  async function ended(line: string) {
+    const { s, engine } = await need(DESKS[line])(), copy = structuredClone(s), { id, terms } = need(copy.businesses.cases[0]);
+    const agreement = need((terms.abl ?? terms.warehouse ?? terms.ndfi ?? terms.correspondent ?? terms.cards ?? terms.issuing ?? terms.trust ?? terms.wealth) as { expires: number } | undefined);
+    agreement.expires = copy.meta.monthIndex;
+    need(copy.businesses.cases[0]).status = 'suspended';
+    return restartOf(engine, copy, id).stands;
+  }
   it('has none to name where the agreement cannot be renewed', async () => {
-    for (const line of ['abl', 'warehouse_lending', 'fund_finance', 'correspondent_banking', 'agentCards', 'trust', 'privateBanking']) {
-      const { s, engine } = await need(DESKS[line])(), copy = structuredClone(s), { id, terms } = need(copy.businesses.cases[0]);
-      const agreement = need((terms.abl ?? terms.warehouse ?? terms.ndfi ?? terms.correspondent ?? terms.cards ?? terms.trust ?? terms.wealth) as { expires: number } | undefined);
-      agreement.expires = copy.meta.monthIndex;
-      need(copy.businesses.cases[0]).status = 'suspended';
-      expect(restartOf(engine, copy, id).stands, line).toEqual(expect.arrayContaining([expect.objectContaining({ what: 'expired', agreement: null })]));
-    }
+    for (const line of ['abl', 'warehouse_lending', 'fund_finance', 'correspondent_banking'])
+      expect(await ended(line), line).toEqual(expect.arrayContaining([expect.objectContaining({ what: 'expired', agreement: null })]));
+  }, 60_000);
+  it('names the company it is renewed with, or its own page where there is none', async () => {
+    for (const [line, key] of [['agentCards', 'cardIssuer'], ['ownCards', 'cardProcessor'], ['trust', 'own'], ['privateBanking', 'own']] as const)
+      expect(await ended(line), line).toEqual(expect.arrayContaining([expect.objectContaining({ what: 'expired', agreement: `b1.${key}`, signed: false })]));
   }, 60_000);
 });

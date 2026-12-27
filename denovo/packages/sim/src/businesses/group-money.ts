@@ -16,7 +16,8 @@ import { administrative } from '../corporate/access';
 import { retirement } from '../corporate/programs';
 import { ownerBills, ownerFree } from './data-services';
 import { capitalShort, firstCapital } from './issue-room';
-import { DOUBT, type PlayOn } from './pay-in';
+import type { PlayOn } from './pay-in';
+import { worded } from './refusals';
 import { exposure, isParent, profile } from './powers';
 import { leastCapital } from './proposed-terms';
 import { homeBar, mostAtOnce, parentBars, purseOf } from './settle';
@@ -131,8 +132,6 @@ export interface EntityFacts { readonly id: number; readonly finished: boolean; 
 const YEAR = 12, { least: LEAST, climb: CLIMB, steps: STEPS } = groupMoneyUi.reckoned.room;
 const whole = (cents: number) => Math.floor(Math.max(0, cents) / 100) * 100;
 const reasonOf = (result: ValidationResult): string | null => (result.ok ? null : (result.issues[0]?.reason ?? 'The order is not open now.'));
-/** Why an order for the group's money is refused: under the board's bar of confidence it lets no sum go, and its word for one too large would be untrue. */
-const worded = (c: Catalog, s: GameState, why: string | null) => (why === 'Risk exceeds mandate' && s.governance.sentiment <= c.config.governance.concern ? DOUBT : why);
 
 function companyOf(c: Catalog, s: GameState, b: BusinessCase, facts: EntityFacts | undefined, take: Take): GroupCompany {
   const month = s.meta.monthIndex, { entity } = profile(c, b.terms.line), desk = entity === 'bank', x = s.entityBooks?.children.find((one) => one.scope === b.id);

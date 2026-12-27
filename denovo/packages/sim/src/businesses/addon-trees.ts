@@ -17,7 +17,6 @@ import type { RegionalModel } from '../regional/model';
 import { commissioning, type facilities } from './brokerage';
 import { barOf, NO_REASON, NOT_SET_UP, SIGNED, type TryOut } from './desk-terms';
 import { catalogLine, launchReview, type CatalogLine } from './line-catalog';
-import { barMet, GONE } from './line-history';
 import { issuerBars } from './mortgage';
 import { commercialCards, exposure, profile } from './powers';
 import { proposedTerms } from './proposed-terms';
@@ -119,10 +118,8 @@ export interface AddonStep {
   readonly tree: TreeId;
   readonly kind: StepKind;
   readonly depth: number;
-  readonly on: readonly { readonly step: string; readonly asks: StepBond; readonly met: boolean; /** Whether that step can never be there any more. */ readonly gone: boolean }[];
+  readonly on: readonly { readonly step: string; readonly asks: StepBond; readonly met: boolean }[];
   readonly state: StepState;
-  /** Whether the bank can never have it any more: its line, or the one that carries it, is closed for good. */
-  readonly gone: boolean;
   /** The line it is, or is part of: the one the bank has, or the one it could sign for first; null where it is none's. */
   readonly line: string | null;
   readonly lines: readonly string[];
@@ -284,11 +281,9 @@ export function addonTrees(c: Catalog, regional: RegionalModel | null, s: GameSt
   /** Of the lines a step is part of, those the bank has, one at work first. */
   const had = (rule: StepRule) => rule.lines.flatMap((id) => living(id) ?? []).sort((a, b) => Number(b.at === 'atWork') - Number(a.at === 'atWork'));
   const has = ({ b, at, ready }: Living): Now => ({ state: at, line: b.terms.line, business: b.id, missing: [], cost: span([exposure(b.terms.route)]), ready });
-  /** Whether the bank has closed a line, or the one it is part of, for good. */
-  const lost = (id: string) => lineOf(id).held?.what === 'once' || barMet(c, s, ACTIVE + id) !== ACTIVE + id;
   /** A line the bank does not have, by the ways of it a step is started in. */
   function toStart(rule: StepRule, modes: readonly LaunchMode[] = ['partner', 'build', 'liftout']): Now {
-    const rows = rule.lines.filter((id) => !living(id)).map((id) => ({ id, ways: lineOf(id).ways.filter((way) => modes.includes(way.mode)) })), row = rows.find(({ ways }) => ways.some((way) => way.open)) ?? rows.find(({ id }) => !lost(id)) ?? rows[0];
+    const rows = rule.lines.filter((id) => !living(id)).map((id) => ({ id, ways: lineOf(id).ways.filter((way) => modes.includes(way.mode)) })), row = rows.find(({ ways }) => ways.some((way) => way.open)) ?? rows[0];
     if (!row) return { state: 'closed', line: rule.lines[0] ?? null, business: null, missing: [] };
     const ways = row.ways.filter((way) => way.open).map((way) => way.mode), months = span(row.ways.map((way) => way.months));
     return { state: ways.length ? 'open' : 'closed', line: row.id, business: null, missing: ways.length ? [] : [...new Set(row.ways.flatMap((way) => way.bars))], ways, cost: span(row.ways.map((way) => way.setup)), months: months && { ...months, from: 'signing' } };
@@ -338,7 +333,7 @@ export function addonTrees(c: Catalog, regional: RegionalModel | null, s: GameSt
       const asked = launchReview(c, regional, s, terms), extra = asked.reviews.filter((review) => !base.reviews.some((x) => x.kind === review.kind));
       return [{ id, mode, missing: base.open ? asked.bars : base.bars, extra, facility: rule.monthly === OVERSIGHT }];
     });
-    const one = tried.find(({ missing }) => !missing.length) ?? tried.find(({ id }) => !lost(id)) ?? tried[0];
+    const one = tried.find(({ missing }) => !missing.length) ?? tried[0];
     if (!one) return { state: 'closed', line: free[0] ?? null, business: null, missing: [] };
     const { lead, license } = c.config.brokerage, wait = rule.id === 'brokerAnnuity' ? Math.max(lead, license) : rule.id === 'brokerMargin' ? 2 * lead : lead, reviewed = one.extra.map((review) => review.months);
     return {
@@ -350,7 +345,7 @@ export function addonTrees(c: Catalog, regional: RegionalModel | null, s: GameSt
 
   function ofOrder(rule: StepRule): Now {
     const own = had(rule)[0];
-    const line = rule.lines.find((id) => !lost(id)) ?? rule.lines[0] ?? null;
+    const line = rule.lines[0] ?? null;
     if (!own) return { state: 'closed', line, business: null, missing: [ACTIVE + String(line)] };
     const at = { line: own.b.terms.line, business: own.b.id };
     if (own.at !== 'atWork') return { ...at, state: 'closed', missing: [own.at === 'coming' ? NOT_SET_UP : NOT_NOW] };
@@ -391,21 +386,16 @@ export function addonTrees(c: Catalog, regional: RegionalModel | null, s: GameSt
     return { ...at, state: last?.lender ? 'earning' : 'closed', missing: last?.lender ? [] : [stepNeeded('sbaLender')], record: { files: last?.track ?? 0, asked: q.record, months: Math.min(q.season, h?.length ?? 0), trial: q.season } };
   }
 
-  const gone = new Set<string>(), now = new Map<string, Now>(), depths = new Map<string, number>();
+  const now = new Map<string, Now>(), depths = new Map<string, number>();
   const steps = STEPS.map((rule): AddonStep => {
     const own = had(rule)[0];
     const seen = rule.tree === 'merchant' ? ofMerchant(rule) : rule.kind === 'line' ? (own ? has(own) : toStart(rule)) : rule.kind === 'signed' || (rule.kind === 'either' && !own) ? ofSigned(rule) : rule.kind === 'order' || rule.kind === 'either' ? ofOrder(rule) : rule.kind === 'page' ? ofPage(rule) : rule.kind === 'earned' ? ofRecord(rule) : ofBook(rule);
-    // What waits for a line that is closed for good waits for ever, and says so.
-    const missing = [...new Set(seen.missing.map((bar) => barMet(c, s, bar)))], once = seen.line !== null && seen.business === null && seen.state === 'closed' ? lineOf(seen.line).held : null;
-    // Beside that nothing is to be mended.
-    const ever = missing.filter((bar) => bar.startsWith(GONE) || (once?.what === 'once' && bar === once.why)), at: Now = { ...seen, missing: ever.length ? ever : missing };
-    now.set(rule.id, at);
-    if (ever.length) gone.add(rule.id);
+    now.set(rule.id, seen);
     const depth = rule.on[0] ? (depths.get(rule.on[0].step) ?? 0) + 1 : 0, monthly = rule.monthly && figureAt(c.config, rule.monthly.path);
     depths.set(rule.id, depth);
     return {
-      id: rule.id, tree: rule.tree, kind: rule.kind, depth, lines: rule.lines, term: rule.term ?? null, on: rule.on.map(({ step, asks: bond }) => ({ step, asks: missing.includes(stepNeeded(step)) ? ('start' as const) : bond, met: ['atWork', 'passed'].includes(now.get(step)?.state ?? ''), gone: gone.has(step) })),
-      ways: [], cost: null, months: null, ready: null, record: null, ...at, gone: gone.has(rule.id), monthly: monthly === undefined ? null : Math.round(monthly * (rule.monthly?.prices ? s.staff.prices : 1)),
+      id: rule.id, tree: rule.tree, kind: rule.kind, depth, lines: rule.lines, term: rule.term ?? null, on: rule.on.map(({ step, asks: bond }) => ({ step, asks: seen.missing.includes(stepNeeded(step)) ? ('start' as const) : bond, met: ['atWork', 'passed'].includes(now.get(step)?.state ?? '') })),
+      ways: [], cost: null, months: null, ready: null, record: null, ...seen, monthly: monthly === undefined ? null : Math.round(monthly * (rule.monthly?.prices ? s.staff.prices : 1)),
     };
   });
   return { month, steps };

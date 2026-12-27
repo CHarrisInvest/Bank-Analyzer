@@ -16,7 +16,7 @@ export const lineProductsUiSchema = versioned(1, {
   source: sentence,
   adds: z.record(z.string(), z.strictObject({ says: sentence, also: z.array(z.string()).min(1).optional(), apart: z.literal(true).optional() })),
   comes: sentence,
-  states: words('none', 'gone', 'refused', 'proposed', 'expired', 'unopened', 'purchase', 'atWork', 'idle', 'stopped', 'closing', 'closed', 'once'),
+  states: words('none', 'refused', 'proposed', 'expired', 'unopened', 'purchase', 'atWork', 'idle', 'stopped', 'closing', 'closed'),
   /** Whose customers stand in a column of what the bank's customers hold. */
   holdings: z.array(z.strictObject({ holding: z.enum(HOLDINGS), lines: z.array(z.string()).min(1), says: sentence })),
   /** The lines whose holdings count for the Community Reinvestment Act, and the one whose do not: they are the holding company's. */

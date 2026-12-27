@@ -195,10 +195,10 @@ test('says at a line’s own address why it is closed, that the bank has it, or 
   await expect(page).toHaveTitle(/^Catalog, Businesses/);
 });
 
-test('says at a line’s own address that it is closed for good, or until when it was refused, with nothing to mend, and is arrived at by its heading', async ({ page }) => {
+test('says at a line’s own address until when it was refused, with nothing to mend, and is arrived at by its heading', async ({ page }) => {
   await openBusinesses(page, 'refused');
   const closed = page.getByRole('region', { name: 'Not open to the bank' });
-  for (const [line, says] of [['treasury', 'Closed to the bank for good.'], ['trust', /Closed to the bank until [A-Z][a-z]+ 20\d\d\./], ['lockbox', 'Closed to the bank for good.']] as const) {
+  for (const [line, says] of [['trust', /Closed to the bank until [A-Z][a-z]+ 20\d\d\./]] as const) {
     await go(page, `#/play/businesses/start/${line}`);
     await expect(page.getByRole('heading', { level: 2, name: `Start a business: ${nameOf(line)}` })).toBeFocused();
     await expect(closed).toContainText(says);
@@ -252,21 +252,20 @@ test('signs for no less than is usual, says why at the field, and tells what nob
   await plain(page);
 });
 
-test('says before signing that a line may be had only once, and proposes the longest agreement for it', async ({ page }) => {
+test('proposes an agreement of the usual length, and says at the field and in the guidance what its end means', async ({ page }) => {
   await openBusinesses(page, 'atWork');
   await page.evaluate(() => {
     location.hash = '#/play/businesses/start/agentCards?way=partner';
   });
-  const once = launchForm.endings.once;
+  const { renewed } = launchForm.endings;
   await next(page, 'terms').press('Enter');
   const terms = page.getByRole('region', { name: 'Terms', exact: true }), field = terms.getByLabel('How long the agreement runs', { exact: true });
-  await expect(field).toHaveValue('120');
-  await expect(terms.getByText(once)).toBeVisible();
+  await expect(field).toHaveValue('60');
+  await expect(terms.getByText(renewed)).toBeVisible();
   await field.focus();
-  await expect(guide(page)).toContainText(once);
+  await expect(guide(page)).toContainText(renewed);
   for (const step of ['approvals and dates', 'projection', 'review and sign']) await next(page, step).press('Enter');
-  await expect(page.getByRole('region', { name: 'What signing does' })).toContainText(`${once}`);
-  await expect(page.getByRole('region', { name: 'What signing does' })).toContainText(/The agreement runs until [A-Z][a-z]+ 20\d\d\./);
+  await expect(page.getByRole('region', { name: 'What signing does' })).not.toContainText(/for good|only once/);
   await plain(page);
 });
 

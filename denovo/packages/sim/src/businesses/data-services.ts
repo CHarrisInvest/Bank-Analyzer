@@ -19,7 +19,7 @@ import {returnSchedule} from '../bank/tax';
 import {monthIndex} from '../core/ids';
 import {createCalendar} from '../core/time';
 import {taxMoved,type EntityBooks,type Subsidiary} from './books';
-import {discharged} from './agency-license';
+import {discharged} from './companies';
 import {invalidTax,overdueTax} from './insurer';
 import {log} from './lifecycle';
 import {isParent,profile} from './powers';

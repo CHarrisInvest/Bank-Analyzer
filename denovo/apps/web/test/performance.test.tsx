@@ -72,7 +72,7 @@ describe('the parts of the company as the screen has them', () => {
     const { engine, game } = played('processing'), view = shown(engine, game, { cut: 'product' }), now = monthOf(game);
     const own = need(view.rows.find((row) => row.kind === 'business' && row.part === null)), rows = [{ ...own, key: 'business.9', business: 9 }, own];
     const name = rowName(own, view, now);
-    expect(rowNames({ ...view, rows }, now)).toEqual([`${name}, second`, `${name}, first`]);
+    expect(rowNames({ ...view, rows }, now)).toEqual([`Second: ${name}`, `First: ${name}`]);
     expect(rowNames({ ...view, rows: [own] }, now)).toEqual([name]);
   });
 

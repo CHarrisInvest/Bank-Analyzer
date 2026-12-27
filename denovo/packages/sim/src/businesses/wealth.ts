@@ -1,3 +1,4 @@
+import { asOf } from './agreement';
 import { interrupted } from '../shocks/interrupted';
 import {dealerStanding,dealerRoom} from './dealer';
 import {brokerProgram} from '@denovo/config';
@@ -50,7 +51,7 @@ export function providerWithdraws(t: WealthContract, paid: number, month: number
 }
 
 export function providerDue(s: GameState, b: BusinessCase) {
-  const t = b.terms.wealth;
+  const t = b.terms.wealth && asOf(b.terms.wealth, b);
   if (!t?.network?.review) return false;
   const d = s.entityBooks?.services?.desks.find((x) => x.id === b.id);
   const h = d?.history.at(-1);
@@ -64,7 +65,7 @@ export function providerDue(s: GameState, b: BusinessCase) {
 }
 
 export function wealthBars(c: Catalog, s: GameState, b: BusinessCase) {
-  const t = b.terms.wealth;
+  const t = b.terms.wealth && asOf(b.terms.wealth, b);
   if (!t) return [];
   const bars: string[] = [];
   if (t.expires <= s.meta.monthIndex) bars.push('Wealth agreement expired');

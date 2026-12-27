@@ -20,7 +20,7 @@ import type { Business } from '../words';
 import { ClientOrders, Flows, handingOrder, HowItWorks, Months } from './clients';
 import { clientsText, hadClients, headsText, short } from './clients-words';
 import { capitalRows, comesText, deliveryBar, deliveryOrder, deliveryTexts, flowTexts, memberText, standingText } from './dealer-words';
-import { endingText } from './trust-words';
+import { AgreementEnd, OwnRenewal } from './agreement';
 import {
   advisersText, apartText, feesText, fundsText, howOf, isServiceField, lookText, policyForm, productText, recordBar, recordTexts, runsText, scoreText, serviceFields, serviceHolds, serviceName, serviceState, wealthTeamTexts,
 } from './wealth-words';
@@ -241,7 +241,12 @@ export function NetCapital({ dealer, now }: { readonly dealer: DealerView; reado
 
 export function WealthOrders({ business, now }: FamilyProps) {
   const view = useFamily('wealth', business.id);
-  return view ? <ClientOrders business={business.id} now={now} orders={[...serviceOrders(business, view, now), ...(view.dealer ? [deliveryAct(business, view.dealer.delivery, now)] : []), handingOrder(business.id, now, view.handing, ['networking', 'brokerDealer'].includes(view.line) ? 'Broker' : 'Investment adviser', view.partner?.name ?? null)]} /> : null;
+  return view ? (
+    <>
+      <OwnRenewal business={business.id} now={now} />
+      <ClientOrders business={business.id} now={now} orders={[...serviceOrders(business, view, now), ...(view.dealer ? [deliveryAct(business, view.dealer.delivery, now)] : []), handingOrder(business.id, now, view.handing, ['networking', 'brokerDealer'].includes(view.line) ? 'Broker' : 'Investment adviser', view.partner?.name ?? null)]} />
+    </>
+  ) : null;
 }
 
 export function WealthPanels({ business, now }: FamilyProps) {
@@ -292,7 +297,7 @@ export function WealthPanels({ business, now }: FamilyProps) {
               </Figure>
             ) : null}
             <Figure label="Its agreement runs until" value={monthNameAt(now, terms.expires)}>
-              {endingText(business.terms)}
+              <AgreementEnd business={business} />
             </Figure>
           </Figures>
         </Panel>

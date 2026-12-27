@@ -1,12 +1,13 @@
 import { bankConfig, bidFor, businessesUi, declineProgram, partnershipsUi, renewAgreement, renewProgram, type BusinessCase } from '@denovo/config';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { AgreementRow, createEngine, GameState, MonthIndex, PartnershipsView } from '../src/index';
+import { endsIn } from '../src/businesses/agreement';
 import { terminated } from '../src/businesses/agency';
 import { withdrawn } from '../src/businesses/equipment';
 import * as terms_ from '../src/businesses/desk-terms';
 import * as stand from '../src/businesses/standing';
 import { wouldStop } from '../src/businesses/intake';
-import { asksRestart, barsNow, startsAgain } from '../src/businesses/lifecycle';
+import { asksRestart, barsNow } from '../src/businesses/lifecycle';
 import { exposure, profile } from '../src/businesses/powers';
 import { companiesOf, ON_NOBODY } from '../src/shocks/companies';
 import { mandate as agency } from '../bin/agency';
@@ -96,9 +97,10 @@ describe.each(Object.entries(AT_WORK))('at work: %s', (line, open) => {
   });
   it('tells what its end and a failure would do as the rules of its line do, and offers only what the engine takes', async () => {
     const { s, engine } = await open(), item = () => need(s.businesses.cases.find((one) => one.terms.line === line) ?? s.businesses.cases[0]);
-    if (item().terms.merchant && !s.entityBooks?.services?.desks[0]?.history.length) {
-      // A processor's agreement is renewed against its last statement: there is none before the first month has closed.
-      expect(need(of(engine.partnerships(s), item().id)[0]).renewal.why).toBe('It can be renewed once the business has closed its first month.');
+    if ((item().terms.merchant ?? endsIn(item())) !== undefined && !s.entityBooks?.services?.desks[0]?.history.length) {
+      // A processor's agreement is renewed against its last statement, and a business's own once it has worked: there is neither before the first month has closed.
+      const view = engine.partnerships(s);
+      expect(need([...of(view, item().id), ...view.own][0]).renewal.why).toBe('It can be renewed once the business has closed its first month.');
       engine.advance(s, { target: { months: 1 }, stopOn: [] });
     }
     tells(s, engine, item());
@@ -150,14 +152,14 @@ function tells(s: GameState, engine: Engine, item: BusinessCase) {
   expect(month).toBe(view.month);
 }
 
-it('knows which lines may be started a second time', () => {
-  // A line that is wound down and gone: its place is free, or the bank may never have it again.
+it('lets every line be started a second time', () => {
+  // A line that is wound down and gone: its place is free.
   for (const line of ['agentCards', 'treasury', 'privateBanking', 'trust', 'mortgage', 'sba', 'syndications', 'customerSwaps', 'abl', 'merchant', 'baas_sponsor', 'agency']) {
     const s = copy(strong), month = s.meta.monthIndex, terms = need(b.engine.launchProposal(s, line, 'build')).terms;
     s.businesses = { ...s.businesses, next: 2, cases: [{ id: 1, terms, jurisdiction: s.setup.homeState, vote: false, signed: 0, consent: 0, filed: 0, earliest: 1, effective: 1, reviews: [], extended: false, status: 'runoff', pending: null }] };
     // Its desk has served its last customer.
     s.entityBooks = { children: [], pending: [], services: { desks: [{ id: 1, completed: month - 1, hires: [], history: [] }], markets: [] } } as unknown as NonNullable<GameState['entityBooks']>;
-    expect([line, b.engine.submitDecisions(s, { business: { action: 'launch', id: 2, month, terms } }).ok]).toEqual([line, startsAgain(terms)]);
+    expect([line, b.engine.submitDecisions(s, { business: { action: 'launch', id: 2, month, terms } }).ok]).toEqual([line, true]);
   }
 });
 

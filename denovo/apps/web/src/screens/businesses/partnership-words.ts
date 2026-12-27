@@ -61,12 +61,12 @@ export function endText(row: AgreementRow, now: MonthRef): string {
 }
 /** Whether it can be renewed, and how; and where it cannot, what the bank can do instead. */
 export function renewalText({ renewal, again, restarts, until, failed }: AgreementRow): readonly string[] {
-  if (failed) return [words.failed.renewal, ...(again === null ? [] : [again ? words.renewals.again : words.renewals.once])];
+  if (failed) return [words.failed.renewal, ...(again ? [words.renewals.again] : [])];
   switch (renewal.how) {
     case 'order': return [words.renewals.order, ...(restarts ? [words.renewals.started] : [])];
     case 'atEnd': return [words.renewals.atEnd];
     case 'newCover': return [words.renewals.newCover];
-    case 'none': return until === null ? [words.renewals.business] : [words.renewals.none, ...(again === null ? [] : [again ? words.renewals.again : words.renewals.once])];
+    case 'none': return until === null ? [words.renewals.business] : [words.renewals.none, ...(again ? [words.renewals.again] : [])];
   }
 }
 export function noticeText({ kind, review, failure, failed }: AgreementRow, now: MonthRef): string {

@@ -46,6 +46,7 @@ export const SAMPLES: readonly string[] = [
   'cdc #7 advance 5000000 cents Reg W collateral or limit',
   'cdc #7 distribute 5000000 cents settled',
   'agency #3 replacement license filed, review due 14',
+  'networking #3 agreement renewed to month 74',
   'agency #3 replacement license granted, explicit restart required',
   'agency #3 replacement license refused',
   // service desks
