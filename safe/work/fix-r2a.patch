@@ -1,3 +1,16 @@
+diff --git a/denovo/apps/web/e2e/group-money.spec.ts b/denovo/apps/web/e2e/group-money.spec.ts
+index f8999c68..f5324d83 100644
+--- a/denovo/apps/web/e2e/group-money.spec.ts
++++ b/denovo/apps/web/e2e/group-money.spec.ts
+@@ -68,7 +68,7 @@ test('the page tells what the holding company owes and the order that pays it, a
+     await go(page, 'corporate/structure');
+     if (k < 3) {
+       await expect(panel).toContainText('Signed: it offers');
+-      await expect(panel).toContainText('No other order is needed.');
++      await expect(panel).toContainText('no other order is needed for its own debts');
+       await expect(panel).not.toContainText('close a company');
+       await expect(panel.getByRole('combobox')).toHaveCount(0);
+     }
 diff --git a/denovo/apps/web/src/group-words.ts b/denovo/apps/web/src/group-words.ts
 index 69eec4b0..e8fa5ae7 100644
 --- a/denovo/apps/web/src/group-words.ts
@@ -34,6 +47,200 @@ index 69eec4b0..e8fa5ae7 100644
    return [
      ...(way.way === 'stock' && way.shares ? [put(owed.ways.stock.says, { shares: way.shares.toLocaleString('en-US'), price: exactly(way.amount / way.shares), amount: about(way.amount) })] : []),
      way.clears === null ? put(unclear, { count: String(followed) }) : way.again === null ? put(clears, { month: monthNameAt(now, way.clears) }) : put(lapses, { month: monthNameAt(now, way.clears), again: monthNameAt(now, way.again) }),
+diff --git a/denovo/apps/web/src/screens/corporate/record-tables.ts b/denovo/apps/web/src/screens/corporate/record-tables.ts
+index 4b0b4b91..6b1607fe 100644
+--- a/denovo/apps/web/src/screens/corporate/record-tables.ts
++++ b/denovo/apps/web/src/screens/corporate/record-tables.ts
+@@ -230,7 +230,7 @@ export const pointsOf = (score: number): number => Math.round(score * 10) / 10;
+ /** How a rating follows from its points, in the agency's own figures. */
+ export const ratingSays = (): string => {
+   const { stressSteps, watchGap, shortMonths, cashPenalty, macroPoints, sectorPoints, bounds, scale } = ratings, value: Readonly<Record<string, string>> = {
+-    steps: String(stressSteps), gap: String(watchGap), months: String(shortMonths), short: 'BB', penalty: String(cashPenalty), worst: scale.at(-1)?.[0] ?? '', economy: String(macroPoints), sector: String(sectorPoints), trend: share(Math.abs(bounds.cycle[1]), 0),
++    steps: String(stressSteps), gap: String(watchGap), months: String(shortMonths), short: 'BB', penalty: String(cashPenalty), worst: scale.at(-1)?.[0] ?? '', distress: scale.at(-2)?.[0] ?? '', economy: String(macroPoints), sector: String(sectorPoints), trend: share(Math.abs(bounds.cycle[1]), 0),
+   };
+   return `${notes.rating} ${notes.points}`.replace(/\{(\w+)\}/g, (all, key: string) => value[key] ?? all);
+ };
+diff --git a/denovo/apps/web/test/owner-debts.test.ts b/denovo/apps/web/test/owner-debts.test.ts
+index f4e0b3ff..1e718373 100644
+--- a/denovo/apps/web/test/owner-debts.test.ts
++++ b/denovo/apps/web/test/owner-debts.test.ts
+@@ -38,7 +38,7 @@ function follow(engine: Engine, s: GameState, kind: OwnerDebts['ways'][number]['
+       comes ??= need(owner.signed[0]).comes;
+       expect(need(owner.signed[0]).comes).toBe(comes);
+       expect(signed[0]).toMatch(/^Signed: /);
+-      expect(signed[1]).toContain('No other order is needed.');
++      expect(signed[1]).toMatch(/^As things stand, no other order is needed for its own debts: /);
+     } else expect(s.meta.monthIndex).toBeGreaterThan(need(comes));
+     told.push(text);
+     const cash = owner.cash;
+@@ -49,8 +49,8 @@ function follow(engine: Engine, s: GameState, kind: OwnerDebts['ways'][number]['
+   return told;
+ }
+ /** Every dollar of the holding company's is in its settlement company, and it has just run out of cash. */
+-function dry(more?: (b: ReturnType<typeof companyBench>, s: GameState) => void) {
+-  const b = companyBench(bankConfig, true, assets), s = b.opening();
++function dry(more?: (b: ReturnType<typeof companyBench>, s: GameState) => void, seed?: string) {
++  const b = companyBench(bankConfig, true, assets), s = b.opening(seed);
+   more?.(b, s);
+   const id = need(b.authorize(s, lineOf('settlement'))[0]), owes = () => { const owner = need(b.engine.groupMoney(s).owner); return owner.unpaid > 0 || owner.missed.length > 0; };
+   b.form(s, id);
+@@ -84,7 +84,7 @@ describe('followed as told, a way has the holding company free in the month told
+     const beside = panel(engine, other);
+     expect(beside.owner).toMatchObject({ signed: [{ way: 'dividend', comes: null }], settled: { clears: null } });
+     expect(beside.text).toContain('no cash comes of it');
+-    expect(beside.text).toContain('With this order beside what is signed, it owes nothing past its date');
++    expect(beside.text).toContain('with this order beside what is signed it owes nothing past its date');
+     follow(engine, s, 'company');
+   }, 90_000);
+   it('new shares, with a loan whose payment was missed: what is told covers its interest, and nothing is missed for the year promised', () => {
+@@ -114,6 +114,85 @@ describe('followed as told, a way has the holding company free in the month told
+   }, 60_000);
+ });
+ 
++describe('orders for its cash one after another, with a month in between in which it runs short again', () => {
++  const borrow = (engine: Engine, s: GameState, amount: number) => expect(engine.submitDecisions(s, { instrument: { action: 'issue', entity: 2, authorized: true, kind: 'term', rate: 'floating', months: 60, amount, callable: false, minimum: 100 } }).ok).toBe(true);
++  /** Offers so many new shares at the price of the day, to settle two months on. */
++  const offer = (engine: Engine, s: GameState, shares: number) => { const price = need(engine.common(s).prices.find((one) => one.action === 'placement')?.quote).price; expect(engine.submitDecisions(s, { common: { authorized: true, action: 'placement', issuer: 2, shares, price, minimum: 1, settle: s.meta.monthIndex + 2 } }).ok).toBe(true); return shares * price; };
++  const NO_OTHER = 'no other order is needed for its own debts';
++  it('a loan that lasts a month and then new shares: the sale is judged from the month its own cash comes, is no larger than it takes, and is told alike until it settles', () => {
++    const { engine, s } = dry(undefined, 'A3');
++    borrow(engine, s, 15_000_00);
++    month(engine, s);
++    const signedAt = s.meta.monthIndex, { owner, text } = panel(engine, s), way = need(owner.ways.find((one) => one.way === 'stock')), clears = need(way.clears), gap = need(owner.settled.again);
++    // The loan alone frees it for one month; the cash of the sale comes after it has run short again.
++    expect([gap - need(owner.settled.clears), clears > gap, way.again]).toEqual([1, true, null]);
++    expect(text).toContain('but something is unpaid again from');
++    // The size tried before it does not carry the company through.
++    const smaller = engine.load(engine.save(s)), { larger, lot } = groupMoneyUi.reckoned.ways, terms = need(need(way.patch).common) as { shares: number };
++    expect(engine.submitDecisions(smaller, { common: { ...terms, shares: Math.floor(terms.shares / larger / lot) * lot } } as NonNullable<typeof way.patch>).ok).toBe(true);
++    expect(need(engine.groupMoney(smaller).owner).settled.again).not.toBeNull();
++    expect(engine.submitDecisions(s, need(way.patch)).ok).toBe(true);
++    const short: boolean[] = [];
++    while (s.meta.monthIndex < clears) {
++      const now = panel(engine, s);
++      expect(now.owner.signed).toContainEqual({ way: 'stock', amount: way.amount, shares: way.shares, id: null, comes: clears - 1 });
++      expect(now.owner).toMatchObject({ settled: { clears, again: null }, ways: [] });
++      expect(now.text).toContain('Signed: it offers');
++      expect(now.text).toContain(NO_OTHER);
++      expect(now.text).not.toContain(owed.reaches);
++      expect(now.text).not.toContain('no cash comes of it');
++      short.push(!free(now.owner));
++      month(engine, s);
++    }
++    // It owed, owed nothing for a month, and owed again: the page said the same in each.
++    expect(short).toEqual([true, false, true]);
++    for (; s.meta.monthIndex < signedAt + followed; month(engine, s)) expect(free(need(engine.groupMoney(s).owner)), String(s.meta.monthIndex)).toBe(true);
++  }, 100_000);
++  it('while nothing is owed yet, what is signed is told in every month until its cash comes, and no more is asked for where it is enough', () => {
++    const { engine, s } = dry(undefined, 'A3');
++    borrow(engine, s, 30_000_00);
++    while (!free(panel(engine, s).owner)) month(engine, s);
++    const alone = panel(engine, s);
++    expect(alone.owner.signed).toEqual([]);
++    expect(alone.text).toContain(owed.reaches);
++    // A sale far too small is told with the month its cash runs out, and that is the month.
++    const small = engine.load(engine.save(s));
++    offer(engine, small, 1000);
++    const told = panel(engine, small), out = need(told.owner.settled.again);
++    expect(told.text).toMatch(/Signed: it offers 1,000 new shares .*As things stand, its cash lasts until \w+ \d{4}, unless more comes by then\.$/);
++    expect(told.text).not.toContain(owed.reaches);
++    for (; small.meta.monthIndex < out; month(engine, small)) expect(free(need(engine.groupMoney(small).owner))).toBe(true);
++    expect(free(need(engine.groupMoney(small).owner))).toBe(false);
++    const amount = offer(engine, s, 40_000), settles = s.meta.monthIndex + 2;
++    for (; s.meta.monthIndex <= settles; month(engine, s)) {
++      const { owner, text } = panel(engine, s);
++      expect(free(owner)).toBe(true);
++      expect(owner).toMatchObject({ signed: [{ way: 'stock', amount, comes: settles }], settled: { clears: s.meta.monthIndex, again: null }, ways: [] });
++      expect(text).toContain('Signed: it offers 40,000 new shares');
++      expect(text).toContain(NO_OTHER);
++      expect(text).toContain(`in the ${String(followed)} months followed here`);
++      expect(text).not.toContain(owed.reaches);
++    }
++    expect(panel(engine, s).owner.signed).toEqual([]);
++    for (const end = settles - 2 + followed; s.meta.monthIndex <= end; month(engine, s)) expect(free(need(engine.groupMoney(s).owner)), String(s.meta.monthIndex)).toBe(true);
++  }, 100_000);
++  it('a sale that would find no price in the month it settles is shut, and signed all the same it brings nothing', () => {
++    const { engine, s } = dry();
++    month(engine, s);
++    month(engine, s);
++    month(engine, s);
++    const { owner, ways } = panel(engine, s), k = owner.ways.findIndex((one) => one.way === 'stock');
++    expect(owner.ways[k]).toMatchObject({ patch: null, dry: true, clears: null });
++    expect(ways[k]).toBe(owed.dry);
++    offer(engine, s, 60_000);
++    expect(panel(engine, s).text).toContain('no cash comes of it');
++    month(engine, s);
++    month(engine, s);
++    month(engine, s);
++    expect([s.common.orders.at(-1)?.status, need(engine.groupMoney(s).owner).cash]).toEqual(['failed', 0]);
++  }, 60_000);
++});
++
+ describe('what a company may be lent, and what it is told of itself', () => {
+   it('is found at a rate that makes the cost of the smallest loan nothing: the most is taken, and the least told is the least', () => {
+     const { engine, game } = BUSINESS_GAMES.group(assets), lend = (id: number, amount: number) => engine.submitDecisions({ ...game }, { entityOrders: [{ id, month: game.meta.monthIndex, action: 'advance', amount }] }).ok;
+diff --git a/denovo/apps/web/test/record-tables.test.ts b/denovo/apps/web/test/record-tables.test.ts
+index f92d846c..136a99a6 100644
+--- a/denovo/apps/web/test/record-tables.test.ts
++++ b/denovo/apps/web/test/record-tables.test.ts
+@@ -112,12 +112,43 @@ it('says how a rating follows from its points, a step at a time, in the figures
+   expect(says).not.toMatch(/[{}_]|undefined|NaN/);
+   // The sentence is held to the rule itself: up one step and only after a quarter that pointed higher, down one step, or up to three from two too high or under stress.
+   expect([review(top, false, better, 0).grade, review(top, true, better, 0).grade, review(better, false, better + 1, 0).grade, review(better, false, better + 5, 0).grade, review(better, false, better + 1, ratings.stress).grade - better]).toEqual([top, top - 1, better + 1, better + ratings.stressSteps, 1]);
+-  expect(says).toContain('It rises one step in a quarter, and only where the quarter before pointed higher already. It falls one step, or up to 3 at once where it stands 2 or more too high or banks are under stress.');
++  expect(says).toContain('It rises one step at a time and never two quarters in a row: only where the quarter before left it as it was while the agency aimed higher already. From D it goes to CCC first, without that wait. It falls one step, or up to 3 at once where it stands 2 or more too high or banks are under stress.');
+   expect(says).toContain('With under 12 months of results it is BB at best.');
+   expect(says).toContain('bring it to D at once');
+   expect(says).toContain('up to 6 points, all of them where it stands 5% under its trend, and failures of banks up to 7.');
+   expect(tables.pointsOf(88.930855)).toBe(88.9);
+ });
++it('the steps told of a rating are the agency’s own over many quarters in a row, up and down', () => {
++  const worst = ratings.scale.length - 1, at = (grade: string) => ratings.scale.findIndex(([name]) => name === grade), firsts = ratings.scale.map((_, k) => k).slice(1);
++  /** The sentence of the page, read as it stands: the rating of a quarter from the one before, whether that was left as it was while the agency aimed higher, what it aims at now, and whether banks are under stress. */
++  const said = (old: number, waited: boolean, aim: number, stress: boolean) => {
++    if (aim === worst) return worst;
++    if (old === worst) return worst - 1;
++    if (aim < old) return waited ? old - 1 : old;
++    return Math.min(aim, old + (aim - old >= ratings.watchGap || stress ? ratings.stressSteps : 1));
++  };
++  /** Plays the rule and the sentence side by side, and gives the ratings of the quarters. */
++  const run = (from: number, quarters: readonly { readonly aim: number; readonly stress: boolean }[]) => {
++    let last: { readonly grade: number; readonly outlook: string } = { grade: from, outlook: 'stable' }, told = from, waited = false;
++    return quarters.map(({ aim, stress }, k) => {
++      const before = told;
++      last = review(last.grade, last.outlook === 'positive', aim, stress ? ratings.stress : 0);
++      told = said(told, waited, aim, stress);
++      waited = told === before && aim < told;
++      expect(last.grade, JSON.stringify([from, k, quarters])).toBe(told);
++      return told;
++    });
++  };
++  const held = (from: number, aim: number, quarters: number, stress = false) => run(from, Array.from({ length: quarters }, () => ({ aim, stress })));
++  // From every rating toward every other, held for as long as it takes: with calm and with stress.
++  for (const from of firsts) for (const aim of firsts) for (const stress of [false, true]) expect(held(from, aim, 2 * worst + 2, stress).at(-1)).toBe(aim);
++  // A step up every second quarter, never two in a row.
++  expect(held(at('BBB-'), at('A'), 6)).toEqual(['BBB-', 'BBB', 'BBB', 'BBB+', 'BBB+', 'A'].map(at));
++  expect(held(at('B'), at('A'), 12).indexOf(at('A'))).toBe(11);
++  expect(held(at('A'), at('BB'), 3)).toEqual(['BBB-', 'BB', 'BB'].map(at));
++  // And where the agency changes its mind on the way: every aim after every other, three quarters of each.
++  for (const from of firsts) for (const a of firsts) for (const b of firsts) for (const stress of [false, true]) run(from, [a, b, a, a, b, b, a, a, a, b].map((aim, k) => ({ aim, stress: stress && k % 3 === 0 })));
++});
+ it('what a value is made of adds up: earnings before and after tax, and what shareholders ask for', () => {
+   for (const { engine, game } of games) {
+     const [earns, asks] = tables.valueTables(engine.valuation(game).current), at = (name: string) => Number(earns?.rows.find((row) => row['Line'] === name)?.['Amount']);
+diff --git a/denovo/packages/config/data/ui/corporate-records.json b/denovo/packages/config/data/ui/corporate-records.json
+index 12c50c8d..e3d141d2 100644
+--- a/denovo/packages/config/data/ui/corporate-records.json
++++ b/denovo/packages/config/data/ui/corporate-records.json
+@@ -149,7 +149,7 @@
+     "appetite": "The limits in force are set, and stand, under Risk > Limits and Bank > Capital.",
+     "value": "How the value of a share is reached: what it earns in a normal year, and what shareholders ask for the risk.",
+     "tax": "After a change of owners the tax law limits how much of older losses may be set against a year’s income.",
+-    "rating": "A bank is rated once a quarter. Its points give the rating the agency aims at: the first rating is that one at once, and later ones move toward it by steps. It rises one step in a quarter, and only where the quarter before pointed higher already. It falls one step, or up to {steps} at once where it stands {gap} or more too high or banks are under stress. So a rating may stand under its points for some quarters. With under {months} months of results it is {short} at best. The holding company is rated one step under its points, and {penalty} more while it holds less than a year of its bills or cannot support the bank as it is asked to. A bank that fails, and bills or debts past their date, bring it to {worst} at once.",
++    "rating": "A bank is rated once a quarter. Its points give the rating the agency aims at: the first rating is that one at once, and later ones move toward it by steps. It rises one step at a time and never two quarters in a row: only where the quarter before left it as it was while the agency aimed higher already. From {worst} it goes to {distress} first, without that wait. It falls one step, or up to {steps} at once where it stands {gap} or more too high or banks are under stress. So a rating may stand under its points for some quarters. With under {months} months of results it is {short} at best. The holding company is rated one step under its points, and {penalty} more while it holds less than a year of its bills or cannot support the bank as it is asked to. A bank that fails, and bills or debts past their date, bring it to {worst} at once.",
+     "points": "Half of the points for earnings are for the share of months with a profit. A weak economy takes off up to {economy} points, all of them where it stands {trend} under its trend, and failures of banks up to {sector}.",
+     "ticket": "The table compares both paths at their end. Each month of the path in force stands under Capital plan.",
+     "journal": "What each contract booked, by account."
 diff --git a/denovo/packages/config/data/ui/group-money.json b/denovo/packages/config/data/ui/group-money.json
 index 36eb7f61..e2312156 100644
 --- a/denovo/packages/config/data/ui/group-money.json
@@ -103,7 +310,7 @@ index 02a2fb50..d470ec77 100644
    }),
    /** How far the page looks: sums in cents and factors for the most of an order; months, tries and shares for a way out of the holding company's debts. No result of a game rests on them. */
 diff --git a/denovo/packages/sim/src/businesses/group-money.ts b/denovo/packages/sim/src/businesses/group-money.ts
-index 78990bb6..908fefe7 100644
+index 78990bb6..68b70a51 100644
 --- a/denovo/packages/sim/src/businesses/group-money.ts
 +++ b/denovo/packages/sim/src/businesses/group-money.ts
 @@ -68,11 +68,14 @@ export interface OwnerWay {
@@ -226,7 +433,7 @@ index 78990bb6..908fefe7 100644
    // What is signed is followed first: a way is told beside it, and none where it is enough.
 -  const settled = pay ? follow(s, (copy) => { for (const one of sent) if (!comes.has(one) && one.came(copy)) comes.set(one, copy.meta.monthIndex - 1); }) : { clears: null, again: null };
 -  const signed = pay ? sent.map((one): OwnerSigned => ({ way: one.way, amount: one.amount, shares: one.shares, id: one.id, comes: comes.get(one) ?? null })) : [];
-+  const tell = pay || (sent.length > 0 && cash < needs), { came: comes, ...settled } = tell ? follow(s) : { came: new Map<string, number>(), clears: null, again: null };
++  const tell = pay, { came: comes, ...settled } = tell ? follow(s) : { came: new Map<string, number>(), clears: null, again: null };
 +  const signed = tell ? sent.map((one): OwnerSigned => ({ way: one.way, amount: one.amount, shares: one.shares, id: one.id, comes: comes.get(one.key) ?? null })) : [];
    const ways: OwnerWay[] = [];
 -  if (pay && !free(settled, lasting)) {
