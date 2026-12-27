@@ -277,7 +277,8 @@
       "result": "passed",
       "exit": 0,
       "evidence": "s35-F1a-review-2.md"
-    }
+    },
+    "GitHub run 52096529425 on tree 5b11773f (round 2, words joined): 10,619 of 10,620 unit in 494 files (the one is figures-over.test.tsx:29, being mended by fix-r2c), 353 of 353 browser, examples pass, types and lint pass."
   ],
   "decisions": [
     "Owner, 26 December 2026: Run Stage 35 only, then stop. One unit at a time, in order, by the methods of RUNNING_A_PHASE.md. Push to phase-9, phase-9-checkpoints and the session's own temporary branch claude/funny-einstein-vbkfg4. No pull request, merge or deployment. The inventory's seven questions as recommended (s35-checklist.md, foot).",
@@ -359,7 +360,8 @@
     "Recheck of round 2 by reviewer 2 on tree 59b11454: PASS. N1 to N3 and the notes gone; the payment form and Funded may name two sums in one month (for F1). Report: s35-E-review-2d.md, last part.",
     "Recheck of round 2 by reviewer 1 on tree 59b11454: FAIL on one place, finding 18, the way told to end a company closing in debt with clients (`pay-in.ts`): 57 of 63 closings as told, but it can call a way hopeless that is not (a), be silent in the month the hand-over is to be signed (b) and never name a held processor's statement (c). Everything else passes; nothing a month runs changed. Report: s35-E-review-1d.md, last part.",
     "Recheck of round 1 of parts F to H, the builder for Home and words (fix-r1b), on tree ba5c3da0: FAIL, 4 blocking, all words, nothing moved: a refused board minute told of the wrong business; a stopped processor's raw words; the owner told to pay in where paying in does not do it; Corporate > Board's minutes without business or sum. Report: s35-FH-recheck-r1b.md.",
-    "Recheck of round 1 of parts F to H, the builder for Limits and the figures tests (fix-r1c), on tree ba5c3da0: FAIL, 5 blocking, nothing moved: a test of its own that contradicts Home's mend; the largest sum to one fund house without finance companies (older); 'nothing new until it is inside' untrue of two limits; 21 of 47 further errors no test caught; '$0' told of a desk not a month old. Report: s35-FH-recheck-r1c.md."
+    "Recheck of round 1 of parts F to H, the builder for Limits and the figures tests (fix-r1c), on tree ba5c3da0: FAIL, 5 blocking, nothing moved: a test of its own that contradicts Home's mend; the largest sum to one fund house without finance companies (older); 'nothing new until it is inside' untrue of two limits; 21 of 47 further errors no test caught; '$0' told of a desk not a month old. Report: s35-FH-recheck-r1c.md.",
+    "Recheck of round 2 of parts F to H, the words (fix-r2b), on tree 5b11773f: FAIL, 3 blocking, all sentences new in round 2, nothing moved: the pay-in order under low confidence of the board; 'next month' where a group money order is signed; an old first approval told as still holding on Corporate > Board. Report: s35-FH-recheck-r2b.md. No round is left: the owner is asked."
   ],
   "openItems": [
     "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
@@ -371,10 +373,12 @@
     "Stage 35, found by C2, inherited: cards, trust and wealth have no order that renews their agreement (at most 120 months) and cannot be started again once closed, so each has one life; other lines lack one of the two. The screens say so. New engine orders would be a decision of the owner's. Decided 26 December 2026: to be built as a piece of its own between Stage 35 and Stage 36 (see decisions).",
     "Stage 35, review of A to D: customers of the bank's own cards hardly answer to a yearly fee or a dearer rate (a $1,000 fee loses 2 of 711 customers over 54 months). A rule of the game, inherited. Phase 12 balance; E2 for the running desk's screen."
   ],
-  "blockers": [],
+  "blockers": [
+    "Parts F to H: three untrue sentences remain after the last allowed correction round (recheck-r2b). Waits for the owner's word on one further small correction."
+  ],
   "wholeStagePass": true,
   "localGatesPass": true,
   "ciRun": "51996083961",
   "ciCheck": null,
-  "nextAction": "Round 2 of F-H (the last): fix-r2b joined (tree 5b11773f, types and lint clean), its tests running on GitHub, its recheck in side/rev-r2b; side/fix-r2c (Limits, figures tests) being built; fix-r1a waits for the owner's answer to a permission prompt since 07:35 UTC. Then join all, recheck, whole chain on GitHub. If anything serious remains, stop and ask."
+  "nextAction": "Ask the owner whether one further correction, limited to the three sentences of s35-FH-recheck-r2b.md, may be made. Not to be started before the answer. fix-r2c (round 2) still being built; fix-r1a waits for the owner's answer to a permission prompt since 07:35 UTC."
 }
