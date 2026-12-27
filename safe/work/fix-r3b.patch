@@ -21,7 +21,7 @@ index ddd5c2b8..9a5989f9 100644
                  />
                  <p>{t.basis}</p>
 diff --git a/denovo/apps/web/src/screens/corporate/record-tables.ts b/denovo/apps/web/src/screens/corporate/record-tables.ts
-index 4b0b4b91..6f50b91a 100644
+index 4b0b4b91..724779c8 100644
 --- a/denovo/apps/web/src/screens/corporate/record-tables.ts
 +++ b/denovo/apps/web/src/screens/corporate/record-tables.ts
 @@ -1,5 +1,5 @@
@@ -87,12 +87,9 @@ index 4b0b4b91..6f50b91a 100644
  });
  export const votingTables = ({ votes, campaigns, meetings }: Pick<Trading, 'votes' | 'campaigns' | 'meetings'>): ReportTable[] => [
    { title: 'Who may vote', units: units('percent', 'Of the votes'), rows: votes ? Object.entries(votes.groups).map(([key, shares]) => ({ Owners: coded(key), Shares: shares, 'Of the votes': votes.eligible > 0 ? shares / votes.eligible : null })) : [] },
-@@ -126,9 +133,9 @@ export const expectationTables = ({ guidance, latest }: Pick<Trading, 'guidance'
-     },
-     {
+@@ -128,7 +135,7 @@ export const expectationTables = ({ guidance, latest }: Pick<Trading, 'guidance'
        title: 'How guidance has held', units: { ...units('date', 'Given'), ...units('percent', 'Marks'), ...RANGES, ...units('money', 'Came to, a share'), ...units('percent', 'Came to, a year') },
--      rows: (trust?.scores ?? []).flatMap((s) => s.results.map((r) => { const [row] = rangeRows({ [r.measure]: [r.lo, r.hi] }, { Given: s.issued }); return { ...row, 'Came to, a share': r.measure === 'eps' ? r.actual : null, 'Came to, a year': r.measure === 'eps' ? null : r.actual, 'Within it': yes(r.inRange), Marks: r.score }; })),
-+      rows: (trust?.scores ?? []).flatMap((s) => s.results.map((r) => { const [row] = rangeRows({ [r.measure]: [r.lo, r.hi] }, { Given: s.issued }); return { ...row, 'Came to, a share': r.measure === 'eps' ? r.hi : null, 'Came to, a year': r.measure === 'eps' ? null : r.actual, 'Within it': yes(r.inRange), Marks: r.score }; })),
+       rows: (trust?.scores ?? []).flatMap((s) => s.results.map((r) => { const [row] = rangeRows({ [r.measure]: [r.lo, r.hi] }, { Given: s.issued }); return { ...row, 'Came to, a share': r.measure === 'eps' ? r.actual : null, 'Came to, a year': r.measure === 'eps' ? null : r.actual, 'Within it': yes(r.inRange), Marks: r.score }; })),
      },
 -    lines('How far analysts trust it', 'percent', 'Share', trust ? [['Weight they give its guidance', trust.trust], ['Added to or taken from the price', trust.adjustment]] : []),
 +    lines('How far analysts trust it', 'percent', 'Share', trust ? [['Weight they give its guidance', trust.trust], ['Taken off it for guidance changed in the month', trust.adjustment]] : []),
@@ -539,12 +536,12 @@ index 00000000..1a3f00ab
 +});
 diff --git a/denovo/apps/web/test/record-figures.test.ts b/denovo/apps/web/test/record-figures.test.ts
 new file mode 100644
-index 00000000..f47061d4
+index 00000000..5785b404
 --- /dev/null
 +++ b/denovo/apps/web/test/record-figures.test.ts
 @@ -0,0 +1,410 @@
 +import { bankConfig, corporateRecordsUi, groupConfig, instruments, reportsUi, type BankConfig } from '@denovo/config';
-+import { createEngine, credit, debit, money, post, type DecisionPatch, type Engine, type GameState } from '@denovo/sim';
++import { createEngine, credit, debit, money, post, type DecisionPatch, type GameState } from '@denovo/sim';
 +import { beforeAll, describe, expect, it } from 'vitest';
 +import { need } from '../../../packages/sim/bin/company-lines';
 +import { setup } from '../../../packages/sim/bin/servicing';
