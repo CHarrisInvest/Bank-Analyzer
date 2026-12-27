@@ -385,10 +385,10 @@ index 816e8542..bf86abc7 100644
  /** The month's minutes, each kind of proposal answered alike told once, with all the businesses it was for: the orders for the group's money are signed together. */
  export function minutesOf(decisions: readonly Decision[]): (Minute & Pick<Decision, 'month'>)[] {
 diff --git a/denovo/apps/web/src/screens/Home.tsx b/denovo/apps/web/src/screens/Home.tsx
-index 6491ed3e..ed5667f3 100644
+index 6491ed3e..4d5d54a8 100644
 --- a/denovo/apps/web/src/screens/Home.tsx
 +++ b/denovo/apps/web/src/screens/Home.tsx
-@@ -4,7 +4,7 @@ import type { HomeView, LineResult, MonthPoint, MonthRef } from '@denovo/sim';
+@@ -4,9 +4,10 @@ import type { HomeView, LineResult, MonthPoint, MonthRef } from '@denovo/sim';
  import { Delta, Figure, Figures, Panel, Sparkline, cx, formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
  import { ChangeList } from '../components/ChangeList';
  import { monthNameAt } from '../figures';
@@ -396,8 +396,11 @@ index 6491ed3e..ed5667f3 100644
 +import { alertLines, billsWait, waitingOf, type Owing } from '../home-words';
  import { monthName, monthShort, monthsText } from '../labels';
  import { useGame } from '../state/game';
++import { useAsk } from '../state/use-ask';
  import { useView } from '../state/use-view';
-@@ -85,8 +85,8 @@ function Opening({ view }: { readonly view: HomeView }) {
+ import { rowsOf } from './businesses/ActiveBusinesses';
+ import business from './businesses/Businesses.module.css';
+@@ -85,8 +86,8 @@ function Opening({ view }: { readonly view: HomeView }) {
  }
  
  /** What goes on only when the player signs, and the dates ahead of every business. */
@@ -408,37 +411,35 @@ index 6491ed3e..ed5667f3 100644
    return (
      <Panel title={waits.title} className={cx(styles.wide)}>
        {answers.length > 0 ? (
-@@ -176,7 +176,7 @@ export function HomeScreen() {
-   const shell = useGame((s) => s.shell);
+@@ -177,6 +178,8 @@ export function HomeScreen() {
    const view = useView((engine) => engine.home(), []);
    const plan = useView((engine) => engine.plan(), []);
--  const businesses = useView((engine) => engine.businesses(), []), results = useView((engine) => engine.lineResults(), []);
-+  const businesses = useView(async (engine) => { const view = await engine.businesses(); return { view, owing: billsWait(view).length > 0 ? await engine.owing() : [] }; }, []), results = useView((engine) => engine.lineResults(), []);
+   const businesses = useView((engine) => engine.businesses(), []), results = useView((engine) => engine.lineResults(), []);
++  // Found by playing each company forward: until it is, Home says that its bills wait and no more.
++  const owing = useAsk((engine) => engine.owing(), businesses && billsWait(businesses).length > 0 ? 'owing' : '', 0).value ?? undefined;
    const postMortem = useView(async (engine) => ({ view: await engine.postMortem() }), []);
    if (!shell || !view) return null;
    const { history } = view;
-@@ -184,7 +184,7 @@ export function HomeScreen() {
+@@ -184,7 +187,7 @@ export function HomeScreen() {
    if (!last) return <Opening view={view} />;
    const before = history[history.length - 2];
    const automated = shell.changes.filter((c) => c.mode !== 'manual');
 -  const month = monthShort(last.month), open = businesses?.cases.some((c) => !c.standing.finished) ?? false, alerts = alertLines(shell.alerts, businesses);
-+  const month = monthShort(last.month), open = businesses?.view.cases.some((c) => !c.standing.finished) ?? false, alerts = alertLines(shell.alerts, businesses?.view ?? null, businesses?.owing);
++  const month = monthShort(last.month), open = businesses?.cases.some((c) => !c.standing.finished) ?? false, alerts = alertLines(shell.alerts, businesses, owing);
  
    return (
      <div className={styles.grid}>
-@@ -204,8 +204,8 @@ export function HomeScreen() {
+@@ -204,7 +207,7 @@ export function HomeScreen() {
          </Panel>
        ) : null}
        {/* One that is over still waits for its owner while money is left in it. */}
 -      {businesses && (open || waitingOf(businesses).answers.length > 0) ? <WaitsForYou view={businesses} now={shell.month} /> : null}
--      {businesses && open ? <YourBusinesses view={businesses} results={results ?? []} now={shell.month} /> : null}
-+      {businesses && (open || waitingOf(businesses.view, businesses.owing).answers.length > 0) ? <WaitsForYou view={businesses.view} owing={businesses.owing} now={shell.month} /> : null}
-+      {businesses && open ? <YourBusinesses view={businesses.view} results={results ?? []} now={shell.month} /> : null}
++      {businesses && (open || waitingOf(businesses, owing).answers.length > 0) ? <WaitsForYou view={businesses} owing={owing} now={shell.month} /> : null}
+       {businesses && open ? <YourBusinesses view={businesses} results={results ?? []} now={shell.month} /> : null}
  
        {history.length < SPARK_MONTHS ? (
-         <p className={cx(styles.wide, styles.context)}>
 diff --git a/denovo/apps/web/src/screens/businesses/restart-words.ts b/denovo/apps/web/src/screens/businesses/restart-words.ts
-index 7c2f407e..89b7b262 100644
+index 7c2f407e..b5f83142 100644
 --- a/denovo/apps/web/src/screens/businesses/restart-words.ts
 +++ b/denovo/apps/web/src/screens/businesses/restart-words.ts
 @@ -2,10 +2,10 @@
@@ -461,7 +462,7 @@ index 7c2f407e..89b7b262 100644
 +/** Where no payment does it: what does, as things stand. */
 +function waysText(pay: PayIn): string[] {
 +  const { ways } = pays, verdict = verdictOf(pay);
-+  return verdict === 'close' ? [ways.close] : verdict === 'shut' ? [ways.shut] : verdict === 'owner' ? [pay.held === 'board' ? ways.board : ways[pay.owner], ...(pay.closes === false ? [ways.closing] : [])] : [];
++  return verdict === 'soon' ? [ways.soon] : verdict === 'close' ? [ways.close] : verdict === 'shut' ? [ways.shut] : verdict === 'owner' ? [pay.held === 'board' ? ways.board : ways[pay.owner], ...(pay.closes === false ? [ways.closing] : [])] : [];
 +}
  /** How what it lacks may be paid in, and what follows: the least that does it, or why one payment, or any, cannot. */
  export function howPaid(pay: PayIn, stopped: boolean): string[] {
@@ -485,22 +486,23 @@ index 7c2f407e..89b7b262 100644
  /** What stands on the order to pay a company's lack in: what it owes, holds and costs, when money works, the sum and what follows. */
  export function payTexts(pay: PayIn, stopped: boolean): string[] {
 diff --git a/denovo/apps/web/src/screens/businesses/words.ts b/denovo/apps/web/src/screens/businesses/words.ts
-index f4e81164..cea8de5b 100644
+index f4e81164..287d47ca 100644
 --- a/denovo/apps/web/src/screens/businesses/words.ts
 +++ b/denovo/apps/web/src/screens/businesses/words.ts
-@@ -231,10 +231,25 @@ export function closingOwes(c: Pick<Business, 'status' | 'terms' | 'entity' | 'd
+@@ -231,10 +231,27 @@ export function closingOwes(c: Pick<Business, 'status' | 'terms' | 'entity' | 'd
    const leaving = (standing.close?.people ?? 0) > 0 && entity.cash < standing.severance * (last?.payroll ?? 0);
    return owes > 0 || (handed && (Boolean(last?.stock) || Boolean(last?.merchant?.carry.held) || leaving)) ? owes : null;
  }
 -/** What only its owner can do with a company's money, in a sentence with no sum: bills past their date to be paid, or what is left in it to be sent home. Null where it waits for neither, or its owner can do nothing. `here`: on its own page. */
 -export function askedText({ entity }: Pick<Business, 'entity'>, here = false): string | null {
-+/** What can be done for a company short of money: nothing is needed, one payment does it, or several, or some from next month; closing it does; its owner needs more money before either; or no payment is taken now. */
-+export type Verdict = 'enough' | 'once' | 'months' | 'later' | 'close' | 'owner' | 'shut';
++/** What can be done for a company short of money: nothing is needed; one payment does it, or several; some from next month do, the month's orders being signed; some do later, none being taken or no cash there now; closing it does; its owner needs more money before either; or no payment is taken as things stand. */
++export type Verdict = 'enough' | 'once' | 'months' | 'later' | 'soon' | 'close' | 'owner' | 'shut';
 +/** The one judgment of it, by the engine's play forward (`payIn`): Home, its page and the order to pay in all tell this. */
 +export function verdictOf({ payments, busy, next, closes, shut }: Pick<PayIn, 'payments' | 'busy' | 'next' | 'closes' | 'shut'>): Verdict {
 +  if (payments === 0) return 'enough';
 +  if (payments !== null) return payments === 1 ? 'once' : 'months';
-+  return busy && next !== false ? 'later' : closes ? 'close' : shut !== null ? 'shut' : 'owner';
++  if (next) return busy ? 'later' : 'soon';
++  return busy && next === null ? 'later' : closes ? 'close' : shut !== null ? 'shut' : 'owner';
 +}
 +/**
 + * What waits for its owner to decide in a company's money, in a sentence with no sum: bills past their date that it cannot pay, or
@@ -513,11 +515,12 @@ index f4e81164..cea8de5b 100644
 +  if (asked.what === 'send') return asked.busy ? waits.leftLater : waits.left;
 +  const verdict = pay && verdictOf(pay);
 +  if (verdict === 'enough') return null;
-+  return verdict === null ? waits.bills : verdict === 'once' ? (here ? waits.unpaidHere : waits.unpaid) : verdict === 'later' ? waits.unpaidLater : waits[verdict].replace('{by}', here ? waits.by.here : waits.by.page);
++  if (verdict === 'once') return here ? waits.unpaidHere : waits.unpaid;
++  return verdict === 'later' ? waits.unpaidLater : waits[verdict ?? 'bills'].replace('{by}', here ? waits.by.here : waits.by.page);
  }
  /** What a business waits for, the dated things first. `asks`: whether what its owner is to do for one that winds down is among them; Home leaves that to its page. */
  export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now: number, pay: PayIn | null = null, asks = true): Dated[] {
-@@ -261,7 +276,7 @@ export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now
+@@ -261,7 +278,7 @@ export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now
      for (const { month, amount } of later.slice(0, 2)) list.push({ what: `Its owner is to pay in about ${dollars(amount)}${asked > 0 || month !== later[0]?.month ? ' more' : ''}`, month });
      if (pay?.hands !== null && pay?.hands !== undefined) list.push(way?.lacks === 'service' ? { what: 'Those it still serves can be handed to a successor once no customer waits to be served', month: null } : { what: pay.hands <= now ? 'Those it still serves are to be handed to a successor' : 'Those it still serves can be handed to a successor', month: pay.hands });
    }
@@ -928,8 +931,225 @@ index e642d6d5..f4ffa8cc 100644
 +  if (clausesOf(text).some((clause) => OWN.has(clause))) return 'a word of the engine’s own';
    return BROKEN.test(rest) ? 'a broken sentence' : null;
  }
+diff --git a/denovo/apps/web/test/owner-asks.test.tsx b/denovo/apps/web/test/owner-asks.test.tsx
+index a78ef55c..9b10bb36 100644
+--- a/denovo/apps/web/test/owner-asks.test.tsx
++++ b/denovo/apps/web/test/owner-asks.test.tsx
+@@ -1,12 +1,15 @@
+-import { bankConfig, homeUi } from '@denovo/config';
++import { bankConfig, businessOrdersUi, homeUi } from '@denovo/config';
+ import type { GameState } from '@denovo/sim';
+ import { renderToStaticMarkup } from 'react-dom/server';
+ import { beforeAll, describe, expect, it } from 'vitest';
+ import { companyBench, lineOf } from '../../../packages/sim/bin/company-lines';
+-import { answerKey, waitingOf } from '../src/home-words';
++import { handOn } from '../../../packages/sim/src/businesses/hand-on';
++import { commonPrices } from '../../../packages/sim/src/corporate/common';
++import { mostAtOnce } from '../../../packages/sim/src/businesses/settle';
++import { alertLines, answerKey, billsWait, waitingOf } from '../src/home-words';
+ import { leftText } from '../src/screens/businesses/family/company-orders';
+ import { payTexts } from '../src/screens/businesses/restart-words';
+-import { waitsOf, type BusinessesView } from '../src/screens/businesses/words';
++import { askedText, verdictOf, waitsOf, type BusinessesView } from '../src/screens/businesses/words';
+ import { WaitsForYou } from '../src/screens/Home';
+ import { BUSINESS_GAMES, marketAssets, WITH_CLIENTS, type BusinessGame } from './business-games';
+ 
+@@ -15,7 +18,9 @@ const need = <T,>(value: T | null | undefined): T => { if (value === null || val
+ const textOf = (html: string) => html.replace(/<[^>]*>/g, ' ').replaceAll('&#x27;', '’').replace(/\s+/g, ' ');
+ let b: ReturnType<typeof companyBench>, dry: { readonly bytes: Uint8Array; readonly id: number; readonly other: number };
+ const viewOf = (s: GameState, engine = b.engine) => engine.businesses(s) as unknown as BusinessesView;
+-const asked = (s: GameState, id: number, engine = b.engine) => waitingOf(viewOf(s, engine)).answers.filter((one) => one.id === id);
++/** As Home asks: what the businesses wait for, with what can be done about the bills of those that wait for their owner. */
++const waiting = (s: GameState, engine = b.engine, brief = false) => { const view = viewOf(s, engine); return waitingOf(view, engine.owing(s, billsWait(view), brief)).answers; };
++const asked = (s: GameState, id: number, engine = b.engine) => waiting(s, engine).filter((one) => one.id === id);
+ const month = (s: GameState) => { b.engine.advance(s, { target: { months: 1 }, stopOn: [] }); };
+ beforeAll(async () => {
+   b = companyBench(bankConfig, true, await marketAssets(true));
+@@ -52,7 +57,7 @@ describe('bills of a company at work past their date', () => {
+     for (let k = 0; k < 2; k++) { month(s); expect(asked(s, id)).toEqual([]); }
+   });
+   it('stop a run of months once, in the month they come', () => {
+-    const s = b.engine.load(dry.bytes), { id } = dry, keys = (x: GameState) => waitingOf(viewOf(x)).answers.map(answerKey);
++    const s = b.engine.load(dry.bytes), { id } = dry, keys = (x: GameState) => waiting(x, b.engine, true).map(answerKey);
+     b.sign(s, b.batch(s, [id, 'capitalize', need(b.engine.payIn(s, id)).proposed]));
+     const came = Array.from({ length: 10 }, () => b.engine.advance(s, { target: { months: 1 }, stopOn: ['businessAnswer'] }, keys).turns.some((turn) => turn.answers?.includes(`${String(id)} pay`)));
+     // Paid, it falls short again months later, and goes on so: that is told once.
+@@ -68,17 +73,157 @@ describe('bills of a company at work past their date', () => {
+     expect(answerKey(now)).toBe(answerKey(before));
+     expect(payTexts(need(b.engine.payIn(s, id)), false).join(' ')).toContain('What it lacks can be paid in next month.');
+   });
+-  it('are not laid before an owner who can do nothing: restricted, without cash, or with its closing signed', () => {
++  // One without any cash for good is played below, by orders alone: books altered by hand cannot be played forward.
++  it('are not said to be payable now by an owner who can pay nothing this month, restricted or with nothing free, nor passed over in silence; with its closing signed they are asked of nobody', () => {
+     const open = () => b.engine.load(dry.bytes), { id } = dry, held = open(), poor = open(), closes = open();
+     need(held.organization.parent?.review).restricted = true;
+     need(poor.organization.parent?.review).capacity = 0;
+-    const { ledger } = need(poor.organization.parent);
+-    ledger.balances = ledger.balances.slice();
+-    ledger.balances[b.engine.catalog.chart.leaves.findIndex((leaf) => leaf.code === b.engine.catalog.roles.cash)] = 0;
+     b.sign(closes, b.act(closes, 'runoff', id));
+-    for (const s of [held, poor, closes]) expect(asked(s, id).filter((one) => one.money)).toEqual([]);
++    expect(asked(closes, id).filter((one) => one.money)).toEqual([]);
++    for (const [s, what] of [[held, homeUi.waits.soon], [poor, homeUi.waits.soon]] as const) {
++      expect(asked(s, id).filter((one) => one.money)).toMatchObject([{ what: what.replace('{by}', homeUi.waits.by.page), money: 'pay' }]);
++      const pay = need(b.engine.payIn(s, id));
++      expect([pay.amount, pay.payments]).toEqual([0, null]);
++      expect(b.engine.submitDecisions(b.engine.load(b.engine.save(open())), b.batch(s, [id, 'capitalize', 1_000_000])).ok).toBe(true);
++      expect(b.engine.submitDecisions({ ...s }, b.batch(s, [id, 'capitalize', 1_000_000])).ok).toBe(false);
++    }
++  });
++});
++
++/** What is told of a company's bills on Home, on its page and in the order to pay in: one judgment. */
++function told(s: GameState, id: number) {
++  const pay = need(b.engine.payIn(s, id)), c = need(viewOf(s).cases.find((one) => one.id === id)), [home, ...more] = asked(s, id), form = payTexts(pay, false).join(' '), page = waitsOf(viewOf(s), c, s.meta.monthIndex, pay).map((row) => row.what), verdict = verdictOf(pay);
++  expect([more.length, home?.money]).toEqual([0, 'pay']);
++  expect(home?.what).toBe(askedText(c, false, pay));
++  expect(page).toContain(askedText(c, true, pay));
++  // Home knows only that it waits where nothing has judged it, and says the same thing by the same key.
++  expect(answerKey(need(waitingOf(viewOf(s)).answers.find((one) => one.id === id)))).toBe(answerKey(need(home)));
++  const { ways } = businessOrdersUi.payIn;
++  if (['owner', 'close', 'shut'].includes(verdict)) expect([home?.what, ...page].join(' ')).not.toMatch(/can pay in what it lacks/);
++  for (const [key, way] of Object.entries(ways)) if (!['owner', 'close', 'shut'].includes(verdict)) expect([key, form.includes(way)]).toEqual([key, key === verdict]);
++  return { pay, verdict, form, home: need(home).what };
++}
++describe('bills an owner has not the money for', () => {
++  let poor: Uint8Array, id = 0, other = 0;
++  /** By orders alone: the holding company puts all it has but a little into its settlement company, and its adviser runs dry. */
++  beforeAll(() => {
++    const s = b.opening();
++    [id = 0, other = 0] = b.authorize(s, lineOf('ria'), lineOf('settlement'));
++    b.form(s, id, 60_000_000);
++    b.form(s, other);
++    b.open(s, id);
++    b.open(s, other);
++    for (let k = 0; asked(s, id).length === 0; k++) {
++      if (k > 30) throw new Error('it never ran dry');
++      const n = Math.min(b.engine.groupMoney(s).companies.find((one) => one.id === other)?.orders.capitalize?.most ?? 0, Math.floor((need(s.organization.parent?.review).capacity - 7_500_000) / 100) * 100);
++      if (n > 0) b.sign(s, b.batch(s, [other, 'capitalize', n]));
++      month(s);
++    }
++    poor = b.engine.save(s);
++  }, 110_000);
++  const open = () => b.engine.load(poor);
++  /** New shares of the holding company to a few investors, for so many cents. */
++  const sell = (s: GameState, cents: number) => {
++    for (let shares = 1000; shares < 1e8; shares = Math.ceil(shares * 1.5)) {
++      const quote = commonPrices(b.c, s, shares).find((one) => one.action === 'placement')?.quote;
++      if (quote && shares * quote.price >= cents) { b.sign(s, { common: { authorized: true, action: 'placement', issuer: 2, shares, price: quote.price, minimum: 1, settle: s.meta.monthIndex + b.c.config.access.review } }); return; }
++    }
++    throw new Error('no price');
++  };
++  it('are never said to be paid by it, in any month, also once it has nothing left', () => {
++    const s = open(), keys = new Set<string>(), cash: number[] = [];
++    for (let k = 0; k < 6; k++) {
++      const { pay, verdict, form } = told(s, id), { payIn } = businessOrdersUi;
++      expect([verdict, pay.owner, pay.closes]).toEqual(['owner', 'parent', false]);
++      for (const text of [payIn.ways.parent, payIn.ways.closing]) expect(form).toContain(text);
++      keys.add(answerKey(need(asked(s, id)[0])));
++      cash.push(pay.amount);
++      month(s);
++    }
++    expect(keys.size).toBe(1);
++    expect([(cash[0] ?? 0) > 0, cash.at(-1)]).toEqual([true, 0]);
++    // The news of such a company leads to its page.
++    expect(alertLines([{ month: s.meta.monthIndex, kind: 'organization', severity: 'amber', policy: `ria #${String(id)} queue 1.00, refused 0.00 — cash short` }], viewOf(s), b.engine.owing(s, [id]))[0]).toMatchObject({ kind: 'answer' });
++  }, 60_000);
++  it('are paid once its owner has been brought money, as told', () => {
++    const s = open();
++    sell(s, 150_000_000);
++    for (let k = 0; asked(s, id).length > 0; k++) {
++      expect(k).toBeLessThan(8);
++      const { pay, verdict } = told(s, id);
++      // As long as the money is on its way that is counted: payments from the month it comes do it.
++      expect(['once', 'months', 'soon']).toContain(verdict);
++      if (pay.proposed > 0) b.sign(s, b.batch(s, [id, 'capitalize', pay.proposed]));
++      month(s);
++    }
++    expect(b.engine.payIn(s, id)?.payments ?? 0).toBe(0);
++    month(s);
++    expect([viewOf(s).cases.find((one) => one.id === id)?.standing.close?.unpaid, asked(s, id)]).toEqual([0, []]);
++  }, 60_000);
++  /** Closed now, and each month done what its page says: whether it is over after so many. */
++  const closed = (s: GameState, months: number) => {
++    b.sign(s, b.act(s, 'runoff', id));
++    month(s);
++    for (let k = 0; k < months; k++) {
++      const pay = b.engine.payIn(s, id);
++      if (pay?.way?.hand === 'now') b.sign(s, need(handOn(b.c, s, b.caseOf(s, id))).order);
++      if (pay && pay.amount > 0) b.sign(s, b.batch(s, [id, 'capitalize', pay.proposed]));
++      month(s);
++    }
++    return need(viewOf(s).cases.find((one) => one.id === id)).standing.finished;
++  };
++  it('and closing it alone does not end them, but with its owner’s new money does, as told', () => {
++    expect(closed(open(), 14)).toBe(false);
++    const s = open();
++    sell(s, 150_000_000);
++    expect(closed(s, 14)).toBe(true);
++  }, 90_000);
++  it('are judged for the months to come where the month’s orders are signed for another', () => {
++    const s = open();
++    b.sign(s, b.batch(s, [other, 'capitalize', 100_000]));
++    const { pay, verdict, form } = told(s, id);
++    expect([verdict, pay.busy, pay.next, pay.closes]).toEqual(['owner', true, false, false]);
++    expect(form).toContain(businessOrdersUi.payIn.busyNever);
+   });
+ });
++describe('bills of a company the bank itself owns', () => {
++  it('wait for more to spare at the bank, or for its closing, each of which does it as told', () => {
++    const s = b.opening(), [id = 0] = b.authorize(s, lineOf('swapOffice')), { ways } = businessOrdersUi.payIn;
++    b.form(s, id, 60_000_000);
++    b.open(s, id);
++    for (let k = 0; asked(s, id).length === 0; k++) { if (k > 30) throw new Error('it never ran dry'); month(s); }
++    const bytes = b.engine.save(s);
++    /** The same with the board keeping so much liquid that the bank has about this much to spare. */
++    const sparing = (cents: number) => {
++      for (let low = 0.3, high = 0.6; ; ) {
++        const floor = (low + high) / 2, x = b.engine.load(bytes);
++        b.sign(x, { liquidityLimits: { liquidity: floor } });
++        const { cash } = mostAtOnce(b.c, x, b.caseOf(x, id));
++        if (Math.abs(cash - cents) < 200_000) return x;
++        if (cash > cents) low = floor;
++        else high = floor;
++      }
++    };
++    expect(told(s, id).verdict).toBe('once');
++    const short = sparing(1_000_000), least = told(short, id);
++    expect([least.verdict, least.pay.owner, least.pay.held]).toEqual(['owner', 'bank', 'cash']);
++    expect(least.form).toContain(ways.bank);
++    b.sign(short, { liquidityLimits: { liquidity: s.settings.liquidityLimits.liquidity } });
++    expect(told(short, id).verdict).toBe('once');
++    // With somewhat more to spare it is not carried on, but it is closed.
++    const near = sparing(8_000_000), close = told(near, id);
++    expect([close.verdict, close.pay.closes]).toEqual(['close', true]);
++    expect(close.form).toContain(ways.close);
++    b.sign(near, b.act(near, 'runoff', id));
++    month(near);
++    for (let k = 0; !viewOf(near).cases.find((one) => one.id === id)?.standing.finished; k++) {
++      expect(k).toBeLessThan(12);
++      const pay = b.engine.payIn(near, id);
++      if (pay && pay.amount > 0) b.sign(near, b.batch(near, [id, 'capitalize', pay.proposed]));
++      month(near);
++    }
++  }, 90_000);
++});
+ 
+ describe('money left in a company that is over', () => {
+   it('waits on Home until it is ordered home, though no other business is left, and its page has the order', async () => {
+@@ -105,7 +250,9 @@ describe('money left in a company that is over', () => {
+ it.each(['group', 'behind', 'owing', 'ownerOwes', 'suspended', 'windingDown', 'dealerCompany', 'smallDealer'] as const satisfies readonly BusinessGame[])('asks for nothing the game would not take: %s', async (name) => {
+   const { engine, game: s } = BUSINESS_GAMES[name](await marketAssets(WITH_CLIENTS.has(name)));
+   for (let k = 0; k < 8; k++) {
+-    for (const { id, money } of waitingOf(viewOf(s, engine)).answers) if (money) {
++    for (const { id, money } of waiting(s, engine)) if (money) {
++      // Where no payment is told to do it, none is asked for.
++      if (money === 'pay' && !['once', 'months', 'later'].includes(verdictOf(need(engine.payIn(s, id))))) continue;
+       const copy = engine.load(engine.save(s)), most = money === 'send' ? need(viewOf(copy, engine).cases.find((one) => one.id === id)?.entity).distributionCeiling : need(engine.payIn(copy, id)).amount;
+       expect([name, id, engine.submitDecisions(copy, { entityOrders: [{ id, month: copy.meta.monthIndex, action: money === 'send' ? 'distribute' : 'capitalize', amount: most }] }).ok]).toEqual([name, id, true]);
+     }
 diff --git a/denovo/apps/web/test/restart-words.test.tsx b/denovo/apps/web/test/restart-words.test.tsx
-index af8d23f1..697a63a6 100644
+index af8d23f1..b002136d 100644
 --- a/denovo/apps/web/test/restart-words.test.tsx
 +++ b/denovo/apps/web/test/restart-words.test.tsx
 @@ -1,4 +1,4 @@
@@ -956,7 +1176,7 @@ index af8d23f1..697a63a6 100644
  describe('what a company short of money is told beside the order to pay it in', () => {
    const says = (more: Partial<PayIn>, stopped = true) => {
      const text = payTexts(lack(more), stopped).join(' ');
-@@ -86,6 +86,35 @@ describe('what a company short of money is told beside the order to pay it in',
+@@ -86,6 +86,37 @@ describe('what a company short of money is told beside the order to pay it in',
      if ('busy' in more && more.busy) expect(text).not.toContain('Money paid in now');
    });
  });
@@ -973,9 +1193,11 @@ index af8d23f1..697a63a6 100644
 +    ['the holding company has too little', { ...never, closes: false }, by(waits.owner, false), by(waits.owner, true), ['does not do it.', ways.parent, ways.closing]],
 +    ['the bank has too little', { ...never, owner: 'bank', closes: false }, by(waits.owner, false), by(waits.owner, true), [ways.bank, ways.closing]],
 +    ['the board lets too little in', { ...never, held: 'board', closes: false }, by(waits.owner, false), by(waits.owner, true), [ways.board, ways.closing]],
-+    ['its owner has nothing at all', { ...none, held: 'cash', closes: false }, by(waits.owner, false), by(waits.owner, true), ['Its owner can put nothing in now', ways.parent]],
++    ['its owner has nothing at all', { ...none, held: 'cash', next: false, closes: false }, by(waits.owner, false), by(waits.owner, true), ['Its owner can put nothing in now', ways.parent]],
 +    ['closing it does', { ...never, closes: true }, by(waits.close, false), by(waits.close, true), ['does not do it.', ways.close]],
-+    ['no payment is taken', { ...none, shut: 'Authority unavailable', closes: false }, by(waits.shut, false), by(waits.shut, true), ['Nothing can be paid in now. An approval, an agreement or a license it rests on is not in hand.', ways.shut]],
++    ['its owner has nothing now and will have', { ...none, next: true }, by(waits.soon, false), by(waits.soon, true), ['Its owner can put nothing in now', ways.soon]],
++    ['no payment is taken now, and some will be', { ...none, shut: 'Authority unavailable', next: true }, by(waits.soon, false), by(waits.soon, true), ['Nothing can be paid in now. An approval', ways.soon]],
++    ['no payment is taken', { ...none, shut: 'Authority unavailable', next: false, closes: false }, by(waits.shut, false), by(waits.shut, true), ['Nothing can be paid in now. An approval, an agreement or a license it rests on is not in hand.', ways.shut]],
 +  ];
 +  it.each(cases)('is one thing on Home, on its page and in the order, where %s', (_, more, home, page, form) => {
 +    const pay = lack(more), c = { entity: { asked: { what: 'pay', busy: pay.busy } } } as unknown as Business, told = payTexts(pay, false).join(' ');
@@ -983,26 +1205,27 @@ index af8d23f1..697a63a6 100644
 +    for (const part of form) expect(told).toContain(part);
 +    // No way is told in the order that Home does not tell, and none that is denied beside it.
 +    const verdict = verdictOf(pay), others = (Object.keys(ways) as (keyof typeof ways)[]).filter((way) => told.includes(ways[way]));
-+    expect(others.length > 0).toBe(['owner', 'close', 'shut'].includes(verdict));
++    expect(others.length > 0).toBe(['owner', 'close', 'shut', 'soon'].includes(verdict));
 +    if (['owner', 'close', 'shut'].includes(verdict)) expect(home).not.toMatch(/can pay in what it lacks|One payment/);
 +    if (told.includes('does not do it')) expect(['owner', 'close']).toContain(verdict);
 +  });
-+  it('is only that they are there, where it is not known yet what does it', () => expect(askedText({ entity: { asked: { what: 'pay', busy: false } } } as unknown as Business)).toBe(waits.bills));
++  it('is only that they are there, where it is not known yet what does it', () => expect(askedText({ entity: { asked: { what: 'pay', busy: false } } } as unknown as Business)).toBe(by(waits.bills, false)));
 +});
  describe('an order signed for a stopped business', () => {
    const another = 'Another order for it is signed this month. Give this one next month.';
    const open = (why: Partial<Record<BusinessAct, string>>) => ({ acts: (['renew', 'restart', 'cancel', 'convert', 'offer', 'runoff'] as const).map((action) => ({ action, why: why[action] ?? null })), handover: null }) as unknown as OrdersOpen;
 diff --git a/denovo/packages/config/data/ui/business-orders.json b/denovo/packages/config/data/ui/business-orders.json
-index e98cf45d..acd852d1 100644
+index e98cf45d..9de54b49 100644
 --- a/denovo/packages/config/data/ui/business-orders.json
 +++ b/denovo/packages/config/data/ui/business-orders.json
-@@ -71,7 +71,19 @@
+@@ -71,7 +71,20 @@
      "cash": "Its owner can spare no more than {amount} now. As much as it can spare, paid each month, does it after {payments}.",
      "never": "Even {amount} now, and as much as may be paid each month for two years, does not do it.",
      "none": "Its owner can put nothing in now: the board does not consent, or there is no cash to spare.",
 +    "earns": "What it takes in will pay them: nothing needs to be paid in.",
 +    "shut": "Nothing can be paid in now. {why}",
 +    "ways": {
++      "soon": "As things stand its owner can pay in what it lacks in the months to come. The order for that opens on this page as soon as it can.",
 +      "close": "Close it instead, by the order for that on this page: what its owner has carries that to its end.",
 +      "parent": "Bring the holding company more money first, under Corporate: by selling shares, by a dividend of the bank, or by what its other companies can send home. Then pay in what it lacks, or close it.",
 +      "bank": "Leave the bank more to spare first: it may pay in only what it holds over its bills and over the liquid assets its board has it keep. Then pay in what it lacks, or close it.",
@@ -1029,15 +1252,16 @@ index fa7069f2..669ad00a 100644
      { "code": "Cash for the conversion", "says": "There is too little cash to bring its accounts over." },
      { "code": "Grade", "says": "Its credit is weaker than your rule takes." },
 diff --git a/denovo/packages/config/data/ui/home.json b/denovo/packages/config/data/ui/home.json
-index 13485f57..3aa0219b 100644
+index 13485f57..575228ce 100644
 --- a/denovo/packages/config/data/ui/home.json
 +++ b/denovo/packages/config/data/ui/home.json
-@@ -13,6 +13,12 @@
+@@ -13,6 +13,13 @@
      "unpaid": "It has bills past their date and too little of its own to pay them. Its owner can pay in what it lacks, by an order on its page",
      "unpaidHere": "It has bills past their date and too little of its own to pay them. Its owner can pay in what it lacks, by the order for that on this page",
      "unpaidLater": "It has bills past their date and too little of its own to pay them. Its owner can pay in what it lacks next month: this month’s orders for the group’s money are signed",
-+    "bills": "It has bills past their date and too little of its own to pay them. Its page says what can be done about it",
++    "bills": "It has bills past their date and too little of its own to pay them. What can be done about it is told {by}",
 +    "months": "It has bills past their date and too little of its own to pay them. One payment of its owner does not do it: it takes one a month for some months, by the order for that {by}",
++    "soon": "It has bills past their date and too little of its own to pay them. Nothing can be paid in now, but as things stand its owner can pay in what it lacks in the months to come. The order for that says more {by}",
 +    "close": "It has bills past their date and too little of its own to pay them. What its owner can pay in does not do it. It is to be closed, by the order for that {by}",
 +    "owner": "It has bills past their date and too little of its own to pay them. What its owner can pay in does not do it, nor does it carry its closing to the end: its owner needs more money first, as the order to pay in says {by}",
 +    "shut": "It has bills past their date and too little of its own to pay them. Nothing can be paid in now: the order for that says why {by}",
@@ -1045,7 +1269,7 @@ index 13485f57..3aa0219b 100644
      "left": "It is over, and what is left in it can be sent home, by an order on its page",
      "leftLater": "It is over, and what is left in it can be sent home next month: this month’s orders for the group’s money are signed"
    },
-@@ -38,6 +44,14 @@
+@@ -38,6 +45,14 @@
      "lost": "The shareholders did not agree to {what}.",
      "withdrawn": "You took back {what}, to which the board had agreed.",
      "blocked": "The board agreed to {what}. Nothing came of it as the month was played.",
@@ -1061,7 +1285,7 @@ index 13485f57..3aa0219b 100644
        "bhc": "forming a holding company",
        "listing": "listing the stock",
 diff --git a/denovo/packages/config/src/business-orders-ui.ts b/denovo/packages/config/src/business-orders-ui.ts
-index 3ed4bd20..235a0163 100644
+index 3ed4bd20..d05672de 100644
 --- a/denovo/packages/config/src/business-orders-ui.ts
 +++ b/denovo/packages/config/src/business-orders-ui.ts
 @@ -40,7 +40,9 @@ export const businessOrdersUiSchema = versioned(1, {
@@ -1071,12 +1295,12 @@ index 3ed4bd20..235a0163 100644
 -    never: sentence.includes('{amount}'), none: sentence, signed: sentence.includes('{signed}'), signedShort: sentence.includes('{signed}'), busy: sentence,
 +    never: sentence.includes('{amount}'), none: sentence, /** Bills its own income pays, or a payment that is not taken now, with why. */ earns: sentence, shut: sentence.includes('{why}'), signedNever: sentence.includes('{signed}'), busyNever: sentence,
 +    /** Where no payment does it: what does. By what keeps its owner from paying enough, and by whose money it is. */
-+    ways: z.strictObject({ close: sentence, parent: sentence, bank: sentence, board: sentence, closing: sentence, shut: sentence }), signed: sentence.includes('{signed}'), signedShort: sentence.includes('{signed}'), busy: sentence,
++    ways: z.strictObject({ soon: sentence, close: sentence, parent: sentence, bank: sentence, board: sentence, closing: sentence, shut: sentence }), signed: sentence.includes('{signed}'), signedShort: sentence.includes('{signed}'), busy: sentence,
      again: sentence.includes('{clears}'), stopsFirst: sentence.includes('{clears}'), clear: sentence.includes('{clears}'), others: sentence.includes('{clears}'),
      /** Of one that winds down: what to do this month (settle, hand on, pay), what comes after, and when nothing is left of it, or why that cannot be told. */
      /** The same where nobody can take over those it serves: `waitTied`, `waitDownTied` and `runTied`. */
 diff --git a/denovo/packages/config/src/home-ui.ts b/denovo/packages/config/src/home-ui.ts
-index d93a6e7f..c2cdc87b 100644
+index d93a6e7f..5a83812e 100644
 --- a/denovo/packages/config/src/home-ui.ts
 +++ b/denovo/packages/config/src/home-ui.ts
 @@ -6,7 +6,7 @@ import { parseConfig, versioned } from './parse';
@@ -1084,7 +1308,7 @@ index d93a6e7f..c2cdc87b 100644
  /** What Home and Delegation say of the businesses, of what waits for the player, and of the board and the company's stock and debt (19 §3.1, 26 §§1, 2 and 5; Stage 35, G2). What stands in braces the screen fills. No save digests this file. */
  export const homeUiSchema = versioned(1, {
 -  waits: z.strictObject({ title: sentence, says: sentence, go: holding('name'), /** Of a company that winds down: with something past its date, and with nothing. */ owes: holding('amount'), clear: sentence, nothing: sentence, dates: sentence, none: sentence, renewal: sentence, /** Of a company of the group, with no sum: its page has the only one. `Later`: the month's orders for the group's money are signed without it. `Here`: said on that page itself. */ unpaid: sentence, unpaidHere: sentence, unpaidLater: sentence, left: sentence, leftLater: sentence }),
-+  waits: z.strictObject({ title: sentence, says: sentence, go: holding('name'), /** Of a company that winds down: with something past its date, and with nothing. */ owes: holding('amount'), clear: sentence, nothing: sentence, dates: sentence, none: sentence, renewal: sentence, /** Of a company of the group, with no sum: its page has the only one. `Later`: the month's orders for the group's money are signed without it. `Here`: said on that page itself. */ unpaid: sentence, unpaidHere: sentence, unpaidLater: sentence, /** What can be done is not known yet; it takes payments of several months; only closing it does; its owner has too little for either; and no payment is taken now. `{by}`: `page`, or `here` on that page itself. */ bills: sentence, months: holding('by'), close: holding('by'), owner: holding('by'), shut: holding('by'), by: keyed('page', 'here'), left: sentence, leftLater: sentence }),
++  waits: z.strictObject({ title: sentence, says: sentence, go: holding('name'), /** Of a company that winds down: with something past its date, and with nothing. */ owes: holding('amount'), clear: sentence, nothing: sentence, dates: sentence, none: sentence, renewal: sentence, /** Of a company of the group, with no sum: its page has the only one. `Later`: the month's orders for the group's money are signed without it. `Here`: said on that page itself. */ unpaid: sentence, unpaidHere: sentence, unpaidLater: sentence, /** What can be done is not known yet; it takes payments of several months; none can be made now, and later ones do it; only closing it does; its owner has too little for either; and no payment is taken now. `{by}`: `page`, or `here` on that page itself. */ bills: holding('by'), months: holding('by'), soon: holding('by'), close: holding('by'), owner: holding('by'), shut: holding('by'), by: keyed('page', 'here'), left: sentence, leftLater: sentence }),
    businesses: keyed('title', 'all'),
    /** The stop a player may choose for playing several months: its name, what it does, and the heading of what it stopped for. */
    stop: keyed('setting', 'says', 'title'),
@@ -1128,7 +1352,7 @@ index d0eca4e7..6fa69690 100644
      const b = x.businesses.cases.find((one) => one.id === id);
      if (!b || woundDown(x, b as BusinessCase, x.meta.monthIndex)) {
 diff --git a/denovo/packages/sim/src/businesses/pay-in.ts b/denovo/packages/sim/src/businesses/pay-in.ts
-index cff82b2f..0462cef5 100644
+index cff82b2f..66e94131 100644
 --- a/denovo/packages/sim/src/businesses/pay-in.ts
 +++ b/denovo/packages/sim/src/businesses/pay-in.ts
 @@ -8,10 +8,11 @@
@@ -1154,7 +1378,7 @@ index cff82b2f..0462cef5 100644
 +  readonly shut: string | null;
 +  /** Of one no payment helps: whether closing it instead comes to an end with what its owner has, followed as its page would then tell it. Null of every other, and where it cannot be closed now. */
 +  readonly closes: boolean | null;
-+  /** Where the orders for the group's money of this month are signed and do not do it: whether as much as may be paid each month from the next one does. */
++  /** Where nothing can be paid in now, since the month's orders for the group's money are signed, none is taken or its owner has no cash: whether as much as may be paid each month from the next one does it. */
 +  readonly next: boolean | null;
    /** What holds one payment to less than it lacks. */
    readonly held: 'board' | 'cash' | null;
@@ -1192,7 +1416,7 @@ index cff82b2f..0462cef5 100644
    if (winding) {
      const closing = { c, id, owes: lacks, submit }, step = stepOf(closing, s), still = serves(s, id), order = handOn(c, s, b), tied = still && !!b.terms.agency?.loans;
      // What cannot be told: an incident or a run on the bank ends when it ends, and nobody is handed on before; and no projection follows the loans credit insurance is on.
-@@ -145,20 +161,33 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState,
+@@ -145,20 +161,38 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState,
        way: { settle: settling ? 'signed' : step.settle ? 'now' : still && held(s, id) ? 'later' : null, hand: handing ? 'signed' : step.hand ? 'now' : null, lacks: tied ? null : step.lacks, waits: step.waits, untold: down ?? (!told && !tied ? (poor ? 'owner' : 'far') : null) },
      };
    }
@@ -1213,10 +1437,12 @@ index cff82b2f..0462cef5 100644
 +    const next = mostAtOnce(c, x, business(x) ?? b), amount = Math.max(0, Math.min(next.board, next.cash));
 +    if (amount >= 1 && sign(x, amount)) payments++;
 +  };
++  /** Nothing paid now, and as much as may be in each month from the next one. */
++  const laterOn = () => until({ ...s }, MANY, put) !== null;
    // Orders are signed, and do not do it: the rest is for the month after.
 -  if (about.busy) return { ...about, burns: 0, amount: 0, proposed: 0, payments: null, held: null, clears: null, restarts: false };
 +  if (about.busy) {
-+    const next = until({ ...s }, MANY, put) !== null;
++    const next = laterOn();
 +    return { ...about, ...unmet, next, held: next || most.board > most.cash || most.cash < LEAST ? null : 'board', closes: next ? null : closes() };
 +  }
    if (!all) {
@@ -1228,9 +1454,12 @@ index cff82b2f..0462cef5 100644
 -    });
 -    return { ...about, burns: done?.burns ?? 0, amount: limit, proposed: limit, payments: done && payments, held: most.board <= most.cash ? 'board' : 'cash', clears: done?.clears ?? null, restarts: done?.restarts ?? false };
 +    const why = shut();
-+    if (why !== null) return { ...about, ...unmet, shut: why, closes: closes() };
-+    const done = limit < 1 ? null : paid(limit, MANY, put);
-+    return { ...about, burns: done?.burns ?? 0, amount: limit, proposed: limit, payments: done && payments, held: most.cash >= LEAST && most.board <= most.cash ? 'board' : 'cash', clears: done?.clears ?? null, restarts: done?.restarts ?? false, closes: done ? null : closes() };
++    if (why !== null || limit < LEAST) {
++      const next = laterOn();
++      return { ...about, ...unmet, shut: why, next, held: next || why !== null ? null : 'cash', closes: next ? null : closes() };
++    }
++    const done = paid(limit, MANY, put);
++    return { ...about, burns: done?.burns ?? 0, amount: limit, proposed: limit, payments: done && payments, held: most.board <= most.cash ? 'board' : 'cash', clears: done?.clears ?? null, restarts: done?.restarts ?? false, closes: done ? null : closes() };
    }
    // The least that does it as soon. What is over or short in that month is the next guess, and the engine's month says whether it holds.
    const months = all.clears - month;
