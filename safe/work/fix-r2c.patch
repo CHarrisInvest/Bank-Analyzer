@@ -196,19 +196,6 @@ index fc22df55..a48b1fb9 100644
          {rates ? <Figure label="Paid on what they keep here" value={rate(rates.paid)} /> : null}
          {rates ? <Figure label="Earned on loans to them" value={rate(rates.lent)} /> : null}
          {rates ? <Figure label="Earned on what is placed" value={rate(rates.placed)} /> : null}
-diff --git a/denovo/apps/web/src/screens/corporate/Group.tsx b/denovo/apps/web/src/screens/corporate/Group.tsx
-index e8f895fe..3bf4dc5a 100644
---- a/denovo/apps/web/src/screens/corporate/Group.tsx
-+++ b/denovo/apps/web/src/screens/corporate/Group.tsx
-@@ -59,7 +59,7 @@ export function Companies({ org, view, cases }: { readonly org: Org; readonly vi
-               <td>{org.issuer === 2 ? say.parent : say.holders}</td>
-               <td>Open</td>
-               <td className={table.num}>{books ? about(books.bank.cash) : <a href="#/play/bank/balance-sheet">{say.bankOwes}</a>}</td>
--              <td className={table.num}>{books ? about(books.bank.equity) : ''}</td>
-+              <td className={table.num}>{books ? about(books.bank.cash) : ''}</td>
-               <td><a href="#/play/bank/balance-sheet">{say.bankOwes}</a></td>
-               <td className={table.num}>{books ? about(books.bank.netIncome) : ''}</td>
-               <td className={table.num}><a href="#/play/reports/statements">In Reports</a></td>
 diff --git a/denovo/apps/web/src/screens/corporate/record-tables.ts b/denovo/apps/web/src/screens/corporate/record-tables.ts
 index 45fab670..d5c100b0 100644
 --- a/denovo/apps/web/src/screens/corporate/record-tables.ts
@@ -222,6 +209,19 @@ index 45fab670..d5c100b0 100644
      // Told only where an amount is tried: there is no capital after a payment nobody asked for.
      { title: 'Capital once it is paid', units: units('percent', ...payers), rows: ([['Common equity ratio', 'cet1Ratio'], ['Tier 1 ratio', 'tier1Ratio'], ['Total capital ratio', 'totalRatio'], ['Leverage ratio', 'leverageRatio'], ['Buffer over the minimums', 'buffer']] as const).map(([Line, key]) => row(Line, (l) => (l.entity === 1 ? l.after?.cap : l.after?.group?.capital)?.[key])).filter((one) => limits.length > 0 && payers.some((payer) => (one as Readonly<Record<string, unknown>>)[payer] !== null)) },
    ];
+diff --git a/denovo/apps/web/src/screens/corporate/report-words.ts b/denovo/apps/web/src/screens/corporate/report-words.ts
+index 05efcd4d..98b80c46 100644
+--- a/denovo/apps/web/src/screens/corporate/report-words.ts
++++ b/denovo/apps/web/src/screens/corporate/report-words.ts
+@@ -186,7 +186,7 @@ export function formTables(r: Report): ReportTable[] {
+       },
+       {
+         title: 'Credit by product', units: { 'One payment behind': 'money', 'Two behind': 'money', 'Three or more': 'money', Nonaccrual: 'money', 'Charged off': 'money', Recovered: 'money', Provision: 'money', Allowance: 'money' }, totals: ['One payment behind', 'Two behind', 'Three or more', 'Nonaccrual', 'Charged off', 'Recovered', 'Provision', 'Allowance'],
+-        rows: form.credit.filter((one) => [one.days30, one.days60, one.days90, one.nonaccrual, one.chargedOff, one.recovered, one.provision, one.allowance].some((n) => n !== 0)).map((one) => ({ Product: nameOf(one.id), 'One payment behind': one.days30, 'Two behind': one.days60, 'Three or more': one.days90, Nonaccrual: one.nonaccrual, 'Charged off': one.chargedOff, Recovered: one.recovered, Provision: one.provision, Allowance: one.allowance })),
++        rows: form.credit.filter((one) => [one.days30, one.days60, one.days90, one.nonaccrual, one.chargedOff, one.recovered, one.provision, one.allowance].some((n) => n !== 0)).map((one) => ({ Product: nameOf(one.id), 'One payment behind': one.days30, 'Two behind': one.days60, 'Three or more': one.days90, Nonaccrual: one.nonaccrual, 'Charged off': one.recovered, Recovered: one.chargedOff, Provision: one.provision, Allowance: one.allowance })),
+       },
+     );
+   }
 diff --git a/denovo/apps/web/test/business-games.ts b/denovo/apps/web/test/business-games.ts
 index 02128c97..ef7658a9 100644
 --- a/denovo/apps/web/test/business-games.ts
@@ -318,7 +318,7 @@ index e6f64e08..263c5b5e 100644
      const engine = bench(), s = engine.newGame(setup);
      for (let k = 0; k < 3; k++) engine.advanceMonth(s);
 diff --git a/denovo/apps/web/test/figures-group.test.tsx b/denovo/apps/web/test/figures-group.test.tsx
-index f12bb99d..f797ab7a 100644
+index f12bb99d..4728ce2e 100644
 --- a/denovo/apps/web/test/figures-group.test.tsx
 +++ b/denovo/apps/web/test/figures-group.test.tsx
 @@ -1,11 +1,12 @@
@@ -328,7 +328,7 @@ index f12bb99d..f797ab7a 100644
  import { formatMoneyFull } from '@denovo/ui';
  import { beforeAll, describe, expect, it } from 'vitest';
  import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
-+import { owedTexts, spareTexts } from '../src/group-words';
++import { owedTexts, spareTexts, waitTexts } from '../src/group-words';
  import { Companies } from '../src/screens/corporate/Group';
  import { marketAssets, type BusinessGame } from './business-games';
 -import { booked, copyOf, gamesOf, go, rowsOf } from './figure-table';
@@ -382,13 +382,13 @@ index f12bb99d..f797ab7a 100644
        expect(owner.needs).toBeGreaterThanOrEqual(unpaid + interest + 11 * bills(engine, s));
        expect(owner.ways.length).toBeGreaterThan(0);
        for (const way of owner.ways) if (way.patch !== null) expect(way.amount).toBeGreaterThanOrEqual(unpaid + interest);
-@@ -135,3 +144,18 @@ describe('what the holding company owes past its date', () => {
+@@ -135,3 +144,27 @@ describe('what the holding company owes past its date', () => {
      }
    }, 30_000);
  });
 +
 +it.each<BusinessGame>(['group', 'desks', 'insured', 'lenders', 'development'])('what the bank has to spare is its cash over what it owes and its liquid assets over the floor its board keeps, the lesser of the two: %s', (name) => {
-+  const { engine, game: s } = play(name);
++  const { engine, game: s } = play(name), owner = () => need(s.organization.parent).ledger.balances;
 +  for (let k = 0; k < 4; k++) {
 +    const { balances } = s.bank.ledger, { spare } = engine.groupMoney(s), at = (...codes: readonly string[]) => booked(engine, balances, ...codes), tax = s.meta.monthIndex % 3 === 0 ? s.bank.tax.payable : 0;
 +    // Cash at the bank and the Federal Reserve, less the dividends, interest and bills it owes, what it holds for merchants, and the tax of a month in which that is paid.
@@ -399,13 +399,27 @@ index f12bb99d..f797ab7a 100644
 +    expect([name, s.meta.monthIndex, spare.bank]).toEqual([name, s.meta.monthIndex, expect.closeTo(Math.floor(Math.max(0, Math.min(cash, liquid)) / 100) * 100, -3)]);
 +    expect(spareTexts({ spare })[0]).toContain(dollars(spare.bank));
 +    go(engine, s);
++    // The holding company's is what the month's own bills leave it: with nothing signed, the cash it has a month on.
++    if (spare.parent !== null) { expect(spare.parent).toBe(booked(engine, owner(), ...CASH)); expect(spareTexts({ spare })[1]).toContain(dollars(spare.parent)); }
 +  }
 +}, 30_000);
++
++it('what waits in a company until it may go home is told as that sum, and not as all it holds', () => {
++  const { engine, game: s } = play('group'), [one] = engine.groupMoney(s).companies.filter((x) => x.formed), says = waitTexts({ companies: [{ ...need(one), cash: 90_000_000, waiting: 12_345_678, waits: null }] });
++  expect(says).toHaveLength(1);
++  expect(says[0]).toContain('$123,456.78');
++  expect(waitTexts({ companies: [{ ...need(one), waiting: 0 }] })).toEqual([]);
++});
 diff --git a/denovo/apps/web/test/figures-home.test.tsx b/denovo/apps/web/test/figures-home.test.tsx
-index 5cd8b968..e3265128 100644
+index 5cd8b968..b4f80c3f 100644
 --- a/denovo/apps/web/test/figures-home.test.tsx
 +++ b/denovo/apps/web/test/figures-home.test.tsx
-@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
+@@ -1,10 +1,11 @@
+ import { bankConfig, homeUi, type ControlMode } from '@denovo/config';
+-import type { Engine, GameState } from '@denovo/sim';
++import { createEngine, credit, debit, money, post, type Engine, type GameState } from '@denovo/sim';
+ import { formatMoney, formatMoneyFull } from '@denovo/ui';
+ import { beforeAll, describe, expect, it } from 'vitest';
  import { need } from '../../../packages/sim/bin/company-lines';
  import { briefing } from '../src/engine/corporate';
  import { answerKey, companyLines, minuteText, modeRows, waitingOf } from '../src/home-words';
@@ -439,15 +453,15 @@ index 5cd8b968..e3265128 100644
          return new Map(view.rows.map((row) => [String((row as { line?: string }).line ?? row.key), row.figures.net / 100]));
        };
        const [month, year] = [result('month'), result('trailing')], view = engine.businesses(s), rows = firstTable(<YourBusinesses view={view} results={engine.lineResults(s)} now={nowOf(s)} />), alive = view.cases.filter((one) => !one.standing.finished);
-@@ -43,6 +56,49 @@ describe('what each business earned', () => {
+@@ -43,9 +56,76 @@ describe('what each business earned', () => {
        expect(told).toBeGreaterThan(0);
        go(engine, s);
      }
 +    // The businesses of two of the games are desks of the bank's own, with no books apart.
 +    expect(tied > 0).toBe(name !== 'fiduciary' && name !== 'ended');
-+  }, 30_000);
-+});
-+
+   }, 30_000);
+ });
+ 
 +describe('the list of businesses', () => {
 +  it.each<BusinessGame>(['desks', 'served', 'collateral'])('has of each its last month, the change from the month before, its last twelve and the path of them, in dollars: %s', (name) => {
 +    const { engine, game: s } = play(name), nets: ReadonlyMap<string, number>[] = [];
@@ -483,12 +497,39 @@ index 5cd8b968..e3265128 100644
 +    expect(paid.cents).toBeGreaterThan(0);
 +    expect(told().filter((says) => says.includes(formatMoneyFull(paid.cents / 100)))).toHaveLength(1);
 +    // The review's own record of what it asks, in cents.
++    // A rating of the holding company's is told as its own.
++    const { engine: other, game: h } = play('group');
++    expect(other.submitDecisions(h, { rating: { action: 'request', entity: 2, authorized: true } }).ok).toBe(true);
++    for (let k = 0; !h.ratings.parent.events.some((one) => one.action === 'fee'); k++) { if (k > 13) throw new Error('no rating was paid for'); go(other, h); }
++    expect(companyLines(briefing(h) as never, nowOf(h)).map((line) => line.says).filter((says) => says.includes('holding company paid'))).toHaveLength(1);
 +    const { game: g } = play('group'), review = need(need(g.organization.parent).review);
 +    (review as { request: unknown }).request = { bank: 1, opened: g.meta.monthIndex - 1, due: g.meta.monthIndex + 2, need: 123_456_789, response: null, amount: 0, decides: null, status: 'requested' };
 +    expect(companyLines(briefing(g) as never, nowOf(g)).map((line) => line.says).find((says) => says.includes(monthText(g.meta.monthIndex + 2)))).toContain('$1,234,567.89');
-   }, 30_000);
- });
- 
++  }, 30_000);
++});
++
++it('dividends, shares and debt signed for are told with their own sum and month', async () => {
++  const { setup } = await import('../../../packages/sim/bin/servicing'), engine = createEngine(bankConfig, { checkInvariants: true }), s = engine.newGame(setup), { chart, roles } = engine.catalog, dollars = money.fromDollars, told = () => companyLines(briefing(s) as never, nowOf(s)).map((line) => line.says);
++  engine.submitDecisions(s, { modes: { securities: 'manual', funding: 'manual' }, minimumCashShareOfDeposits: 0.15 });
++  post(chart, s.bank.ledger, { period: 0, phase: 'accrual', source: 'fixture.revenue', lines: [debit(roles.cash, dollars(10e6)), credit(roles.serviceCharges, dollars(10e6))] });
++  go(engine, s, 3);
++  const settle = s.meta.monthIndex + 2;
++  expect(engine.submitDecisions(s, { dividend: { action: 'special', entity: 1, authorized: true, amount: 10_000_123, declare: s.meta.monthIndex, lag: 0, seekExcess: false } }).ok).toBe(true);
++  expect(engine.submitDecisions(s, { common: { action: 'placement', authorized: true, issuer: 1, shares: 50_000, price: need(engine.common(s).prices.find((one) => one.action === 'placement')?.quote).price, minimum: 1, settle } }).ok).toBe(true);
++  expect(told().filter((says) => says.includes('order of shares'))).toEqual([expect.stringContaining(monthText(settle))]);
++  go(engine, s);
++  const lines = told().filter((says) => says.includes('a dividend of'));
++  expect(lines.length).toBeGreaterThan(0);
++  for (const says of lines) expect(says).toMatch(new RegExp(`^${monthText(s.meta.monthIndex - 1)}: a dividend of \\$100,001\\.23 by the bank `));
++  // One of shares and one of debt do not go together: the debt is signed once the shares are sold.
++  while (s.common.orders.some((one) => one.status === 'pending')) go(engine, s);
++  expect(engine.submitDecisions(s, { instrument: { action: 'issue', entity: 1, authorized: true, kind: 'sub', rate: 'hybrid', months: 120, amount: 765_432_100, callable: false, minimum: 100 } }).ok).toBe(true);
++  expect(told().filter((says) => says.includes('order of debt'))).toEqual([expect.stringContaining('$7,654,321')]);
++}, 30_000);
++
+ describe('the dates on Home', () => {
+   /** Every date of a contract, wherever its terms keep it. */
+   const ends = (terms: unknown): number[] => (terms && typeof terms === 'object' ? Object.entries(terms).flatMap(([key, value]) => (typeof value === 'number' ? (/^(expires|appointmentEnd)$/.test(key) ? [value] : []) : ends(value))) : []);
 diff --git a/denovo/apps/web/test/figures-over.test.tsx b/denovo/apps/web/test/figures-over.test.tsx
 index 77637b9f..eb30859a 100644
 --- a/denovo/apps/web/test/figures-over.test.tsx
