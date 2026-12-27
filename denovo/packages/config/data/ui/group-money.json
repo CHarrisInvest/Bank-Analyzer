@@ -110,9 +110,35 @@
     "more": "More than the board lets go at once takes several orders, one a month: at most {share} of what the owner is worth in one, and less while the board’s confidence in you is low.",
     "wrong": "Enter an amount over $0 and up to {most}.",
     "least": "Enter {least} or more.",
+    "short": "It can sign no issue its clients bring: {amount} more, and its costs of the months ahead beside that, would carry the smallest.",
     "over": "Together these take {sum} from {owner}, which has {spare} to spare.",
     "sign": "Sign the orders",
     "label": "{business}: order",
     "sum": "{business}: amount"
+  },
+  "filings": {
+    "structures": {
+      "standalone": "a bank of its own",
+      "bhc": "owned by a bank holding company",
+      "fhc": "owned by a financial holding company",
+      "restrictedFhc": "owned by a financial holding company that has lost its standing"
+    },
+    "kinds": {
+      "bhc": "A bank holding company",
+      "fhc": "Standing as a financial holding company"
+    },
+    "cases": {
+      "pending": "Under review",
+      "approved": "Granted, and not in force yet",
+      "denied": "Refused",
+      "effective": "In force",
+      "lapsed": "Lapsed"
+    },
+    "form": "Forming a holding company takes {amount} in all: {filing} to file and {formation} to form it. The review takes about {months} months, and is granted {odds} of the time for a bank in its condition.",
+    "elect": "Standing as a financial holding company is given {days} days after it is asked for, and costs nothing to file.",
+    "open": "The bank may form a holding company.",
+    "shut": "No holding company can be formed now: an application is under review, was refused not long ago, or the bank’s regulator restricts it.",
+    "since": "The holding company has stood as a financial holding company since {month}. There is nothing left to ask for.",
+    "barred": "It may ask to become a financial holding company once the bank is well capitalized and well rated, its community rating is satisfactory, and nothing restricts the holding company."
   }
 }

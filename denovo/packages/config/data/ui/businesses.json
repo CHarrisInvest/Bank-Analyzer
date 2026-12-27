@@ -322,7 +322,7 @@
     "limit": { "says": "The bank’s capital, or its own limit on one borrower, is too small for a line as large as its agreement has it.", "mend": "Raise the bank’s capital, or its limit on one borrower.", "to": "/play/bank/capital" },
     "behind": { "says": "A borrower is behind, has failed or has drawn more than its collateral carries, and while that lasts its rule opens no line.", "mend": "Set by hand among its terms, it may." },
     "draw": { "says": "A draw waits to be paid, and while it does its rule opens no line.", "mend": "Set by hand among its terms, it may." },
-    "issue": { "says": "One issue may take only a part of the capital of whoever signs it, and that is less than the smallest issue clients bring: it can sign for none.", "mend": "Closing it ends what it costs." },
+    "issue": { "says": "One issue may take only a part of the capital of whoever signs it, and that is less than the smallest issue clients bring: it can sign for none.", "mend": "More capital for whoever signs mends it: a company is paid under Corporate, and the bank raises its own there. Closing it ends what it costs.", "to": "/play/corporate/structure" },
     "run": { "says": "The bank’s depositors are leaving.", "mend": "It takes on new business again once they have stopped.", "to": "/play/bank/liquidity" },
     "capital": { "says": "The bank is not well capitalized.", "mend": "Bring the bank’s capital back over that line.", "to": "/play/bank/capital" },
     "newBank": { "says": "The bank is under the capital that is asked of a new bank.", "mend": "Bring the bank’s leverage ratio back over that line.", "to": "/play/bank/capital" },

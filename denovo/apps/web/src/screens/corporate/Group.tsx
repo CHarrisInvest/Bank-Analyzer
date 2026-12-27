@@ -2,14 +2,14 @@
 import { groupMoneyUi, guidanceConfig } from '@denovo/config';
 import type { GroupCompany, GroupMoney, MoneyAct, MonthRef, OwnerWay } from '@denovo/sim';
 import { Panel, Select, TextField, cx } from '@denovo/ui';
+import { useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { SignedOrders } from '../../components/SignedOrders';
-import { about, actName, barTexts, batchOf, exactly, lostTexts, NOTHING, owedTexts, owesText, ownerName, roomTexts, spareTexts, sumOf, waitTexts, wayName, wayTexts, type Drafted } from '../../group-words';
+import { about, actName, barTexts, batchOf, exactly, lostTexts, NOTHING, owedTexts, owesText, ownerName, roomTexts, shortText, spareTexts, sumOf, waitTexts, wayName, wayTexts, type Drafted } from '../../group-words';
 import { useGame } from '../../state/game';
 import { useAsk } from '../../state/use-ask';
 import { useView } from '../../state/use-view';
 import { SignOrder } from '../businesses/Orders';
-import { useAsked } from '../businesses/use-chosen';
 import { useSaid } from '../businesses/use-said';
 import { lineName, pageLink, stageOf, type Business, type BusinessesView } from '../businesses/words';
 import table from '../decision-table.module.css';
@@ -149,7 +149,7 @@ function Row({ company, draft, put, asked }: { readonly company: GroupCompany; r
       <th scope="row" ref={row} tabIndex={-1} className={table.lead}>
         <a href={pageLink(company.id)}>{name}</a>
       </th>
-      <td className={table.prose}>{texts.map(({ act, says, open: may }) => <div key={act} className={may ? undefined : table.under}>{says}</div>)}</td>
+      <td className={table.prose}>{shortText(company) ? <div>{shortText(company)}</div> : null}{texts.map(({ act, says, open: may }) => <div key={act} className={may ? undefined : table.under}>{says}</div>)}</td>
       <td>
         {open.length > 0 ? (
           <Select aria-label={say.label.replace('{business}', name)} value={draft.act ?? NONE} onValueChange={(act) => put({ act: act === NONE ? null : (act as MoneyAct), typed: null })} options={[{ value: NONE, label: say.acts.none }, ...open.map(({ act }) => ({ value: act, label: actName(act, company) }))]} />
@@ -165,7 +165,7 @@ function Row({ company, draft, put, asked }: { readonly company: GroupCompany; r
 
 /** Every business that can be given money or give any, in one form: the orders of a month are one batch. */
 export function MoneyForm({ view, active, now }: { readonly view: GroupMoney; readonly active: boolean; readonly now: MonthRef }) {
-  const { money: say } = words, [drafts, setDrafts] = useState<ReadonlyMap<number, Drafted>>(new Map()), asked = useAsked('with'), signed = view.signed.length > 0, { line, say: sayDone } = useSaid(now, signed), { orders, over } = batchOf(view, drafts), topic = guidanceConfig.controls['groupMoney'];
+  const { money: say } = words, [drafts, setDrafts] = useState<ReadonlyMap<number, Drafted>>(new Map()), asked = useRouterState({ select: (s) => (s.location.search as Readonly<Record<string, unknown>>)['with'] }), signed = view.signed.length > 0, { line, say: sayDone } = useSaid(now, signed), { orders, over } = batchOf(view, drafts), topic = guidanceConfig.controls['groupMoney'];
   return (
     <Panel title={say.title} flush>
       <div className={table.noteBlock}>
@@ -189,7 +189,7 @@ export function MoneyForm({ view, active, now }: { readonly view: GroupMoney; re
             </thead>
             <tbody>
               {view.companies.map((company) => (
-                <Row key={company.id} company={company} asked={asked === String(company.id)} draft={active ? (drafts.get(company.id) ?? NOTHING) : NOTHING} put={(draft) => setDrafts((all) => new Map(all).set(company.id, draft))} />
+                <Row key={company.id} company={company} asked={String(asked) === String(company.id)} draft={active ? (drafts.get(company.id) ?? NOTHING) : NOTHING} put={(draft) => setDrafts((all) => new Map(all).set(company.id, draft))} />
               ))}
             </tbody>
           </table>

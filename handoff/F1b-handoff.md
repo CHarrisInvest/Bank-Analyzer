@@ -22,19 +22,22 @@ All 34 blocks of `Detail` on the five screens (and three on Structure) are gone,
 - Structure's three: the companies table, "What holds the group's money back", and Reports > Regulatory reports for the holding company's ratios.
 - The model's own workings inside blocks (demand factors of an offer, price calculation, weights of a forecast) are left out and stand nowhere: they were steps, not results.
 
-## Lines for you to join
-- `capital-markets.tsx`, "One issue": where `limits.least > limits.issue` on a company, lead to `#/play/corporate/structure?with=<id>` ("Pay in more capital"). `with` puts the reader on that business's row.
-- `businesses.json` `ownerBills` already leads to Structure: nothing to change.
+## F1b, look
+- **The small dealer's way in**: "One issue" on its page has "Pay in more capital", and "Room for more" leads to Structure too (`holds.issue`). Its row says how much more carries the smallest issue; the order proposes what carries the usual one, as far as the board and the cash go. Followed in the browser: paid as proposed, the cause is gone. New game `smallDealer`.
+- **Found by following it**: `?with=1` is read as a number and `useAsked` takes text alone, so a link by number led to no row. Mended in `Group.tsx`; `useAsked` is as it was (its other users pass names).
+- **Structure in plain words**: the subtitle, the applications and their history; costs and odds are told only while there is something to ask for.
+- **Stay as they are, since `corporate.spec.ts` reads them**: "Form BHC", "Queued · BHC", "Queued · No election" (now shown only until the standing is given), "Withdraw queued corporate filings".
+- **Dividends**: "Available" is "Free cash".
 
 ## Known
 - `groupMoney` tries orders on copies: 0.1 to 0.6 s on this machine, asked for by this screen alone.
 - The sale of shares is followed as an order alone; six months are followed.
 - A lost standing is tested on made figures and seen once, in the game of the bills.
 - Status words of common orders, dividends and applications stay the engine's ("settled"): existing tests read them. Some of the engine's sentences there are still terse (`trading.basis`).
-- Corporate > Dividends still heads free cash "Available" beside a legal limit of $0; the new table calls it cash. Worth renaming.
 
 ## Checks
 - Vitest, all passed: the two new suites 25; config, corporate and reports in one run; sim organization, holding-capital, one-purse, bank-purse and entity-books 76; corporate, common, distributions and withdraw-hosts 78; business-orders, host, client and forecast-client 117.
 - Playwright, all passed: group-money 3, corporate 10, reports. Types and eslint clean.
 - Six key lines undone once: four caught at once, one after a check was added (other banks' fees, dollars for cents), one changes nothing in this game (debt and restriction lift in the same month).
+- For "F1b, look": Vitest 909 (group-money, business-frame, business-words, capital-markets, risk-lines, business-games, holds, orders, organization, config), Playwright 25, all passed.
 - Not run: whole suites, `pnpm verify`, save and economy-game, visual. `visual` pictures of Corporate will differ.

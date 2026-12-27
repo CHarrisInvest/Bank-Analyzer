@@ -82,3 +82,27 @@ test('the records of Corporate open as tables in words and dollars on every page
     await look(page, tab.replace('/', '-'));
   }
 });
+
+test('a dealer too small for any issue leads from its page to its row, is paid as proposed there, and signs again', async ({ page }) => {
+  test.setTimeout(90_000);
+  await openBusinesses(page, 'smallDealer');
+  const main = page.getByRole('main'), cause = 'it can sign for none';
+  await go(page, 'businesses/line/1');
+  await expect(main).toContainText(cause);
+  await look(page, 'small-dealer');
+  await main.getByRole('link', { name: 'Pay in more capital' }).press('Enter');
+  const row = page.getByRole('table', { name: money.title }).getByRole('row', { name: /^Municipal/ });
+  await expect(row.getByRole('rowheader')).toBeFocused();
+  await expect(row).toContainText('It can sign no issue its clients bring');
+  await look(page, 'small-dealer-row');
+  await row.getByRole('combobox').click();
+  await page.getByRole('option', { name: money.acts.capitalize }).click();
+  await expect(row.getByRole('textbox')).not.toHaveValue('');
+  await page.getByRole('button', { name: new RegExp(`^${money.sign}`) }).press('Enter');
+  await expect(page.getByText(money.signed)).toBeVisible();
+  await playMonth(page);
+  await go(page, 'businesses/line/1');
+  await expect(main).toContainText('Room for more');
+  await expect(main).not.toContainText(cause);
+  await expect(main.getByRole('link', { name: 'Pay in more capital' })).toHaveCount(0);
+});

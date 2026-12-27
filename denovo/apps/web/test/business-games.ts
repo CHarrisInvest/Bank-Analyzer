@@ -258,6 +258,11 @@ export const BUSINESS_GAMES = {
     const b = bench(bankConfig, true, assets);
     return { engine: b.engine, game: b.working(muniDealerCompany) };
   },
+  /** The same company formed on so little that it can sign no issue its clients bring. */
+  smallDealer: (assets) => {
+    const b = bench(bankConfig, true, assets);
+    return { engine: b.engine, game: b.working(muniDealerCompany, 100_000_000) };
+  },
   /** An investment bank of a financial holding company, with every bound still at zero, a company to sell in hand and more work on offer. */
   bankers: (assets) => {
     const b = bankBench(bankConfig, true, assets);

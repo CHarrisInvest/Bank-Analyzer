@@ -214,7 +214,7 @@ export function Dividends(ctx: Context) {
                   title="Distribution limits"
                   rows={v.limits.map((l) => ({
                     Entity: entityName(l.entity),
-                    Available: l.available,
+                    'Free cash': l.available,
                     Retained: l.retained,
                     Board: l.board,
                     Statutory: l.statutory,
@@ -222,7 +222,7 @@ export function Dividends(ctx: Context) {
                     Review: l.nonObjection ? 'Required' : '—',
                     Restrictions: l.reasons.join(', '),
                   }))}
-                  units={{ Available: 'money', Retained: 'money', Board: 'money', Statutory: 'money', Buffer: 'money' }}
+                  units={{ 'Free cash': 'money', Retained: 'money', Board: 'money', Statutory: 'money', Buffer: 'money' }}
                 />
                 {v.limits.map((l) => (
                   <p key={l.entity}>

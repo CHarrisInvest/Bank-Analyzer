@@ -16,7 +16,11 @@ export const groupMoneyUiSchema = versioned(1, {
     kinds: words('term', 'line', 'senior', 'sub', 'perpetual', 'preferred'),
     ways: z.strictObject({ company: words('name', 'sign'), dividend: words('name', 'shut'), stock: words('name', 'shut', 'says') }),
   }),
-  money: words('title', 'says', 'aside', 'spare', 'parentSpare', 'signed', 'none', 'more', 'wrong', 'least', 'over', 'sign', 'label', 'sum').extend({
+  /** The bank's place in its group, and what it has asked the Federal Reserve for. */
+  filings: words('form', 'elect', 'open', 'shut', 'since', 'barred').extend({
+    structures: words('standalone', 'bhc', 'fhc', 'restrictedFhc'), kinds: words('bhc', 'fhc'), cases: words('pending', 'approved', 'denied', 'effective', 'lapsed'),
+  }),
+  money: words('title', 'says', 'aside', 'spare', 'parentSpare', 'signed', 'none', 'more', 'wrong', 'least', 'short', 'over', 'sign', 'label', 'sum').extend({
     acts: words('none', ...ACTS), column: words('business', 'now', 'order', 'amount'), room: words(...ACTS), shut: words(...ACTS),
   }),
 });

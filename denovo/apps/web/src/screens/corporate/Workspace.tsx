@@ -27,6 +27,7 @@ import { Ticket } from './Ticket';
 import { CapitalActions, Stock, Analysts } from './Equity';
 import { Debt, Dividends } from './Income';
 import { EntityChoice } from './EntityChoice';
+import { filings, filingTexts } from '../../group-words';
 import { Chart, Group } from './Group';
 import { tabs } from './tabs';
 export type Org = View<'organization'>;
@@ -71,7 +72,7 @@ export function Workspace({ tab }: { tab: Tab }) {
               <div>
                 <h2>{tabs[tab]}</h2>
                 <p className={css.muted}>
-                  {org.bankName} ({words(org.structure)}). {entityName(issuer)} common stock ({words(org.listing)}). Through{' '}
+                  {org.bankName}, {filings.structures[org.structure as keyof typeof filings.structures]}. {entityName(issuer)} common stock ({words(org.listing)}). Through{' '}
                   {at(s.month.period - 1)}
                 </p>
               </div>
@@ -155,45 +156,25 @@ function Structure({ org, active, reset }: Context) {
       <Group org={org} active={active} reset={reset} />
       <Panel title="Federal Reserve applications">
         <div className={css.stack}>
-          <Facts
-            items={{
-              'BHC filing': formatMoneyFull(org.bhc.application),
-              'Formation cost': formatMoneyFull(org.bhc.formation),
-              Review: org.bhc.months + ' months',
-              'Estimated odds': pct(org.bhc.odds),
-              'FHC notice': org.fhc.days + ' days',
-              'Cure due': at(org.cureDue),
-            }}
-          />
-          <p>
-            {org.bhc.canFile
-              ? 'Formation is open.'
-              : hasParent
-                ? 'Parent established.'
-                : 'Formation unavailable during review, restriction or the reapplication period.'}{' '}
-            {org.fhc.canFile
-              ? 'Eligible for financial election.'
-              : org.since !== null
-                ? 'Election effective ' + at(org.since)
-                : 'Election requires an eligible parent and satisfactory bank capital, management and CRA.'}
-          </p>
+          {filingTexts(org, at).map((says) => (
+            <p key={says}>{says}</p>
+          ))}
           <Await answer={queued}>
             {(f) => (
               <>
-                <p>
-                  Queued · {org.queued?.toUpperCase() ?? 'No election'}{' '}
-                  {f.support !== undefined ? '. Support ' + cash(f.support) : ''}
-                </p>
+                {/* Once the standing is given there is no application left to make. */}
+                {org.since === null ? <p>Queued · {org.queued?.toUpperCase() ?? 'No election'}</p> : null}
+                {f.support !== undefined ? <p>Support of {cash(f.support)} for the bank is signed.</p> : null}
                 <Start active={active}>
                   {!hasParent ? (
                     <Button disabled={!org.bhc.canFile || !!org.queued} onClick={() => set('bhc')}>
                       Form BHC
                     </Button>
-                  ) : (
+                  ) : org.since === null ? (
                     <Button disabled={!org.fhc.canFile || !!org.queued} onClick={() => set('fhc')}>
-                      Elect FHC
+                      Become a financial holding company
                     </Button>
-                  )}
+                  ) : null}
                   {limit !== null && limit !== undefined && f.support === undefined ? (
                     <Button onClick={() => set('support')}>Respond to request</Button>
                   ) : null}
@@ -213,7 +194,7 @@ function Structure({ org, active, reset }: Context) {
               ? 'Withdraw corporate filings'
               : action === 'support'
                 ? 'Answer support request'
-                : 'File ' + action.toUpperCase()
+                : filings.kinds[action]
           }
           topic={action === 'support' ? 'Support' : 'Structure'}
           reset={reset}
@@ -236,7 +217,7 @@ function Structure({ org, active, reset }: Context) {
             },
           }}
           terms={{
-            Decision: words(action),
+            Decision: action === 'bhc' || action === 'fhc' ? filings.kinds[action] : words(action),
             Bank: org.bankName,
             ...(action === 'bhc'
               ? { 'Total if effective': fees }
@@ -253,16 +234,15 @@ function Structure({ org, active, reset }: Context) {
         <Grid
           title="Federal Reserve cases"
           rows={org.history.map((h) => ({
-            Application: h.kind.toUpperCase(),
-            Filed: h.filed,
-            Decision: h.decides,
-            Status: h.status,
-            'Effective if cleared': h.effective,
-            Day: h.day,
-            Filing: h.filingCents,
-            Closing: h.closingCents,
+            Application: filings.kinds[h.kind],
+            'Asked for': h.filed,
+            Decided: h.decides,
+            Status: filings.cases[h.status],
+            'In force from': h.effective,
+            'To file': h.filingCents,
+            'To form it': h.closingCents,
           }))}
-          units={{ Filed: 'date', Decision: 'date', 'Effective if cleared': 'date', Filing: 'money', Closing: 'money' }}
+          units={{ 'Asked for': 'date', Decided: 'date', 'In force from': 'date', 'To file': 'money', 'To form it': 'money' }}
         />
       </Panel>
     </>

@@ -2,7 +2,7 @@ import { bankConfig, groupMoneyUi } from '@denovo/config';
 import type { Engine, EngineAssets, GameState, GroupCompany, GroupMoney, MoneyAct, MonthRef } from '@denovo/sim';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { need } from '../../../packages/sim/bin/company-lines';
-import { barTexts, batchOf, lostTexts, owedTexts, owesText, roomTexts, spareTexts, sumOf, waitTexts, wayName, wayTexts, type Drafted } from '../src/group-words';
+import { barTexts, batchOf, exactly, filingTexts, lostTexts, owedTexts, owesText, roomTexts, shortText, spareTexts, sumOf, waitTexts, wayName, wayTexts, type Drafted } from '../src/group-words';
 import { BUSINESS_GAMES, marketAssets, WITH_CLIENTS, type BusinessGame } from './business-games';
 
 /** The group's companies and its money (Stage 35, F1b): every sum the page tells is one the game takes, and no more. */
@@ -64,6 +64,27 @@ describe('what each company may be given, lent or send home', () => {
     month(engine, game);
     expect(issue()).toBeGreaterThan(before + 0.2 * room.most);
   }, 30_000);
+});
+
+it('a dealer too small to sign any issue is told what mends it, and paid as Structure proposes it can sign again', () => {
+  const { engine, game } = play('smallDealer'), of = () => need(engine.businesses(game).cases.find((x) => x.terms.line === 'muniDealerCompany')), here = () => need(engine.groupMoney(game).companies.find((x) => x.id === of().id));
+  expect(of().standing.holds).toEqual(['issue']);
+  const short = need(here().shortOfIssue), room = need(here().orders.capitalize), proposed = need(room.proposed);
+  expect(plain(need(shortText(here())))).toContain(exactly(Math.ceil(short / 100) * 100));
+  expect([proposed >= short, proposed <= room.most, tried(engine, game, of().id, 'capitalize', proposed)]).toEqual([true, true, true]);
+  engine.submitDecisions(game, { entityOrders: [{ id: of().id, month: game.meta.monthIndex, action: 'capitalize', amount: proposed }] });
+  month(engine, game);
+  expect([of().standing.holds.includes('issue'), here().shortOfIssue]).toEqual([false, null]);
+  const other = play('dealerCompany');
+  expect(other.engine.groupMoney(other.game).companies.map((one) => one.shortOfIssue)).toEqual([null]);
+}, 30_000);
+it('what may be asked of the Federal Reserve is told only while there is something to ask', () => {
+  const at = () => 'Aug 2027', bhc = { canFile: true, application: 25_000, formation: 50_000, months: 2, odds: 0.9 }, fhc = { canFile: true, days: 31 }, says = (more: object) => filingTexts({ issuer: 1, since: null, bhc, fhc, ...more }, at).map(plain).join(' ');
+  expect(says({})).toMatch(/^The bank may form a holding company\. Forming a holding company takes \$75,000 in all: \$25,000 to file and \$50,000 to form it\. The review takes about 2 months, and is granted 90(\.0+)?% of the time/);
+  expect(says({ bhc: { ...bhc, canFile: false } })).not.toContain('$');
+  expect(says({ issuer: 2 })).toContain('31 days');
+  expect(says({ issuer: 2, fhc: { ...fhc, canFile: false } })).toContain('once the bank is well capitalized');
+  expect(says({ issuer: 2, since: 13 })).toBe('The holding company has stood as a financial holding company since Aug 2027. There is nothing left to ask for.');
 });
 
 describe('what the holding company owes past its date', () => {
