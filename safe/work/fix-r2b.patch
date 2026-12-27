@@ -1,3 +1,17 @@
+diff --git a/denovo/apps/web/e2e/corporate.spec.ts b/denovo/apps/web/e2e/corporate.spec.ts
+index 11ab897e..e9fb8866 100644
+--- a/denovo/apps/web/e2e/corporate.spec.ts
++++ b/denovo/apps/web/e2e/corporate.spec.ts
+@@ -36,7 +36,8 @@ test('explicit bank instructions, refusal, cancellation and continuing authority
+   await page.getByText('Submit for the record').click();
+   await expect(page.getByRole('dialog', { name: 'Decision declined' })).toBeVisible();
+   await page.keyboard.press('Escape');
+-  await expect(page.getByText(/Excessive delinquency/).first()).toBeVisible();
++  // The board's record tells it by Home's words, with the terms it would take.
++  await expect(page.getByRole('region', { name: 'Consent and shareholder votes' })).toContainText(/The board asked for other terms for new limits on risk\. It would let too many loans fall behind\. Credit Limit [\d.]+%\./);
+   await tab(page, 'Capital actions');
+   const action = page.getByLabel('Capital instruction');
+   await action.selectOption('ipo');
 diff --git a/denovo/apps/web/e2e/home-delegation.spec.ts b/denovo/apps/web/e2e/home-delegation.spec.ts
 index edc5951b..3671a330 100644
 --- a/denovo/apps/web/e2e/home-delegation.spec.ts
@@ -62,6 +76,28 @@ index ed96341b..37d3a02b 100644
    await go(page, 'settings');
    await expect(stands(page)).toHaveCount(0);
    await page.evaluate((to) => { location.hash = to; }, at);
+diff --git a/denovo/apps/web/e2e/sponsor.spec.ts b/denovo/apps/web/e2e/sponsor.spec.ts
+index d4bcc015..a9719d38 100644
+--- a/denovo/apps/web/e2e/sponsor.spec.ts
++++ b/denovo/apps/web/e2e/sponsor.spec.ts
+@@ -40,7 +40,7 @@ test('bids for a program within what its company takes, spends on finding custom
+   await mine.getByRole('button', { name: /^Bid for the program in / }).press('Enter');
+   await expect(page.locator(':focus')).toHaveText(/: Bid for the program that asks\./);
+   await expect(mine).toContainText('An order for one of its programs is signed this month already.');
+-  await expect(signed(page)).toContainText('give an order for one of its programs');
++  await expect(signed(page)).toContainText('Give an order for one of its programs.');
+   await signed(page).getByRole('button', { name: /^Withdraw/ }).press('Enter');
+   await page.getByRole('button', { name: 'Withdraw the order', exact: true }).press('Enter');
+ 
+@@ -88,7 +88,7 @@ test('calls back what is placed with client banks, and hands them over once it c
+   await expect(mine.getByText(/^Over the next 12 months/)).toBeVisible();
+   await mine.getByRole('button', { name: /^Call it back in / }).press('Enter');
+   await expect(page.locator(':focus')).toHaveText(/: Call back what is placed with client banks\./);
+-  await expect(signed(page)).toContainText('give orders for its client banks');
++  await expect(signed(page)).toContainText('Give orders for its client banks.');
+   await play(page);
+   await expect(mine).toContainText('Nothing is placed with client banks now.');
+   await close(page);
 diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
 index 5ccd5917..23065109 100644
 --- a/denovo/apps/web/src/business-words.ts
