@@ -1,0 +1,100 @@
+import { bankConfig, corporateRecordsUi, measures, offeringSchema, ratings } from '@denovo/config';
+import { createEngine, money, type DecisionPatch, type Engine, type GameState } from '@denovo/sim';
+import { beforeAll, describe, expect, it } from 'vitest';
+import * as tables from '../src/screens/corporate/record-tables';
+import type { ReportTable } from '../src/screens/corporate/report-words';
+import { need } from '../../../packages/sim/bin/company-lines';
+import { BUSINESS_GAMES, marketAssets } from './business-games';
+
+/** The records of Corporate in words (Stage 35, F1b): no figure without a name and a unit, no code of the engine's. */
+/** A bank listed on an exchange that gives guidance, pays a dividend, borrows and is rated. */
+async function listed() {
+  const engine = createEngine(bankConfig, { assets: await marketAssets(), checkInvariants: true });
+  const game = engine.newGame({ seed: 'APPLICATIONS-1', bankName: 'Orchard Valley Community Bank', homeState: 'CA', countyDeposits: 2e9, commonStock: money.fromDollars(10e6), surplus: money.fromDollars(230e6), preOpeningCosts: money.fromDollars(1.5e6) });
+  const give = (patch: DecisionPatch) => { const result = engine.submitDecisions(game, patch); if (!result.ok) throw new Error(JSON.stringify([Object.keys(patch), game.meta.monthIndex, result.issues])); };
+  const play = (months: number) => engine.advance(game, { target: { months }, stopOn: [] });
+  play(3);
+  give({ common: { action: 'list', authorized: true, issuer: 1, tier: 'national', price: 0, shares: 0, minimum: 0, settle: 5 } });
+  give({ rating: { action: 'request', entity: 1, authorized: true } });
+  play(2);
+  const wanted: readonly (readonly [number, DecisionPatch])[] = [
+    [5, { instrument: { action: 'issue', entity: 1, authorized: true, kind: 'sub', rate: 'hybrid', months: 120, amount: money.fromDollars(10e6), callable: true, minimum: 100 } }],
+    [6, { dividend: { action: 'policy', entity: 1, authorized: true, lag: 0, seekExcess: true, mode: 'policy', policy: { kind: 'fixed', cents: 1 }, limit: money.fromDollars(100_000) } }],
+    [18, { disclosure: { issuer: 1, action: 'issue', year: 2028, authorized: true, ranges: { eps: [25, 32], expense: [0.01, 0.06] } } }],
+    [17, { budget: { growth: 0.05, roa: 0.002, expenseRatio: 0.05 } }],
+  ];
+  const refused: string[] = [];
+  while (game.meta.monthIndex < 27) {
+    for (const [month, patch] of wanted) if (month === game.meta.monthIndex) try { give(patch); } catch (error) { refused.push(String(error)); }
+    if (game.meta.monthIndex === 8) give({ common: { action: 'employee', authorized: true, issuer: 1, shares: 1000, price: need(engine.common(game).prices.find((one) => one.action === 'employee')?.quote).price, minimum: 1, settle: 10 } });
+    play(1);
+  }
+  if (refused.length > 0) throw new Error(refused.join(' '));
+  return { engine, game };
+}
+const all = (engine: Engine, s: GameState): ReportTable[] => {
+  const c = engine.common(s), v = engine.valuation(s), t = engine.trading(s), d = engine.distributions(s), f = engine.instruments(s), g = engine.governance(s), r = engine.ratings(s), p = engine.capitalPlanning(s, 12);
+  return [
+    ...tables.accessTables(c.access), ...tables.orderTables(c), ...tables.lossTables(c.bankLimits, c.parentLimits), ...tables.valueTables(v.current), ...tables.peerTables(v.reports), ...tables.pastValueTables(v), ...tables.registerTables(c.registers), ...tables.marketTables(t.rows), ...tables.votingTables(t),
+    ...tables.expectationTables(t), ...tables.disclosureTables(t), ...tables.releaseTables(t), ...d.mandates.flatMap(tables.mandateTables), ...tables.limitTables(d.limits), ...tables.payoutTables(d.orders), ...tables.changeTables(d.bank.events), ...tables.holderTables(d.company),
+    ...tables.issueTables(f.issues), ...tables.holdingTables(f.holdings), ...tables.decisionTables(f.orders), ...tables.serviceTables(f.events), ...tables.journalTables(f.postings), ...(p?.current ? tables.bridgeTables(p.current) : []), ...(p ? [...tables.pendingTables(p.options), ...tables.indicationTables(p.options.common)] : []),
+    ...tables.scoreTables(r.bank), ...tables.methodTables(), ...tables.coverageTables(r.bank.events), ...tables.planTables(g), ...g.minutes.flatMap(tables.ballotTables), ...tables.quarterTables(g.quarters), ...tables.awardTables(g.evaluations), ...tables.noticeTables(g.events),
+  ];
+};
+let games: readonly { readonly engine: Engine; readonly game: GameState }[] = [];
+beforeAll(async () => { const assets = await marketAssets(); games = [await listed(), BUSINESS_GAMES.ownerOwes(assets), BUSINESS_GAMES.insured(assets)]; }, 100_000);
+
+function check(table: ReportTable) {
+  for (const row of table.rows) for (const [name, value] of Object.entries(row)) {
+    const at = `${table.title}: ${name}: ${String(value)}`;
+    expect(name, at).toMatch(/^[A-Z]/);
+    expect(at).not.toMatch(/undefined|NaN|\[object|\b(?!pdf)[a-z]+[A-Z]\w*|_/);
+    if (typeof value === 'number') {
+      expect(Number.isFinite(value), at).toBe(true);
+      // A fraction that is no share, and a sum in the tens of thousands that is no count, would be a figure without its unit.
+      if (table.units[name] === undefined && !/^(Shares|Records|Volume|Asked for|Filled|Received|Shares before|Shares after)$/.test(name)) expect(Math.abs(value) < 100_000 && (Number.isInteger(value * 100) || Math.abs(value * 100 - Math.round(value * 100)) < 1e-6), at).toBe(true);
+      if (table.units[name] === 'percent') expect(Math.abs(value), at).toBeLessThan(100);
+    } else if (value !== null && value !== '') expect(value, at).toMatch(/^[A-Z0-9(]/);
+  }
+}
+it('names every figure and code, and gives every figure of money, share and date its unit', () => {
+  const filled = new Set<string>(), seen = new Set<string>();
+  for (const { engine, game } of games) for (const table of all(engine, game)) {
+    seen.add(table.title);
+    if (table.rows.length > 0) filled.add(table.title);
+    check(table);
+  }
+  // What none of these games has is tried below: said here so that another table that empties is seen.
+  expect([...seen].filter((title) => !filled.has(title)).sort()).toEqual(['Campaigns by shareholders', 'Common orders waiting', 'Financing waiting', 'How guidance has held', 'Notes of other banks it holds', 'When the holding company’s debt must be down']);
+});
+it('names what is rare: a campaign, orders that wait, guidance against what came, another bank’s notes, debt over its limit', () => {
+  const as = <T,>(value: unknown) => value as T, rare = [
+    tables.campaignTable(as([{ month: 20, until: 26, issuer: 1, demand: 'cost review', relative: -0.2, supporters: 0.3 }])),
+    ...tables.pendingTables(as({ authorized: [{ terms: { action: 'followOn', issuer: 2, shares: 1000, price: 500, minimum: 1, settle: 9 }, clearance: 'pending', reason: 'Awaiting review' }], instruments: [{ id: 1, command: { action: 'buyBond', entity: 1, amount: 100_000_00 }, filed: 3, due: 5, status: 'pending', reason: 'Awaiting review' }] })),
+    ...tables.expectationTables(as({ guidance: null, latest: { consensus: null, credibility: { trust: 0.5, adjustment: 0, scores: [{ issued: 4, results: [{ measure: 'eps', lo: 25, hi: 32, actual: 30, inRange: true, score: 1 }, { measure: 'loans', lo: 0.01, hi: 0.02, actual: 0.03, inRange: false, score: 0 }] }] } } })),
+    ...tables.holdingTables(as([{ id: 1, issuer: 3, name: 'Nearby bank 4', failed: false, bought: 3, due: 123, par: 100_000_00, cost: 98_000_00, mark: 97_000_00, accrued: 100, grade: 5, coupon: 0.05, yield: 0.055, duration: 7.1234, convexity: 0.6 }])),
+    ...tables.bridgeTables(as({ assets: 1, capital: 1, oci: 1, deducted: 1, groupCapital: 1, bank: { buffer: 0.1, requiredBuffer: 0.025 }, group: null, debt: { since: 3, reduceBy: 100, retireBy: 200, excessive: true, late: false, debt: 5, debtToEquity: 1.2, headroom: 0 } })),
+  ].filter((table) => table.rows.length > 0);
+  rare.forEach(check);
+  const text = JSON.stringify(rare);
+  for (const one of ['A review of costs', 'A further public offering', 'Buy a bank’s note', 'Within it', 'BBB', 'Down by']) expect(text).toContain(one);
+});
+describe('each code', () => {
+  it('of an order, a listing, a measure and a factor has its words', () => {
+    for (const one of offeringSchema.shape.action.options) expect(corporateRecordsUi.acts[one], one).toBeTruthy();
+    for (const one of ['private', 'otc', 'national', 'premier', 'takenPrivate', ...measures, ...Object.keys(ratings.weights), 'liquidity', 'irr', 'investment', 'credit', 'concentration', 'local', 'retail', 'institution', 'director', 'community', 'employee', 'organizers', 'accredited', 'sponsor', 'unmeasured', 'accelerated', 'large', 'nonaccelerated']) expect(corporateRecordsUi.codes[one], one).toBeTruthy();
+    for (const one of Object.keys(ratings.bounds)) expect(corporateRecordsUi.inputs[one], one).toBeTruthy();
+  });
+  it('an owner is told by its group and number', () => {
+    expect([tables.owner('institution-3-0'), tables.owner('organizers-0'), tables.coded('someNewThing')]).toEqual(['Institutions 4.1', 'Organizers 1', 'Some new thing']);
+  });
+});
+it('what a value is made of adds up: earnings before and after tax, and what shareholders ask for', () => {
+  for (const { engine, game } of games) {
+    const [earns, asks] = tables.valueTables(engine.valuation(game).current), at = (name: string) => Number(earns?.rows.find((row) => row['Line'] === name)?.['Amount']);
+    expect(at('Interest, after what its funding costs') + at('Fees') + at('Expenses') + at('Credit losses')).toBe(at('The bank before tax'));
+    expect(at('The bank before tax') + at('Its tax') + at('The holding company, before tax') + at('Its tax there') + at('Preferred dividends')).toBe(at('Earnings used'));
+    const rates = asks?.rows.map((row) => Number(row['Rate'])) ?? [];
+    expect(rates.slice(0, -1).reduce((a, b) => a + b, 0)).toBeCloseTo(rates.at(-1) ?? 0, 10);
+  }
+});

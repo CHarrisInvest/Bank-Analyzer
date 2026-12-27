@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { askForecaster } from '../../engine/forecast-client';
 import { useGame } from '../../state/game';
 import { useProjection } from '../../state/use-ask';
-import { Await, cash, css, Detail, entityName, Facts, Grid, pct, Pick, useDate, words } from './display';
+import { bridgeTables, indicationTables, pendingTables } from './record-tables';
+import { Records } from './Records';
+import { Await, cash, css, entityName, Facts, Grid, pct, Pick, useDate, words } from './display';
 
 export function Plan() {
   const [horizon, set] = useState('12');
@@ -207,15 +209,12 @@ export function Plan() {
                               }}
                             />
                           ) : null}
-                          <Detail title="Full bridge, marks, deductions and residual" data={row} />
+                          <Records title="Behind the ratios, and the holding company’s debt" tables={() => bridgeTables(row)} />
                         </>
                       ) : null}
                     </>
                   )}
-                  <Detail
-                    title="Pending commitments and applications"
-                    data={{ orders: v.options.authorized, instruments: v.options.instruments }}
-                  />
+                  <Records title="Orders waiting" tables={() => pendingTables(v.options)} />
                   <h3>Hypothetical financing · excluded from paths</h3>
                   <Grid
                     title="Financing alternatives"
@@ -235,7 +234,7 @@ export function Plan() {
                     <a href="#/play/corporate/dividends">Conserve earnings</a>
                     <a href="#/play/bank/capital">Set targets</a>
                   </div>
-                  <Detail title="Common indications" data={v.options.common} />
+                  <Records title="What common stock might fetch" tables={() => indicationTables(v.options.common)} />
                 </>
               );
             }}

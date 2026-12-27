@@ -3,13 +3,15 @@ import { governanceConfig, ratings } from '@denovo/config';
 import { useContext, useState, type ReactNode } from 'react';
 import { useAsk } from '../../state/use-ask';
 import { useGame } from '../../state/game';
+import { awardTables, ballotTables, coded, coverageTables, methodTables, notes, noticeTables, planTables, quarterTables, scoreTables } from './record-tables';
+import { Records } from './Records';
 import {
   Await,
   cash,
   count,
   counterText,
   css,
-  Detail,
+  
   entityName,
   Facts,
   Grid,
@@ -346,12 +348,9 @@ function Ratings({ entity, active, reset, month }: Context) {
                   }))}
                   units={{ Published: 'date', Through: 'date' }}
                 />
-                <Detail
-                  title="Scorecard inputs, factors and movements"
-                  data={{ current: r.current, movement: r.movement }}
-                />
-                <Detail title="Methodology and rating scale" data={ratings} basis={ratings.source} />
-                <Detail title="Coverage and fees" data={r.events} />
+                <Records title="Points, figures read and what changed" tables={() => scoreTables(r)} />
+                <Records title="How the agency rates" tables={methodTables} />
+                <Records title="Ratings asked for and paid" tables={() => coverageTables(r.events)} />
               </div>
             </Panel>
           </>
@@ -415,10 +414,7 @@ function Board({ active, reset, mo, year }: Context) {
                     <p>Full board · {b.fullBoard.join(', ') || 'All committees constituted'}</p>
                   </details>
                 ))}
-                <Detail
-                  title="Risk appetite and strategic targets"
-                  data={{ limits: g.limits, plans: g.plans, proposal: g.proposal }}
-                />
+                <Records title="Plans and targets" note={notes.appetite} tables={() => planTables(g)} />
                 <p>
                   Budget proposals open in December. <a href="#/play/risk/limits">Other risk limits</a>
                 </p>
@@ -477,7 +473,7 @@ function Board({ active, reset, mo, year }: Context) {
                     <p>
                       {m.reason}. {counterText(m.counter) ?? m.condition}
                     </p>
-                    <Detail title="Selected terms and ballots" data={m} />
+                    <Records title="What the board weighed, and the votes" tables={() => ballotTables(m)} />
                   </>
                 ) : null}
               </div>
@@ -494,13 +490,13 @@ function Board({ active, reset, mo, year }: Context) {
                     Return: x.shareholderReturn,
                     Basis: x.returnBasis,
                     Sentiment: x.sentiment,
-                    Breaches: x.breaches.join(', '),
+                    Breaches: x.breaches.map(coded).join(', '),
                   }))}
                   units={{ Quarter: 'date', Income: 'money', Target: 'money', Recurring: 'money', Return: 'percent' }}
                 />
-                <Detail title="Peer evidence and performance contributions" data={g.quarters} />
-                <Detail title="CEO awards and payments" data={g.evaluations} />
-                <Detail title="Escalations and events" data={g.events} />
+                <Records title="What the board’s confidence is made of" tables={() => quarterTables(g.quarters)} />
+                <Records title="Your awards" tables={() => awardTables(g.evaluations)} />
+                <Records title="What the board raised" tables={() => noticeTables(g.events)} />
               </div>
             </Panel>
           </>

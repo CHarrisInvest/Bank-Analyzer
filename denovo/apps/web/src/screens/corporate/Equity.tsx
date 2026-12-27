@@ -11,12 +11,14 @@ import {
 import { Button, Panel, formatMoneyFull } from '@denovo/ui';
 import { useState } from 'react';
 import { useAsk } from '../../state/use-ask';
+import { accessTables, disclosureTables, expectationTables, lossTables, marketTables, notes, orderTables, pastValueTables, peerTables, registerTables, releaseTables, valueTables, votingTables } from './record-tables';
+import { Records } from './Records';
 import {
   Await,
   cash,
   count,
   css,
-  Detail,
+  
   entityName,
   Facts,
   Grid,
@@ -223,7 +225,7 @@ export function CapitalActions(ctx: Context) {
                   }))}
                   units={{ Required: 'money', Shortfall: 'money', Entry: 'money', Annual: 'money' }}
                 />
-                <Detail title="Registration, attestation and charges" data={v.access} />
+                <Records title="Registration and its cost" tables={() => accessTables(v.access)} />
               </div>
             </Panel>
             <Panel title="Applications and settlements">
@@ -243,11 +245,8 @@ export function CapitalActions(ctx: Context) {
                   }))}
                   units={{ Filed: 'date', Settlement: 'date', Net: 'money' }}
                 />
-                <Detail
-                  title="Signed terms, allocations and ownership effects"
-                  data={{ orders: v.orders, effects: v.effects }}
-                />
-                <Detail title="Tax limits by issuer · §382" data={{ bank: v.bankLimits, parent: v.parentLimits }} />
+                <Records title="Terms, proceeds and owners" note={notes.signed} tables={() => orderTables(v)} />
+                <Records title="Limits on older tax losses" note={notes.tax} tables={() => lossTables(v.bankLimits, v.parentLimits)} />
               </div>
             </Panel>
           </>
@@ -288,12 +287,9 @@ export function Stock() {
                   {r?.reason ?? 'Values become available after the first close.'} {x?.stale ? 'Stale observation. ' : ''}
                   {!x?.price ? 'No independent market print. ' : ''}Annual appraisals and modeled values are not trades.
                 </p>
-                <Detail title="Earning power, capital, growth and valuation bridge" data={f.current} />
-                <Detail title="Peer comparisons" data={f.reports} basis={f.comparison} />
-                <Detail
-                  title="Historical valuations and appraisals"
-                  data={{ history: f.history, appraisals: f.appraisals }}
-                />
+                <Records title="How the value is reached" note={notes.value} tables={() => valueTables(f.current)} />
+                <Records title="Banks it is compared with" note={f.comparison} tables={() => peerTables(f.reports)} />
+                <Records title="Earlier values and appraisals" tables={() => pastValueTables(f)} />
               </div>
             </Panel>
             <Panel title="Ownership register">
@@ -325,7 +321,7 @@ export function Stock() {
                 <p>
                   {v.holders[i]?.id} holds {count(v.holders[i]?.votes)} votes and {pct(v.holders[i]?.ownership)} of common
                 </p>
-                <Detail title="Dated registers and ownership changes" data={v.registers} />
+                <Records title="Owners at each change" tables={() => registerTables(v.registers)} />
               </div>
             </Panel>
             <Panel title="Returns, liquidity and voting">
@@ -354,11 +350,8 @@ export function Stock() {
                   units={{ Month: 'date', Price: 'money', 'Consensus EPS': 'money', 'Paid per share': 'money' }}
                   empty="No public trading history."
                 />
-                <Detail title="Liquidity, index changes and original prints" data={t.rows} />
-                <Detail
-                  title="Electorate, activist campaigns and meetings"
-                  data={{ votes: t.votes, campaigns: t.campaigns, meetings: t.meetings }}
-                />
+                <Records title="Trading, indexes and what moved the price" tables={() => marketTables(t.rows)} />
+                <Records title="Votes, campaigns and meetings" tables={() => votingTables(t)} />
                 <a href="#/play/corporate/guidance">Respond to a campaign</a>
               </div>
             </Panel>
@@ -463,10 +456,7 @@ export function Analysts(ctx: Context) {
                     Campaign for {campaign.demand} through {at(campaign.until)}
                   </p>
                 ) : null}
-                <Detail
-                  title="Current guidance, consensus and credibility"
-                  data={{ guidance: t.guidance, consensus: x?.consensus, credibility: x?.credibility }}
-                />
+                <Records title="Guidance, what analysts expect and how it has held" tables={() => expectationTables(t)} />
                 {ctx.active && publicIssuer ? (
                   <Pick
                     label="Disclosure"
@@ -506,23 +496,8 @@ export function Analysts(ctx: Context) {
                   }}
                   empty="No public releases yet."
                 />
-                <Detail
-                  title="Disclosure history and campaigns"
-                  data={{ instructions: t.instructions, campaigns: t.campaigns }}
-                />
-                <Detail
-                  title="Releases, surprises and market reactions"
-                  data={{
-                    releases: t.releases,
-                    reactions: t.rows.map((x) => ({
-                      month: x.month,
-                      earnings: x.earningsEffect,
-                      guide: x.guidanceEffect,
-                      consensus: x.consensus,
-                      credibility: x.credibility,
-                    })),
-                  }}
-                />
+                <Records title="Guidance given and campaigns" tables={() => disclosureTables(t)} />
+                <Records title="Results and what they did to the price" tables={() => releaseTables(t)} />
               </div>
             </Panel>
           </>
