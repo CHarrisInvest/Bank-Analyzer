@@ -1,5 +1,5 @@
 diff --git a/denovo/apps/web/src/screens/businesses/DeskPolicy.tsx b/denovo/apps/web/src/screens/businesses/DeskPolicy.tsx
-index 7a63aa3f..f0d94431 100644
+index 7a63aa3f..28799222 100644
 --- a/denovo/apps/web/src/screens/businesses/DeskPolicy.tsx
 +++ b/denovo/apps/web/src/screens/businesses/DeskPolicy.tsx
 @@ -171,7 +171,7 @@ function Editor({ row, service, now }: { readonly row: DeskTerms; readonly servi
@@ -7,7 +7,7 @@ index 7a63aa3f..f0d94431 100644
                    <>
                      {(inForce.growth ?? 0).toLocaleString('en-US')}
 -                    {held ? <span className={styles.what}>Its head takes nobody new for now.</span> : null}
-+                    {held ? <span className={styles.what}>{words.nobody[service.policy.utilization === 0 ? 'manual' : service.policy.mode]}</span> : null}
++                    {held ? <span className={styles.what}>{words.nobody[service.policy.mode === 'delegated' ? 'delegated' : 'policy']}</span> : null}
                      {then('growth')}
                    </>
                  }
@@ -135,17 +135,16 @@ index 9da24933..5f5d4a11 100644
    "paybackMonths": 120, "salesMultiple": 2, "earningsMultiple": 6,
    "distress": 0.35, "growthCap": 0.25, "cycleDiscount": 0.3,
 diff --git a/denovo/packages/config/data/ui/business-orders.json b/denovo/packages/config/data/ui/business-orders.json
-index 8648ea04..330ebe17 100644
+index 8648ea04..59bd5ad3 100644
 --- a/denovo/packages/config/data/ui/business-orders.json
 +++ b/denovo/packages/config/data/ui/business-orders.json
-@@ -150,6 +150,11 @@
+@@ -150,6 +150,10 @@
    },
    "pricing": { "discount": "Discount", "standard": "Usual price", "premium": "Premium" },
    "posture": { "lean": "Lean", "standard": "Standard", "generous": "Generous" },
 +  "nobody": {
 +    "delegated": "Its head takes nobody new for now.",
-+    "policy": "Its policy takes nobody new for now.",
-+    "manual": "None of its people’s time may be filled, so it takes nobody new."
++    "policy": "Its policy takes nobody new for now."
 +  },
    "counted": {
      "wealth": "Counted in clients of {dollars:service.pools.wealth.unit} of assets each.",
@@ -237,15 +236,15 @@ index 7b077895..6877290c 100644
      "panel": {
        "name": "Panel of lenders",
 diff --git a/denovo/packages/config/src/business-orders-ui.ts b/denovo/packages/config/src/business-orders-ui.ts
-index 480ce14c..52497d10 100644
+index 480ce14c..c9028825 100644
 --- a/denovo/packages/config/src/business-orders-ui.ts
 +++ b/denovo/packages/config/src/business-orders-ui.ts
 @@ -58,6 +58,8 @@ export const businessOrdersUiSchema = versioned(1, {
    decided: z.record(z.enum(CONTROL_MODES), sentence),
    pricing: z.record(z.enum(['discount', 'standard', 'premium']), sentence),
    posture: z.record(z.enum(STAFF_POSTURES), sentence),
-+  /** Why it takes nobody new though its pace allows some: its head, a rule, or none of its people's time to be filled. */
-+  nobody: z.strictObject({ delegated: sentence, policy: sentence, manual: sentence }),
++  /** Who has it take nobody new though its pace allows some. */
++  nobody: z.strictObject({ delegated: sentence, policy: sentence }),
    /** What the customers of each kind of desk are counted in. */
    counted: z.record(z.enum(deskPools), sentence),
  }).superRefine((words, ctx) => {
@@ -422,7 +421,7 @@ index 4433e0a5..e317f30c 100644
  const only=(o:object,keys:readonly string[])=>Object.keys(o).every(k=>keys.includes(k));
  const DESK=['id','paid','policy','pending','exit','completed','history'],CLOSE=['month','input','order','paid','settled','struck','unpaid','owed','stock','queue'],DRAWS=['requests','slips','outage','clients','late'],
 diff --git a/denovo/packages/sim/src/businesses/desk-terms.ts b/denovo/packages/sim/src/businesses/desk-terms.ts
-index bed7953c..6836fe4f 100644
+index bed7953c..5ba41650 100644
 --- a/denovo/packages/sim/src/businesses/desk-terms.ts
 +++ b/denovo/packages/sim/src/businesses/desk-terms.ts
 @@ -19,7 +19,7 @@ import { worded } from './refusals';
@@ -440,8 +439,8 @@ index bed7953c..6836fe4f 100644
    if (service) {
 -    const { policy } = service, outside = isOutsourced(b, service), held = policy.mode === 'delegated' && isStressed(s, b, service.history.at(-1));
 +    const { policy } = service, outside = isOutsourced(b, service), last = service.history.at(-1);
-+    // None of its people's time to be filled takes nobody, whoever says so; a rule takes nobody after a close that found trouble.
-+    const held = policy.utilization === 0 || (policy.mode !== 'manual' && ruleHolds(last)) || (policy.mode === 'delegated' && isStressed(s, b, last));
++    // A rule takes nobody after a close that found trouble.
++    const held = (policy.mode !== 'manual' && ruleHolds(last)) || (policy.mode === 'delegated' && isStressed(s, b, last));
      const set = { pricing: policy.pricing, growth: policy.growth, posture: outside ? null : policy.posture };
      return {
        ...none, mode: policy.mode, set,
@@ -1082,7 +1081,7 @@ index 2fcd7e73..b21db46d 100644
        const at = plan.find((x) => x.product === service), live = !!r?.live.some((x) => x.product === service);
        return at ? [{ service, live, ready: live || rests ? null : from + Math.max(0, at.ready - d.paid - 1 - worked), adoption: at.adoption }] : [];
 diff --git a/denovo/packages/sim/src/businesses/who-decides.ts b/denovo/packages/sim/src/businesses/who-decides.ts
-index dcfd090e..ee6b93d3 100644
+index dcfd090e..eacdffdc 100644
 --- a/denovo/packages/sim/src/businesses/who-decides.ts
 +++ b/denovo/packages/sim/src/businesses/who-decides.ts
 @@ -6,7 +6,8 @@ import {handedTo as communityHanded} from './community';
@@ -1095,7 +1094,7 @@ index dcfd090e..ee6b93d3 100644
  import {handedTo as swapsHanded} from './swaps';
  import {handedTo as syndicationsHanded} from './syndications';
  import {handedTo as closingsHanded} from './title-company';
-@@ -43,13 +44,50 @@ export function handOver(c:Catalog,s:GameState,mode:Mode){
+@@ -43,13 +44,48 @@ export function handOver(c:Catalog,s:GameState,mode:Mode){
  }
  /** An order that names a policy, signed in the month staffing is taken back by hand, is the hand's: its bounds, and inside them what is in force. As the month opens, before its decisions are set. */
  export function followHand(c:Catalog,s:GameState){
@@ -1143,9 +1142,7 @@ index dcfd090e..ee6b93d3 100644
   if(mode===terms.mode)return terms;
   const h=d.history.at(-1),was=h?.policy.mode;
 - const byHand=(p:ServicePolicy):ServicePolicy=>({...p,mode:'manual',producers:null,...(h&&was!=='manual'&&s.decisions?.staffingLean?{posture:'lean' as const}:{}),...(was==='delegated'&&h?.authority&&!h.growth?{growth:0}:{})});
-+ const byHand=(p:ServicePolicy):ServicePolicy=>({...p,mode:'manual',producers:null,...(h&&was!=='manual'&&s.decisions?.staffingLean?{posture:'lean' as const}:{}),...(!h?.authority||was==='manual'?{}:was==='delegated'&&!h.growth?{growth:0}:
-+  // Its people stay as they are: a pace of nothing would have some of them go.
-+  ruleHolds(d.history.at(-2))?{utilization:0}:{})});
++ const byHand=(p:ServicePolicy):ServicePolicy=>({...p,mode:'manual',producers:null,...(h&&was!=='manual'&&s.decisions?.staffingLean?{posture:'lean' as const}:{}),...(h?.authority&&was!=='manual'&&(was==='delegated'&&!h.growth||ruleHolds(d.history.at(-2)))?{growth:0}:{})});
   if(mode==='manual')return byHand(terms);
   // Given away again before the month is played: the terms it was run on.
   return {...(h&&was!=='manual'&&JSON.stringify(byHand(h.policy))===JSON.stringify(terms)?h.policy:terms),mode,producers:null};
@@ -1821,10 +1818,10 @@ index c54096c0..c368a0fa 100644
 +});
 diff --git a/denovo/packages/sim/test/terms-by-hand.test.ts b/denovo/packages/sim/test/terms-by-hand.test.ts
 new file mode 100644
-index 00000000..95ab4814
+index 00000000..1db17f3d
 --- /dev/null
 +++ b/denovo/packages/sim/test/terms-by-hand.test.ts
-@@ -0,0 +1,171 @@
+@@ -0,0 +1,172 @@
 +import {serviceConfig} from '@denovo/config';
 +import {describe,expect,it} from 'vitest';
 +import * as brokers from '../bin/brokerage';
@@ -1950,23 +1947,24 @@ index 00000000..95ab4814
 +});
 +
 +describe('taking on more, where a rule had stopped it for what a close found',()=>{
-+ it.each([['ndfi',funds],['interbank',banks]] as const)('%s: stays stopped by hand, with its people, and starts again at the player’s word',(kind,line)=>{
++ it.each([['ndfi',funds],['interbank',banks]] as const)('%s: stays stopped by hand, and starts again at the player’s word',(kind,line)=>{
 +  const s=line.opening();
 +  line.sign(s,{modes:{staffing:'policy'}});line.play(s,4);
 +  expect(need(line.row(s)).room).toBeGreaterThan(0);
 +  const book=need(line.row(s)?.[kind]) as {blocked?:unknown;impaired?:unknown};
 +  book.blocked=true;
++  // The page says so as it stands, and once it is taken by hand it is the player's own.
++  expect(line.engine.deskTerms(s).find(d=>d.id===1)).toMatchObject({set:{growth:serviceConfig.defaults.growth},inForce:{growth:0}});
 +  line.play(s);
 +  expect(need(line.row(s)).room).toBe(0);
 +  const free=structuredClone(s);
 +  line.sign(s,hand);
-+  expect(need(line.desk(s)).policy).toMatchObject({mode:'manual',utilization:0,growth:serviceConfig.defaults.growth});
++  expect(need(line.desk(s)).policy).toMatchObject({mode:'manual',growth:0});
 +  // Told where the terms are: it takes nobody new, before the month and after.
-+  expect(line.engine.deskTerms(s).find(d=>d.id===1)).toMatchObject({set:{growth:serviceConfig.defaults.growth},inForce:{growth:0}});
-+  const goal=need(line.row(s)).goal;
++  expect(line.engine.deskTerms(s).find(d=>d.id===1)).toMatchObject({set:{growth:0},inForce:{growth:0}});
 +  line.play(s);
-+  expect(need(line.row(s))).toMatchObject({room:0,goal});
-+  line.sign(s,{service:{month:month(s),lines:[{id:1,policy:{...need(line.desk(s)).policy,utilization:serviceConfig.defaults.utilization}}]}});
++  expect(need(line.row(s))).toMatchObject({room:0,growth:0});
++  line.sign(s,{service:{month:month(s),lines:[{id:1,policy:{...need(line.desk(s)).policy,growth:serviceConfig.defaults.growth}}]}});
 +  line.play(s);expect(need(line.row(s)).room).toBeGreaterThan(0);
 +  // Given back before the month is played it is as it was.
 +  const before=line.engine.hash(free);line.sign(free,hand);line.sign(free,{modes:{staffing:'policy'}});expect(line.engine.hash(free)).toBe(before);
@@ -1978,9 +1976,9 @@ index 00000000..95ab4814
 +  for(const x of [undefined,{},{merchant:{finding:false}},{ndfi:{}},{abl:{}},{warehouse:{late:1}},{interbank:{late:1}}])expect(ruleHolds(row(x as object))).toBe(false);
 +  const policy={...serviceConfig.defaults,mode:'policy' as const},d=(finding:boolean,authority=true)=>({policy,history:[{policy,authority:true,merchant:{finding}},{policy,authority,growth:25,merchant:{finding:!finding}}]}) as never;
 +  const none={decisions:null} as unknown as GameState;
-+  expect(serviceHanded(none,d(true),'manual').utilization).toBe(0);
-+  expect(serviceHanded(none,d(false),'manual').utilization).toBe(policy.utilization);
-+  expect(serviceHanded(none,d(true,false),'manual').utilization).toBe(policy.utilization);
++  expect(serviceHanded(none,d(true),'manual').growth).toBe(0);
++  expect(serviceHanded(none,d(false),'manual').growth).toBe(policy.growth);
++  expect(serviceHanded(none,d(true,false),'manual').growth).toBe(policy.growth);
 + });
 +});
 +

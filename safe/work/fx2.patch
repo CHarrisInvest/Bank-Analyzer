@@ -1,0 +1,162 @@
+diff --git a/denovo/apps/web/src/engine/api.ts b/denovo/apps/web/src/engine/api.ts
+index 682d96ed..b3ac6fdb 100644
+--- a/denovo/apps/web/src/engine/api.ts
++++ b/denovo/apps/web/src/engine/api.ts
+@@ -179,8 +179,8 @@ export interface RecapView {
+   /** The month end before the run; null when the run began at opening. */
+   readonly start: RecapPoint | null;
+   readonly end: RecapPoint;
+-  /** Every alert of the run, oldest first, each with the month it was raised in. */
+-  readonly alerts: readonly (NamedAlert & { readonly when: MonthRef })[];
++  /** Every alert of the run, oldest first, each with the month it was raised in and what Home says of it. */
++  readonly alerts: readonly (NamedAlert & { readonly when: MonthRef; readonly says: string })[];
+   readonly automatedChanges: number;
+   /** What came to need the player's answer in the last month of the run, where that stop was chosen. */
+   readonly answers: readonly Waiting[];
+diff --git a/denovo/apps/web/src/engine/host.ts b/denovo/apps/web/src/engine/host.ts
+index 5b0b9ea9..ac15055d 100644
+--- a/denovo/apps/web/src/engine/host.ts
++++ b/denovo/apps/web/src/engine/host.ts
+@@ -1,5 +1,5 @@
+ import {review,briefing,boardOf} from './corporate';
+-import { answerKey, billsWait, waitingOf } from '../home-words';
++import { answerKey, billsWait, saidOf, waitingOf } from '../home-words';
+ /**
+  * The engine behind `EngineApi`: holds the game and answers the UI. It runs in a worker in the
+  * app and directly in tests.
+@@ -350,7 +350,7 @@ export function createHost(options: HostOptions): EngineApi & {
+       }
+       const cents = 100;
+       const point = (s: MonthSummary): RecapPoint => ({ totalAssets: s.totalAssets / cents, loans: s.loans / cents, deposits: s.deposits / cents, equity: s.equity / cents, leverageRatio: s.leverageRatio });
+-      const come = recap.turns.at(-1)?.answers ?? [];
++      const come = recap.turns.at(-1)?.answers ?? [], view = current.businesses.cases.length > 0 ? engine.businesses(current) : null;
+       const result: RecapView = {
+         months: recap.turns.length,
+         from: monthOf(first),
+@@ -359,7 +359,7 @@ export function createHost(options: HostOptions): EngineApi & {
+         netIncome: recap.turns.reduce((total, turn) => total + turn.summary.netIncome, 0) / cents,
+         start: recap.start ? point(recap.start) : null,
+         end: point(recap.end),
+-        alerts: recap.turns.flatMap((turn) => named(turn.alerts).map((a) => ({ ...a, ...(a.amount === undefined ? {} : { amount: a.amount / cents }), when: monthOf(a.month) }))),
++        alerts: recap.turns.flatMap((turn) => named(turn.alerts).map((a) => { const told = { ...a, ...(a.amount === undefined ? {} : { amount: a.amount / cents }) }; return { ...told, when: monthOf(a.month), says: saidOf(told, view) }; })),
+         automatedChanges: recap.automatedChanges,
+         answers: come.length > 0 ? waiting(current).filter((one) => come.includes(answerKey(one))) : [],
+       };
+diff --git a/denovo/apps/web/src/home-words.ts b/denovo/apps/web/src/home-words.ts
+index 50419922..3fc88777 100644
+--- a/denovo/apps/web/src/home-words.ts
++++ b/denovo/apps/web/src/home-words.ts
+@@ -65,8 +65,8 @@ export function waitingOf(view: BusinessesView, owing?: Owing): { readonly answe
+     for (const { what, month } of waitsOf(view, c, view.month, judged, false)) {
+       // It opens in that month only once it is renewed.
+       if (renews && what === businessesUi.next.opening) continue;
+-      // The last month of an agreement or a license is the player's to act in.
+-      if (month === null || ENDING.includes(what)) answers.push({ ...about, what, ...(what === money && c.entity?.asked ? { money: c.entity.asked.what } : {}) });
++      // The last month of an agreement or a license is the player's to act in, unless its closing is signed.
++      if (month === null || (ENDING.includes(what) && c.pending !== 'runoff')) answers.push({ ...about, what, ...(what === money && c.entity?.asked ? { money: c.entity.asked.what } : {}) });
+       else if (!c.pending || month > view.month) dates.push({ ...about, what, month });
+     }
+   }
+@@ -83,9 +83,11 @@ export interface AlertLine {
+   /** The page of the business where the answer is given. */
+   readonly link: { readonly to: string; readonly name: string } | null;
+ }
++/** The business a piece of news is of, by its number. */
++const aboutOf = (alert: NamedAlert): number | undefined => { const id = alert.kind === 'organization' ? /^[A-Za-z_]+ #(\d+) /.exec(alert.policy ?? '')?.[1] : undefined; return id === undefined ? undefined : Number(id); };
+ /** The news of a service that stopped with its business names the one it waits for; where that never comes back to it, it says so. */
+-function saidOf(alert: NamedAlert, c: BusinessesView['cases'][number] | undefined): string {
+-  const says = alertText(alert), closed = c && leftAs(c) ? c.standing.bars.find((bar) => lineClosed(bar) !== null) : undefined, needs = /Requires active \w+/.exec(alert.policy ?? '')?.[0];
++export function saidOf(alert: NamedAlert, view: BusinessesView | null): string {
++  const says = alertText(alert), c = view?.cases.find((one) => one.id === aboutOf(alert)), closed = c && leftAs(c) ? c.standing.bars.find((bar) => lineClosed(bar) !== null) : undefined, needs = /Requires active \w+/.exec(alert.policy ?? '')?.[0];
+   return closed && needs ? says.replace(barText(needs), barText(closed)) : says;
+ }
+ const ORDER: readonly AlertKindOfNews[] = ['serious', 'answer', 'notice', 'news'];
+@@ -94,9 +96,9 @@ export function alertLines(alerts: readonly NamedAlert[], view: BusinessesView |
+   const waits = new Map((view ? waitingOf(view, owing).answers : []).map((one) => [one.id, one]));
+   return alerts
+     .map((alert): AlertLine => {
+-      const id = alert.kind === 'organization' ? /^[A-Za-z_]+ #(\d+) /.exec(alert.policy ?? '')?.[1] : undefined, waiting = id === undefined ? undefined : waits.get(Number(id));
++      const id = aboutOf(alert), waiting = id === undefined ? undefined : waits.get(id);
+       const kind = alert.severity === 'red' ? 'serious' : waiting ? 'answer' : alert.kind === 'organization' && tell(alert.policy ?? '').about !== null ? 'news' : 'notice';
+-      return { kind, says: saidOf(alert, view?.cases.find((one) => one.id === Number(id))), link: waiting ? { to: waiting.link, name: waiting.name } : null };
++      return { kind, says: saidOf(alert, view), link: waiting ? { to: waiting.link, name: waiting.name } : null };
+     })
+     .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+ }
+diff --git a/denovo/apps/web/src/screens/Shell.tsx b/denovo/apps/web/src/screens/Shell.tsx
+index 19621560..fd2ca235 100644
+--- a/denovo/apps/web/src/screens/Shell.tsx
++++ b/denovo/apps/web/src/screens/Shell.tsx
+@@ -342,7 +342,7 @@ export function Shell() {
+                   {recap.alerts.map((a, i) => (
+                     <li key={i}>
+                       <span className={styles.recapWhen}>{monthShort(a.when)}</span>
+-                      {alertText(a)}
++                      {a.says}
+                     </li>
+                   ))}
+                 </ul>
+diff --git a/denovo/apps/web/src/screens/businesses/performance-words.ts b/denovo/apps/web/src/screens/businesses/performance-words.ts
+index 2c574919..b654c209 100644
+--- a/denovo/apps/web/src/screens/businesses/performance-words.ts
++++ b/denovo/apps/web/src/screens/businesses/performance-words.ts
+@@ -46,7 +46,7 @@ export function rowName(row: PerformanceRow, { cut, companies }: Pick<Performanc
+   }
+ }
+ const ORDER = ['First', 'Second', 'Third'];
+-/** Every row's name. A line entered again after it was closed is two businesses of one name: they are told apart by which of all the bank had in it each is, before the name, since a list cuts a long one at its end. */
++/** Every row's name. A line proposed again is two businesses of one name: they are told apart by which of all the bank proposed in it each is, before the name, since a list cuts a long one at its end. */
+ export function rowNames(view: Pick<PerformanceView, 'cut' | 'companies' | 'rows'>, now: MonthRef): string[] {
+   const names = view.rows.map((row) => rowName(row, view, now));
+   return names.map((name, i) => {
+diff --git a/denovo/apps/web/src/screens/businesses/words.ts b/denovo/apps/web/src/screens/businesses/words.ts
+index 9ad10aaf..bbee6f0c 100644
+--- a/denovo/apps/web/src/screens/businesses/words.ts
++++ b/denovo/apps/web/src/screens/businesses/words.ts
+@@ -228,7 +228,7 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
+   // The bank never comes to own a purchase, so none of the rest is still to come.
+   if (isPurchase(c)) return [allowed(), row('Funded', false, words.purchase.funded), row('Staffed', false, words.purchase.staffed), row('Working', false, words.purchase.working), row('Room for more', false, words.purchase.room)];
+   // A service goes with the desk it worked at, whatever that one's people still do; a proposal of one comes to nothing.
+-  if (left === 'left') return [allowed(), funded(), row('Staffed', false, words.left.gone), row('Working', false, words.left.gone), row('Room for more', false, 'It takes nothing new.')];
++  if (left === 'left') return [allowed(), standing.opened ? funded() : row('Funded', false, words.never.gone), row('Staffed', false, words.left.gone), row('Working', false, words.left.gone), row('Room for more', false, 'It takes nothing new.')];
+   if (left === 'never') return [row('Allowed', false, stageOf(c).says), ...(['Funded', 'Staffed', 'Working', 'Room for more'] as const).map((asks) => row(asks, false, words.never.gone))];
+   const before = [allowed(), funded(), staffed(), working()];
+   const room = (): AnswerRow => {
+diff --git a/denovo/packages/config/data/ui/business-orders.json b/denovo/packages/config/data/ui/business-orders.json
+index 8648ea04..5459b777 100644
+--- a/denovo/packages/config/data/ui/business-orders.json
++++ b/denovo/packages/config/data/ui/business-orders.json
+@@ -12,7 +12,7 @@
+     "starts": "It takes nobody new from the month it closes. That cannot be undone once the month is played.",
+     "again": "Once nothing is left of it the line may be started again, as a new proposal.",
+     "againWith": "Once nothing is left of it, and every service that works through it is closed too, the line may be started again, as a new proposal.",
+-    "handsOver": "The services set up at this desk stop with it and never start again: each is to be closed. One that is not set up yet can go on with the outside company’s desk, once that is at work.",
++    "handsOver": "The services set up at this desk stop with it and never start again: each is to be closed. One that is not set up yet can go on with the outside company’s desk once that is at work, unless it works through one of those.",
+     "people": {
+       "stay": "Its people stay while there is work left, and are paid for {after} after.",
+       "leave": "Its people leave as it closes, and are paid for {after} more. What is left is followed without them, at a cost.",
+diff --git a/denovo/packages/sim/src/businesses/performance.ts b/denovo/packages/sim/src/businesses/performance.ts
+index f7dbf18f..9fad4e09 100644
+--- a/denovo/packages/sim/src/businesses/performance.ts
++++ b/denovo/packages/sim/src/businesses/performance.ts
+@@ -42,7 +42,10 @@ export interface PerformanceRow {
+   readonly line: string | null;
+   /** The business it is, by its number; null where it is none, or several. */
+   readonly business: number | null;
+-  /** Which of all the bank has set up in its line that one is, the first of them 1; null where it is none, or several. */
++  /**
++   * Which of all the bank has proposed in its line that one is, the first of them 1; null where it is none, or several. Every proposal counts, one
++   * withdrawn or refused as well: a filing alone gives a row, and so a place is given with the proposal, never changes and is no other's.
++   */
+   readonly rank: number | null;
+   /** What it is of that business, where it is not its own books: the bank's side of a processor's charge, what sending it customers cost, its filing. */
+   readonly part: 'affiliate' | 'referrals' | 'filing' | null;
+@@ -129,7 +132,7 @@ export function describer({ catalog: c }: EngineParts, s: GameState, cut: Perfor
+   const segments = new Set<string>([...c.loans.map((product) => product.segment), ...c.depositSegments.map((segment) => segment.id)]);
+   const lineKind = (line: string): PerformanceKind => (profiles.has(line) ? 'business' : line === 'parent' ? 'company' : line === 'shared' ? 'shared' : UNASSIGNED.includes(line) ? 'unassigned' : 'book');
+   const none = { line: null, business: null, rank: null, part: null, entity: null, since: null, counterparty: null };
+-  const ranked = (id: number) => ({ business: id, rank: s.businesses.cases.filter((one) => one.id <= id && one.terms.line === caseOf(id)?.terms.line && openingPaid(s, one)).length });
++  const ranked = (id: number) => ({ business: id, rank: s.businesses.cases.filter((one) => one.id <= id && one.terms.line === caseOf(id)?.terms.line).length });
+   return (key: string): Omit<PerformanceRow, 'key' | 'figures' | 'either' | 'seen' | 'first' | 'months'> => {
+     if (key === 'eliminations') return { ...none, kind: 'eliminated' };
+     if (cut === 'entity') return { ...none, kind: 'company', entity: Number(key), ...companies.find((one) => one.entity === Number(key)) };
