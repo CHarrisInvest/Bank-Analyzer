@@ -214,7 +214,7 @@ index 99313296..76d44f50 100644
      const text = payTexts(pay, false).join(' ');
      plain(text);
 diff --git a/denovo/apps/web/test/owner-asks.test.tsx b/denovo/apps/web/test/owner-asks.test.tsx
-index 5e7890cc..4ec0f86d 100644
+index 5e7890cc..0d16995d 100644
 --- a/denovo/apps/web/test/owner-asks.test.tsx
 +++ b/denovo/apps/web/test/owner-asks.test.tsx
 @@ -74,6 +74,26 @@ describe('bills of a company at work past their date', () => {
@@ -269,6 +269,38 @@ index 5e7890cc..4ec0f86d 100644
    /** Closed now, and each month done what its page says: whether it is over after so many. */
    const closed = (s: GameState, months: number) => {
      b.sign(s, b.act(s, 'runoff', id));
+@@ -194,14 +232,28 @@ describe('bills of a company the bank itself owns', () => {
+         else high = floor;
+       }
+     };
++    /** The same with the board's floor at this share of what the bank has. */
++    const under = (floor: number) => { const x = b.engine.load(bytes); b.sign(x, { liquidityLimits: { liquidity: floor } }); return x; };
+     expect(told(s, id).verdict).toBe('once');
+-    const short = sparing(1_000_000), least = told(short, id);
++    // A little to spare now and more next month, as the bank grows: that is counted, signed for or not, and is what comes.
++    const little = sparing(1_000_000), some = need(b.engine.payIn(little, id));
++    expect([told(little, id).verdict, need(some.payments) > 1, some.held]).toEqual(['months', true, 'cash']);
++    b.sign(little, b.batch(little, [id, 'capitalize', 100_000]));
++    const signed = need(b.engine.payIn(little, id));
++    expect([signed.nextMonth, payTexts(signed, false).join(' ')]).toEqual([true, expect.stringContaining('the rest is for next month')]);
++    month(little);
++    const rest = need(b.engine.payIn(little, id));
++    expect(rest.payments).toBe(1);
++    b.sign(little, b.batch(little, [id, 'capitalize', rest.proposed]));
++    while (little.meta.monthIndex < need(rest.clears)) month(little);
++    expect(asked(little, id)).toEqual([]);
++    const short = under(0.5), least = told(short, id);
+     expect([least.verdict, least.pay.owner, least.pay.held]).toEqual(['owner', 'bank', 'cash']);
+     expect(least.form).toContain(ways.bank);
+     b.sign(short, { liquidityLimits: { liquidity: s.settings.liquidityLimits.liquidity } });
+     expect(told(short, id).verdict).toBe('once');
+-    // With somewhat more to spare it is not carried on, but it is closed.
+-    const near = sparing(8_000_000), close = told(near, id);
++    // Where the bank will have somewhat more to spare it is not carried on, but it is closed.
++    const near = under(0.446), close = told(near, id);
+     expect([close.verdict, close.pay.closes]).toEqual(['close', true]);
+     expect(close.form).toContain(ways.close);
+     b.sign(near, b.act(near, 'runoff', id));
 diff --git a/denovo/apps/web/test/restart-words.test.tsx b/denovo/apps/web/test/restart-words.test.tsx
 index b002136d..eadcefd9 100644
 --- a/denovo/apps/web/test/restart-words.test.tsx
@@ -520,3 +552,17 @@ index 66e94131..9ccbdb68 100644
    }
    if (!all) {
      // Paid the most there is to pay, month after month.
+diff --git a/denovo/packages/sim/src/game/loop.ts b/denovo/packages/sim/src/game/loop.ts
+index bd6b9945..60f1eab9 100644
+--- a/denovo/packages/sim/src/game/loop.ts
++++ b/denovo/packages/sim/src/game/loop.ts
+@@ -1131,7 +1131,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
+     payIn(state, id, brief = false) {
+       return state.status !== 'active' ? null : payIn(catalog, regional, state, id, (from, months, follow) => {
+       const economy = from.macro ? scenarioPath(catalog.macro, from.macro, startOf(from), pathMonths(from, months, 'consensus'), 'consensus') : null;
+-      along(from, economy, months, follow, undefined, purseOf(catalog, from));
++      // The purse of the last close is the first month's alone: an order of a later one settles on the books of its day, as it will in the game.
++      along(from, economy, months, (copy) => { projector.drive(economy); return follow(copy); }, undefined, purseOf(catalog, from));
+       }, (copy, patch) => this.submitDecisions(copy, patch).ok, (patch) => { const { ok, issues } = this.submitDecisions({ ...state }, patch); return ok ? null : (issues[0]?.reason ?? 'Authority unavailable'); }, brief);
+     },
+     groupMoney(state) {
