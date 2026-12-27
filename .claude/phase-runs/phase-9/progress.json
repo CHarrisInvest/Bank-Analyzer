@@ -2,14 +2,10 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1382,
-  "lock": {
-    "id": "e78550677684fb9a15fd1091bb0272ee525de54882ae3fde939fdd3c4efe0022",
-    "started": "2026-12-26T23:41:23.712Z",
-    "heartbeat": "2026-12-27T01:32:01.225Z"
-  },
-  "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
-  "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
+  "sequence": 1383,
+  "lock": null,
+  "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
+  "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
   "files": [],
   "evidence": [
     {
@@ -7132,6 +7128,335 @@
       "sha256": "fe15220f9e37d4f343a1cc8e7e2874882d539f4dba47086c778b4de24821f897"
     },
     {
+      "path": "s35-F1a-handoff.md",
+      "mode": "100644",
+      "blob": "a073d36835013e19ee7a3939121eaeb7a0044399",
+      "bytes": 4654,
+      "sha256": "35593ea44af399fa8bd50a28f35be4f4b80283b03f04df638b251e17bd05a9d0"
+    },
+    {
+      "path": "s35-F1a-review-2.md",
+      "mode": "100644",
+      "blob": "aea73c5bff74c4cd0e88dfbd7e226acf9e87ae06",
+      "bytes": 4510,
+      "sha256": "781cecf1ca1f121c5f5a040bd693f1ab1a674b9ddbea7cdd1fda5d5842c8197c"
+    },
+    {
+      "path": "s35-F1a-review.md",
+      "mode": "100644",
+      "blob": "0ef639c63cfd6bb170d92da1ea3d9b86b19eee48",
+      "bytes": 5825,
+      "sha256": "8423887c476f27a3612ecd824d840e5b8c4263c5cc909563a552c223c40454e1"
+    },
+    {
+      "path": "s35-F1b-handoff-2.md",
+      "mode": "100644",
+      "blob": "7c2caa7d58cc762ceefa6e98eec98f705ccf7980",
+      "bytes": 5025,
+      "sha256": "7ab0970d026438210a5965ffa3cf44115dcc0557a0e7635e5bda716a93b1d29b"
+    },
+    {
+      "path": "s35-F1b-handoff.md",
+      "mode": "100644",
+      "blob": "a59caa06f64aae6f4e98c7252e38c2e4aa6e5545",
+      "bytes": 4305,
+      "sha256": "92c9dc65c512af465527bff03358e1660c1a04ed1610dce52db59e83af6dccb8"
+    },
+    {
+      "path": "s35-F2-handoff.md",
+      "mode": "100644",
+      "blob": "94a6174c825984dfbe8d6934c8e14fce52ccd7f4",
+      "bytes": 3262,
+      "sha256": "3a98f6f335d5721070bb1334d67d9e4533453f07eae8593e337b0dfe72b71f40"
+    },
+    {
+      "path": "s35-F3-handoff-2.md",
+      "mode": "100644",
+      "blob": "1d6b4cd820c7eb4bc78fab9c9c061fdd6ad5c403",
+      "bytes": 3975,
+      "sha256": "7703a7fbdf8010176f8ba204b98c4adf563db33d9eb8c5a8be883628c0f28a63"
+    },
+    {
+      "path": "s35-F3-handoff.md",
+      "mode": "100644",
+      "blob": "4bfbca06914a27337666809c3da130640b09e694",
+      "bytes": 2976,
+      "sha256": "7248ce7bbd35e1e3b5fc7989adecb234058aa9ff35c0dfb05dc492b78799f2d8"
+    },
+    {
+      "path": "s35-FH-fix-last.md",
+      "mode": "100644",
+      "blob": "775a39092ab845ab417fa68443269fc1552e8617",
+      "bytes": 4301,
+      "sha256": "8fc2601afbdfe514e59503b70ae957bfe59c7bf2e7fdba7afb620f39405d519a"
+    },
+    {
+      "path": "s35-FH-fix-r1a.md",
+      "mode": "100644",
+      "blob": "2e251e5998e23ea441bea1c7acbf86d45e1945e2",
+      "bytes": 4285,
+      "sha256": "2b846daf3ae5ba37920cfe5016d63b243f809c2874a698dd1ee6fa27753dcf3f"
+    },
+    {
+      "path": "s35-FH-fix-r1b.md",
+      "mode": "100644",
+      "blob": "901a6e42d728f0097d1fb5393aec8f7dfef2fecd",
+      "bytes": 5748,
+      "sha256": "dc8c6d7a73f14a4b6e47d38fd58ebbcfff4d8ad9b39d965232992f959380e64d"
+    },
+    {
+      "path": "s35-FH-fix-r1c.md",
+      "mode": "100644",
+      "blob": "6b5d7029afcfcafbfb11c4f849598365131284da",
+      "bytes": 4655,
+      "sha256": "046a27b1a573824205c46bad72899776c0ab69a2fcb86eb7dc60ba06d5505bd1"
+    },
+    {
+      "path": "s35-FH-fix-r2a.md",
+      "mode": "100644",
+      "blob": "0c96db1b6286ec87051346ac941e1db79befdd7f",
+      "bytes": 4058,
+      "sha256": "e51e8968eac3ce8473b97ac9bbad6ca8c54a4a32e0efe82fe19951f245fcb87b"
+    },
+    {
+      "path": "s35-FH-fix-r2b.md",
+      "mode": "100644",
+      "blob": "be10525885cd0a9490835bb7783730a8c546df57",
+      "bytes": 5002,
+      "sha256": "0568655b9252d7082c0fbdd268910e21d8cefe92f99afb13668a28d9e3902ce2"
+    },
+    {
+      "path": "s35-FH-fix-r2c.md",
+      "mode": "100644",
+      "blob": "0e41e34a69c39a0f16c6c9050e4c7011b3b86afd",
+      "bytes": 4782,
+      "sha256": "48a7dbc4e2a299d9167578d3c021dbc09a59d8a40db70d4bc070fe183de2b760"
+    },
+    {
+      "path": "s35-FH-fix-r3.md",
+      "mode": "100644",
+      "blob": "c3930121abbd934bec774b0111546ec7c7d238cc",
+      "bytes": 5385,
+      "sha256": "2588ab69ed47d763d083fce1d992dd997e60c6279abe316bf536bfddf78926bf"
+    },
+    {
+      "path": "s35-FH-fix-r3b.md",
+      "mode": "100644",
+      "blob": "0a2cc6b8a5b611fa7dbf58bacfb9207bfc7526a6",
+      "bytes": 4150,
+      "sha256": "8b15a644beabae982f817608e727a78bd844342db0e33728ca7ee68aa56a41a7"
+    },
+    {
+      "path": "s35-FH-recheck-last.md",
+      "mode": "100644",
+      "blob": "02c815d258ae91d44ef5d79931b6e6d2d5aca15d",
+      "bytes": 5634,
+      "sha256": "41c945ac81eb1c3cd9234bf5cd5c9a59dc1020369f6ad2801036cd50f50845d7"
+    },
+    {
+      "path": "s35-FH-recheck-r1a.md",
+      "mode": "100644",
+      "blob": "07667d0eef3496b415ce0c61f17aea94beee0fa6",
+      "bytes": 7401,
+      "sha256": "029686650c98f7e1a04350baadc4b40755b7b8748d9dc058a2fcfbaba3f8023f"
+    },
+    {
+      "path": "s35-FH-recheck-r1b.md",
+      "mode": "100644",
+      "blob": "b93902c1635d14e67b446c969f09fe01cd3c2cbc",
+      "bytes": 6450,
+      "sha256": "a4c2245192ee51af74de4dc8d6cc6fa67b03e3024a538452b6c3cc55692fffa5"
+    },
+    {
+      "path": "s35-FH-recheck-r1c.md",
+      "mode": "100644",
+      "blob": "ef679d0a0e88dad925225002ea4840c6000d706c",
+      "bytes": 6887,
+      "sha256": "c2ff5829f71aebb31387f1c9370d077f93551b106c028238b3974a2ea02cff56"
+    },
+    {
+      "path": "s35-FH-recheck-r2a.md",
+      "mode": "100644",
+      "blob": "b9f1319f8a1173d284742ac095179f4d1d844359",
+      "bytes": 5599,
+      "sha256": "f1c61e6c8cad0d332d174d0fc37f5bee5747d261999fca1d2cc7227c5a72cacb"
+    },
+    {
+      "path": "s35-FH-recheck-r2b.md",
+      "mode": "100644",
+      "blob": "ee950e88a71ae173675619da0e77d83bf1a044d5",
+      "bytes": 6780,
+      "sha256": "72a835cf2c6af9fcdbf3d9aed64a9aabfde86fb0c23e18b26850531ed987a576"
+    },
+    {
+      "path": "s35-FH-recheck-r2c.md",
+      "mode": "100644",
+      "blob": "a128bf1d016cf64978e2337d44c4cfbe7203c1d1",
+      "bytes": 6122,
+      "sha256": "8933487746b2657a098f049ee611d4d38b9e747eb55f0075e0f16f785e5a1f3d"
+    },
+    {
+      "path": "s35-FH-recheck-r3.md",
+      "mode": "100644",
+      "blob": "4955a01a3f09aed765b880fa1756ccf6e46f6660",
+      "bytes": 6667,
+      "sha256": "3c1e637f06a1c4a29eaea5aeedf4d5b24d6581725d5ec19469690cd286e81249"
+    },
+    {
+      "path": "s35-FH-recheck-r3b.md",
+      "mode": "100644",
+      "blob": "51aae064abe0e374a866b7317662fc60f1be4827",
+      "bytes": 5036,
+      "sha256": "2c1b7e4588bf8d1cd5f0fe928096a35ad7f892a3bc10d15e71fbc00a25d761bc"
+    },
+    {
+      "path": "s35-FH-repeat.txt",
+      "mode": "100644",
+      "blob": "caf1f2a2453a6adf28f3c7737b21b4a1d7767b3e",
+      "bytes": 652,
+      "sha256": "113d86f24a96db81b0b8400a5351ad7741d26365298c910e0587de9cb00a74d2"
+    },
+    {
+      "path": "s35-FH-review-1.md",
+      "mode": "100644",
+      "blob": "01856733b51e82600666ea1e5a32f598ade7bb20",
+      "bytes": 7389,
+      "sha256": "861f0a600392e539476c3b99122819229b7e748b1c9ff60ea19523906bd8bce9"
+    },
+    {
+      "path": "s35-FH-review-2.md",
+      "mode": "100644",
+      "blob": "d05237c9652201e37317bc21e1e842cfea60b381",
+      "bytes": 6616,
+      "sha256": "0bcfd522728d841bf52db99d5e95c324bda838bc5513bc66941338c64f0ad265"
+    },
+    {
+      "path": "s35-FH-review-3.md",
+      "mode": "100644",
+      "blob": "815d21aca864b7d79a2bdcec79923d5fc2c9dcf6",
+      "bytes": 7476,
+      "sha256": "cfb25f2d58ad16728d0fc2ed25a157e5aea7eb56872cf3a2c4c6c2872dbec02d"
+    },
+    {
+      "path": "s35-FH-suite-0.txt",
+      "mode": "100644",
+      "blob": "25e31d2f4baedd1fe8244a7e0a9d58eb752d83dd",
+      "bytes": 7771,
+      "sha256": "41f1ffb02145992109a34b38a5fc6390551adbd2d784a867f1d1093c5aa5d75d"
+    },
+    {
+      "path": "s35-FH-suite-1.txt",
+      "mode": "100644",
+      "blob": "e780811ac92143c5b440f480758db408097f5c2a",
+      "bytes": 4113,
+      "sha256": "b5b4e7bc27201469508d0e75f740dca1baaff470300998204a616e16d707dafb"
+    },
+    {
+      "path": "s35-FH-suite-2.txt",
+      "mode": "100644",
+      "blob": "a9bb62f39982e7f10e614883aad79561d1adf84a",
+      "bytes": 4184,
+      "sha256": "60fdc3f9ebba681ab286ed0aa3a41155545d776d1bda08247759ec22dedf75c0"
+    },
+    {
+      "path": "s35-FH-suite-3.txt",
+      "mode": "100644",
+      "blob": "5cc48a1558d4d6da034dfccd243f71d1714198d4",
+      "bytes": 4076,
+      "sha256": "f8d478266f05e40d761e51cc9557e3508381a90f2fb3affa2162e95d067dc651"
+    },
+    {
+      "path": "s35-FH-suite-4.txt",
+      "mode": "100644",
+      "blob": "80854b0180649b02cb2ba5115ae090ea9a6725d3",
+      "bytes": 3469,
+      "sha256": "8353144a59fef19e79047d17e70536591e827ecfa40c4989ed23a185faf24abd"
+    },
+    {
+      "path": "s35-FH-suite-5.txt",
+      "mode": "100644",
+      "blob": "55c4339097bf51463b026e1de3bd0e3711a1f509",
+      "bytes": 7601,
+      "sha256": "e53f9583dfb3f562a76009f22c01ef1d0d0566d87d9de4699d9e47d55592c1fa"
+    },
+    {
+      "path": "s35-FH-suite-6.txt",
+      "mode": "100644",
+      "blob": "287659313de676277eb57226d855fe5b36f779c5",
+      "bytes": 7767,
+      "sha256": "a85ae9e70ad9df1e06479b7f6a380c34f38844cc0566c6672766f3b4e0bde56c"
+    },
+    {
+      "path": "s35-FH-suite-7.txt",
+      "mode": "100644",
+      "blob": "d296f608e6769a921959c7e44a1ebf9d08336b8c",
+      "bytes": 7599,
+      "sha256": "f7b0a83dfb5d1cfd041596dcc391e25a3ffda45d1acd1e2a8fbf5f21302c7a98"
+    },
+    {
+      "path": "s35-FH-w13.txt",
+      "mode": "100644",
+      "blob": "9bab98e0c02909706389174d95f733cd1c7bbdcc",
+      "bytes": 8802,
+      "sha256": "252bb0a844326d117abc64de0968f59ed379f7bf3412f87045f01a5e57d829a1"
+    },
+    {
+      "path": "s35-G1-handoff.md",
+      "mode": "100644",
+      "blob": "3046b74a04f9987079689179c86354004d01173f",
+      "bytes": 3481,
+      "sha256": "85246fba8c420a8b4a5793bd69410c99e3a4a917c40b8c9df556d7f33c956b45"
+    },
+    {
+      "path": "s35-G2-handoff.md",
+      "mode": "100644",
+      "blob": "7cce788de756a5a3acc55ddaa8878c39ff69e8e6",
+      "bytes": 4524,
+      "sha256": "2b8dd35702f4c8cd5d16f943ccc0f8a93fd2a4fd80438c6d240cdd19f99e5921"
+    },
+    {
+      "path": "s35-H1-handoff-1.md",
+      "mode": "100644",
+      "blob": "ded4fa82a2ececc868c7ab3bfc419cae1a9b6f62",
+      "bytes": 5365,
+      "sha256": "f74ce704d88d2d51594b69b66ed5ecdea86d85a76503fbba07809fa2f044769b"
+    },
+    {
+      "path": "s35-H1-handoff-2.md",
+      "mode": "100644",
+      "blob": "7c73745ce00d8901c1de3fd570f717226c387a70",
+      "bytes": 4369,
+      "sha256": "839fc37db78aa21fa277453347d2f40369e0918ec6128e909804754331b0133e"
+    },
+    {
+      "path": "s35-H1-matrix-1.md",
+      "mode": "100644",
+      "blob": "d5121e449159a824db109a98e6f0c475e5fa8eae",
+      "bytes": 8015,
+      "sha256": "33a27d99e238bce1ab80f64ac1b6e3db4425ee26e0d5e32521c56c38985a655f"
+    },
+    {
+      "path": "s35-H1-matrix-2.md",
+      "mode": "100644",
+      "blob": "ae2e9e6d7952520c9c5fe70f32aa20df1d525ed6",
+      "bytes": 9131,
+      "sha256": "e2218d86c8b9ed6a560fc3740f413159c4f7adec6a54d51e3a9c4ad47c5bf5e6"
+    },
+    {
+      "path": "s35-H2-handoff-1.md",
+      "mode": "100644",
+      "blob": "3b42c60e7a5b8a0b6d45eeec6d2f26e5486d2006",
+      "bytes": 4816,
+      "sha256": "a16f1f0d2d2ed5acd0728df221bc28eeb07ac76a342a6855f3c9ef98a8bda2b3"
+    },
+    {
+      "path": "s35-H2-images.md",
+      "mode": "100644",
+      "blob": "aacd440ca02c67486b70ee1129106dbd1cdc9c45",
+      "bytes": 6649,
+      "sha256": "eb4e2450fdfbf66eebb300efa2cf04ade1febd3faa32944577cb4642e887bbb3"
+    },
+    {
       "path": "s35-answers-12.md",
       "mode": "100644",
       "blob": "3a46dfc3730d1a67e15c3ff32135db1670a9c66f",
@@ -7151,6 +7476,34 @@
       "blob": "a0e2acbf0f26fba5b1bf00ee4a512c1209a2af64",
       "bytes": 2795,
       "sha256": "cb1576730dabae60f72b3b35938d61ecdafc985cf6ec729f61bc05aa1e332f0d"
+    },
+    {
+      "path": "s35-answers-15.md",
+      "mode": "100644",
+      "blob": "263d1252774bf476c3daa9c47bb1f3a36dea5c08",
+      "bytes": 3208,
+      "sha256": "7d9efc0eab039d658e0b11f3523746408c42692fde3fd26de13f804a22478f54"
+    },
+    {
+      "path": "s35-answers-16.md",
+      "mode": "100644",
+      "blob": "ffb3e0841a9beddfc30f85b58757052dc795cc04",
+      "bytes": 3917,
+      "sha256": "0a0a6ce1edeae132304a2da20d2c3c46d831b14f7dd90e726d865afa33718c16"
+    },
+    {
+      "path": "s35-answers-17.md",
+      "mode": "100644",
+      "blob": "125081e44f697e3263da4167f567f95441fd2578",
+      "bytes": 4319,
+      "sha256": "1f0a26225c0852feb11b254c30295f6f3e640c8ea58bc468f1ac46139ef24dc8"
+    },
+    {
+      "path": "s35-answers-18.md",
+      "mode": "100644",
+      "blob": "a07e64d635e78661086d878563bc95d8d2003319",
+      "bytes": 4774,
+      "sha256": "9eea8a6c57556483ab0a0244f3c2d3914399e3b69e97fe71b489ace912be4dd3"
     },
     {
       "path": "s35-bounds-suite.txt",
@@ -7328,6 +7681,13 @@
       "sha256": "20202581090f67da59d810025c50c491efd2a46066393ceebc10fdbe3f52ad98"
     },
     {
+      "path": "s35-brief-F1-2.md",
+      "mode": "100644",
+      "blob": "13e936b2ed2569f0ee685601c119b0e0bf0e4821",
+      "bytes": 4479,
+      "sha256": "dc86222ded9c7d5fbfc782e4194e06d211c7b0ec46118a1c60655e3df383ca53"
+    },
+    {
       "path": "s35-brief-F1.md",
       "mode": "100644",
       "blob": "30a3b5775c95bc5d830c96db3a17cea7997739d0",
@@ -7475,6 +7835,20 @@
       "sha256": "a5f4a614bdacca126f2e31c16eb1e85e3c4bc467cde06e68e0bdc647f8e973b9"
     },
     {
+      "path": "s35-fix-F1a-handoff.md",
+      "mode": "100644",
+      "blob": "4eb6b33a7ea6092195a0651189ad91dd1172941e",
+      "bytes": 3747,
+      "sha256": "8d446a980740961a38a9198eafed5d0579124d3db9b3121dcd79fd80bb73b541"
+    },
+    {
+      "path": "s35-fix-home-handoff.md",
+      "mode": "100644",
+      "blob": "fdb9e328a0c0f23932faac41299dac017e0360fd",
+      "bytes": 2758,
+      "sha256": "0a65e06087126da9dbe0628e91e2ae56157a10271c26bfddbfd7a7634accd613"
+    },
+    {
       "path": "s35-joinE1-suite.txt",
       "mode": "100644",
       "blob": "ac856a72d9a24d11bb08adcc91eda8744fa8fbfc",
@@ -7550,6 +7924,13 @@
       "blob": "372128532495cdb0a479be7686343271a0bf9296",
       "bytes": 3040,
       "sha256": "440e1e1a30e992fbad961b59bf28b3ce41de2e679ce3e12fbad5d43c8c8ac1d6"
+    },
+    {
+      "path": "s35-joinF5-suite.txt",
+      "mode": "100644",
+      "blob": "c948756e9a97cdde3edcef9ebb25c4ab98e5ae81",
+      "bytes": 3486,
+      "sha256": "dec706326f98de2897c91964b0667f401766f347dee59670e3da7d863755706d"
     },
     {
       "path": "s35-lane-A-brief.md",
@@ -7636,11 +8017,46 @@
       "sha256": "d1f001ded3bfcf738abae1066d8f0721f3cddf92f4dee845d7044a6cdefbe1f1"
     },
     {
+      "path": "s35-official-2.txt",
+      "mode": "100644",
+      "blob": "ff9499b47f0cb00b850e59e2fb898922ebd43b72",
+      "bytes": 768,
+      "sha256": "e3a4a02198bf4a59d11289f56126d183f48fcc2a562f9cf0f82322fc43e2a1d1"
+    },
+    {
+      "path": "s35-official-3.txt",
+      "mode": "100644",
+      "blob": "c370cc64e74b28ee970a69e92ca49e0a5d05c9c3",
+      "bytes": 712,
+      "sha256": "d9e1daa4c568a36b4180dc82c4f6c874572f2d55cd0aa1078d451170274a2be6"
+    },
+    {
+      "path": "s35-owner-answers-all.md",
+      "mode": "100644",
+      "blob": "b2da4669f65b9ca3d046f40748a5362885a717fa",
+      "bytes": 6616,
+      "sha256": "cbf7dcf7fa45f5c8498fdec82b30aa5cb931cec5ab60236b74e318e3af29cc8b"
+    },
+    {
       "path": "s35-recheck-E.md",
       "mode": "100644",
       "blob": "d1e255677b04dadb37c00b609378f51619dcb831",
       "bytes": 1572,
       "sha256": "859e9aa1daf6f10f71247dfe259e5547193923bf7ca6b9e070f57084bdd54e2c"
+    },
+    {
+      "path": "s35-reconcile-prepared.md",
+      "mode": "100644",
+      "blob": "15ed9763bdc2a47940d766fcc80f005786d64176",
+      "bytes": 5346,
+      "sha256": "c5b532042b9cbb7e77414d4dab529122bf05f8c9b24797000fc640db958bf4ab"
+    },
+    {
+      "path": "s35-review-FH.md",
+      "mode": "100644",
+      "blob": "56fcc8d6f129b235aaa9705e6b4f2c8f82635170",
+      "bytes": 4805,
+      "sha256": "97a86345b7e8744e9329f5a277e7971da28d41c0c6c53dc4d2e06c327093dc44"
     },
     {
       "path": "s35-round1-final-chain.txt",
@@ -7676,6 +8092,13 @@
       "blob": "72a0591db084ec4959c7a390bebcd6e082de83ac",
       "bytes": 389,
       "sha256": "93f1a67576cdafd3198367c319c16d850a2f32fde85e8d1adb5ec1ce091449cd"
+    },
+    {
+      "path": "s35-stop-handoff.md",
+      "mode": "100644",
+      "blob": "b985218d8d934f5485173ca727cc50622cfe06ce",
+      "bytes": 2549,
+      "sha256": "a429e13507923a2a9110aefa6efb6279de4ba2355b189ee72ed56f16034bab83"
     },
     {
       "path": "s35-w13-AD.txt",
@@ -7989,10 +8412,10 @@
   "progress": {
     "stage": 35,
     "stageBase": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-    "lastApprovedStage": 34,
-    "status": "PENDING_CI",
-    "unit": "part E, correction round 1",
-    "role": "reviewer",
+    "lastApprovedStage": 35,
+    "status": "DONE",
+    "unit": "parts F to H",
+    "role": "coordinator",
     "completedUnits": [
       "A1: section, names, read models, page frame",
       "A1",
@@ -8003,7 +8426,16 @@
       "C1",
       "C2",
       "D1",
-      "D2"
+      "D2",
+      "E: a page for each business, thirteen units",
+      "F1",
+      "F2",
+      "F3",
+      "G1",
+      "G2",
+      "H1",
+      "H2",
+      "Corrections of parts F to H"
     ],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -8237,6 +8669,104 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s35-round2-examples-2.txt"
+      },
+      {
+        "id": "s35-official-2",
+        "command": "De Novo checks, run 52038836994 on bd74c75c (push to phase-9, commit 2 of 3)",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-official-2.txt"
+      },
+      {
+        "id": "s35-joinF-5",
+        "command": "The run in between on GitHub, run 52050073304, parts F and G joined (tree 83a56539): 10,370 unit in 481 files, 239 browser, each once; one example shows two figures F3 adds (moves, losing), nothing else moved (compared by hand)",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s35-joinF5-suite.txt"
+      },
+      {
+        "id": "s35-F1a-review",
+        "command": "Independent review of the closing form by itself: 124 closings followed to the letter, 122 of 124 over; findings 18a, b, c gone; one blocking point (payments named where no end is reached)",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s35-F1a-review.md"
+      },
+      {
+        "id": "s35-F1a-review-2",
+        "command": "Recheck of the closing form's mend by its reviewer: 328 closings followed by the page's sentences; findings 1 to 4 gone; pins 34 of 34, 490 of 490 neighbours",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-F1a-review-2.md"
+      },
+      {
+        "id": "s35-FH-suite-0",
+        "command": "Whole chain, GitHub run 52069347252 on tree a4d8ffc7 (F to H before their full review): 10,461 unit all passed, 349 of 351 browser, 13 of 14 steps",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s35-FH-suite-0.txt"
+      },
+      {
+        "id": "s35-FH-suite-1",
+        "command": "GitHub run 52096529425 on tree 5b11773f (round 2, words joined): 10,619 of 10,620 unit in 494 files (the one is figures-over.test.tsx:29, being mended by fix-r2c), 353 of 353 browser, examples pass, types and lint pass.",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s35-FH-suite-1.txt"
+      },
+      {
+        "id": "s35-FH-suite-2",
+        "command": "GitHub run 52101411435 on tree c9c2167e (round 2 whole but for fix-r1a): 10,671 of 10,672 unit in 497 files, 352 of 353 browser, examples, types and lint pass. Failures: family-files.test.ts:28 (fix-r2c gave `promised` another meaning than this official test holds: the count belongs in a field of its own) and journeys.spec.ts:306 (Escape pressed in the instant after the window above closed is not heard; reproduced here 1 in 16 under load; a second press works; the library's, no harm to a player; the test must press again).",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s35-FH-suite-2.txt"
+      },
+      {
+        "id": "s35-FH-suite-3",
+        "command": "GitHub run 52112225717 on tree ace6f4e6 (all builders of rounds 1 and 2 joined): 10,684 of 10,685 unit in 500 files (family-files.test.ts:28, being mended in fix-r3), 353 of 353 browser, examples, types and lint pass.",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s35-FH-suite-3.txt"
+      },
+      {
+        "id": "s35-FH-suite-4",
+        "command": "GitHub run 52124107888 on tree f2f5ea21 (rounds 1 and 2 and the small correction, without fix-r3b): PASS. 10,701 of 10,701 unit in 500 files, 353 of 353 browser, each once; examples, types and lint pass.",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-FH-suite-4.txt"
+      },
+      {
+        "id": "s35-FH-suite-5",
+        "command": "Whole chain, GitHub run 52126226427 on tree 3e804761 (all of F-H joined): PASS. 14 of 14 steps, 10,748 of 10,748 unit in 502 files, 353 of 353 browser, each once; pins a6683bd91722f854 and 51a5881f26086403; both backtests and all calibrations pass.",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-FH-suite-5.txt"
+      },
+      {
+        "id": "s35-FH-suite-6",
+        "command": "Whole chain, GitHub run 52139034757 on tree fa13d5ec (final candidate): 10,750 of 10,750 unit in 502 files, 351 of 353 browser, 13 of 14 steps; pins hold. The two failures are races of the tests with the list component's own delayed focus (performance.spec.ts typed faster than the list moves; trust-wealth.spec.ts pressed before the list gave the focus back). One waiting line added to each; nothing else changed: tree cf26db1333c2e584cb94301cc08ea3f748913602.",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s35-FH-suite-6.txt"
+      },
+      {
+        "id": "s35-FH-w13",
+        "command": "W13, machine idle, three runs each in turn, Stage 34's commit against the final tree f8450abb's: forecast 153.5 -> 153.7 ms (+0.1%), preview 169.4 -> 169.1 (-0.1%), mean month 796 -> 806 (+1.3%), slowest quarter-end 1,152 -> 1,175 (+2.0%), save 27.3 MB, state hash 51a5881f26086403 in all six. Over the strict 150 ms forecast budget on both sides, within the stage's allowance.",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-FH-w13.txt"
+      },
+      {
+        "id": "s35-FH-suite-7",
+        "command": "Whole chain, GitHub run 52141707679 on tree cf26db13 (final code of parts F to H): PASS. 14 of 14 steps, 10,750 of 10,750 unit in 502 files, 353 of 353 browser, each once, 45 examples; pins hold. Run 52143290594: the two mended browser tests 40 times each, 80 of 80.",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-FH-suite-7.txt"
+      },
+      {
+        "id": "s35-official-3",
+        "command": "Official checks of the third commit 2434a8d95b07021cdeadbc9d2740a0e00f34f4ec, https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52144531407, attempt 1, check 161254936058: 6/6, 10,750 Vitest and 353 Playwright, all exactly once",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-official-3.txt"
       }
     ],
     "decisions": [
@@ -8275,7 +8805,27 @@
       "26 December 2026, coordinator: round 1 of part E is in and joined (tree 302d8215): lane A 52289626, lane B 63825498, E11 and the frame here, and three joints between the frame and the families closed afterwards. Rechecks by the three reviewers, a fresh last word and the whole chain run at once on it (answer 14).",
       "26 December 2026, coordinator: from 22:37 to 23:42 UTC no save of the record succeeded: two evidence copies of a builder's work had taken in 40 MB of a test's build output, which the tool refuses, and the failures of the background job were not looked at. The lease ran out at 23:31 and was taken up again by the documented takeover of this session's own expired lease. No source was lost: round 1 stood on the lanes' branches and on the temporary checks branch. The job now leaves build output out, holds a copy to 5 MB, and ends with an error after two rounds without a save.",
       "26 December 2026, coordinator: part E, correction round 2 of 2 begins, on tree 302d8215, with the recheck's one open finding (the payment of a closing company that still has clients); what the other rechecks and the last word find joins the same round.",
-      "27 December 2026, coordinator: part E, correction round 2 of 2 is in (tree 59b11454): the frame here, lane A 8de4d41d, a5213aa4 and ab9da1b6, lane B ee2f37d0 and 3edc46a8. Rechecks limited to the round, the last word again and the whole chain run at once. If anything serious remains, the run stops and the owner is asked (answer 13)."
+      "27 December 2026, coordinator: part E, correction round 2 of 2 is in (tree 59b11454): the frame here, lane A 8de4d41d, a5213aa4 and ab9da1b6, lane B ee2f37d0 and 3edc46a8. Rechecks limited to the round, the last word again and the whole chain run at once. If anything serious remains, the run stops and the owner is asked (answer 13).",
+      "27 December 2026, owner (\"Proceed with option B\"): part E is committed now with the one blocking finding left after its two rounds (18, the way told to end a company closing in debt with clients), and that form is mended in part F, first of all. The coordinator had recommended a third round before the commit.",
+      "27 December 2026, owner (\"proceed as recommended\"): F2 and F3 go to lane A, G1 and G2 to lane B, F1, H1 and H2 stay here (it replaces \"F to H one at a time\"); no full chain before the end, one suite when F and G are joined, one full review over F to H, the chain on the final version (again if the review leads to mends), W13 and the six official checks at the end; F1a is reviewed by itself at once.",
+      "27 December 2026, coordinator: G1, G2 (lane B) and F2, F3 (lane A) are built, read, looked at and joined (tree a472f7d0, side/join-F). Left: F1a (at work), F1b (offered to lane A, the owner is asked), H1, H2. For the owner at the end: auto-advance has no stop for a business that needs an answer; it would be a new rule.",
+      "27 December 2026, owner (\"Handle as recommended\"): F1b (Corporate) goes to lane A while F1a is finished here.",
+      "27 December 2026, coordinator: F1a (the closing form, one rule a month, 109 of 109 closings end) and F1b (Corporate) are built and joined (tree in s35/joinF-5-tree). F1a is reviewed by itself (side/rev-f1a). H1 is at work on what does not need Corporate (side/h1).",
+      "27 December 2026: the owner told lane B in its own session (as lane B reports it): \"yes, add the optional auto-advance stop\", a choice by which auto-advance also stops when a business comes to need the player's answer. Nobody else builds it; lane B does, on the joined version of F and G.",
+      "27 December 2026, coordinator: the optional auto-advance stop (lane B, 988bacfc) is read, looked at and joined with F, G, F1b's look and H1's first part: tree 7bf133e26fb2ccd1c84aef4a4ae21e0d6b4a49a3 (s35/joinF-7-tree), types of sim and web clean; no suite on this tree yet.",
+      "27 December 2026, coordinator: F1a goes to a fresh builder for one mend (s35/fix-F1a.md): findings 1, 3 and 4, and 2 only if it takes no case of its own. This is before the full review of F to H, whose two rounds are untouched.",
+      "27 December 2026, coordinator: H1 is complete (12 + 3 browser journeys, read models of businesses that are over, three existing test files made stricter where pages now stop at a desk's last month) and joined: tree a360dbe93b0aeb8d6ca8d051ac9cd0cc27cced56 (s35/joinF-8-tree), types of config, sim and web clean; no suite on this tree yet.",
+      "27 December 2026, coordinator: the closing form's mend is joined (tree 0463074deb30da00855094ec6e352cfdbe10fd08, s35/joinF-9-tree, types clean) and is rechecked by its reviewer in side/rev-f1a2. H2 is at work in side/h2.",
+      "27 December 2026, coordinator: F1a passes its recheck. Its two notes (Home and the page name two sums for a company closing in debt; What waits can be empty while it owes) are mended at once in side/fix-home, before the full review.",
+      "27 December 2026, coordinator: H2's first part (all screens outside Businesses) is joined: tree b508fee437453ccc1ce847ad9137f7de4cdfaf03 (s35/joinF-10-tree), types clean. The banned marks in three texts of Corporate that corporate.spec.ts reads are put in words, the test asking for the new text as strictly; to be named to the reviewers. H2 goes on with Businesses in side/h2b.",
+      "27 December 2026, coordinator: the one approved condition of reconcile (answer 12) is prepared with its test and a README line in scratch (toolfix/, evidence s35-reconcile-prepared.md): 15 of 15 tests of the tool, the new one fails on the old rule. It enters the repository only with the stage's last commit. The assignment of the full review of F to H is written (s35/review-FH.md).",
+      "27 December 2026, coordinator: Home names no sum to pay for a company that winds down, only what it owes, and leads to its page, which alone plays the closing forward; joined by hand in two lines with H2's renewal date: tree a38c04dd0eb31c7002dd799fbd4da1facfeab166 (s35/joinF-11-tree), types clean, 250 of 250 tests around it. H2's second part goes on in side/h2b on that base.",
+      "Parts F to H, full review on tree a4d8ffc7: reviewer 2 FAIL (4 blocking), reviewer 3 FAIL (4 blocking, words), reviewer 1 at work. Correction round 1 of 2 for F to H (owner answer 13) starts with two fresh builders on separate files.",
+      "Reviewer 1 of F to H: FAIL (5 blocking: 3 on Structure, 1 on Limits, 1 of tests); no result of a game moved, pins 34/34, 35 games of 18 months same hashes, saves and forecasts as bd74c75c. A third fresh builder joins round 1 (side/fix-r1c: Limits and the missing tests).",
+      "Owner, 27 December 2026 (answer 19): one further small correction of parts F to H after round 2, limited to the three sentences of s35-FH-recheck-r2b.md and the two failures of run 52101411435, each with a test, rechecked by a fresh reviewer on that change alone.",
+      "Owner, 27 December 2026 (answer 20): the small correction also takes the dividend sentence and the tests of Corporate's record tables (recheck-r2c, 2 and 3).",
+      "Owner, 27 December 2026 (answer 21): one last small set of corrections of parts F to H (Structure's warning; whatever serious rev-r3 and rev-r3b find), begun once both reviews are in, one fresh reviewer, whole chain again; what serious is left after it is listed and the owner asked, not mended.",
+      "Owner, 27 December 2026 (answer 22): tables' height at 200% text and the cut headings of the table of peers are a small piece of their own after Stage 35 and before Stage 36's check of accessibility, on the owner's word; not in the last set of corrections."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -8301,27 +8851,38 @@
       "Recheck of round 2 by reviewer 3 on tree 59b11454: PASS. Finding 1 gone: a dealer and an adviser closed in the month told with the payments told. One note for F1: more capital for a dealer company too small to sign any issue. Report: s35-E-review-3d.md, last part.",
       "The last word again on part E, tree 59b11454: PASS. W1 to W3 mended, both uncaught errors caught, row E.1 met; may be committed once the rechecks and the chain agree. Two sentences false in a rare month, not blocking, carried to F1. Report: s35-E-lastword-2.md.",
       "Recheck of round 2 by reviewer 2 on tree 59b11454: PASS. N1 to N3 and the notes gone; the payment form and Funded may name two sums in one month (for F1). Report: s35-E-review-2d.md, last part.",
-      "Recheck of round 2 by reviewer 1 on tree 59b11454: FAIL on one place, finding 18, the way told to end a company closing in debt with clients (`pay-in.ts`): 57 of 63 closings as told, but it can call a way hopeless that is not (a), be silent in the month the hand-over is to be signed (b) and never name a held processor's statement (c). Everything else passes; nothing a month runs changed. Report: s35-E-review-1d.md, last part."
+      "Recheck of round 2 by reviewer 1 on tree 59b11454: FAIL on one place, finding 18, the way told to end a company closing in debt with clients (`pay-in.ts`): 57 of 63 closings as told, but it can call a way hopeless that is not (a), be silent in the month the hand-over is to be signed (b) and never name a held processor's statement (c). Everything else passes; nothing a month runs changed. Report: s35-E-review-1d.md, last part.",
+      "Recheck of round 1 of parts F to H, the builder for Home and words (fix-r1b), on tree ba5c3da0: FAIL, 4 blocking, all words, nothing moved: a refused board minute told of the wrong business; a stopped processor's raw words; the owner told to pay in where paying in does not do it; Corporate > Board's minutes without business or sum. Report: s35-FH-recheck-r1b.md.",
+      "Recheck of round 1 of parts F to H, the builder for Limits and the figures tests (fix-r1c), on tree ba5c3da0: FAIL, 5 blocking, nothing moved: a test of its own that contradicts Home's mend; the largest sum to one fund house without finance companies (older); 'nothing new until it is inside' untrue of two limits; 21 of 47 further errors no test caught; '$0' told of a desk not a month old. Report: s35-FH-recheck-r1c.md.",
+      "Recheck of round 2 of parts F to H, the words (fix-r2b), on tree 5b11773f: FAIL, 3 blocking, all sentences new in round 2, nothing moved: the pay-in order under low confidence of the board; 'next month' where a group money order is signed; an old first approval told as still holding on Corporate > Board. Report: s35-FH-recheck-r2b.md. No round is left: the owner is asked.",
+      "Recheck of round 1 of parts F to H, the builder for Structure, Ratings, cards and Disasters (fix-r1a, held up five hours at a permission prompt), on tree ace6f4e6: FAIL, 3 blocking, all words, nothing moved: a signed sale of shares told as bringing no cash, or not told at all; Ratings' rule of steps. Report: s35-FH-recheck-r1a.md. Its mend is this part's round 2, as recorded when round 2 began.",
+      "Recheck of round 2 of parts F to H, Limits and the figures tests (fix-r2c), on tree c9c2167e: FAIL, 3 blocking, nothing moved: Risk > Concentrations shows the limit's count as what is at risk (same cause as the approved point 4 of the small correction, given to it); 'The least of these is the most it may pay' on Corporate > Dividends is untrue (older); no test holds four rows of 'What limits it' or other cells of record-tables.ts. Report: s35-FH-recheck-r2c.md. No round is left for this part: the owner is asked about the last two.",
+      "Recheck of round 2 of Structure's part (fix-r2a), on tree 94c20d9d: FAIL, 1 blocking, a sentence, nothing moved: with anything signed the page no longer warns that the holding company's cash runs out before the signed money comes, and says that it pays its own debts. Report: s35-FH-recheck-r2a.md. No round is left for this part: the owner is asked.",
+      "Recheck of the record tables and the dividend sentence (fix-r3b), on tree 3e804761: PASS. Non-blocking: the two long peer names are cut in their headings; a one-row table of Corporate at 200% text shows its heading alone until scrolled (older than parts F to H); no test holds a column's unit. Report: s35-FH-recheck-r3b.md.",
+      "Recheck of the small correction (fix-r3), on tree f2f5ea21: FAIL, 1 blocking, a sentence, nothing moved: Corporate > Structure says 'Ask for a smaller sum' where the board lets nothing in (older). The five points themselves are gone. Report: s35-FH-recheck-r3.md.",
+      "The last review of parts F to H, on tree fa13d5ec: PASS, no blocking finding; the joins undo nothing, no official test weaker. Non-blocking, older: 'no cash comes of it' for a sale months off is wrong in 14 of 293 pages, prices having come back. Report: s35-FH-recheck-last.md."
     ],
     "openItems": [
-      "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
+      "Every open item of STATUS with the destination written there, 138 to 149 added by parts F to H; before Stage 36 on the owner’s word: 123 (9.35.10) and 141 (9.35.78); Stage 36: 120, 142, 145, 146, 149.",
       "Source checks with the owner: those carried from Stages 28 to 30, and the loan loss allowance over 1.25% of risk-weighted assets (Phase 12).",
-      "Stage 35, from the last review of Stage 33: test on the screens what the player is shown while a company is down (views and restart checks that ask interrupted).",
+      "Closed: Stage 35, from the last review of Stage 33: test on the screens what the player is shown while a company is down (views and restart checks that ask interrupted). Held by the storm and seizure tests of parts F to H.",
       "The owner's, later: items 117 and 121 of STATUS.",
-      "The seven questions of docs/spec/STAGE_35_INVENTORY.md, settled by the message that starts Stage 35.",
+      "Closed: The seven questions of docs/spec/STAGE_35_INVENTORY.md, settled by the message that starts Stage 35.",
       "Stage 35, withdrawal: a kept row altered by hand in a save file is held to its shape and not to its value (note 2 of s35-B2a-review-2.md); to be looked at with the other checks of saves before the beta.",
       "Stage 35, found by C2, inherited: cards, trust and wealth have no order that renews their agreement (at most 120 months) and cannot be started again once closed, so each has one life; other lines lack one of the two. The screens say so. New engine orders would be a decision of the owner's. Decided 26 December 2026: to be built as a piece of its own between Stage 35 and Stage 36 (see decisions).",
-      "Stage 35, review of A to D: customers of the bank's own cards hardly answer to a yearly fee or a dearer rate (a $1,000 fee loses 2 of 711 customers over 54 months). A rule of the game, inherited. Phase 12 balance; E2 for the running desk's screen."
+      "Stage 35, review of A to D: customers of the bank's own cards hardly answer to a yearly fee or a dearer rate (a $1,000 fee loses 2 of 711 customers over 54 months). A rule of the game, inherited. Phase 12 balance; E2 for the running desk's screen.",
+      "Closed: To mend in the next correction of F to H, if the owner allows one: family-files.test.ts:28 (`promised` back to the record's commitment, the limit's count in a field of its own, test unchanged) and the Escape in journeys.spec.ts:334. Both mended in 2434a8d9.",
+      "After Stage 35, before Stage 36 C, on the owner's word: tables keep their height at 200% text while rows double (`height.ts`), so a table of one row shows its heading alone until scrolled; six headings of the table of peers are cut. Closed by a browser test at 200% and a look at every screen with a table."
     ],
     "blockers": [],
     "wholeStagePass": true,
     "localGatesPass": true,
     "ciRun": "51996083961",
-    "ciCheck": null,
-    "nextAction": "STOPPED by the owner's rule (answer 13): one blocking finding (18) is left after round 2 of part E. Ask the owner: a third round for this one form alone, made simpler, is recommended. Nothing is committed. Tree 59b11454 stands on the temporary branch; its chain has passed"
+    "ciCheck": "160775561791",
+    "nextAction": "Stage 35 is DONE in three commits (ee5d2130, bd74c75c, 2434a8d9). Stop. On the owner's word alone, before Stage 36: the small piece 9.35.10 (STATUS item 123) and item 141 (9.35.78). Then Stage 36. Never Phase 10."
   },
-  "parent": "8465e01379a55c05f13c8e76950a2844bd3414d0",
-  "event": "save",
-  "nonce": "80a84aba-78c3-423d-b9d2-510b3f6f5fc3",
-  "recordedAt": "2026-12-27T01:32:01.225Z"
+  "parent": "c80ebf36b8fa72fe3f9e2c3531b005f05c720ec4",
+  "event": "reconcile",
+  "nonce": "055992af-e77b-49a2-ade3-37577e56fce8",
+  "recordedAt": "2026-12-27T18:00:27.726Z"
 }
