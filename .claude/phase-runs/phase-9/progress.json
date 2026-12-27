@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1402,
+  "sequence": 1403,
   "lock": {
     "id": "fe649dcf57b4bc27404454a4e6f6179bcbbfdfb369af4055f48ab1950c68d931",
     "started": "2026-12-27T19:03:32.629Z",
-    "heartbeat": "2026-12-27T23:02:36.626Z"
+    "heartbeat": "2026-12-27T23:16:07.132Z"
   },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
@@ -8413,6 +8413,13 @@
       "sha256": "27deb1eae7c94683ec200effe064bc008d2b8593131ebc72e582efdf47858290"
     },
     {
+      "path": "s36-checklist-3b.md",
+      "mode": "100644",
+      "blob": "30334a990bdabd36f55026f5c82757d6ce9bb234",
+      "bytes": 4508,
+      "sha256": "4e4761697e97e0985e1471afd9da354ab5930558e8a2f79ae3142d4b2f6c5192"
+    },
+    {
       "path": "s36-checklist.md",
       "mode": "100644",
       "blob": "01e3b6011a7a04f6a6ad65164962b84b9c061a09",
@@ -8453,6 +8460,13 @@
       "blob": "f5a96bde6c326e3b3d932b43bc1001d671247953",
       "bytes": 5259,
       "sha256": "9eea66b0f4d119080f57e046b06bf3432b791849d2e338fdb9999f0b8fd71510"
+    },
+    {
+      "path": "s36-p2-handoff.md",
+      "mode": "100644",
+      "blob": "9114559e1328c807c03ea2453e6bcd94f85b0fb0",
+      "bytes": 7684,
+      "sha256": "a98ea026daeef6522a95fe02277919978fbf3331eaa35475825b0c11b914b5c7"
     },
     {
       "path": "tool-clock.sh.txt",
@@ -8566,12 +8580,14 @@
     "decisions": [
       "Owner, 27 December 2026 ('proceed as recommended'): open items 139, 122 and 147 join the piece of 9.35.10 (item 123), and 142, 140 in part, 145 and 149 join item 141, before Stage 36's acceptance.",
       "Owner, 27 December 2026 ('Can you fix/implement those items before stage 36 now? Then after I'll start stage 36 in a new session'): both pieces are built in the session that closed Stage 35. They are recorded as the first part of Stage 36; its acceptance (units A to F) is begun by the owner in a new session.",
-      "Owner, 27 December 2026 (\"Handle the discovered items as part of this stage if appropriate. I'd like to address any potential older issues if possible before going too much further.\"): piece 3 is added, rows 21 to 30 of s36-checklist-3.md, chosen by the coordinator; what is left and why stands there."
+      "Owner, 27 December 2026 (\"Handle the discovered items as part of this stage if appropriate. I'd like to address any potential older issues if possible before going too much further.\"): piece 3 is added, rows 21 to 30 of s36-checklist-3.md, chosen by the coordinator; what is left and why stands there.",
+      "Owner, 27 December 2026 (\"Proceed as recommended\"): the last money of a company that has wound down goes up to its owner also while the owner is restricted or the bank short of capital (item 121, first half; changes 9.34.80). Row 31 of the checklist."
     ],
     "assumptions": [],
     "reviewFindings": [
       "Piece 1, review of the game (27 December): FAIL, two blocking: the broker-dealer page reads the signed end of a renewed agreement; a service of a treasury desk or trust department that is handed over is told of the wrong desk. Correction round 1 begun by a fresh builder.",
-      "Piece 1, review of use (27 December): FAIL, six blocking (B1 to B6: services after a handover, a proposal whose host closed, last month told as over, a closing agreement told as renewable, rank of a second life, no test of the money-home half of item 147). Same correction round 1."
+      "Piece 1, review of use (27 December): FAIL, six blocking (B1 to B6: services after a handover, a proposal whose host closed, last month told as over, a closing agreement told as renewable, rank of a second life, no test of the money-home half of item 147). Same correction round 1.",
+      "Pieces 1 after round 1: GitHub run 52184273803 on tree 804a1141: PASS, 10,836 unit and 357 browser tests."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there, 138 to 149 added by parts F to H; before Stage 36 on the owner’s word: 123 (9.35.10) and 141 (9.35.78); Stage 36: 120, 142, 145, 146, 149.",
@@ -8589,8 +8605,8 @@
     "ciCheck": null,
     "nextAction": "Correction round 1 of piece 1 in side/fx1; review of the screens and piece 2 (side/p2) under way; then recheck, whole chain, W13, records, one commit. Never begin the acceptance."
   },
-  "parent": "c6783dcbfd65755139b0faaa1575e997836d90ca",
+  "parent": "5a8f5e692f3dbebcc27d2c1dc5a1b3d97ecd47cc",
   "event": "save",
-  "nonce": "81dcb91e-8763-4e52-b8b3-4960c5d49150",
-  "recordedAt": "2026-12-27T23:02:36.626Z"
+  "nonce": "e99695c2-7b02-483f-8cf7-7276d9e4dd2a",
+  "recordedAt": "2026-12-27T23:16:07.132Z"
 }
