@@ -153,6 +153,239 @@ index effec0fc..49a2ee26 100644
 -  const desk = s.entityBooks?.services?.desks.find((d) => d.id === b.id);
 -  return !!desk?.completed && desk.completed < month;
 -}
+diff --git a/denovo/packages/sim/src/businesses/brokerage-books.ts b/denovo/packages/sim/src/businesses/brokerage-books.ts
+index bcbae9f2..35b03fd9 100644
+--- a/denovo/packages/sim/src/businesses/brokerage-books.ts
++++ b/denovo/packages/sim/src/businesses/brokerage-books.ts
+@@ -94,7 +94,7 @@ export function brokerInputs(
+     runoff: d.exit !== undefined,
+     eligible: brokeredAllowed(c, s.bank.capital, waiverHeld(s, h.month)),
+     room: Math.min(Number.MAX_SAFE_INTEGER, old + Math.floor(Math.max(0, work.hold.borrowRoom))),
+-    ...(d.bank?exposure(c,s):{debt:0,paying:0,deficiency:0,owned:{cash:0,liquid:deskCash(c,s,d),equity:capital?.equity??0,...(receipt?{receipt}:{})}}),
++    ...(d.bank?(d===custodian(s,true)?exposure(c,s):{debt:0,paying:0,deficiency:0}):{debt:0,paying:0,deficiency:0,owned:{cash:0,liquid:deskCash(c,s,d),equity:capital?.equity??0,...(receipt?{receipt}:{})}}),
+   };
+ }
+ export function placeSweep(c: Catalog, s: GameState, d: Desk, h: ServiceClose, work: MonthWork) {
+@@ -119,17 +119,19 @@ export function placeSweep(c: Catalog, s: GameState, d: Desk, h: ServiceClose, w
+     book = s.bank.deposits,
+     plan = work.depositPlan;
+   const cell = i * c.depositSegments.length + c.depositSegments.findIndex((a) => a.id === 'wholesale');
+-  // Two custodians, one bank product. Reserve incremental room separately.
+-  const other=s.entityBooks?.services?.desks.find(x=>x.brokerage&&x.id!==d.id);
+-  const prior=other?.history.at(-1);
+-  const booked=prior?.month===h.month?prior.wealth?.broker:undefined;
++  // Two custodians, one bank product, and those of either kind that are over. Reserve incremental room separately.
++  const others=(s.entityBooks?.services?.desks??[]).flatMap(x=>{
++    const last=x.brokerage&&x.id!==d.id?x.history.at(-1):undefined,now=last?.month===h.month?last.wealth?.broker:undefined;
++    return now?[{now,weight:now.sweep+(x.history.at(-2)?.wealth?.broker?.sweep??0)}]:[];
++  });
++  const booked=others.length>0,sum=(of:(x:(typeof others)[number])=>number)=>others.reduce((n,x)=>n+of(x),0);
+   const opening=d.history.at(-1)?.wealth?.broker?.sweep??0;
+-  const delta=r.sweep+(booked?.sweep??0)-Number(book.balance[i]);
++  const delta=r.sweep+sum(x=>x.now.sweep)-Number(book.balance[i]);
+   if ((!booked&&(plan.inflow[cell]||plan.outflow[cell]))||plan.shiftOut[cell]||plan.shiftInto[cell])
+     throw Error('Duplicate sweep');
+-  const a=opening+r.sweep,b=booked?booked.sweep+(other?.history.at(-2)?.wealth?.broker?.sweep??0):0;
+-  book.rate[i] = booked&&b?(a*r.policy.rate+b*booked.policy.rate)/(a+b):r.policy.rate;
+-  book.sweepUninsured = r.uninsured+(booked?.uninsured??0);
++  const a=opening+r.sweep,b=sum(x=>x.weight);
++  book.rate[i] = b?(a*r.policy.rate+sum(x=>x.weight*x.now.policy.rate))/(a+b):r.policy.rate;
++  book.sweepUninsured = r.uninsured+sum(x=>x.now.uninsured);
+   plan.inflow[cell] = Math.max(0, delta);
+   plan.outflow[cell] = Math.max(0, -delta);
+   work.hold.borrowRoom = Math.max(0, work.hold.borrowRoom - Math.max(0, r.sweep-opening-(d.bank?-1:1)*(h.movement?.basis.placed??0)));
+@@ -166,9 +168,9 @@ export function placeSweep(c: Catalog, s: GameState, d: Desk, h: ServiceClose, w
+     });
+   }
+ }
+-function current(s: GameState) {
+-  return s.entityBooks?.services?.desks.find((d) => d.bank&&d.brokerage)?.history.at(-1);
+-}
++/** The brokerage the bank opened last through an outside broker, or the group's own last broker-dealer: the one whose clients' cash and loans the bank's books hold. One before it is over, and holds none. */
++export const custodian = (s: GameState, bank: boolean): Desk | undefined => s.entityBooks?.services?.desks.findLast((d) => d.bank === bank && d.brokerage);
++const current = (s: GameState) => custodian(s, true)?.history.at(-1);
+ // All extensions go through ordinary capital, shared funding and credit.
+ // Use the grid's current debt after any contractual balloon payments.
+ export function requestLine(c: Catalog, s: GameState, x: Closings, room: number) {
+@@ -276,10 +278,13 @@ function readBooks(c: Catalog, s: GameState, h: ServiceClose) {
+   };
+ }
+ export type CustodyClose = ReturnType<typeof readBooks>;
++/** What the bank's books hold for a brokerage's clients: nothing for one that is over and has another after it. */
++const custodyOf=(c:Catalog,s:GameState,d:Desk,h:ServiceClose):CustodyClose=>d===custodian(s,true)?readBooks(c,s,h):
++  {sweep:0,expense:0,concentration:0,debt:0,deficiency:0,call60:0,call90:0,unused:0,interest:0,cured:0,originated:0,paid:0,allowance:0,reserve:0,provision:0,charged:0,recovered:0,liquidated:0,pending:0,outstanding:false};
++const expenseOf=(c:Catalog,s:GameState,d:Desk)=>d===custodian(s,false)?dealerExpense(c,s):0;
+ export function dealerExpense(c:Catalog,s:GameState){
+- const desks=s.entityBooks?.services?.desks;
+  const amount=(bank:boolean)=>{
+-   const d=desks?.find(d=>d.bank===bank&&d.brokerage);
++   const d=custodian(s,bank);
+    const r=d?.history.at(-1)?.wealth?.broker;
+    return ((r?.sweep??0)+(d?.history.at(-2)?.wealth?.broker?.sweep??0))*(r?.policy.rate??0);
+  };
+@@ -287,12 +292,16 @@ export function dealerExpense(c:Catalog,s:GameState){
+  return a?Math.round(Number(s.bank.deposits.interest[deposit(c)])*a/(a+b)):0;
+ }
+ export function recordCustody(c: Catalog, s: GameState) {
+-  const dealer=s.entityBooks?.services?.desks.find(d=>!d.bank&&d.brokerage)?.history.at(-1);
+-  if(dealer?.dealer)dealer.dealerExpense=dealerExpense(c,s);
+-  const h = current(s);
+-  if (h?.wealth?.broker) {
+-    h.custody = readBooks(c, s, h);
+-    realize(h.wealth, h.custody.liquidated);
++  for(const d of s.entityBooks?.services?.desks??[]){
++    if(!d.brokerage)continue;
++    const h=d.history.at(-1);
++    if(!d.bank){
++      if(h?.dealer)h.dealerExpense=expenseOf(c,s,d);
++      continue;
++    }
++    if(!h?.wealth?.broker)continue;
++    h.custody=custodyOf(c,s,d,h);
++    realize(h.wealth,h.custody.liquidated);
+   }
+ }
+ // Sales in the credit phase remove securities from the same client
+@@ -357,7 +366,7 @@ export function invalidCustody(c: Catalog, s: GameState, d: Desk, h: ServiceClos
+   if (!d.brokerage) return !!x || !!r||!!h.dealer;
+   if(!d.bank)return !!x||checkDealer(c,h,prev)||!a||
+     (h.month===d.paid+1&&(a.operating||a.owned?.receipt))||
+-    (h===d.history.at(-1)&&h.dealerExpense!==dealerExpense(c,s))||
++    (h===d.history.at(-1)&&h.dealerExpense!==expenseOf(c,s,d))||
+     (d.completed!==undefined&&h.month>=d.completed&&!!(r?.pending||r?.margin||r?.sweep||r?.dealerLoss))||a.runoff!==(d.exit!==undefined&&h.month>=d.exit)||
+     (a.initialFile&&a.existing!==brokerProgram(s.businesses.cases.find(b=>b.id===d.id)?.terms.wealth)?.sweep?.existing)||
+     (a.initialFile&&prev?.wealth?.broker?.fileUsed)||(h===d.history.at(-1)&&a.sofr!==s.rates.sofr);
+@@ -408,7 +417,7 @@ export function invalidCustody(c: Catalog, s: GameState, d: Desk, h: ServiceClos
+     !Number.isSafeInteger(a.room)
+   )
+     return true;
+-  if (h === d.history.at(-1)) {
++  if (h === d.history.at(-1) && d === custodian(s, true)) {
+     const g = s.bank.loans.grid.securedLine;
+     if (
+       !g ||
+@@ -439,7 +448,7 @@ export function invalidCustody(c: Catalog, s: GameState, d: Desk, h: ServiceClos
+   return (
+     h === d.history.at(-1) &&
+     (
+-      JSON.stringify(x) !== JSON.stringify(readBooks(c, s, h)))
++      JSON.stringify(x) !== JSON.stringify(custodyOf(c, s, d, h)))
+   );
+ }
+ export function brokerAvailable(s: GameState, product: 'credit' | 'sweep') {
+diff --git a/denovo/packages/sim/src/businesses/card-desks.ts b/denovo/packages/sim/src/businesses/card-desks.ts
+new file mode 100644
+index 00000000..52e30eed
+--- /dev/null
++++ b/denovo/packages/sim/src/businesses/card-desks.ts
+@@ -0,0 +1,17 @@
++/**
++ * Which card business is the bank's now, where it has had several (12 §§1, 8; before Stage 36, item 123). The desk of one that is over stays
++ * in the books and closes its months with nothing in them; the counties, the loan book and the campaigns know one at a time, the last.
++ */
++import type { BusinessCase } from '@denovo/config';
++import type { Desk } from './service';
++
++type Desks = readonly Desk[] | undefined;
++/** The card business the bank set up last, another company's cards or its own: the one its customers are sent to. */
++export const cardDesk = (desks: Desks): Desk | undefined => desks?.findLast((d) => d.pool === 'cards');
++/** The cards of its own it set up last: those whose statements are on the bank's loan book. */
++export const issuingDesk = (desks: Desks): Desk | undefined => desks?.findLast((d) => d.issuing);
++/** Whether a program that sells another company's cards wins nobody, since the bank opened cards of its own beside it. One set up once those were over is a new one, and wins its own; one not set up yet waits until they are. */
++export function cardsReplaced(desks: Desks, b: Pick<BusinessCase, 'id' | 'terms'>): boolean {
++  const own = desks?.find((d) => d.id === b.id);
++  return !!b.terms.cards && !!desks?.some((d) => d.issuing && (own ? d.paid >= own.paid : d.completed === undefined));
++}
+diff --git a/denovo/packages/sim/src/businesses/cards-view.ts b/denovo/packages/sim/src/businesses/cards-view.ts
+index 965f3708..555ac6b5 100644
+--- a/denovo/packages/sim/src/businesses/cards-view.ts
++++ b/denovo/packages/sim/src/businesses/cards-view.ts
+@@ -13,7 +13,7 @@ import { underwriting } from './issuing';
+ import type { Desk, ServiceClose } from './service';
+ import { recent, serviceMonth, type ServiceMonth } from './service-view';
+ import { clientsBusy, handoverBar } from './treasury';
+-import { cardsReplaced } from './holds';
++import { cardsReplaced } from './card-desks';
+ 
+ const deskOf = (s: GameState, id: number): Desk | undefined => s.entityBooks?.services?.desks.find((d) => d.id === id);
+ 
+@@ -100,7 +100,7 @@ export function cardsDetail(c: Catalog, s: GameState, b: BusinessCase): CardsVie
+   const last = d.history.at(-1), policy = d.issuing ?? issuing?.policy, over = d.exit !== undefined || b.status === 'runoff', company = cards?.issuer ?? issuing?.processor ?? '';
+   const accepted = policy ? underwriting(c, policy).weights : [];
+   return {
+-    family: 'cards', id: b.id, own: !!issuing, replaced: cardsReplaced(s, b), winding: over, company, brand: issuing?.coBrand ?? null, expires: cards?.expires ?? issuing?.expires ?? 0, customers: last?.stock ?? 0, outstanding: last?.cards?.receivable ?? last?.issuing?.outstanding ?? 0,
++    family: 'cards', id: b.id, own: !!issuing, replaced: cardsReplaced(s.entityBooks?.services?.desks, b), winding: over, company, brand: issuing?.coBrand ?? null, expires: cards?.expires ?? issuing?.expires ?? 0, customers: last?.stock ?? 0, outstanding: last?.cards?.receivable ?? last?.issuing?.outstanding ?? 0,
+     handoverClosed: clientsBusy(s, b, d) ?? handoverBar(s, b, d, company, null),
+     terms: issuing && policy ? { ...b.terms, issuing: { ...issuing, policy } } : b.terms, ran: last?.issuing?.policy ?? null, termsClosed: !issuing ? null : over ? 'It is winding down: its terms stay as they are until the last cardholder has gone.' : null,
+     tiers: !policy ? [] : c.config.issuing.approve.map((approves, i) => ({ tier: i + 1, accepted: Number(accepted[i]) > 0, approves, limit: (last?.issuing?.books ?? []).reduce((n, book) => n + (book.tiers[i]?.limit ?? 0), 0) })),
+diff --git a/denovo/packages/sim/src/businesses/cards.ts b/denovo/packages/sim/src/businesses/cards.ts
+index cdd478e8..bf96b299 100644
+--- a/denovo/packages/sim/src/businesses/cards.ts
++++ b/denovo/packages/sim/src/businesses/cards.ts
+@@ -179,10 +179,7 @@ export function closeCards(
+ }
+ export type CardClose = ReturnType<typeof closeCards>;
+ export function cardReceivable(book: Services | undefined, month: number) {
+-  return (
+-    book?.desks.find((d) => d.pool === 'cards')?.history.findLast((h) => h.month === month)?.cards
+-      ?.receivable ?? 0
+-  );
++  return (book?.desks ?? []).reduce((all, d) => all + (d.history.findLast((h) => h.month === month)?.cards?.receivable ?? 0), 0);
+ }
+ export function cardCAC(c: CardConfig, spend: number, wins: number) {
+   const cac = wins > 0 ? spend / 100 / wins : null;
+diff --git a/denovo/packages/sim/src/businesses/clearing.ts b/denovo/packages/sim/src/businesses/clearing.ts
+index 1f6213b2..d1290ecd 100644
+--- a/denovo/packages/sim/src/businesses/clearing.ts
++++ b/denovo/packages/sim/src/businesses/clearing.ts
+@@ -1,3 +1,4 @@
++import { cardDesk, cardsReplaced } from './card-desks';
+ import { struckOf } from '../shocks/effects';
+ import { interrupted } from '../shocks/interrupted';
+ import {lockMerchant,closeMerchant,riskInput,heldByBank} from './merchant';
+@@ -145,7 +146,7 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
+         s.businesses.events.push({month,id:d.id,message});
+       }
+     }
+-    if(b.terms.cards&&book.desks.some(d=>d.issuing))a.room=0;
++    if(cardsReplaced(book.desks,b))a.room=0;
+     if(d.pool==='cards'){
+       if(disrupted){
+         a.limit*=c.config.cards.incidentCapacity;
+@@ -231,7 +232,8 @@ export function compete(
+ ) {
+   const { config, catalog: c, industry } = parts,
+     cfg = config.service;
+-  const own=locked.find(l=>l.policy);
++  // The bank's own cards, where they are its last card business: a program of another company's that came after them is not theirs to replace.
++  const newest=cardDesk(book.desks),own=locked.find(l=>l.d===newest&&l.policy);
+   const funnel = newFunnel(!!own);
+   const credit=own?.policy&&underwriting(c,own.policy);
+   let converted=0;
+@@ -513,16 +515,19 @@ export function compete(
+       }
+       if(h.wealth?.broker)placeSweep(c,s,d,h,work);
+     }
++    // The month's applications and campaigns are the last card business's: any other has a month with none.
++    const idle=()=>({...work.marketing,won:work.marketing.won.slice(),more:work.marketing.more.slice(),cardCosts:{id:d.id,level:work.marketing.cardCosts?.level??1,media:0,disclosure:0}});
+     if(policy&&b.terms.issuing){
+-      h.issuing=openIssue(c,h,last,b.terms.issuing,policy,funnel,work.marketing,converted,disrupted,share,!!invite);
+-      if(converted||!last||disrupted!==last.issuing?.disrupted||!!last.stock!==!!h.stock){
+-        const message=disrupted?'Processor unavailable. Spending paused.':'Issued '+h.won.toFixed(2)+', converted '+converted.toFixed(2)+'. Partner keeps all prior receivables.';
++      const mine=d===newest;
++      h.issuing=openIssue(c,h,last,b.terms.issuing,policy,mine?funnel:newFunnel(true),mine?work.marketing:idle(),mine?converted:0,disrupted,share,mine&&!!invite);
++      if(mine&&converted||!last||disrupted!==last.issuing?.disrupted||!!last.stock!==!!h.stock){
++        const message=disrupted?'Processor unavailable. Spending paused.':'Issued '+h.won.toFixed(2)+', converted '+(mine?converted:0).toFixed(2)+'. Partner keeps all prior receivables.';
+         s.businesses.events.push({month:h.month,id:d.id,message});
+         s.alerts.push({month:h.month,kind:'organization',severity:disrupted?'red':'amber',policy:message});
+       }
+     }
+     if(b.terms.cards){
+-      h.cards=closeCards(c,h,last,b.terms.cards,own?newFunnel():funnel,own?{...work.marketing,won:work.marketing.won.slice(),more:work.marketing.more.slice(),cardCosts:{id:d.id,level:work.marketing.cardCosts?.level??1,media:0,disclosure:0}}:work.marketing,disrupted);
++      h.cards=closeCards(c,h,last,b.terms.cards,d===newest?funnel:newFunnel(),d===newest?work.marketing:idle(),disrupted);
+       if(disrupted!==!!last?.cards?.disrupted || !!h.cards.activated!==!!last?.cards?.activated){
+         const message=disrupted?'Issuer disrupted. Intake and settlement paused.':
+           'Agent cards activated '+h.cards.activated.toFixed(2)+', compensation '+h.revenue+' cents';
 diff --git a/denovo/packages/sim/src/businesses/closing.ts b/denovo/packages/sim/src/businesses/closing.ts
 index 6fa69690..14a15e90 100644
 --- a/denovo/packages/sim/src/businesses/closing.ts
@@ -257,6 +490,93 @@ index ec6fc2cd..c1251e8b 100644
    const turns = cases.flatMap((c): LineTurn[] => {
      const rows = forecast.businesses.map((month) => month.find((one) => one.id === c.id)), end = rows.at(-1);
      if (!end) return [];
+diff --git a/denovo/packages/sim/src/businesses/holds.ts b/denovo/packages/sim/src/businesses/holds.ts
+index c40545bd..b10316bf 100644
+--- a/denovo/packages/sim/src/businesses/holds.ts
++++ b/denovo/packages/sim/src/businesses/holds.ts
+@@ -9,6 +9,7 @@ import { businessesUi, type BusinessCase } from '@denovo/config';
+ import type { GameState } from '../game/state';
+ import type { Catalog } from '../bank/catalog';
+ import { stepRun } from '../bank/runs';
++import { cardsReplaced } from './card-desks';
+ import { capitalOf } from './capital-markets';
+ import { smallestTake } from './capital-markets-book';
+ import { isStressed } from './service';
+@@ -38,8 +39,6 @@ export function dealerGone(s: GameState, b: BusinessCase): boolean {
+   const { swap } = b.terms;
+   return !!swap && !!s.entityBooks?.swaps?.find((d) => d.id === b.id)?.history.at(-1)?.tape.failed.includes(swap.dealer);
+ }
+-/** Whether the bank has cards of its own, to which its customers are sent: an agent's program then wins nobody (`clearing.ts`). */
+-export const cardsReplaced = (s: GameState, b: BusinessCase): boolean => !!b.terms.cards && !!s.entityBooks?.services?.desks.some((d) => d.issuing);
+ /** The holds that stop a lending desk altogether, its renewals with its new lines; under the others it still renews. */
+ export const STOPS: ReadonlySet<Hold> = new Set<Hold>(['run', 'capital', 'newBank', 'regulator', 'ownerBills', 'ownerRestricted', 'ownerCapital', 'limit', 'behind', 'draw']);
+ /** What a page says of a hold, wherever it says it: the first panel, and the panel of its family. */
+@@ -69,7 +68,7 @@ export function holdsOf(s: GameState, b: BusinessCase, c?: Catalog): Hold[] {
+   // Two hold it for good. A stopped business is told of the one before it is started again for nothing.
+   if (['effective', 'suspended'].includes(b.status) && dealerGone(s, b)) return ['dealer'];
+   if (b.status !== 'effective') return [];
+-  if (cardsReplaced(s, b)) return ['ownCards'];
++  if (cardsReplaced(s.entityBooks?.services?.desks, b)) return ['ownCards'];
+   const { terms: t } = b, capital = s.bank.capital, desk = s.entityBooks?.services?.desks.find((d) => d.id === b.id), mortgage = s.mortgages?.find((d) => d.id === b.id);
+   // A mortgage office by hand goes on whatever the bank's standing; a policy or a head does not.
+   const asked = new Set<Question>(t.line === 'sba' ? SERVES : mortgage ? (s.settings.modes.mortgageSales === 'manual' ? [] : ['run', 'capital']) : (ASKED.find(([part]) => t[part])?.[1] ?? []));
+diff --git a/denovo/packages/sim/src/businesses/issuing-validation.ts b/denovo/packages/sim/src/businesses/issuing-validation.ts
+index 6bcfd56f..7f02f08b 100644
+--- a/denovo/packages/sim/src/businesses/issuing-validation.ts
++++ b/denovo/packages/sim/src/businesses/issuing-validation.ts
+@@ -1,3 +1,4 @@
++import { issuingDesk } from './card-desks';
+ import { z } from 'zod';
+ import { MARKETING_CHANNELS, issuePolicy, type Processor } from '@denovo/config';
+ import type { Catalog } from '../bank/catalog';
+@@ -219,7 +220,7 @@ export function invalidStatements(c: Catalog, s: GameState) {
+   const loans = s.bank.loans,
+     g = loans.grid,
+     records = g.issuing;
+-  const r = s.entityBooks?.services?.desks.find((d) => d.issuing)?.history.at(-1)?.issuing;
++  const r = issuingDesk(s.entityBooks?.services?.desks)?.history.at(-1)?.issuing;
+   if (!r) return records !== undefined || s.bank.rewardPayable !== undefined;
+   if (
+     !records ||
+diff --git a/denovo/packages/sim/src/businesses/issuing.ts b/denovo/packages/sim/src/businesses/issuing.ts
+index cc3db32f..5c6b9507 100644
+--- a/denovo/packages/sim/src/businesses/issuing.ts
++++ b/denovo/packages/sim/src/businesses/issuing.ts
+@@ -1,3 +1,4 @@
++import { issuingDesk } from './card-desks';
+ import { MARKETING_CHANNELS, MARKETING_TARGETS, type IssuePolicy, type Processor } from '@denovo/config';
+ import type { Catalog } from '../bank/catalog';
+ import type { Closings } from '../bank/loan-book';
+@@ -212,10 +213,17 @@ export function requestedSpend(
+ }
+ 
+ function current(s: GameState) {
+-  const desk = s.entityBooks?.services?.desks.find((d) => d.issuing);
++  const desk = issuingDesk(s.entityBooks?.services?.desks);
+   const h = desk?.history.at(-1);
+   const t = desk && s.businesses.cases.find((b) => b.id === desk.id)?.terms.issuing;
+-  return h?.issuing && t ? { h, r: h.issuing, t } : null;
++  return h?.issuing && t ? { desk, h, r: h.issuing, t } : null;
++}
++/** The statement of cards of the bank's own that are over, and have others after them. */
++function idle(c: Catalog, s: GameState, r: IssuingClose | undefined, stress: number) {
++  if (!r) return;
++  r.prime = s.rates.prime;
++  r.stress = stress;
++  for (const b of r.books) b.apr = Math.max(0, r.prime + cardSpread(c, r.policy, b.id));
+ }
+ // Submit purchases before the shared growth and cash constraints. No
+ // ordinary loan pipeline, material file or loan officer commission.
+@@ -225,6 +233,9 @@ export function authorize(c: Catalog, s: GameState, x: Closings, calendarMonth:
+   const { h, r, t } = live,
+     q = c.config.issuing,
+     a = c.config.cards;
++  // Of cards that are over nothing is drawn: their month's statement has the rates and no more.
++  for (const old of s.entityBooks?.services?.desks ?? [])
++    if (old.issuing && old !== live.desk) idle(c, s, old.history.at(-1)?.issuing, stress);
+   const { weights } = underwriting(c, r.policy);
+   const g = s.bank.loans.grid;
+   const width = g.tiers * g.buckets;
 diff --git a/denovo/packages/sim/src/businesses/lifecycle.ts b/denovo/packages/sim/src/businesses/lifecycle.ts
 index 4bca1f05..891eb9e6 100644
 --- a/denovo/packages/sim/src/businesses/lifecycle.ts
@@ -527,6 +847,94 @@ index cc03c0ca..eee04a23 100644
    const winding = b.status === 'runoff', { community, titleCompany } = b.terms;
    /** What is past its date, as each line's own rule counts it: in a closing its owner may pay in that and not a cent more. */
    const owedOf = (closing: boolean) => (x: GameState) => (closing && community ? wanting(c, x, id) : closing && titleCompany ? dueOf(x, id, x.meta.monthIndex) : owedBefore(x, id, x.meta.monthIndex)), lacks = owedOf(winding);
+diff --git a/denovo/packages/sim/src/businesses/powers.ts b/denovo/packages/sim/src/businesses/powers.ts
+index 061323a5..05d5fede 100644
+--- a/denovo/packages/sim/src/businesses/powers.ts
++++ b/denovo/packages/sim/src/businesses/powers.ts
+@@ -1,3 +1,4 @@
++import { issuingDesk } from './card-desks';
+ import { interrupted } from '../shocks/interrupted';
+ import {bankingLine,brokerProgram} from '@denovo/config';
+ import { CHARTERS, type AuthorityProfile, type BusinessCase, type BusinessTerms } from '@denovo/config';
+@@ -27,7 +28,7 @@ export function isParent(p: AuthorityProfile) {
+ }
+ 
+ export function commercialCards(state:GameState){
+- const d=state.entityBooks?.services?.desks.find(d=>d.issuing);
++ const d=issuingDesk(state.entityBooks?.services?.desks);
+  const h=d?.history.at(-1);
+  return h?.authority&&h.operational&&!!d&&!interrupted(state, d.id)&&state.businesses.cases.some(b=>b.id===d?.id&&b.status==='effective'&&!b.pending)
+    ?h.issuing?.books[1]?.active??0:0;
+diff --git a/denovo/packages/sim/src/businesses/profit.ts b/denovo/packages/sim/src/businesses/profit.ts
+index a14d23d5..47869973 100644
+--- a/denovo/packages/sim/src/businesses/profit.ts
++++ b/denovo/packages/sim/src/businesses/profit.ts
+@@ -1,3 +1,4 @@
++import { issuingDesk } from './card-desks';
+ import {team} from './capital-markets';
+ import {servicesBills,servicesCharge,servicesClaim,servicesExpense} from './data-services';
+ import {netCapitalOf,type Position} from './capital-markets-book';
+@@ -8,7 +9,7 @@ import {communityLines} from '@denovo/config';
+ import {agreement,team as communityTeam,type Close as CommunityClose} from './community';
+ import {carried,life} from './community-book';
+ import {commissions} from './books';
+-import {dealerExpense} from './brokerage-books';
++import {custodian,dealerExpense} from './brokerage-books';
+ import {performing} from './lease-book';
+ import {equipmentLines} from '@denovo/config';
+ import {programs} from './sba-economics';
+@@ -461,7 +462,7 @@ export function capture(
+         }
+       }
+       const issued=d.history.at(-1)?.issuing;
+-      if(issued){
++      if(issued&&d===issuingDesk(s.entityBooks?.services?.desks)){
+         for(const credit of issued.books){
+           const product=loans.get(credit.id);
+           if(!product)throw Error('Unmapped card');
+@@ -720,7 +721,7 @@ export function capture(
+     holder.incomeTax += expense;
+     row('tax').incomeTax -= expense;
+   }
+-  const dealer=s.entityBooks?.services?.desks.find(d=>d.brokerage&&!d.bank);
++  const dealer=custodian(s,false);
+   const sweep=dealer && rows.find(f=>f.line==='networking'&&f.product==='sweep_brokerage');
+   if(dealer&&sweep){
+     const balance=dealer.history.at(-1)?.dealer?.sweep??0;
+@@ -1194,8 +1195,10 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
+             service.noninterestExpense!==h.payroll+h.severance+h.payout+h.fixed+h.termination+h.unitCost+h.step+x.cost)
+             return 'Invalid respondent settlement';
+         }
++        // What stands on the bank's books for a kind of desk is its last one's, as that month found them: one before it is over and has none of it.
++        const last=(same:(x:typeof d)=>boolean)=>!s.entityBooks?.services?.desks.some(x=>same(x)&&x.paid>d.paid&&x.paid<h.month);
+         if(h.dealer){
+-          const dep=bank.find(r=>r.line==='brokerDealer'&&r.product==='sweep_brokerage');
++          const dep=last(x=>!!x.brokerage&&!x.bank)?bank.find(r=>r.line==='brokerDealer'&&r.product==='sweep_brokerage'):undefined;
+           const q=c.config.dealer;
+           if((dep?.interestExpense??0)!==h.dealerExpense||(dep?.balance??0)!==h.dealer.sweep||
+              service.interestIncome!==h.dealer.interest||service.provision!==h.dealer.charged-h.dealer.recovered||
+@@ -1203,9 +1206,9 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
+             return 'Invalid dealer attribution';
+         }
+         if(h.custody){
+-          const x=h.custody;
+-          const loan=bank.find(f=>f.line==='networking'&&f.product==='securities_based');
+-          const deposit=bank.find(f=>f.line==='networking'&&f.product==='sweep_brokerage');
++          const x=h.custody,own=last(x=>!!x.brokerage&&x.bank);
++          const loan=own?bank.find(f=>f.line==='networking'&&f.product==='securities_based'):undefined;
++          const deposit=own?bank.find(f=>f.line==='networking'&&f.product==='sweep_brokerage'):undefined;
+           if((loan?.balance??0)!==x.debt||(loan?.interestIncome??0)!==x.interest+x.cured||
+             (loan?.originations??0)!==x.originated||(loan?.provision??0)!==x.provision||
+             (deposit?.balance??0)!==x.sweep||(deposit?.interestExpense??0)!==x.expense)
+@@ -1243,7 +1246,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
+           const cost=h.payroll+h.severance+h.termination+h.fixed+h.step+h.unitCost+r.media+r.disclosure+r.cost;
+           if(service.noninterestExpense!==cost+r.rewards||service.cash!==h.revenue-cost-h.shared-r.settled)
+             return 'Invalid issuing fees or spending';
+-          for(const credit of r.books){
++          if(last(x=>!!x.issuing))for(const credit of r.books){
+             const loan=rows.find(x=>x.product===credit.id&&x.line==='ownCards');
+             if(!loan||loan.balance!==credit.balance||loan.provision!==credit.provision||
+               loan.interestIncome!==credit.interest||loan.originations!==credit.qualifying)return 'Invalid issuing loan';
 diff --git a/denovo/packages/sim/src/businesses/proposed-terms.ts b/denovo/packages/sim/src/businesses/proposed-terms.ts
 index 8b498f07..bffb00dc 100644
 --- a/denovo/packages/sim/src/businesses/proposed-terms.ts
@@ -540,6 +948,37 @@ index 8b498f07..bffb00dc 100644
  import { firstCapital, type FirstCapital } from './issue-room';
  import { profile } from './powers';
  import { serviceLane, type ServiceLane } from './service-lane';
+diff --git a/denovo/packages/sim/src/businesses/securitization.ts b/denovo/packages/sim/src/businesses/securitization.ts
+index b8288fe7..2c086ba1 100644
+--- a/denovo/packages/sim/src/businesses/securitization.ts
++++ b/denovo/packages/sim/src/businesses/securitization.ts
+@@ -1,3 +1,4 @@
++import { issuingDesk } from './card-desks';
+ import {found,upheld,type Finding} from './findings';
+ import { interrupted } from '../shocks/interrupted';
+ import {takenBack} from './who-decides';
+@@ -185,7 +186,7 @@ function remove(c:Catalog,s:GameState,a:Assignment){
+   b.deferredFees[p]=Number(b.deferredFees[p])-t.fees;
+   b.sales.deferredCosts[p]=Number(b.sales.deferredCosts[p])-t.costs;
+   if(t.kind==='card'){
+-   const r=s.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1)?.issuing;
++   const r=issuingDesk(s.entityBooks?.services?.desks)?.history.at(-1)?.issuing;
+    const line=r?.books.find(x=>x.id===t.product);
+    if(!line||!r)throw Error('Missing issuer');
+    line.assigned=(line.assigned??0)+t.amount;line.balance-=t.amount;
+@@ -206,9 +207,9 @@ export function position(id:number,x:Deal){
+ }
+ export function syncPositions(c:Catalog,s:GameState){
+  const positions=s.bank.trustPositions=(s.entityBooks?.trusts??[]).flatMap(d=>d.deals.map(x=>position(d.id,x)));
+- const desk=s.entityBooks?.services?.desks.find(d=>d.issuing),h=desk?.history.at(-1);
+- if(h?.issuing)for(const b of h.issuing.books){
+-  const pooled=positions.reduce((n,x)=>n+(x.product===b.id?x.stock:0),0);
++ const desk=issuingDesk(s.entityBooks?.services?.desks),h=desk?.history.at(-1);
++ if(desk&&h?.issuing)for(const b of h.issuing.books){
++  const pooled=positions.reduce((n,x)=>n+(x.product===b.id&&x.issued>desk.paid?x.stock:0),0);
+   if(!pooled&&!b.assigned)continue;
+   b.pooled=pooled;b.available=h.authority?Math.max(0,b.limit-b.balance-pooled):0;
+   b.utilization=b.limit?(b.balance+pooled)/b.limit:0;
 diff --git a/denovo/packages/sim/src/businesses/selectors.ts b/denovo/packages/sim/src/businesses/selectors.ts
 index 4bc2be7e..4fa9d779 100644
 --- a/denovo/packages/sim/src/businesses/selectors.ts
@@ -571,11 +1010,34 @@ index 4bc2be7e..4fa9d779 100644
        earliest: c.earliest,
        effective: c.effective,
        ...(c.relicensing?{relicensing:c.relicensing}:{}),
+diff --git a/denovo/packages/sim/src/businesses/service-validation.ts b/denovo/packages/sim/src/businesses/service-validation.ts
+index b23aa6b5..ba394f19 100644
+--- a/denovo/packages/sim/src/businesses/service-validation.ts
++++ b/denovo/packages/sim/src/businesses/service-validation.ts
+@@ -1,3 +1,4 @@
++import { cardDesk } from './card-desks';
+ import {badOrder,heldByBank} from './merchant';
+ import {invalidMerchant} from './merchant-validation';
+ import type {ServiceClose} from './service';
+@@ -334,7 +335,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick:
+       (!packet && d.history[0]?.cards?.due) ||
+       (last && !equal(Number(s.customers.holders[CUSTOMER_KINDS.indexOf('households')*HOLDINGS.length+HOLDINGS.indexOf('agentCard')]),book.desks.filter(x=>x.pool==='cards').reduce((n,x)=>{const row=x.history.at(-1);return n+(row?.issuing?.books[0]?.accounts??row?.stock??0)},0)))
+     ))return true;
+-    if(last?.issuing&&!equal(Number(s.customers.holders[CUSTOMER_KINDS.indexOf('smallBusinesses')*HOLDINGS.length+HOLDINGS.indexOf('agentCard')]),last.issuing.books[1]?.accounts??0))return true;
++    if(last?.issuing&&d===cardDesk(book.desks)&&!equal(Number(s.customers.holders[CUSTOMER_KINDS.indexOf('smallBusinesses')*HOLDINGS.length+HOLDINGS.indexOf('agentCard')]),last.issuing.books[1]?.accounts??0))return true;
+     if((d.pool==='merchant'||d.pool==='wealth'||d.pool==='insurance')&&last){
+       if(d.departed!==undefined&&(!Number.isSafeInteger(d.departed)||d.departed<=d.paid||d.departed>last.month||
+          (!packet&&!(d.history[d.departed-d.paid-1]?.trust??d.history[d.departed-d.paid-1]?.wealth)?.inputs.departure)))return true;
 diff --git a/denovo/packages/sim/src/businesses/settle.ts b/denovo/packages/sim/src/businesses/settle.ts
-index 5fa9adb3..de160e8e 100644
+index 5fa9adb3..415ac383 100644
 --- a/denovo/packages/sim/src/businesses/settle.ts
 +++ b/denovo/packages/sim/src/businesses/settle.ts
-@@ -6,7 +6,7 @@ import {capitalBar,insurerBars,insurerDesk,seizedAt,shortfall,supports} from './
+@@ -1,3 +1,4 @@
++import { cardsReplaced } from './card-desks';
+ import {swapDesk} from './swaps';
+ import {ownerBills,ownerFree,servicesCredit,servicesDesk,servicesHeld,servicesOrderBar,servicesSupport} from './data-services';
+ import {underwritingDesk} from './capital-markets';
+@@ -6,7 +7,7 @@ import {capitalBar,insurerBars,insurerDesk,seizedAt,shortfall,supports} from './
  import {heldForPolicyholders} from './insurer-capital';
  import {awaitingCommunity,communityDesk,earmarked,overWelfareLimit,ownerBar,wanting} from './community';
  import {insurersMoney,keptFor,placesOf,titleCompanyBars,titleCompanyDesk,titleCompanySupport,titleOrderBar} from './title-company';
@@ -584,7 +1046,7 @@ index 5fa9adb3..de160e8e 100644
  import {syndicationDesk} from './syndications';
  import {trustDesk} from './securitization';
  import {supervisedPrograms} from '../game/compliance';
-@@ -84,7 +84,7 @@ export function homeward(s: GameState, b: BusinessCase, o: EntityOrder) {
+@@ -84,7 +85,7 @@ export function homeward(s: GameState, b: BusinessCase, o: EntityOrder) {
    return (
      o.action === 'distribute' &&
      b.status === 'runoff' &&
@@ -593,6 +1055,15 @@ index 5fa9adb3..de160e8e 100644
      seizedAt(s, b.id) === undefined &&
      !!s.entityBooks?.children.some((x) => x.scope === b.id)
    );
+@@ -130,7 +131,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o:
+     (!cure&&b.terms.lease?.vendor&&b.terms.lease.vendor.expires<=o.month+1)||
+     (!cure&&b.terms.agency&&(agencyBars(s,b).length||licenseExpiry(b,o.month)<=o.month+1))||
+     (!cure&&b.terms.wealth&&(wealthBars(c,s,b).length||b.terms.wealth.expires<=o.month+1))||
+-    (b.terms.cards&&s.entityBooks?.services?.desks.some(d=>d.issuing))||
++    cardsReplaced(s.entityBooks?.services?.desks,b)||
+     (b.terms.issuing && (!b.terms.issuing.accepted||b.terms.issuing.expires<=o.month+1||
+       (b.terms.issuing.conversion&&!s.businesses.cases.some(x=>x.id===b.terms.issuing?.conversion?.agent&&x.status==='effective'&&!x.pending&&x.terms.cards?.issuer===b.terms.issuing.conversion.issuer))))||
+     (b.terms.cards && (!b.terms.cards.accepted || b.terms.cards.expires<=o.month+1)) ||
 diff --git a/denovo/packages/sim/src/businesses/standing.ts b/denovo/packages/sim/src/businesses/standing.ts
 index 991ac9d0..14397a9c 100644
 --- a/denovo/packages/sim/src/businesses/standing.ts
@@ -674,6 +1145,40 @@ index c01da625..d94e6537 100644
  import {licenseExpiry} from './agency';
  import type {EntityBooks,Subsidiary} from './books';
  import {busyWith,invalidTax,NOT_SET_UP,OVER,overdueTax,PENDING} from './insurer';
+diff --git a/denovo/packages/sim/src/businesses/treasury-validation.ts b/denovo/packages/sim/src/businesses/treasury-validation.ts
+index 11befbb9..19dd83d2 100644
+--- a/denovo/packages/sim/src/businesses/treasury-validation.ts
++++ b/denovo/packages/sim/src/businesses/treasury-validation.ts
+@@ -65,7 +65,7 @@ export function invalidInvoice(c: Catalog, s: GameState, d: Desk, h: ServiceClos
+     const base = t.payablesBase, cards = h.commercialCards;
+     if (!base || !Number.isFinite(base.accounts) || base.accounts < 0 || !money(base.balance) ||
+       cards === undefined || !Number.isFinite(cards) || cards < 0) return true;
+-    const prior = s.entityBooks?.services?.desks.find((desk) => desk.issuing)?.history
++    const prior = s.entityBooks?.services?.desks.findLast((desk) => desk.issuing && desk.history.some((entry) => entry.month === h.month - 1))?.history
+       .find((entry) => entry.month === h.month - 1)?.issuing;
+     if (cards && prior && cards !== prior.books[1]?.active) return true;
+     const other = t.uses.some((u) => u.name !== 'integratedPayables' && u.units > 0);
+diff --git a/denovo/packages/sim/src/businesses/treasury-view.ts b/denovo/packages/sim/src/businesses/treasury-view.ts
+index 4f75b24a..9988d7c3 100644
+--- a/denovo/packages/sim/src/businesses/treasury-view.ts
++++ b/denovo/packages/sim/src/businesses/treasury-view.ts
+@@ -9,6 +9,7 @@ import type { Catalog } from '../bank/catalog';
+ import type { GameState } from '../game/state';
+ import { commercialCards } from './powers';
+ import { recent, serviceMonth, type ServiceMonth } from './service-view';
++import { hostOf } from './standing';
+ import { blockedModule, boxesBar, clientsBusy, clientTermsBar, handoverBar, liveModules, moduleName, type BoxClose } from './treasury';
+ 
+ export type TreasuryWait = 'remoteDeposit' | 'domesticWire' | 'businessCards';
+@@ -77,7 +78,7 @@ export function treasuryDetail(c: Catalog, s: GameState, b: BusinessCase): Treas
+     family: 'treasury', id: d.id, service, winding: over, terms, ran: last?.terms ?? null, automatic: d.policy.mode !== 'manual', sweeps: live.some((m) => m.name === 'sweep'),
+     termsClosed: clientsBusy(s, host, d) ?? clientTermsBar(s, host, d, false), handoverClosed: clientsBusy(s, host, d) ?? handoverBar(s, host, d, '', null), customers: last?.stock ?? 0,
+     services: ALL.map((name): TreasuryServiceRow => {
+-      const own = s.businesses.cases.findLast((x) => x.terms.line === name && !['cancelled', 'refused'].includes(x.status)), tariff = name === 'integratedPayables' ? q.payables : q.modules[name], use = last?.treasury?.uses.find((x) => x.name === name);
++      const own = s.businesses.cases.findLast((x) => x.terms.line === name && !['cancelled', 'refused'].includes(x.status) && hostOf(c, s, x)?.id === host.id), tariff = name === 'integratedPayables' ? q.payables : q.modules[name], use = last?.treasury?.uses.find((x) => x.name === name);
+       const there = own && d.modules?.some((m) => m.id === own.id);
+       const waits = !blockedModule(name, scanner, domestic, cards) ? null : name === 'remoteCapture' ? 'remoteDeposit' as const : name === 'internationalWire' ? 'domesticWire' as const : 'businessCards' as const;
+       return {
 diff --git a/denovo/packages/sim/src/businesses/validation.ts b/denovo/packages/sim/src/businesses/validation.ts
 index 4b46cec0..0375178f 100644
 --- a/denovo/packages/sim/src/businesses/validation.ts
@@ -732,6 +1237,91 @@ index 4b46cec0..0375178f 100644
      if (!['cancelled','refused'].includes(c.status)) lines.add(p.id);
      if (c.filed === null) {
        if (c.status !== 'queued' && c.status !== 'cancelled') return invalid;
+diff --git a/denovo/packages/sim/src/game/customers.ts b/denovo/packages/sim/src/game/customers.ts
+index f056c16b..637bad0a 100644
+--- a/denovo/packages/sim/src/game/customers.ts
++++ b/denovo/packages/sim/src/game/customers.ts
+@@ -1,3 +1,4 @@
++import { cardDesk, issuingDesk } from '../businesses/card-desks';
+ import {treasuryEffect} from '../businesses/treasury';
+ /**
+  * Customers (11_customers_satisfaction_marketing.md §1, §1.1; OWNER_DECISIONS.md 7.P3): the
+@@ -314,8 +315,8 @@ export function recordCustomers(catalog: Catalog, state: GameState, decided: Pic
+       opened[at]=Number(opened[at])+h.opened/t.ticket/config.accountsPerHolder.specialty;
+     }
+   }
+-  const card=state.entityBooks?.services?.desks.find(d=>d.pool==='cards')?.history.at(-1);
+-  const issued=state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1);
++  const desks=state.entityBooks?.services?.desks,card=desks?.findLast(d=>d.pool==='cards'&&!d.issuing)?.history.at(-1);
++  const newest=cardDesk(desks),issued=newest?.issuing?newest.history.at(-1):undefined;
+   const cardAt=CUSTOMER_KINDS.indexOf('households')*H+HOLDINGS.indexOf('agentCard');
+   if(card?.cards){
+     now[cardAt]=card.stock;
+@@ -633,8 +634,8 @@ export function customerValues(catalog: Catalog, state: GameState): { readonly m
+     }
+   }
+   // Recurring compensation only. Acquisition bounty is not a perpetual margin.
+-  const card=state.entityBooks?.services?.desks.find(d=>d.pool==='cards')?.history.at(-1);
+-  const own=state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1);
++  const card=state.entityBooks?.services?.desks.findLast(d=>d.pool==='cards'&&!d.issuing)?.history.at(-1);
++  const own=issuingDesk(state.entityBooks?.services?.desks)?.history.at(-1);
+   if(own?.issuing){
+     const r=own.issuing;
+     r.books.forEach((b,i)=>{
+diff --git a/denovo/packages/sim/src/game/lending-views.ts b/denovo/packages/sim/src/game/lending-views.ts
+index c97eed0f..d1489950 100644
+--- a/denovo/packages/sim/src/game/lending-views.ts
++++ b/denovo/packages/sim/src/game/lending-views.ts
+@@ -1,3 +1,4 @@
++import { issuingDesk } from '../businesses/card-desks';
+ import {brokerAvailable} from '../businesses/brokerage-books';
+ /**
+  * Read model of the origination funnel for Lending > Pricing and standards, Tier allocation and
+@@ -206,7 +207,7 @@ export function lendingView(catalog: Catalog, calendar: Calendar, regional: Regi
+   const closedByFamily = new Float64Array(catalog.families.length);
+   const effects = noTermEffects();
+   const products = catalog.loans.map((p, i): LendingProductView => {
+-    const issued=p.id.startsWith('credit_card_')?state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1):undefined;
++    const issued=p.id.startsWith('credit_card_')?issuingDesk(state.entityBooks?.services?.desks)?.history.at(-1):undefined;
+     const statement=issued?.issuing?.books.find(b=>b.id===p.id);
+     const offered = settings.loanOffered[i] === true||(p.id==='securities_based'&&brokerAvailable(state,'credit'))||!!(issued?.authority&&statement&&state.businesses.cases.some(b=>b.status==='effective'&&b.terms.issuing&&(p.id==='credit_card_business'?b.terms.issuing.businessShare>0:b.terms.issuing.businessShare<1)));
+     const rows = (values: ArrayLike<number>) => Array.from({ length: T }, (_, t) => (values[i * T + t] as number) / CENTS);
+diff --git a/denovo/packages/sim/src/game/satisfaction.ts b/denovo/packages/sim/src/game/satisfaction.ts
+index f37398cb..fa3a386d 100644
+--- a/denovo/packages/sim/src/game/satisfaction.ts
++++ b/denovo/packages/sim/src/game/satisfaction.ts
+@@ -1,3 +1,4 @@
++import { issuingDesk } from '../businesses/card-desks';
+ import {merchantAppeal} from '../businesses/merchant';
+ import {treasuryEffect} from '../businesses/treasury';
+ /**
+@@ -433,7 +434,7 @@ export function measureSatisfaction(catalog: Catalog, markets: MarketModel | nul
+     put(r, 'rate', scaled >= 0 ? scaled * drivers.rate.most : -scaled * drivers.rate.least);
+     const weight = feeWeight[r] as number;
+     put(r, "fees",(weight > 0 ? (feePoints[r] as number) / weight : 0)+(r===RETAIL?0:treasuryEffect(state)*catalog.config.treasury.points));
+-    const own=state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1)?.issuing;
++    const own=issuingDesk(state.entityBooks?.services?.desks)?.history.at(-1)?.issuing;
+     const issued=own?.books[r];
+     const impact=own&&issued?.active?catalog.config.issuing.points*Math.min(1,issued.active/Math.max(1,Number(counted[r])))*
+       (Number(own.policy.reward.kind!=='none')-Number(own.disrupted)-Number(own.policy.annual>0)-Number(issued.requested>issued.purchases+catalog.tiers)):0;
+diff --git a/denovo/packages/sim/src/game/views.ts b/denovo/packages/sim/src/game/views.ts
+index 4693b88b..77640c1a 100644
+--- a/denovo/packages/sim/src/game/views.ts
++++ b/denovo/packages/sim/src/game/views.ts
+@@ -1,3 +1,4 @@
++import { issuingDesk } from '../businesses/card-desks';
+ import { linesForecast, type LinesForecast } from '../businesses/forecast-lines';
+ import { heldApart } from '../businesses/held-apart';
+ import {brokerAvailable} from '../businesses/brokerage-books';
+@@ -787,7 +788,7 @@ export function decisionsView(catalog: Catalog, state: GameState, signals?: Poli
+       const index = benchmarkRate(rates, p.rate.benchmark);
+       const market = index + Math.min(cap, p.rate.spread + tierAdd);
+       const quote = (dispersions: number) => Math.max(p.rate.floor ?? 0, index + Math.min(cap, p.rate.spread + tierAdd + dispersions * standin.loans.rateDispersion));
+-      const issued=p.id.startsWith('credit_card_')?state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1):undefined;
++      const issued=p.id.startsWith('credit_card_')?issuingDesk(state.entityBooks?.services?.desks)?.history.at(-1):undefined;
+       const statement=issued?.issuing?.books.find(b=>b.id===p.id);
+       const offered = settings.loanOffered[i] === true||(p.id==='ndfi_fund_finance'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.ndfi?.input.eligible))||(p.id==='abl'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.abl?.input.eligible))||(p.id==='ndfi_warehouse'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.warehouse?.input.eligible))||(p.id==='loans_to_depositories'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.interbank?.input.renew))||(p.id==='securities_based'&&brokerAvailable(state,'credit'))||!!(issued?.authority&&statement&&state.businesses.cases.some(b=>b.status==='effective'&&b.terms.issuing&&(p.id==='credit_card_business'?b.terms.issuing.businessShare>0:b.terms.issuing.businessShare<1)));
+       const opens = settings.loanOpens[i] as number;
 diff --git a/denovo/packages/sim/test/community-cash.test.ts b/denovo/packages/sim/test/community-cash.test.ts
 index 4b6199a6..877c1c99 100644
 --- a/denovo/packages/sim/test/community-cash.test.ts
