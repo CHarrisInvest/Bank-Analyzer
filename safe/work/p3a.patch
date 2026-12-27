@@ -58,6 +58,52 @@ index 0502ffce..ed0d6a7c 100644
      b.play(s);
      expect([b.caseOf(s, id).status, nextOf(read(s, id).c, at(s))]).toEqual(['suspended', { what: 'Its agreement ran out', month: null }]);
      expect(agreement(s, id)).toContain(`It has ended. It ran out in ${monthOfGame(ends)}.`);
+diff --git a/denovo/apps/web/test/owner-debts.test.ts b/denovo/apps/web/test/owner-debts.test.ts
+index c87a1956..ccfeed0f 100644
+--- a/denovo/apps/web/test/owner-debts.test.ts
++++ b/denovo/apps/web/test/owner-debts.test.ts
+@@ -3,7 +3,8 @@ import type { Engine, EngineAssets, GameState, MonthRef, OwnerDebts } from '@den
+ import { beforeAll, describe, expect, it } from 'vitest';
+ import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
+ import { capitalShort } from '../../../packages/sim/src/businesses/issue-room';
+-import { owedTexts, owesText, ownerOwes, roomTexts, shortText, signedTexts, wayTexts } from '../src/group-words';
++import { owedTexts, owesText, ownerOwes, roomTexts, shortText, signedTexts, waitTexts, wayTexts } from '../src/group-words';
++import { outcomeTexts } from '../src/screens/businesses/restart-words';
+ import { monthNameAt } from '../src/figures';
+ import { BUSINESS_GAMES, marketAssets } from './business-games';
+ 
+@@ -88,6 +89,31 @@ describe('followed as told, a way has the holding company free in the month told
+     expect(beside.text).toContain('with this order beside what is signed it owes nothing past its date');
+     follow(engine, s, 'company');
+   }, 90_000);
++  it('money sent home by a company that has closed, to a holding company in default and restricted: the page says it goes, promises no wait, and it pays what is owed first (row 31, 27 December 2026)', () => {
++    const { b, engine, s, id } = dry(), group = () => engine.groupMoney(s), mine = () => need(group().companies.find((one) => one.id === id)), row = () => need(engine.businesses(s).cases.find((one) => one.id === id));
++    while (!need(group().owner).restricted) { if (s.meta.monthIndex > 60) throw new Error('never restricted'); month(engine, s); }
++    b.sign(s, b.act(s, 'runoff', id));
++    for (let k = 0; !row().standing.finished; k++) { expect(mine().orders.distribute?.most ?? 0).toBe(0); if (k > 12) throw new Error('never over'); month(engine, s); }
++    const left = b.cash(s, id) - b.child(s, id).tax.payable, owner = need(group().owner), parent = (x: GameState) => b.balance(need(x.organization.parent).ledger, b.c.roles.cash);
++    expect(left).toBeGreaterThan(0);
++    expect([owner.restricted, owner.overdue, group().bars.length]).toEqual([true, true, 1]);
++    expect(mine()).toMatchObject({ waiting: 0, waits: null, orders: { distribute: { most: left, proposed: left, why: null } } });
++    expect(waitTexts(group())).toEqual([]);
++    expect(row().entity).toMatchObject({ distributionCeiling: left, distributionBar: '', asked: { what: 'send', busy: false } });
++    expect(outcomeTexts(row(), s.meta.monthIndex, false).join(' ')).not.toMatch(/can go home now|waits/);
++    b.sign(s, b.batch(s, [id, 'distribute', left]));
++    const other = engine.load(engine.save(s)), never = engine.load(engine.save(s));
++    expect(engine.withdraw(never, { key: 'entityOrders', action: 'distribute', id }).ok).toBe(true);
++    for (const x of [s, other, never]) month(engine, x);
++    expect(engine.hash(other)).toBe(engine.hash(s));
++    expect(b.settled(s, id)).toMatchObject({ action: 'distribute', amount: left });
++    expect([b.cash(s, id), parent(s) - parent(never)]).toEqual([b.child(s, id).tax.payable, left]);
++    // As any other cash of the holding company's: its bills have it first, and the bank's own books are as they were.
++    expect(s.bank.ledger.balances).toEqual(never.bank.ledger.balances);
++    month(engine, s);
++    month(engine, never);
++    expect(need(group().owner).unpaid).toBeLessThan(need(engine.groupMoney(never).owner).unpaid);
++  }, 90_000);
+   it('new shares, with a loan whose payment was missed: what is told covers its interest, and nothing is missed for the year promised', () => {
+     const loan = 200_000_000;
+     const { engine, s } = dry((b, game) => { b.sign(game, { instrument: { action: 'issue', entity: 2, authorized: true, kind: 'term', rate: 'floating', months: 60, amount: loan, callable: false, minimum: 100 } }); });
 diff --git a/denovo/packages/config/data/businesses/profit.json b/denovo/packages/config/data/businesses/profit.json
 index 9da24933..5f5d4a11 100644
 --- a/denovo/packages/config/data/businesses/profit.json
@@ -1388,26 +1434,36 @@ index e5ac7411..7b1dab4c 100644
   it('while the board has no confidence',()=>{
    const s=fresh();s.governance.sentiment=0;
 diff --git a/denovo/packages/sim/test/group-shocks.test.ts b/denovo/packages/sim/test/group-shocks.test.ts
-index c8ddfb49..650425c8 100644
+index c8ddfb49..7dba1069 100644
 --- a/denovo/packages/sim/test/group-shocks.test.ts
 +++ b/denovo/packages/sim/test/group-shocks.test.ts
-@@ -443,10 +443,13 @@ describe('the way out while they last', () => {
+@@ -443,10 +443,24 @@ describe('the way out while they last', () => {
      expect(cashOf(s, INSURER)).toBe(0);
      expect(classTotal(c, child(s, INSURER).ledger.balances, 'equity')).toBe(0);
    }, 60_000);
 -  it('under a consent order all of it waits, whole, and says why', () => {
 -    const { home, waits } = closing(month(SHOCKS.order), 5, false);
--    expect(home.size).toBe(0);
++  // 27 December 2026 (row 31, on the owner's word): it waited for the bank's capital too until then (9.34.80).
++  it('under a consent order it waits for the board alone, and once the board lets it go all of three companies goes home at once, the bank still short of capital', () => {
++    const s = month(SHOCKS.order), { home, waits } = closing(s, 5, false), three = [TITLE, PROCESSOR, COMMUNITY];
+     expect(home.size).toBe(0);
 -    expect([...waits.keys()].sort()).toEqual([TITLE, PROCESSOR, COMMUNITY]);
 -    for (const why of waits.values()) expect(why).toContain('under well capitalized');
-+  // 27 December 2026 (row 31, on the owner's word): all of it waited until then (9.34.80).
-+  it('under a consent order all of it goes home too, of three companies at once: the bank is short of capital, and money that comes in cannot hurt it', () => {
-+    const s = month(SHOCKS.order);
++    expect([...waits.keys()].sort()).toEqual(three);
++    for (const why of waits.values()) expect(why).toBe('The board does not consent: Board confidence allows no payment.');
 +    expect(need(s.bank.capital).wellCapitalized).toBe(false);
-+    const { home, waits } = closing(s, 5, false);
-+    expect(need(s.bank.capital).wellCapitalized).toBe(false);
-+    expect([...waits]).toEqual([]);
-+    expect([...home.keys()].sort()).toEqual([TITLE, PROCESSOR, COMMUNITY]);
++    // The board of a better year, in its own record.
++    const year = need(s.governance.quarters.at(-1)), more = c.config.governance.open - year.sentiment, [first = ''] = Object.keys(year.contributions);
++    (year.contributions as Record<string, number>)[first] = Number((year.contributions as Record<string, number>)[first]) + more;
++    s.governance.sentiment = year.sentiment = c.config.governance.open;
++    const kept = structuredClone(s), parent = (x: GameState) => b.balance(need(x.organization.parent).ledger, c.roles.cash);
++    const orders = three.map((id): EntityOrder => ({ id, month: s.meta.monthIndex, action: 'distribute', amount: cashOf(s, id) - child(s, id).tax.payable }));
++    b.sign(s, { entityOrders: orders });
++    for (const x of [s, kept]) { b.calm(x); engine.advanceMonth(x); }
++    for (const { id, amount } of orders) { expect(amount).toBeGreaterThan(0); expect(child(s, id).history.at(-1)?.order).toMatchObject({ action: 'distribute', amount }); expect(cashOf(s, id)).toBe(child(s, id).tax.payable); }
++    expect([parent(s) - parent(kept), worth(s)]).toEqual([orders.reduce((n, x) => n + x.amount, 0), worth(kept)]);
++    // The holding company sends nothing on for it, up, down or out.
++    expect(s.bank.ledger.balances).toEqual(kept.bank.ledger.balances);
    }, 60_000);
  });
 diff --git a/denovo/packages/sim/test/leaving-pay.test.ts b/denovo/packages/sim/test/leaving-pay.test.ts

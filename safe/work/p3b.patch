@@ -121,18 +121,20 @@ index 00000000..ba1a21b1
 +    expect(seen).toEqual(FOUND[part]);
 +  });
 diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
-index aac9bc6c..1fe132e8 100644
+index aac9bc6c..5460f1df 100644
 --- a/denovo/apps/web/src/business-words.ts
 +++ b/denovo/apps/web/src/business-words.ts
-@@ -10,7 +10,7 @@
+@@ -10,8 +10,8 @@
   */
  import { businessesUi, companyName, poolsUi, programsConfig, swapsUi, syndicationsUi, tiersConfig } from '@denovo/config';
  import type { ChangeEntry, ValidationResult } from '@denovo/sim';
 -import { formatMoney, formatPercent } from '@denovo/ui/format';
+-import { monthOfGame } from './game-months';
 +import { formatMoney, formatMoneyFull, formatPercent, formatShareSet } from '@denovo/ui/format';
- import { monthOfGame } from './game-months';
++import { askedIn, monthOfGame } from './game-months';
  import { barKnown, barText, catalogLink, lineClosed, lineName, lineNeeded, reasonText } from './screens/businesses/words';
  
+ const words = businessesUi;
 @@ -20,11 +20,14 @@ const named = (company: string): string => (/^[a-z]+[A-Z\d]/.test(company) ? com
  /** A sentence, what it is about where it does not begin with the business (a line of the catalog or a subject of the config, or the part of the sentence that names it), and what the player reads. */
  type Rule = readonly [sentence: RegExp, subject: string | ((...parts: string[]) => string) | null, says: (...parts: string[]) => string];
@@ -271,7 +273,7 @@ index aac9bc6c..1fe132e8 100644
 +  [/^Worked (\d+) mandates: bought (\d+) cents, placed (\d+) as agent\. Sales closed (\d+), fallen through (\d+)\. Fees (-?\d+), kept (\d+)\. Trading (-?\d+) cents\.$/, null, (mandates, bought, placed, sales, lost, fees, kept, trading) =>
 +    tallies('No mandate was worked.', [[mandates, (n) => `${many(n, 'mandate')} worked`], [bought, sum('underwritten')], [placed, sum('placed for clients')]], [[sales, (n) => many(n, 'company sold', 'companies sold')], [lost, (n) => `${many(n, 'sale')} fell through`]], [[fees, sum('of fees')], [kept, sum('of securities kept')], [trading, sum('from trading')]])],
 +  [/^Closed (\d+) issues for (\d+) cents, fee (-?\d+), kept (\d+)\. Trading (-?\d+) cents\.$/, null, (issues, bought, fee, kept, trading) =>
-+    tallies('No issue was closed.', [[issues, (n) => `${many(n, 'issue')} of ${money(bought)} closed`], [fee, sum('of fees')]], [[kept, sum('of bonds kept')], [trading, sum('from trading')]])],
++    tallies('No issue was closed.', [[issues, (n) => `${many(n, 'issue')} of ${money(bought)} closed${some(fee) ? ` for ${money(fee)} of fees` : ''}`]], [[kept, sum('of bonds kept')], [trading, sum('from trading')]])],
    [/^Failed: (.*?)\. Lost on deposits (\d+) cents\.(?: Tax credit funds: (\d+) cents written off, (\d+) cents of credits taken back\.)?$/, null, (names, lost, written, taken) => `Failed: ${names}. ${tally([[lost, sum('lost on deposits')], [written ?? '0', sum('written off on tax credit funds')], [taken ?? '0', sum('of tax credits taken back')]], 'No deposit was lost.')}`],
 -  [/^Draws of (\d+) cents paid, (\d+) of it on the bank’s credit lines\.$/, null, (paid, borrowed) => `${money(paid)} promised earlier was paid, ${money(borrowed)} of it borrowed on the bank’s credit lines.`],
 +  [/^Draws of (\d+) cents paid, (\d+) of it on the bank’s credit lines\.$/, null, (paid, borrowed) => `${money(paid)} promised earlier was paid${some(borrowed) ? `, ${money(borrowed)} of it borrowed on the bank’s credit lines` : ''}.`],
@@ -319,7 +321,14 @@ index aac9bc6c..1fe132e8 100644
    return ended(plain(text));
  }
  
-@@ -294,7 +302,7 @@ export function tell(sentence: string, desk = false): { readonly about: string |
+@@ -289,12 +297,13 @@ export function tell(sentence: string, desk = false): { readonly about: string |
+   const logged = /^([A-Za-z_]+) #\d+ ([\s\S]*)$/.exec(sentence);
+   const line = logged && (logged[1] ?? '') in words.lines ? (logged[1] ?? '') : null;
+   const body = line ? (logged?.[2] ?? '') : sentence;
+-  const told = (says: string, subject: string | null) => ({ about: line ? lineName(line) : subject ? (words.subjects[subject] ?? lineName(subject)) : null, says });
++  // Whoever asked a desk is told by its kind and the month it asked in, as the desk's page names it.
++  const told = (says: string, subject: string | null) => ({ about: line ? lineName(line) : subject ? (words.subjects[subject] ?? lineName(subject)) : null, says: says.replace(/\b([Mm]unicipal issuer|[Cc]lient|[Cc]ommunity development (?:fund|bank)|tax credit fund) (\d{4,})\b/g, (_, what: string, number: string) => `${what} ${askedIn(Number(number))}`) });
+   const fixed = words.events.find((entry) => entry.code === body);
    if (fixed) return told(fixed.says, fixed.about ?? null);
    for (const [pattern, subject, says] of line || desk ? [...RULES, LAST] : RULES) {
      const parts = pattern.exec(body)?.slice(1);
@@ -405,10 +414,27 @@ index bd66880c..464129a4 100644
  
  export interface NumberFieldProps {
 diff --git a/denovo/apps/web/src/figures.ts b/denovo/apps/web/src/figures.ts
-index acc1b1f3..cf4d8c80 100644
+index acc1b1f3..d8423e57 100644
 --- a/denovo/apps/web/src/figures.ts
 +++ b/denovo/apps/web/src/figures.ts
-@@ -42,8 +42,8 @@ export function readBps(text: string): number | null {
+@@ -1,7 +1,7 @@
+ /** How the Deposits, Treasury and Liquidity screens write their figures: one way for each kind, so that a figure reads the same on every screen. */
+ import type { FundingView, MonthRef } from '@denovo/sim';
+ import { formatMoney, formatPercent } from '@denovo/ui/format';
+-import { monthName, monthShort } from './labels';
++import { monthName } from './labels';
+ 
+ /** A share of something, to the whole percent unless more is asked for. */
+ export const share = (value: number, decimals = 0) => formatPercent(value, { kind: 'ratio', decimals });
+@@ -28,7 +28,6 @@ export function saveMonth(next: MonthRef, status: 'active' | 'failed' | 'removed
+ }
+ 
+ export const monthNameAt = (now: MonthRef, period: number) => monthName(monthAt(now, period));
+-export const monthShortAt = (now: MonthRef, period: number) => monthShort(monthAt(now, period));
+ 
+ /** A span of months as it reads in a sentence: "3 months", "1 year", "18 months", "5 years". */
+ export function termText(months: number): string {
+@@ -42,8 +41,8 @@ export function readBps(text: string): number | null {
    const value = Number(text.trim());
    return text.trim() !== '' && Number.isFinite(value) ? value / 10_000 : null;
  }
@@ -419,20 +445,36 @@ index acc1b1f3..cf4d8c80 100644
  
  /** A field of a rate in percent: "3.25" as 0.0325, to the hundredth of a point. Null where it is not a number. */
  export function readRate(text: string): number | null {
+diff --git a/denovo/apps/web/src/game-months.ts b/denovo/apps/web/src/game-months.ts
+index f6fb55b1..8f844ed7 100644
+--- a/denovo/apps/web/src/game-months.ts
++++ b/denovo/apps/web/src/game-months.ts
+@@ -7,3 +7,6 @@ export function monthOfGame(month: number): string {
+   const index = firstYear * 12 + firstMonth - 1 + month;
+   return formatMonth({ year: Math.floor(index / 12), month: (index % 12) + 1 });
+ }
++
++/** A client that has no name but its kind and a number, which holds the month it asked in and its place among those of the month: 17001 as "1 of December 2027". */
++export const askedIn = (number: number): string => (number < 1000 ? String(number) : `${String(number % 1000)} of ${monthOfGame(Math.floor(number / 1000))}`);
 diff --git a/denovo/apps/web/src/labels.ts b/denovo/apps/web/src/labels.ts
-index 6b209185..967b06ea 100644
+index 6b209185..6b02f072 100644
 --- a/denovo/apps/web/src/labels.ts
 +++ b/denovo/apps/web/src/labels.ts
-@@ -2,7 +2,7 @@
+@@ -2,12 +2,11 @@
  import type { ApplicationKind, CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, DepositType, EconomicVolatility, FundingStep, HedgedItem, HedgeInstrument, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, PcaCategory, SecuritySector, SpareCashUse } from '@denovo/config';
  import { applicationsConfig, depositBehaviorConfig, enforcementConfig, feesConfig, officesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, technologyConfig, tiersConfig, workoutsConfig } from '@denovo/config';
  import type { Alert, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition, ValidationResult } from '@denovo/sim';
 -import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui/format';
-+import { formatMoney, formatMonth, formatMonthShort, formatPercent, formatShareSet } from '@denovo/ui/format';
++import { formatMoney, formatMonth, formatPercent, formatShareSet } from '@denovo/ui/format';
  import { businessChange, eventText, isBusinessChange, refusalReason, type LineOf } from './business-words';
  import type { LoadFailure, NamedAlert } from './engine/api';
  
-@@ -848,7 +848,7 @@ function reasonText(change: Pick<ChangeEntry, 'mode' | 'reason'>): string | null
+ export const monthName = (m: MonthRef) => formatMonth({ year: m.year, month: m.monthOfYear });
+-export const monthShort = (m: MonthRef) => formatMonthShort({ year: m.year, month: m.monthOfYear });
+ 
+ export const MODE_NAMES: Record<ControlMode, string> = { manual: 'Manual', policy: 'Policy', delegated: 'Delegated' };
+ 
+@@ -848,7 +847,7 @@ function reasonText(change: Pick<ChangeEntry, 'mode' | 'reason'>): string | null
    const reason = change.reason;
    if (!reason) return null;
    const loans = reason.ratio === undefined ? 'The bank has no funding to lend yet' : `Loans are ${share(reason.ratio)} of deposits and capital`;
@@ -441,7 +483,7 @@ index 6b209185..967b06ea 100644
    switch (reason.code) {
      case 'followedMarket':
        return 'Followed the rates paid in the bank’s markets.';
-@@ -873,35 +873,35 @@ function reasonText(change: Pick<ChangeEntry, 'mode' | 'reason'>): string | null
+@@ -873,35 +872,35 @@ function reasonText(change: Pick<ChangeEntry, 'mode' | 'reason'>): string | null
      case 'creditEased':
        return `${late(reason.value)} of these loans are 30 days late or more, back toward the usual ${late(reason.limit)}.`;
      case 'returnBelowFloor':
@@ -487,7 +529,7 @@ index 6b209185..967b06ea 100644
      case 'programWeak':
        return `The program stands at ${share(reason.value ?? 0)} of what the bank’s size and complexity call for, under the standard examiners expect: it is run higher until it stands there again.`;
      case 'programRestored':
-@@ -935,7 +935,7 @@ function reasonText(change: Pick<ChangeEntry, 'mode' | 'reason'>): string | null
+@@ -935,7 +934,7 @@ function reasonText(change: Pick<ChangeEntry, 'mode' | 'reason'>): string | null
      case 'vendorBetter':
        return `A vendor does it better than the bank would: ${(reason.limit ?? 0).toFixed(2)} against ${(reason.value ?? 0).toFixed(2)}.`;
      case 'officeWorn':
@@ -496,7 +538,7 @@ index 6b209185..967b06ea 100644
    }
  }
  
-@@ -1058,7 +1058,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string,
+@@ -1058,7 +1057,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string,
          return formatPercent(value as number);
        case 'share':
          if (head === 'marketing' && rest[0] === 'weight') return `${(value as number).toFixed(2)} of the emphasis’s`;
@@ -580,11 +622,42 @@ index ea97b640..390b4287 100644
              </Figure>
            </Figures>
            <p className={table.muted}>
+diff --git a/denovo/apps/web/src/screens/Forecast.tsx b/denovo/apps/web/src/screens/Forecast.tsx
+index a936cd94..39b3a75d 100644
+--- a/denovo/apps/web/src/screens/Forecast.tsx
++++ b/denovo/apps/web/src/screens/Forecast.tsx
+@@ -3,7 +3,7 @@ import type { FanFigure, FanView, ForecastEconomySeries, ForecastView, MonthPoin
+ import { Button, DataTable, Field, Panel, SegmentedControl, Select, TimeSeriesChart, formatMoney, formatMoneyFull, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
+ import { useMemo, useState } from 'react';
+ import { askForecaster } from '../engine/forecast-client';
+-import { monthName, monthShort } from '../labels';
++import { monthName } from '../labels';
+ import { useGame } from '../state/game';
+ import { useAsk, useProjection } from '../state/use-ask';
+ import styles from './economy/Economy.module.css';
+@@ -124,7 +124,7 @@ function MetricView({ metric, forecast, history, fan, fanPending }: { readonly m
+       {plot ? (
+         <TimeSeriesChart
+           label={`${metric.label}: the last ${past.length} months and the forecast`}
+-          x={[...past.map((point) => monthShort(point.month)), ...dates.map(monthShort)]}
++          x={[...past.map((point) => monthName(point.month)), ...dates.map(monthName)]}
+           series={[{ label: metric.label, slot: 0, values: [...before, ...dates.map((_, i) => ahead[i] ?? null)] }, ...(band ? [{ label: 'Median of open banks', slot: 1, values: pad(band.p50), dashed: true }] : [])]}
+           {...(band ? { band: { label: 'Middle 80% of the random economies with the bank still open', slot: 1, low: pad(band.p10), high: pad(band.p90) } } : {})}
+           format={(v) => show(metric, v)}
+@@ -258,7 +258,7 @@ export function ForecastScreen() {
+                       <th scope="col">Figure</th>
+                       {steps.map((h) => (
+                         <th key={h} scope="col">
+-                          {monthShort((forecast.months[h] as MonthPoint).month)}
++                          {monthName((forecast.months[h] as MonthPoint).month)}
+                         </th>
+                       ))}
+                     </tr>
 diff --git a/denovo/apps/web/src/screens/Funding.tsx b/denovo/apps/web/src/screens/Funding.tsx
-index eb064523..12c0e471 100644
+index eb064523..3a7bd915 100644
 --- a/denovo/apps/web/src/screens/Funding.tsx
 +++ b/denovo/apps/web/src/screens/Funding.tsx
-@@ -1,10 +1,10 @@
+@@ -1,12 +1,12 @@
  import { SPARE_CASH_USES, playerDefaults, type ControlMode, type SpareCashUse } from '@denovo/config';
  import type { DecisionPatch, DecisionsView, FundingView, WholesaleView } from '@denovo/sim';
 -import { Button, Checkbox, Field, Figure, Figures, Panel, Select, TextField, cx, formatBps, formatMoney, formatMoneyFull } from '@denovo/ui';
@@ -595,8 +668,11 @@ index eb064523..12c0e471 100644
 -import { NumberField, readPercent } from '../components/NumberField';
 +import { NumberField, asPercent, readPercent } from '../components/NumberField';
  import { PolicyPanel, RuleStatus } from '../components/PolicyPanel';
- import { asBps, dollarsOf, monthShortAt, rate, readBps, readMillions, share, termText } from '../figures';
+-import { asBps, dollarsOf, monthShortAt, rate, readBps, readMillions, share, termText } from '../figures';
++import { asBps, dollarsOf, monthNameAt, rate, readBps, readMillions, share, termText } from '../figures';
  import { CAPITAL_CATEGORY_NAMES, FUNDING_STEP_NAMES, SPARE_CASH_NAMES } from '../labels';
+ import { useGame } from '../state/game';
+ import { useDecision, useDraft, useTopics, useWhoDecides, type ModePatch } from '../state/use-decision';
 @@ -65,7 +65,7 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
    const bank = funding.homeLoanBank;
    const [ticket, setTicket] = useState({ amount: '', term: String(bank.quotes.find((quote) => quote.termMonths === 12)?.termMonths ?? bank.quotes[0]?.termMonths ?? 12) });
@@ -615,6 +691,15 @@ index eb064523..12c0e471 100644
    const would: string[] = [];
    if (calls?.join) would.push('join the Federal Home Loan Bank');
    if (calls?.network) would.push('place large balances through a reciprocal network');
+@@ -152,7 +152,7 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
+   if (calls && calls.certificates > 0) would.push(`sell ${formatMoney(dollarsOf(calls.certificates))} of brokered certificates for ${termText(calls.certificateMonths)}`);
+   const status = reads === null ? null : `${reads} ${would.length > 0 ? `Were the coming month decided now, the rule would ${would.join(', and ')}.` : 'The rule calls for nothing more now.'}`;
+   const now = shell?.month ?? { period: 0, year: 2026, monthOfYear: 7 };
+-  const dueSoon = bank.due.flatMap((amount, k) => (amount > 0 && k < 24 ? [`${formatMoney(amount)} in ${monthShortAt(now, now.period + k)}`] : []));
++  const dueSoon = bank.due.flatMap((amount, k) => (amount > 0 && k < 24 ? [`${formatMoney(amount)} in ${monthNameAt(now, now.period + k)}`] : []));
+   const step = (id: FundingView['waterfall'][number]['id']) => funding.waterfall.find((entry) => entry.id === id);
+   const lenders = [
+     { name: 'Other banks, overnight (federal funds)', owed: funding.fedFunds.owed, rate: funding.fedFunds.rate, room: step('fedFunds')?.room ?? 0, interest: funding.fedFunds.interestLastMonth, note: funding.fedFunds.line < funding.fedFunds.ordinaryLine - 0.5 ? `Lines of ${formatMoney(funding.fedFunds.line)}, cut from ${formatMoney(funding.fedFunds.ordinaryLine)}` : `Lines of ${formatMoney(funding.fedFunds.line)}` },
 @@ -185,7 +185,7 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
          <div className={table.stack} onFocus={() => setTopic('fundingRule')}>
            <Checkbox checked={rule.joinHomeLoanBank} onCheckedChange={(checked) => setDraft((d) => ({ ...d, rule: { ...d.rule, joinHomeLoanBank: checked } }))} label="Join the Federal Home Loan Bank once the bank has had to borrow overnight, or stands short of a limit" />
@@ -624,6 +709,99 @@ index eb064523..12c0e471 100644
            <p className={table.muted}>
              Whatever is ticked, the rule raises money for a term when liquid assets fall under the board’s floor or the bank would not last the days the board asks for: an advance or brokered certificates, whichever your contingency plan turns to first. The limits
              themselves are set under Bank, Liquidity.
+diff --git a/denovo/apps/web/src/screens/Hedges.tsx b/denovo/apps/web/src/screens/Hedges.tsx
+index 3fcdd40d..a97ca926 100644
+--- a/denovo/apps/web/src/screens/Hedges.tsx
++++ b/denovo/apps/web/src/screens/Hedges.tsx
+@@ -6,7 +6,7 @@ import { DecisionPage } from '../components/DecisionPage';
+ import { LimitsEffect } from '../components/LimitsEffect';
+ import { NumberField, readPercent } from '../components/NumberField';
+ import { RuleStatus } from '../components/PolicyPanel';
+-import { gainOrLoss, monthNameAt, monthShortAt, rate, readMillions, readRate, share, termText } from '../figures';
++import { gainOrLoss, monthNameAt, rate, readMillions, readRate, share, termText } from '../figures';
+ import { HEDGED_ITEM_LABELS, HEDGE_NAMES } from '../labels';
+ import { useGame } from '../state/game';
+ import { useAsk } from '../state/use-ask';
+@@ -294,7 +294,7 @@ function Editor({ view, risk, decisions }: { readonly view: HedgesView; readonly
+                     </th>
+                     <td className={table.num}>{formatMoney(hedge.notional)}</td>
+                     <td className={table.num}>{rate(hedge.rate)}</td>
+-                    <td className={table.num}>{monthShortAt(now, hedge.endsMonth)}</td>
++                    <td className={table.num}>{monthNameAt(now, hedge.endsMonth)}</td>
+                     <td className={cx(table.num, table.figure)}>
+                       {formatMoney(hedge.value, { signed: true })}
+                       <span className={table.under}>{`Closing brings ${formatMoney(hedge.closeValue, { signed: true })}`}</span>
+diff --git a/denovo/apps/web/src/screens/Home.tsx b/denovo/apps/web/src/screens/Home.tsx
+index 4d5d54a8..ba9b3956 100644
+--- a/denovo/apps/web/src/screens/Home.tsx
++++ b/denovo/apps/web/src/screens/Home.tsx
+@@ -5,7 +5,7 @@ import { Delta, Figure, Figures, Panel, Sparkline, cx, formatMoney, formatMoneyF
+ import { ChangeList } from '../components/ChangeList';
+ import { monthNameAt } from '../figures';
+ import { alertLines, billsWait, waitingOf, type Owing } from '../home-words';
+-import { monthName, monthShort, monthsText } from '../labels';
++import { monthName, monthsText } from '../labels';
+ import { useGame } from '../state/game';
+ import { useAsk } from '../state/use-ask';
+ import { useView } from '../state/use-view';
+@@ -28,7 +28,7 @@ function Trend({ history, pick, baseline, format = formatMoneyFull }: { format?:
+   if (values.filter(value => value !== null).length < 2) return <span>Too little history</span>;
+   const points = history.slice(-SPARK_MONTHS).map((month, index) => {
+     const value = values[index];
+-    return `${monthShort(month.month)} ${value === null || value === undefined ? 'unavailable' : format(value)}`;
++    return `${monthName(month.month)} ${value === null || value === undefined ? 'unavailable' : format(value)}`;
+   });
+   return <Sparkline label={points.join(', ')} values={values} {...(baseline === undefined ? {} : { baseline })} />;
+ }
+@@ -187,7 +187,7 @@ export function HomeScreen() {
+   if (!last) return <Opening view={view} />;
+   const before = history[history.length - 2];
+   const automated = shell.changes.filter((c) => c.mode !== 'manual');
+-  const month = monthShort(last.month), open = businesses?.cases.some((c) => !c.standing.finished) ?? false, alerts = alertLines(shell.alerts, businesses, owing);
++  const month = monthName(last.month), open = businesses?.cases.some((c) => !c.standing.finished) ?? false, alerts = alertLines(shell.alerts, businesses, owing);
+ 
+   return (
+     <div className={styles.grid}>
+diff --git a/denovo/apps/web/src/screens/IndustryRegulation.tsx b/denovo/apps/web/src/screens/IndustryRegulation.tsx
+index 588f36c7..b971d0a7 100644
+--- a/denovo/apps/web/src/screens/IndustryRegulation.tsx
++++ b/denovo/apps/web/src/screens/IndustryRegulation.tsx
+@@ -4,7 +4,7 @@ import type { CapitalView, CraView, EnforcementView, FailuresView, InsuranceView
+ import { DataTable, Figure, Figures, Panel, formatMoney, formatNumber, type DataColumn } from '@denovo/ui';
+ import { NOTED } from '../components/noted';
+ import { LIST_HEIGHT } from '../components/table-room';
+-import { monthShortAt, share } from '../figures';
++import { monthNameAt, share } from '../figures';
+ import { CAPITAL_CATEGORY_NAMES } from '../labels';
+ import { ACTION_NAMES, FAILURE_REASON_NAMES, PRICING_NAMES, RESOLUTION_NAMES, craRatingName } from '../regulation';
+ import { useGame } from '../state/game';
+@@ -27,10 +27,10 @@ type Closed = FailuresView['latest'][number] & { readonly when: string; readonly
+ function Failures({ view }: { readonly view: FailuresView }) {
+   const shell = useGame((s) => s.shell);
+   const now = shell?.month ?? { period: 0, year: 2026, monthOfYear: 7 };
+-  const rows: Closed[] = view.latest.map((entry) => ({ ...entry, when: monthShortAt(now, entry.month), buyerName: entry.buyer?.name ?? '' }));
++  const rows: Closed[] = view.latest.map((entry) => ({ ...entry, when: monthNameAt(now, entry.month), buyerName: entry.buyer?.name ?? '' }));
+   const columns: readonly DataColumn<Closed>[] = [
+     { id: 'name', header: 'Bank', value: (row) => row.name, width: 240, hideable: false },
+-    { id: 'when', header: 'Closed', value: (row) => row.month, render: (row) => row.when, exportValue: (row) => row.when, width: 104 },
++    { id: 'when', header: 'Closed', value: (row) => row.month, render: (row) => row.when, exportValue: (row) => row.when, width: 136 },
+     { id: 'reason', header: 'For want of', value: (row) => FAILURE_REASON_NAMES[row.reason], width: 120 },
+     { id: 'assets', header: 'Assets', kind: 'number', value: (row) => row.assets, format: (v) => formatMoney(v as number), width: 112 },
+     { id: 'kind', header: 'Resolved', value: (row) => `${RESOLUTION_NAMES[row.kind]}${row.lossShare ? ', with loss share' : ''}${row.systemic ? ', under the exception' : ''}`, width: 230 },
+@@ -133,11 +133,11 @@ function Supervision({ supervision, enforcement, capital, cra, insurance, thresh
+   const shell = useGame((s) => s.shell);
+   const now = shell?.month ?? { period: 0, year: 2026, monthOfYear: 7 };
+   const actions = enforcement.industry;
+-  const rows: PublicAction[] = (actions?.public ?? []).map((entry) => ({ ...entry, when: monthShortAt(now, entry.since) }));
++  const rows: PublicAction[] = (actions?.public ?? []).map((entry) => ({ ...entry, when: monthNameAt(now, entry.since) }));
+   const columns: readonly DataColumn<PublicAction>[] = [
+     { id: 'name', header: 'Bank', value: (row) => row.name, width: 260, hideable: false },
+     { id: 'action', header: 'Action', value: (row) => ACTION_NAMES[row.action], width: 180 },
+-    { id: 'since', header: 'Since', value: (row) => row.since, render: (row) => row.when, exportValue: (row) => row.when, width: 112 },
++    { id: 'since', header: 'Since', value: (row) => row.since, render: (row) => row.when, exportValue: (row) => row.when, width: 136 },
+     { id: 'assets', header: 'Assets', kind: 'number', value: (row) => row.assets, format: (v) => formatMoney(v as number), width: 120 },
+   ];
+   const fund = insurance.fund;
 diff --git a/denovo/apps/web/src/screens/LoanSales.tsx b/denovo/apps/web/src/screens/LoanSales.tsx
 index cddca9be..e11cf6fe 100644
 --- a/denovo/apps/web/src/screens/LoanSales.tsx
@@ -645,10 +823,76 @@ index cddca9be..e11cf6fe 100644
          </div>
        </PolicyPanel>
        <RuleStatus>{status}</RuleStatus>
+diff --git a/denovo/apps/web/src/screens/MaterialLoans.tsx b/denovo/apps/web/src/screens/MaterialLoans.tsx
+index d573ef1d..4f432c6b 100644
+--- a/denovo/apps/web/src/screens/MaterialLoans.tsx
++++ b/denovo/apps/web/src/screens/MaterialLoans.tsx
+@@ -1,6 +1,6 @@
+ import type { ControlMode } from '@denovo/config';
+ import type { DecisionPatch, DecisionsView, LoanAction, LoanActionKind, LoanStage, MaterialLoansView, MaterialLoanView } from '@denovo/sim';
+-import { Button, Checkbox, DataTable, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatMonthShort, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
++import { Button, Checkbox, DataTable, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatMonth, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
+ import { useMemo, useState } from 'react';
+ import { DecisionPage } from '../components/DecisionPage';
+ import { ModeControl } from '../components/ModeControl';
+@@ -307,7 +307,7 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
+         <Panel title={loan.borrower}>
+           <div className={table.stack} onFocus={() => setTopic('materialLoans')}>
+             <Figures>
+-              <Figure label="Loan" value={`${loan.productName}, made ${formatMonthShort({ year: loan.made.year, month: loan.made.monthOfYear })}`} />
++              <Figure label="Loan" value={`${loan.productName}, made ${formatMonth({ year: loan.made.year, month: loan.made.monthOfYear })}`} />
+               <Figure label={loan.family === 'cre' || loan.family === 'residential' ? 'Property' : 'Line of business'} value={loan.county ? `${loan.kind}, ${loan.county}` : loan.kind} />
+               <Figure label="Owed" value={`${formatMoney(loan.balance)} of ${formatMoney(loan.lent)} lent, at ${formatPercent(loan.rate)}`} title={formatMoneyFull(loan.balance)} />
+               <Figure label="Status" value={stageName(loan)} />
+diff --git a/denovo/apps/web/src/screens/PlanStanding.tsx b/denovo/apps/web/src/screens/PlanStanding.tsx
+index 919b6e47..ab92fb7d 100644
+--- a/denovo/apps/web/src/screens/PlanStanding.tsx
++++ b/denovo/apps/web/src/screens/PlanStanding.tsx
+@@ -2,7 +2,7 @@
+ import type { BusinessPlanView, PlanFigure, PostMortemView } from '@denovo/sim';
+ import { Figure, Figures, Panel, cx, formatMoney, formatPercent } from '@denovo/ui';
+ import { NOTED } from '../components/noted';
+-import { monthNameAt, monthShortAt, share } from '../figures';
++import { monthNameAt, share } from '../figures';
+ import { CAPITAL_CATEGORY_NAMES, CHARTER_NAMES, monthsText } from '../labels';
+ import { ACTION_NAMES, APPLICATION_LABELS, FAILURE_CAUSE_NAMES, FAILURE_REASON_NAMES, POST_MORTEM_EVENT_NAMES, signed } from '../regulation';
+ import { FINDING_NAMES, MODEL_NAMES } from '../labels';
+@@ -88,7 +88,7 @@ export function PostMortem({ view }: { readonly view: PostMortemView }) {
+   const shell = useGame((s) => s.shell);
+   if (!shell) return null;
+   const now = shell.month;
+-  const at = (period: number) => monthShortAt(now, period);
++  const at = (period: number) => monthNameAt(now, period);
+   const first = view.path[0];
+   const last = view.path[view.path.length - 1];
+   const detail = (event: PostMortemView['timeline'][number]): string => {
 diff --git a/denovo/apps/web/src/screens/Securities.tsx b/denovo/apps/web/src/screens/Securities.tsx
-index 366b2c81..9bd23039 100644
+index 366b2c81..43561b0c 100644
 --- a/denovo/apps/web/src/screens/Securities.tsx
 +++ b/denovo/apps/web/src/screens/Securities.tsx
+@@ -7,7 +7,7 @@ import { ModeControl } from '../components/ModeControl';
+ import { NumberField, asPercent, readPercent } from '../components/NumberField';
+ import { PolicyPanel, RuleStatus } from '../components/PolicyPanel';
+ import { SetAll } from '../components/SetAll';
+-import { gainOrLoss, monthNameAt, monthShortAt, rate, readWhole, share, termText } from '../figures';
++import { gainOrLoss, monthNameAt, rate, readWhole, share, termText } from '../figures';
+ import { INVEST_METHOD_NAMES, SECURITY_SECTOR_NAMES } from '../labels';
+ import { nameOf } from '../names';
+ import { useGame } from '../state/game';
+@@ -53,11 +53,11 @@ const EMPTY: Draft = { mode: null, target: null, mix: null, method: null, maturi
+ 
+ const money = (value: unknown) => formatMoney(value as number);
+ 
+-function lotColumns(now: Parameters<typeof monthShortAt>[0]): readonly DataColumn<SecurityLotView>[] {
++function lotColumns(now: Parameters<typeof monthNameAt>[0]): readonly DataColumn<SecurityLotView>[] {
+   return [
+     { id: 'security', header: 'Security', value: (row) => nameOf(row.classId), width: 250, hideable: false },
+     { id: 'designation', header: 'Held as', value: (row) => DESIGNATION_NAMES[row.designation], width: 150 },
+-    { id: 'due', header: 'Comes due', kind: 'number', value: (row) => row.dueMonth, format: (v) => monthShortAt(now, v as number), width: 110, description: 'The month it repays; for a pool, the month of its last payment.' },
++    { id: 'due', header: 'Comes due', kind: 'number', value: (row) => row.dueMonth, format: (v) => monthNameAt(now, v as number), width: 136, description: 'The month it repays; for a pool, the month of its last payment.' },
+     { id: 'par', header: 'Par', kind: 'number', value: (row) => row.par, format: money, width: 104, total: 'sum' },
+     { id: 'coupon', header: 'Pays', kind: 'number', value: (row) => row.coupon, format: (v) => rate(v as number), width: 88, description: 'The average coupon of what is held in it.' },
+     { id: 'yield', header: 'A new one yields', kind: 'number', value: (row) => row.marketYield, format: (v) => rate(v as number), width: 144 },
 @@ -81,7 +81,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
    const allowedNow = (id: string) => draft.allowed[id] ?? classOf.get(id)?.allowed ?? false;
  
@@ -658,6 +902,112 @@ index 366b2c81..9bd23039 100644
    const target = readPercent(targetText, { min: 0, max: 100 });
    const mixText: Readonly<Record<string, string>> = draft.mix ?? Object.fromEntries(policy.mix.map((entry) => [entry.classId, asPercent(entry.share)]));
    const bought = Object.keys(mixText);
+diff --git a/denovo/apps/web/src/screens/Shell.tsx b/denovo/apps/web/src/screens/Shell.tsx
+index 19621560..c43007b8 100644
+--- a/denovo/apps/web/src/screens/Shell.tsx
++++ b/denovo/apps/web/src/screens/Shell.tsx
+@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
+ import { ChangeList } from '../components/ChangeList';
+ import { SignedOrders } from '../components/SignedOrders';
+ import type { RecapPoint } from '../engine/api';
+-import { AREA_NAMES, alertText, monthName, monthShort, STOP_TEXT } from '../labels';
++import { AREA_NAMES, alertText, monthName, STOP_TEXT } from '../labels';
+ import { SECTIONS, isUnder, sectionOf } from '../sections';
+ import { useGame } from '../state/game';
+ import { useIntroduction } from '../state/introduction';
+@@ -145,7 +145,7 @@ export function Shell() {
+             <dd>{shell.leverageRatio === null ? 'After the first month' : formatPercent(shell.leverageRatio, { kind: 'ratio' })}</dd>
+           </div>
+           <div>
+-            <dt>{shell.lastMonth ? `Net income, ${monthShort(shell.lastMonth.month)}` : 'Net income'}</dt>
++            <dt>{shell.lastMonth ? `Net income, ${monthName(shell.lastMonth.month)}` : 'Net income'}</dt>
+             <dd>{shell.lastMonth ? formatMoney(shell.lastMonth.netIncome) : 'After the first month'}</dd>
+           </div>
+         </dl>
+@@ -341,7 +341,7 @@ export function Shell() {
+                 <ul className={styles.recapAlerts}>
+                   {recap.alerts.map((a, i) => (
+                     <li key={i}>
+-                      <span className={styles.recapWhen}>{monthShort(a.when)}</span>
++                      <span className={styles.recapWhen}>{monthName(a.when)}</span>
+                       {alertText(a)}
+                     </li>
+                   ))}
+diff --git a/denovo/apps/web/src/screens/Statement.tsx b/denovo/apps/web/src/screens/Statement.tsx
+index 38d82412..9ac259f8 100644
+--- a/denovo/apps/web/src/screens/Statement.tsx
++++ b/denovo/apps/web/src/screens/Statement.tsx
+@@ -2,7 +2,7 @@ import type { PostingsView, StatementColumn, StatementGrouping, StatementKind, S
+ import { Button, Checkbox, Dialog, DownloadIcon, SegmentedControl, cx, downloadText, formatFiscalYear, formatMoneyFull, formatQuarter, toCsv } from '@denovo/ui';
+ import { useEffect, useState } from 'react';
+ import { engine } from '../engine/client';
+-import { monthName, monthShort } from '../labels';
++import { monthName } from '../labels';
+ import { nameOf } from '../names';
+ import { useGame } from '../state/game';
+ import { useView } from '../state/use-view';
+@@ -22,7 +22,7 @@ const amount = (value: number) => formatMoneyFull(value, { accounting: true, bar
+ function columnLabel(kind: StatementKind, grouping: StatementGrouping, column: StatementColumn): string {
+   if (column.opening) return kind === 'balanceSheet' ? 'At opening' : 'Before opening';
+   const date = { year: column.to.year, month: column.to.monthOfYear };
+-  if (kind === 'balanceSheet' || grouping === 'month') return monthShort(column.to);
++  if (kind === 'balanceSheet' || grouping === 'month') return monthName(column.to);
+   const label = grouping === 'quarter' ? formatQuarter(date) : formatFiscalYear(date);
+   if (grouping === 'year' && column.from.monthOfYear !== 1) return `${label}, ${column.to.period - column.from.period + 1} mo`;
+   return column.partial ? `${label} to date` : label;
+@@ -177,7 +177,7 @@ function Postings({ drill, onClose }: { readonly drill: Drill | null; readonly o
+                 <tbody>
+                   {view.postings.map((p, i) => (
+                     <tr key={`${p.entryId}-${i}`}>
+-                      <td>{p.month.period < 0 ? 'Opening' : monthShort(p.month)}</td>
++                      <td>{p.month.period < 0 ? 'Opening' : monthName(p.month)}</td>
+                       <td>{p.entryId}</td>
+                       <td>{sourceName(p.source)}</td>
+                       <td>{p.detail.map((d) => `${DETAIL_NAMES[d.key] ?? d.key}: ${nameOf(d.value)}`).join('; ')}</td>
+diff --git a/denovo/apps/web/src/screens/Workouts.tsx b/denovo/apps/web/src/screens/Workouts.tsx
+index 3b9cc6b1..0c3540cb 100644
+--- a/denovo/apps/web/src/screens/Workouts.tsx
++++ b/denovo/apps/web/src/screens/Workouts.tsx
+@@ -1,7 +1,7 @@
+ import { TableScroll } from '../components/TableScroll';
+ import type { ControlMode } from '@denovo/config';
+ import type { DecisionPatch, DecisionsView, PropertyView, WorkoutProductView, WorkoutsView } from '@denovo/sim';
+-import { Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatMonthShort, formatPercent } from '@denovo/ui';
++import { Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatMonth, formatPercent } from '@denovo/ui';
+ import { useMemo } from 'react';
+ import { DecisionPage } from '../components/DecisionPage';
+ import { ModeControl } from '../components/ModeControl';
+@@ -445,7 +445,7 @@ function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly dec
+                         {property.county ? <span className={table.under}> {property.county}</span> : null}
+                       </th>
+                       <td>{property.productName}</td>
+-                      <td>{`${formatMonthShort({ year: property.taken.year, month: property.taken.monthOfYear })}, ${property.monthsHeld === 0 ? 'this month' : `${String(property.monthsHeld)} months ago`}`}</td>
++                      <td>{`${formatMonth({ year: property.taken.year, month: property.taken.monthOfYear })}, ${property.monthsHeld === 0 ? 'this month' : `${String(property.monthsHeld)} months ago`}`}</td>
+                       <td className={table.num}>{formatMoney(property.booked)}</td>
+                       <td className={table.num}>{formatMoney(property.carrying)}</td>
+                       <td className={table.num}>{formatMoney(property.worth)}</td>
+diff --git a/denovo/apps/web/src/screens/businesses/FamilyFigures.tsx b/denovo/apps/web/src/screens/businesses/FamilyFigures.tsx
+index 664f331e..ec45267b 100644
+--- a/denovo/apps/web/src/screens/businesses/FamilyFigures.tsx
++++ b/denovo/apps/web/src/screens/businesses/FamilyFigures.tsx
+@@ -3,7 +3,7 @@ import type { MonthRef } from '@denovo/sim';
+ import { cx, formatMoney, Panel, TimeSeriesChart } from '@denovo/ui';
+ import type { ReactNode } from 'react';
+ import { TableScroll } from '../../components/TableScroll';
+-import { monthNameAt, monthShortAt } from '../../figures';
++import { monthNameAt } from '../../figures';
+ import { useAsk } from '../../state/use-ask';
+ import table from '../decision-table.module.css';
+ import styles from './Businesses.module.css';
+@@ -63,7 +63,7 @@ export function FamilyTrend({ label, now, months, series, children }: {
+   if (months.length < 2) return <p className={table.muted}>{children ?? 'A trend needs two months or more.'}</p>;
+   return (
+     <TimeSeriesChart
+-      label={label} x={months.map((month) => monthShortAt(now, month))} height={200} baseline={0} format={(value) => formatMoney(value)}
++      label={label} x={months.map((month) => monthNameAt(now, month))} height={200} baseline={0} format={(value) => formatMoney(value)}
+       series={series.map((one, slot) => ({ label: one.label, slot, values: one.values.map((cents) => cents / 100) }))}
+     />
+   );
 diff --git a/denovo/apps/web/src/screens/businesses/Partnerships.tsx b/denovo/apps/web/src/screens/businesses/Partnerships.tsx
 index 63f4c221..6330d95e 100644
 --- a/denovo/apps/web/src/screens/businesses/Partnerships.tsx
@@ -680,6 +1030,49 @@ index 63f4c221..6330d95e 100644
    const cents = Math.round(Number(fee.replace(/[\s$]/g, '')) * 100), feeHolds = fee.trim() !== '' && Number.isFinite(cents) && cents >= LEAST_FEE && cents <= ceiling;
    const share = readPercent(part, { min: Math.round(minimum * 10_000) / 100, max: 100 });
    const feeRange = `${feeText(LEAST_FEE)} to ${feeText(ceiling)}`, partRange = `${percentText(minimum)} to 100%`;
+diff --git a/denovo/apps/web/src/screens/businesses/Performance.tsx b/denovo/apps/web/src/screens/businesses/Performance.tsx
+index f1d2214b..bc2cd4b3 100644
+--- a/denovo/apps/web/src/screens/businesses/Performance.tsx
++++ b/denovo/apps/web/src/screens/businesses/Performance.tsx
+@@ -4,7 +4,7 @@ import type { MonthRef, PerformanceCut, PerformanceGap, PerformanceRequest, Perf
+ import { Button, cx, DataTable, EMPTY_VIEW, Field, Figure, Figures, formatMoney, formatPercent, Panel, Select, TimeSeriesChart, type DataColumn, type TableView } from '@denovo/ui';
+ import { useCallback, useMemo, useRef, useState } from 'react';
+ import { NOTED } from '../../components/noted';
+-import { monthNameAt, monthShortAt } from '../../figures';
++import { monthNameAt } from '../../figures';
+ import { useGame } from '../../state/game';
+ import { useAsk } from '../../state/use-ask';
+ import { TableScroll } from '../../components/TableScroll';
+@@ -101,7 +101,7 @@ export function PartDetail({ row, view, now, onBack }: { readonly row: Named | n
+         {months.length > 1 ? (
+           <TimeSeriesChart
+             label={`${name}, month by month`}
+-            x={months.map((month) => monthShortAt(now, month.month))}
++            x={months.map((month) => monthNameAt(now, month.month))}
+             series={[
+               { label: 'Revenue', slot: 0, values: months.map((month) => month.revenue / 100) },
+               { label: 'Net income', slot: 1, values: months.map((month) => month.net / 100) },
+diff --git a/denovo/apps/web/src/screens/businesses/family/capital-markets-words.ts b/denovo/apps/web/src/screens/businesses/family/capital-markets-words.ts
+index f6eaeb13..fde9ec32 100644
+--- a/denovo/apps/web/src/screens/businesses/family/capital-markets-words.ts
++++ b/denovo/apps/web/src/screens/businesses/family/capital-markets-words.ts
+@@ -4,6 +4,7 @@ import type { BreakEvenRow, IssueRoom, IssuesCounted, LaunchProposal, MonthAhead
+ import { formatMoney, formatPercent } from '@denovo/ui';
+ import { why } from '../../../business-words';
+ import { monthNameAt, share, termText } from '../../../figures';
++import { askedIn } from '../../../game-months';
+ import type { FamilyFigure } from '../FamilyFigures';
+ import { distanceShort } from '../health-words';
+ 
+@@ -15,7 +16,7 @@ const count = (value: number): string => value.toLocaleString('en-US', { maximum
+ export const feeRate = (value: number): string => formatPercent(value, { kind: 'ratio', decimals: 2 });
+ 
+ /** A client keeps the number the change list calls it by: it has no other name. */
+-export const clientName = (line: string, issuer: number): string => words.clients[deskKind(line)].replace('{number}', String(issuer));
++export const clientName = (line: string, issuer: number): string => words.clients[deskKind(line)].replace('{number}', askedIn(issuer));
+ type Asked = Pick<UnderwritingOffer, 'kind' | 'security' | 'months'>;
+ /** What a client asks for, with how long it runs: "Revenue bonds, 10 years". */
+ export function workText({ kind, security, months }: Asked): string {
 diff --git a/denovo/apps/web/src/screens/businesses/family/capital-markets.tsx b/denovo/apps/web/src/screens/businesses/family/capital-markets.tsx
 index c9d9f81b..2f863e1d 100644
 --- a/denovo/apps/web/src/screens/businesses/family/capital-markets.tsx
@@ -693,6 +1086,27 @@ index c9d9f81b..2f863e1d 100644
              </>
            ) : null}
            {wrap('utilization', <NumberField label={topics.utilization.label} suffix="%" value={draft.utilization ?? asPercent(policy.utilization)} onChange={(utilization) => put({ utilization })} hint="Of what the team can carry." error={problems.utilization} />)}
+diff --git a/denovo/apps/web/src/screens/businesses/family/community-words.ts b/denovo/apps/web/src/screens/businesses/family/community-words.ts
+index ba1a9805..3939754e 100644
+--- a/denovo/apps/web/src/screens/businesses/family/community-words.ts
++++ b/denovo/apps/web/src/screens/businesses/family/community-words.ts
+@@ -3,6 +3,7 @@ import { bankConfig, COMMUNITY_FIGURES, COMMUNITY_MOVES, communityUi, type Commu
+ import type { CommunityDeskView, CommunityHolding, CommunityMonth, CommunityOffer, CommunityTeam, MonthAhead, MonthRef } from '@denovo/sim';
+ import { readPercent } from '../../../components/NumberField';
+ import { monthAt, monthNameAt, share, termText } from '../../../figures';
++import { askedIn } from '../../../game-months';
+ import type { FamilyFigure } from '../FamilyFigures';
+ import { why as wordOf } from '../../../business-words';
+ import { dollars } from '../words';
+@@ -15,7 +16,7 @@ export type Ahead = NonNullable<NonNullable<MonthAhead['month']>['community']>;
+ export const closeOf = (ahead: MonthAhead | null): Ahead | null => ahead?.month?.community ?? null;
+ const lowered = (text: string) => text.replace(/^./, (first) => first.toLowerCase());
+ /** By the number the change list gives it. */
+-export const offerName = ({ kind, offer }: { readonly kind: CommunityOffer['kind']; readonly offer: number }): string => `${words.short[kind]} ${String(offer)}`;
++export const offerName = ({ kind, offer }: { readonly kind: CommunityOffer['kind']; readonly offer: number }): string => `${words.short[kind]} ${askedIn(offer)}`;
+ export const why = (reason: string): string => words.reasons[reason] ?? wordOf(reason);
+ const drawsText = (draws: number): string => (draws > 1 ? fill(words.offer.parts, { draws: String(draws), interval: headsText(bankConfig.community.loan.interval, 'month') }) : words.offer.once);
+ 
 diff --git a/denovo/apps/web/src/screens/businesses/family/community.tsx b/denovo/apps/web/src/screens/businesses/family/community.tsx
 index 829acc8b..e231f040 100644
 --- a/denovo/apps/web/src/screens/businesses/family/community.tsx
@@ -841,6 +1255,26 @@ index 24f96363..31742a36 100644
  
  /** Why the desk would lead nothing in the coming month; nothing where it may. */
  export const standstillText = (view: Pick<SyndicationsView, 'standstill'>): string | null => (view.standstill === '' ? null : `It leads no new loans as things stand. ${why(view.standstill)}${view.standstill === 'Capital' ? ` ${words.capital}` : ''}`);
+diff --git a/denovo/apps/web/src/screens/businesses/family/treasury-words.ts b/denovo/apps/web/src/screens/businesses/family/treasury-words.ts
+index c8e3d4f9..51973a14 100644
+--- a/denovo/apps/web/src/screens/businesses/family/treasury-words.ts
++++ b/denovo/apps/web/src/screens/businesses/family/treasury-words.ts
+@@ -2,7 +2,7 @@
+ import { bankConfig, treasuryUi, type BoxTerms, type TreasuryTerms } from '@denovo/config';
+ import type { BoxOffice, MonthRef, TreasuryMonth, TreasuryServiceRow, TreasuryView } from '@denovo/sim';
+ import { formatMoney, formatMoneyFull } from '@denovo/ui';
+-import { monthShortAt, share } from '../../../figures';
++import { monthNameAt, share } from '../../../figures';
+ import type { FamilyFigure } from '../FamilyFigures';
+ 
+ const words = treasuryUi, { treasury } = bankConfig;
+@@ -93,5 +93,5 @@ export function letInTime({ capacity, rent }: Pick<BoxTerms, 'capacity' | 'rent'
+ }
+ export const boxesText = ({ months, occupied, terms }: BoxOffice, now: MonthRef): string => {
+   const last = months.at(-1);
+-  return !terms ? 'None' : !last ? `${String(terms.capacity)} from the coming month` : `${String(occupied)} of ${String(terms.capacity)} let in ${monthShortAt(now, last.month)}`;
++  return !terms ? 'None' : !last ? `${String(terms.capacity)} from the coming month` : `${String(occupied)} of ${String(terms.capacity)} let in ${monthNameAt(now, last.month)}`;
+ };
 diff --git a/denovo/apps/web/src/screens/businesses/launch-words.ts b/denovo/apps/web/src/screens/businesses/launch-words.ts
 index 6c677924..5cc1fb11 100644
 --- a/denovo/apps/web/src/screens/businesses/launch-words.ts
@@ -877,6 +1311,41 @@ index 675f76ac..10251fc0 100644
  export function shareText({ share, kind, cover }: Pick<AgreementRow, 'share' | 'kind' | 'cover'>): string {
    if (cover) return `It bears what a storm costs over ${formatMoney(cover.retention / 100)}, up to ${formatMoney(cover.limit / 100)} more, for ${dollars(cover.premium)} a year`;
    return share ? words.shares[share.of].replace('{share}', partText(share.part)) : kind === 'carrier' ? 'The agency is paid its commissions' : words.shares.none;
+diff --git a/denovo/apps/web/src/screens/corporate/display.tsx b/denovo/apps/web/src/screens/corporate/display.tsx
+index b9874dcf..d0a59797 100644
+--- a/denovo/apps/web/src/screens/corporate/display.tsx
++++ b/denovo/apps/web/src/screens/corporate/display.tsx
+@@ -1,7 +1,7 @@
+ import { Button, DataTable, formatMoneyFull, tableHeight, useUi, type DataColumn } from '@denovo/ui';
+ import { useState, type ReactNode } from 'react';
+ import type { EngineApi } from '../../engine/api';
+-import { monthShortAt, share } from '../../figures';
++import { monthNameAt, share } from '../../figures';
+ import { useGame } from '../../state/game';
+ import type { Answer } from '../../state/use-ask';
+ import css from './Corporate.module.css';
+@@ -22,7 +22,7 @@ export const words = (v: string) =>
+         .replace(/^./, (x) => x.toUpperCase());
+ export function useDate() {
+   const now = useGame((s) => s.shell?.month);
+-  return (m?: number | null) => (m === -1 ? 'Opening' : now && typeof m === 'number' ? monthShortAt(now, m) : '—');
++  return (m?: number | null) => (m === -1 ? 'Opening' : now && typeof m === 'number' ? monthNameAt(now, m) : '—');
+ }
+ export function Await<T>({ answer, children }: { answer: Answer<T>; children: (v: NonNullable<T>) => ReactNode }) {
+   return answer.failed ? (
+diff --git a/denovo/apps/web/src/screens/corporate/report-words.ts b/denovo/apps/web/src/screens/corporate/report-words.ts
+index 8aa1e183..f8028533 100644
+--- a/denovo/apps/web/src/screens/corporate/report-words.ts
++++ b/denovo/apps/web/src/screens/corporate/report-words.ts
+@@ -46,7 +46,7 @@ export interface ReportTable {
+ 
+ /** How wide a column of these tables is, in px with text at its usual size: by what it holds, and wider where `wide` says so. */
+ export const columnWidth = (name: string, kind: Unit, wide: Readonly<Record<string, number>> = {}): number =>
+-  Math.max(wide[name] ?? 0, name === 'Field' ? 410 : name === 'Value' || name === 'Line' ? 330 : kind === 'text' ? 208 : kind === 'money' ? 175 : 128);
++  Math.max(wide[name] ?? 0, name === 'Field' ? 410 : name === 'Value' || name === 'Line' ? 330 : kind === 'text' ? 208 : kind === 'money' ? 175 : kind === 'date' ? 136 : 128);
+ 
+ /** The pages there are for these books. A company of the group files no schedule of a bank and has no shares of the market's. */
+ export function pagesOf(scope: Scope): Page[] {
 diff --git a/denovo/apps/web/src/screens/customers/FeesFeatures.tsx b/denovo/apps/web/src/screens/customers/FeesFeatures.tsx
 index 0080f918..09482537 100644
 --- a/denovo/apps/web/src/screens/customers/FeesFeatures.tsx
@@ -899,6 +1368,86 @@ index 0080f918..09482537 100644
    if (control === 'dailyCap') return String(value);
    return String(Math.round(value * 100) / 100);
  }
+diff --git a/denovo/apps/web/src/screens/economy/Fed.tsx b/denovo/apps/web/src/screens/economy/Fed.tsx
+index 39ecb974..13922eea 100644
+--- a/denovo/apps/web/src/screens/economy/Fed.tsx
++++ b/denovo/apps/web/src/screens/economy/Fed.tsx
+@@ -2,7 +2,7 @@ import type { FedView } from '@denovo/sim';
+ import { Figure, Figures, Gauge, Panel, TimeSeriesChart } from '@denovo/ui';
+ import { useView } from '../../state/use-view';
+ import styles from './Economy.module.css';
+-import { Guidance, MONTH_NAMES, Unavailable, bps, monthLabel, monthShortLabel, monthsFrom, note, points, rate, share } from './shared';
++import { Guidance, MONTH_NAMES, Unavailable, bps, monthLabel, monthsFrom, note, points, rate, share } from './shared';
+ 
+ /** The lean in words: the gauge never speaks by position alone. */
+ function toneReading(tone: number): string {
+@@ -105,7 +105,7 @@ export function FedScreen() {
+             <ul className={styles.news}>
+               {view.decisions.slice(0, 10).map((decision, i) => (
+                 <li key={i}>
+-                  <span className={styles.when}>{monthShortLabel(decision.when)}</span>
++                  <span className={styles.when}>{monthLabel(decision.when)}</span>
+                   <span>
+                     {decision.to > decision.from ? 'Raised' : 'Cut'} {bps(Math.abs(decision.to - decision.from)).replace('+', '')}, to {rate(decision.to)} to {rate(decision.to + (view.range.upper - view.range.lower))}
+                     {decision.emergency ? ', between meetings' : ''}
+diff --git a/denovo/apps/web/src/screens/economy/National.tsx b/denovo/apps/web/src/screens/economy/National.tsx
+index 1ec871fc..ab4a7e1a 100644
+--- a/denovo/apps/web/src/screens/economy/National.tsx
++++ b/denovo/apps/web/src/screens/economy/National.tsx
+@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
+ import { TALL_LIST_HEIGHT } from '../../components/table-room';
+ import { useView } from '../../state/use-view';
+ import styles from './Economy.module.css';
+-import { GROUP_LABELS, Guidance, INDICATORS, Unavailable, bps, drivenSentence, monthAfter, monthLabel, monthShortLabel, monthsFrom, note, plain, points, quarterLabel, rate, share } from './shared';
++import { GROUP_LABELS, Guidance, INDICATORS, Unavailable, bps, drivenSentence, monthAfter, monthLabel, monthsFrom, note, plain, points, quarterLabel, rate, share } from './shared';
+ 
+ type Format = (typeof economyUiConfig.indicators)[number]['format'];
+ 
+@@ -49,7 +49,7 @@ function columns(): DataColumn<Row>[] {
+     { id: 'label', header: 'Indicator', value: (row) => row.label, width: 270, hideable: false },
+     { id: 'group', header: 'Group', value: (row) => row.group, width: 200 },
+     { id: 'value', header: 'Latest', kind: 'number', width: 110, value: (row) => row.value, render: (row) => value(row.format, row.value), exportValue: (row) => value(row.format, row.value), description: 'The latest published figure.' },
+-    { id: 'asOf', header: 'For', value: (row) => row.asOf.period, render: (row) => monthShortLabel(row.asOf), exportValue: (row) => monthShortLabel(row.asOf), width: 100, description: 'The month the latest figure describes.' },
++    { id: 'asOf', header: 'For', value: (row) => row.asOf.period, render: (row) => monthLabel(row.asOf), exportValue: (row) => monthLabel(row.asOf), width: 136, description: 'The month the latest figure describes.' },
+     changeColumn('month', 'Over a month', (row) => row.monthBefore, 'The change from the month before: in points for rates and growth, as a share for amounts.'),
+     changeColumn('year', 'Over a year', (row) => row.yearBefore, 'The change from a year before.'),
+     { id: 'consensus', header: 'Survey, in a year', kind: 'number', width: 140, value: (row) => row.consensus, render: (row) => value(row.format, row.consensus), exportValue: (row) => value(row.format, row.consensus), description: 'What the consensus survey expects twelve months from now.' },
+@@ -153,7 +153,7 @@ export function NationalScreen() {
+             <ul className={styles.news}>
+               {view.news.slice(0, 6).map((item, i) => (
+                 <li key={i}>
+-                  <span className={styles.when}>{monthShortLabel(item.when)}</span>
++                  <span className={styles.when}>{monthLabel(item.when)}</span>
+                   <span>{newsLine(item)}</span>
+                 </li>
+               ))}
+diff --git a/denovo/apps/web/src/screens/economy/shared.tsx b/denovo/apps/web/src/screens/economy/shared.tsx
+index 2768bc82..6a85873d 100644
+--- a/denovo/apps/web/src/screens/economy/shared.tsx
++++ b/denovo/apps/web/src/screens/economy/shared.tsx
+@@ -1,12 +1,11 @@
+ /** What the Economy and Plan screens share: labels for months, the wording of changes, and the notes beside each figure. */
+ import { economyUiConfig } from '@denovo/config';
+ import type { EconomyMonth, IndicatorDriver } from '@denovo/sim';
+-import { Panel, formatBps, formatMonth, formatMonthShort, formatNumber, formatPercent, formatQuarter, SubHeading } from '@denovo/ui';
++import { Panel, formatBps, formatMonth, formatNumber, formatPercent, formatQuarter, SubHeading } from '@denovo/ui';
+ import type { ReactNode } from 'react';
+ import styles from './Economy.module.css';
+ 
+ export const monthLabel = (m: EconomyMonth) => formatMonth({ year: m.year, month: m.monthOfYear });
+-export const monthShortLabel = (m: EconomyMonth) => formatMonthShort({ year: m.year, month: m.monthOfYear });
+ export const quarterLabel = (m: EconomyMonth) => formatQuarter({ year: m.year, month: m.monthOfYear });
+ 
+ /** The month `steps` after `first`. */
+@@ -16,7 +15,7 @@ export function monthAfter(first: EconomyMonth, steps: number): EconomyMonth {
+ }
+ 
+ /** Short labels for a run of months, for a chart's axis and its table. */
+-export const monthsFrom = (first: EconomyMonth, count: number): string[] => Array.from({ length: count }, (_, i) => monthShortLabel(monthAfter(first, i)));
++export const monthsFrom = (first: EconomyMonth, count: number): string[] => Array.from({ length: count }, (_, i) => monthLabel(monthAfter(first, i)));
+ 
+ export const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
+ 
 diff --git a/denovo/apps/web/src/screens/marketing/Overview.tsx b/denovo/apps/web/src/screens/marketing/Overview.tsx
 index e4b8de22..f28ebb9d 100644
 --- a/denovo/apps/web/src/screens/marketing/Overview.tsx
@@ -924,6 +1473,48 @@ index e4b8de22..f28ebb9d 100644
    const emphasis = draft.emphasis ?? (who.takenBack ? policy.emphasisInForce : own.emphasis);
    const settings = draft.settings ?? (own.mode === 'advanced' ? 'advanced' : 'simple');
    const focus = draft.focus ?? own.focus;
+diff --git a/denovo/apps/web/src/screens/marketing/Planner.tsx b/denovo/apps/web/src/screens/marketing/Planner.tsx
+index ce8e713b..6e2c08d7 100644
+--- a/denovo/apps/web/src/screens/marketing/Planner.tsx
++++ b/denovo/apps/web/src/screens/marketing/Planner.tsx
+@@ -13,7 +13,7 @@ import { NOTED } from '../../components/noted';
+ import { RuleStatus } from '../../components/PolicyPanel';
+ import { useCountyNames } from '../../data/county-names';
+ import type { NetworkScreen } from '../../engine/api';
+-import { monthShortAt, share } from '../../figures';
++import { monthNameAt, share } from '../../figures';
+ import { MARKETING_CHANNEL_NAMES, MARKETING_ROLE_NAMES, MARKETING_TARGET_NAMES } from '../../labels';
+ import { useGame } from '../../state/game';
+ import { useDecision, useDraft, useTopics, useWhoDecides } from '../../state/use-decision';
+@@ -97,7 +97,7 @@ function PlannerEditor({ decisions, network }: { readonly decisions: DecisionsVi
+ 
+   const setLine = (at: number, change: Partial<LineDraft>) => setDraft((d) => ({ ...d, lines: lines.map((line, i) => (i === at ? { ...line, ...change } : line)) }));
+   const counties = [...new Set([...(network?.counties.map((c) => c.county) ?? []), ...own.focus])];
+-  const monthOptions = (open: string) => [{ value: OPEN, label: open }, ...Array.from({ length: AHEAD }, (_, k) => ({ value: String(now.period + k), label: monthShortAt(now, now.period + k) }))];
++  const monthOptions = (open: string) => [{ value: OPEN, label: open }, ...Array.from({ length: AHEAD }, (_, k) => ({ value: String(now.period + k), label: monthNameAt(now, now.period + k) }))];
+   const monthly = read.reduce((total, entry) => total + (entry.line?.monthly ?? 0), 0);
+   /** Lines that spend the simple settings' budget as its emphasis would: each channel of it aimed at what it fits best. */
+   const fromSimple = (): LineDraft[] => {
+@@ -204,8 +204,8 @@ function PlannerEditor({ decisions, network }: { readonly decisions: DecisionsVi
+                           countyName(Number(line.county))
+                         )}
+                       </td>
+-                      <td>{byHand ? <Select aria-label={`${n}: first month`} value={line.from} onValueChange={(from) => setLine(i, { from })} options={monthOptions('Now')} /> : line.from === OPEN ? 'Now' : monthShortAt(now, Number(line.from))}</td>
+-                      <td>{byHand ? <Select aria-label={`${n}: last month`} value={line.to} onValueChange={(to) => setLine(i, { to })} options={monthOptions('No end')} /> : line.to === OPEN ? 'No end' : monthShortAt(now, Number(line.to))}</td>
++                      <td>{byHand ? <Select aria-label={`${n}: first month`} value={line.from} onValueChange={(from) => setLine(i, { from })} options={monthOptions('Now')} /> : line.from === OPEN ? 'Now' : monthNameAt(now, Number(line.from))}</td>
++                      <td>{byHand ? <Select aria-label={`${n}: last month`} value={line.to} onValueChange={(to) => setLine(i, { to })} options={monthOptions('No end')} /> : line.to === OPEN ? 'No end' : monthNameAt(now, Number(line.to))}</td>
+                       <td>
+                         {byHand ? (
+                           <Button variant="quiet" aria-label={`Remove line ${String(i + 1)}`} onClick={() => setDraft((d) => ({ ...d, lines: lines.filter((_, at) => at !== i) }))}>
+@@ -336,7 +336,7 @@ function CampaignsEditor({ view, decisions }: { readonly view: MarketingView; re
+           <Figures className={NOTED}>
+             {campaigns.map((line, i) => (
+               <Figure key={i} label={`${MARKETING_CHANNEL_NAMES[line.channel] ?? line.channel}, ${line.target ? (MARKETING_TARGET_NAMES[line.target] ?? line.target).toLowerCase() : 'the bank’s own customers'}`} value={`${formatMoney(line.monthly)} a month`}>
+-                <span>{`${line.from >= 0 ? monthShortAt(now, line.from) : 'Now'} to ${line.to >= 0 ? monthShortAt(now, line.to) : 'no end'}`}</span>
++                <span>{`${line.from >= 0 ? monthNameAt(now, line.from) : 'Now'} to ${line.to >= 0 ? monthNameAt(now, line.to) : 'no end'}`}</span>
+               </Figure>
+             ))}
+           </Figures>
 diff --git a/denovo/apps/web/src/screens/network/Offices.tsx b/denovo/apps/web/src/screens/network/Offices.tsx
 index b9fd0313..e0dde805 100644
 --- a/denovo/apps/web/src/screens/network/Offices.tsx
@@ -958,8 +1549,43 @@ index b9fd0313..e0dde805 100644
          </div>
        </PolicyPanel>
        <RuleStatus>{status}</RuleStatus>
+diff --git a/denovo/apps/web/src/screens/risk/Applications.tsx b/denovo/apps/web/src/screens/risk/Applications.tsx
+index 6e0bd48b..26d400ab 100644
+--- a/denovo/apps/web/src/screens/risk/Applications.tsx
++++ b/denovo/apps/web/src/screens/risk/Applications.tsx
+@@ -5,7 +5,7 @@ import { useMemo } from 'react';
+ import { DecisionPage } from '../../components/DecisionPage';
+ import { NOTED } from '../../components/noted';
+ import { NumberField, asPercent, readPercent } from '../../components/NumberField';
+-import { monthNameAt, monthShortAt, share } from '../../figures';
++import { monthNameAt, share } from '../../figures';
+ import { CAPITAL_CATEGORY_NAMES, CHARTER_NAMES, LOAN_FAMILY_NAMES } from '../../labels';
+ import { ACTION_NAMES, APPLICATION_LABELS, BAR_TEXT, EXAMINER_NAMES, ODDS_PART_NAMES, WINDOW_TEXT, craRatingName, ratingText } from '../../regulation';
+ import { useGame } from '../../state/game';
+@@ -141,8 +141,8 @@ function Editor({ view, decisions, plan }: { readonly view: ApplicationsView; re
+                       {APPLICATION_LABELS[entry.kind]}
+                       <div className={table.under}>{entry.label}</div>
+                     </th>
+-                    <td>{monthShortAt(now, entry.filed)}</td>
+-                    <td>{`Pending: due ${monthShortAt(now, entry.decides)}`}</td>
++                    <td>{monthNameAt(now, entry.filed)}</td>
++                    <td>{`Pending: due ${monthNameAt(now, entry.decides)}`}</td>
+                     <td className={cx(table.num, table.figure)}>
+                       {share(entry.odds)}
+                       {entry.barred ? <span className={table.under}>{BAR_TEXT[entry.barred]}</span> : null}
+@@ -156,8 +156,8 @@ function Editor({ view, decisions, plan }: { readonly view: ApplicationsView; re
+                       {APPLICATION_LABELS[entry.kind]}
+                       <div className={table.under}>{entry.label}</div>
+                     </th>
+-                    <td>{monthShortAt(now, entry.filed)}</td>
+-                    <td className={entry.granted ? undefined : table.outside}>{`${entry.granted ? 'Granted' : 'Refused'}, ${monthShortAt(now, entry.decided)}`}</td>
++                    <td>{monthNameAt(now, entry.filed)}</td>
++                    <td className={entry.granted ? undefined : table.outside}>{`${entry.granted ? 'Granted' : 'Refused'}, ${monthNameAt(now, entry.decided)}`}</td>
+                     <td className={table.num}>{share(entry.odds)}</td>
+                     <td className={table.num}>{formatMoney(entry.cost)}</td>
+                   </tr>
 diff --git a/denovo/apps/web/src/screens/risk/CompliancePrograms.tsx b/denovo/apps/web/src/screens/risk/CompliancePrograms.tsx
-index 1fc8d65a..f4d8922c 100644
+index 1fc8d65a..907b9c65 100644
 --- a/denovo/apps/web/src/screens/risk/CompliancePrograms.tsx
 +++ b/denovo/apps/web/src/screens/risk/CompliancePrograms.tsx
 @@ -1,6 +1,6 @@
@@ -970,6 +1596,15 @@ index 1fc8d65a..f4d8922c 100644
  import { useMemo } from 'react';
  import { DecisionPage } from '../../components/DecisionPage';
  import { ModeControl } from '../../components/ModeControl';
+@@ -8,7 +8,7 @@ import { NOTED } from '../../components/noted';
+ import { NumberField, asPercent, readPercent } from '../../components/NumberField';
+ import { PolicyPanel, RuleStatus } from '../../components/PolicyPanel';
+ import { SetAll } from '../../components/SetAll';
+-import { monthShortAt, share } from '../../figures';
++import { monthNameAt, share } from '../../figures';
+ import { PROGRAM_NAMES } from '../../labels';
+ import { useGame } from '../../state/game';
+ import { useDecision, useDraft, useTopics, useWhoDecides, type ModePatch } from '../../state/use-decision';
 @@ -103,7 +103,7 @@ function Editor({ view, decisions }: { readonly view: ComplianceView; readonly d
      mode === 'manual' || !who.inForce
        ? null
@@ -993,6 +1628,15 @@ index 1fc8d65a..f4d8922c 100644
                      </td>
                      <td className={cx(table.num, table.figure, program.strength < standard - 0.005 && table.outside)}>
                        {share(program.strength)}
+@@ -218,7 +218,7 @@ function Editor({ view, decisions }: { readonly view: ComplianceView; readonly d
+           <div className={styles.page}>
+             <Figures className={NOTED}>
+               {view.penalties.map((entry, i) => (
+-                <Figure key={i} label={`${monthShortAt(now, entry.month)}, ${PROGRAM_NAMES[entry.program] ?? entry.program}`} value={formatMoney(entry.amount)} />
++                <Figure key={i} label={`${monthNameAt(now, entry.month)}, ${PROGRAM_NAMES[entry.program] ?? entry.program}`} value={formatMoney(entry.amount)} />
+               ))}
+             </Figures>
+           </div>
 diff --git a/denovo/apps/web/src/screens/risk/Concentrations.tsx b/denovo/apps/web/src/screens/risk/Concentrations.tsx
 index cde474f0..e8b02de1 100644
 --- a/denovo/apps/web/src/screens/risk/Concentrations.tsx
@@ -1014,10 +1658,10 @@ index cde474f0..e8b02de1 100644
              </Figure>
              <Figure label="Where the bank stands, of the guidance" value={share(Math.max(gate.commercialRealEstate, gate.construction))}>
 diff --git a/denovo/apps/web/src/screens/risk/Cra.tsx b/denovo/apps/web/src/screens/risk/Cra.tsx
-index 08fed562..3b609cfd 100644
+index 08fed562..206b896a 100644
 --- a/denovo/apps/web/src/screens/risk/Cra.tsx
 +++ b/denovo/apps/web/src/screens/risk/Cra.tsx
-@@ -1,6 +1,6 @@
+@@ -1,12 +1,12 @@
  import { CRA_TESTS, craConfig, lineProductsUi, type CraMeasure, type CraRating } from '@denovo/config';
  import type { CraView, DecisionPatch, DecisionsView } from '@denovo/sim';
 -import { Figure, Figures, Panel, cx, formatMoney, formatMultiple, formatNumber } from '@denovo/ui';
@@ -1025,6 +1669,13 @@ index 08fed562..3b609cfd 100644
  import { useMemo } from 'react';
  import { DecisionPage } from '../../components/DecisionPage';
  import { NOTED } from '../../components/noted';
+ import { NumberField, asPercent, readPercent } from '../../components/NumberField';
+ import { RuleStatus } from '../../components/PolicyPanel';
+-import { monthNameAt, monthShortAt, share } from '../../figures';
++import { monthNameAt, share } from '../../figures';
+ import { CRA_MEASURES, CRA_SIZE_NAMES, CRA_TEST_LABELS, craRatingName, scoreText, testRatingFor } from '../../regulation';
+ import { CRA_SIZE_PHRASES } from '../../labels';
+ import { useGame } from '../../state/game';
 @@ -37,7 +37,7 @@ export function Development({ programs }: { readonly programs: CraView['programs
    const { development: set, standard, developmentBooked: booked, bookedLevel, developmentLevel: counts, developmentExpected: expected, developmentCost: cost } = programs;
    const { lines: count, outside } = lineProductsUi.development;
@@ -1058,6 +1709,52 @@ index 08fed562..3b609cfd 100644
                <span>{`Costs ${formatMoney(programs.outreachCost)} a year`}</span>
              </Figure>
              <Figure label="What outreach does to lending" value={formatMultiple(programs.lean)}>
+@@ -270,7 +270,7 @@ function Editor({ view, decisions }: { readonly view: CraView; readonly decision
+             <tbody>
+               {view.history.map((entry) => (
+                 <tr key={entry.month}>
+-                  <th scope="row">{monthShortAt(now, entry.month)}</th>
++                  <th scope="row">{monthNameAt(now, entry.month)}</th>
+                   <td>{CRA_SIZE_NAMES[entry.size]}</td>
+                   <td>{craRatingName(entry.ratings.rating)}</td>
+                 </tr>
+diff --git a/denovo/apps/web/src/screens/risk/Exams.tsx b/denovo/apps/web/src/screens/risk/Exams.tsx
+index 30121ad6..81980788 100644
+--- a/denovo/apps/web/src/screens/risk/Exams.tsx
++++ b/denovo/apps/web/src/screens/risk/Exams.tsx
+@@ -2,7 +2,7 @@ import { CAMELS_COMPONENTS, EXAM_METRICS, examsConfig } from '@denovo/config';
+ import type { FindingView, SupervisionView } from '@denovo/sim';
+ import { Figure, Figures, Panel, cx, formatMoney, formatNumber } from '@denovo/ui';
+ import { NOTED } from '../../components/noted';
+-import { monthNameAt, monthShortAt } from '../../figures';
++import { monthNameAt } from '../../figures';
+ import { FINDING_NAMES } from '../../labels';
+ import { COMPONENT_NAMES, EXAMINER_NAMES, FINDING_STATUS, METRICS, ratingText, scoreText } from '../../regulation';
+ import { useGame } from '../../state/game';
+@@ -25,11 +25,11 @@ function FindingRows({ findings, now }: { readonly findings: readonly FindingVie
+             {findingName(finding.kind)}
+           </th>
+           <td className={finding.status === 'pastDue' ? table.outside : undefined}>{FINDING_STATUS[finding.status]}</td>
+-          <td>{finding.opened !== null ? monthShortAt(now, finding.opened) : monthShortAt(now, finding.found)}</td>
+-          <td>{finding.deadline !== null ? monthShortAt(now, finding.deadline) : ''}</td>
++          <td>{finding.opened !== null ? monthNameAt(now, finding.opened) : monthNameAt(now, finding.found)}</td>
++          <td>{finding.deadline !== null ? monthNameAt(now, finding.deadline) : ''}</td>
+           <td className={table.prose}>
+             {finding.status === 'met' && finding.closed !== null
+-              ? `Met in ${monthShortAt(now, finding.closed)}`
++              ? `Met in ${monthNameAt(now, finding.closed)}`
+               : finding.holdsNow
+                 ? finding.needsMonths > 1
+                   ? `Holds: ${String(finding.heldMonths)} of the ${String(finding.needsMonths)} months it must`
+@@ -91,7 +91,7 @@ function Exams({ view }: { readonly view: SupervisionView }) {
+                   .slice(-4)
+                   .map((report) => (
+                     <th key={report.month} scope="col" className={table.num}>
+-                      {`Exam of ${monthShortAt(now, report.month)}`}
++                      {`Exam of ${monthNameAt(now, report.month)}`}
+                     </th>
+                   ))}
+               </tr>
 diff --git a/denovo/apps/web/src/screens/risk/Limits.tsx b/denovo/apps/web/src/screens/risk/Limits.tsx
 index 9681fabd..037161e8 100644
 --- a/denovo/apps/web/src/screens/risk/Limits.tsx
@@ -1109,6 +1806,117 @@ index 9681fabd..037161e8 100644
        stands: '',
        inside: decisions.modes.loanPricing === 'manual' ? null : true,
        note: 'Each quarter a loan type that earns less is priced a level dearer',
+diff --git a/denovo/apps/web/src/screens/risk/RegulatoryStatus.tsx b/denovo/apps/web/src/screens/risk/RegulatoryStatus.tsx
+index 8c4f86ae..61e09afa 100644
+--- a/denovo/apps/web/src/screens/risk/RegulatoryStatus.tsx
++++ b/denovo/apps/web/src/screens/risk/RegulatoryStatus.tsx
+@@ -2,7 +2,7 @@ import { enforcementConfig } from '@denovo/config';
+ import type { ApplicationsView, CapitalView, CraView, EnforcementView, FailuresView, InsuranceView, SupervisionView, ThresholdsView, BusinessPlanView } from '@denovo/sim';
+ import { Figure, Figures, Panel, cx, formatMoney, formatNumber, formatPercent } from '@denovo/ui';
+ import { NOTED } from '../../components/noted';
+-import { monthNameAt, monthShortAt, share } from '../../figures';
++import { monthNameAt, share } from '../../figures';
+ import { ACTION_TERMS, CAPITAL_CATEGORY_NAMES, THRESHOLD_PHRASES, monthsText } from '../../labels';
+ import { ACTION_NAMES, ACTION_REASONS, ASSESSMENT_TERM_NAMES, categoryText, craRatingName, EXAMINER_NAMES, GROWTH_HOLDER_NAMES, PRICING_NAMES, ratingText } from '../../regulation';
+ import { useGame } from '../../state/game';
+@@ -178,7 +178,7 @@ function Status({ capital, supervision, enforcement, cra, insurance, thresholds,
+               <tbody>
+                 {enforcement.history.map((event, i) => (
+                   <tr key={i}>
+-                    <th scope="row">{monthShortAt(now, event.month)}</th>
++                    <th scope="row">{monthNameAt(now, event.month)}</th>
+                     <td>{ACTION_NAMES[event.action]}</td>
+                     <td>{ACTION_REASONS[event.reason]}</td>
+                   </tr>
+diff --git a/denovo/apps/web/test/business-words.test.ts b/denovo/apps/web/test/business-words.test.ts
+index 5e4ceaed..05188f68 100644
+--- a/denovo/apps/web/test/business-words.test.ts
++++ b/denovo/apps/web/test/business-words.test.ts
+@@ -136,6 +136,33 @@ describe('what the engine writes of a business', () => {
+     expect(businessChange({ control: 'business.swaps.1', to: 'runoff capacity 0 cents, review true' }).to).toBe('It is winding down.');
+     expect(businessChange({ control: 'business.trust.2', to: 'suspended capacity 0 cents' }).to).toBe('It is stopped.');
+   });
++  it('tells what came to nothing in a word, or leaves it out, and never counts to 0', () => {
++    const none: readonly (readonly [sentence: string, says: string])[] = [
++      ['baas_sponsor queue 0.00, refused 0.00', 'Sponsor bank: Nobody waits to be served, and nobody was turned away.'],
++      ['abl queue 3.00, refused 0.00', 'Asset-based lending: 3 customers waiting to be served.'],
++      ['treasury queue 0.00, refused 16.20', 'Treasury management: 16 customers turned away.'],
++      ['ria queue 0.00, refused 0.00 — cash short', 'Registered adviser of the holding company: It is short of cash.'],
++      ['merchant queue 4.50, refused 2.00 — cash short', 'Merchant services in the bank: 4.5 customers waiting to be served, 2 turned away. It is short of cash.'],
++      // Less than a tenth of a customer is no nothing.
++      ['treasury queue 0.02, refused 0.00', 'Treasury management: Fewer than 0.1 customers waiting to be served.'],
++      ['treasury hiring → 1 producers, standard, intake room 0.00', 'Treasury management: No room for new customers. It aims at 1 person to bring in business, at the usual price. It is hiring.'],
++      ['Wealth Service interrupted. 0.00 mandates, score 62.90, fees 0 cents', 'Wealth management: Service was interrupted. It has no clients.'],
++      ['Trust 0.00 mandates, 0 client cents, reversals 0', 'Trust department: It has no clients.'],
++      ['Agent cards activated 0.00, compensation 0 cents', 'Agent card program: No new cards in use.'],
++      ['Agency placed 0 cents, renewals 0.00, refunds 0 cents, complaints 0.00', 'Insurance agency: No premium placed and no policy renewed.'],
++      ['Agency placed 30 cents, renewals 0.00, refunds 0 cents, complaints 0.00', 'Insurance agency: $0.30 of premium placed.'],
++      ['investmentBank #5 Worked 0 mandates: bought 0 cents, placed 0 as agent. Sales closed 1, fallen through 0. Fees 130000000, kept 0. Trading 0 cents.', 'Investment bank: 1 company sold. $1.30M of fees.'],
++      ['muniDealer #1 Closed 2 issues for 300000000 cents, fee 2000000, kept 0. Trading 0 cents.', 'Municipal dealer in the bank: 2 issues of $3.00M closed for $20.0K of fees.'],
++      ['syndications #9 Led 0 credits, placed 0 cents for a fee of 0. Participants lost 500000 and took 0 in kind.', 'Syndications: $5.00K lost by the other banks.'],
++      ['The rule proposes nothing: suspended. Proposes 0 of 0 parts on offer for 0 cents. The player signed 0, of which 0 outside the rule. The rule advises: nothing is bought without the player’s order.', 'Syndications: The rule proposes nothing. It is stopped. No parts are on offer. You signed for none. The rule only advises.'],
++    ];
++    for (const [sentence, says] of none) expect.soft(eventText(sentence)).toBe(says);
++  });
++  it('names whoever asked a desk by its kind and the month it asked in', () => {
++    // 14001 is the first that asked for month 14 of the game, September 2027; 12003 the third of July 2027.
++    expect(eventText('cdc #7 Took community development fund 14001, housing tax credit fund 14004. Paid out 5000000 cents.')).toMatch(/: Took community development fund 1 of September 2027, housing tax credit fund 4 of September 2027\. Paid out \$50\.0K\.$/);
++    expect(businessChange({ control: 'business.underwriting.1', to: 'Inside the player’s bounds. Signed municipal issuer 12003 for 300000000 cents (order)' }).to).toBe('It works inside your bounds. It signed municipal issuer 3 of July 2027 for $3.00M (your order).');
++  });
+   it('says what each sum of a processor’s client banks was paid for', () => {
+     expect(eventText('processing #1 Client bank 3 was given notice as the business closes 4302756 cents. Client bank 1 was given notice as the business closes. Client bank 2 gave notice in the downturn 100000 cents. Client bank 4 failed, bills lost. Client bank 5 failed, bills lost 200000 cents. Client bank 6 conversion slipped a month 300000 cents')).toBe(
+       'Processing for other banks: Client bank 3 was given notice as the business closes, and its deposit of $43.0K went back. Client bank 1 was given notice as the business closes. Client bank 2 gave notice in the downturn and has left, owing $1.00K for the months it had signed for. Client bank 4 failed. Client bank 5 failed, bills lost $2.00K. Client bank 6 conversion slipped a month, at a cost of $3.00K.',
+@@ -173,7 +200,7 @@ describe('the month’s change list', () => {
+   it('names a business by its line wherever its control does', () => {
+     for (const { id } of authority.profiles) for (const control of [`business.${id}`, `business.${id}.service`]) expect(businessChange({ control, to: 'runoff' }).what, control).toMatch(new RegExp(`^${businessesUi.lines[id]?.name}`));
+     expect(businessChange({ control: 'business.trust', to: 'trust #4 runoff' }).what).toBe('Trust department');
+-    expect(businessChange({ control: 'business.trust.2', to: 'Hiring capacity 0 cents' })).toEqual({ what: 'Securitization desk', from: null, to: 'Room to sell $0 of loans. Nobody has been hired for it yet.' });
++    expect(businessChange({ control: 'business.trust.2', to: 'Hiring capacity 0 cents' })).toEqual({ what: 'Securitization desk', from: null, to: 'No room to sell loans. Nobody has been hired for it yet.' });
+     expect(isBusinessChange({ control: 'depositRate.savings' })).toBe(false);
+   });
+ 
+diff --git a/denovo/apps/web/test/capital-markets.test.tsx b/denovo/apps/web/test/capital-markets.test.tsx
+index 3050d6be..6b318a84 100644
+--- a/denovo/apps/web/test/capital-markets.test.tsx
++++ b/denovo/apps/web/test/capital-markets.test.tsx
+@@ -125,6 +125,6 @@ describe('what a team is told to cost', () => {
+     expect(beside).toMatch(/^The outside dealer leads, and 2 people of the bank’s stay beside it/);
+   });
+   it('keeps a client’s number, which is its name', () => {
+-    expect([clientName('muniDealer', 12003), clientName('investmentBank', 12003)]).toEqual(['Municipal issuer 12003', 'Client 12003']);
++    expect([clientName('muniDealer', 12003), clientName('investmentBank', 12003)]).toEqual(['Municipal issuer 3 of July 2027', 'Client 3 of July 2027']);
+   });
+ });
+diff --git a/denovo/apps/web/test/family-news.test.ts b/denovo/apps/web/test/family-news.test.ts
+index 88f2dab8..9cc689cd 100644
+--- a/denovo/apps/web/test/family-news.test.ts
++++ b/denovo/apps/web/test/family-news.test.ts
+@@ -24,8 +24,8 @@ function faultsOf(s: GameState, left: Set<string>) {
+ }
+ describe('the news of a family, at work and closing', () => {
+   it('tells a raw number and a broken sentence from a name, a count and a date', () => {
+-    for (const text of ['It is stopped. Signed . Left 32003: Over the largest commitment.', 'Left 12: Hiring.', 'It signed client 7.', 'Contract 4 has ended.', 'Company 2 owes $400.', 'Bond 34001 is sold', 'Nothing moved. . It goes on.', 'Its cash is short .', 'Refused: .', 'It signed.', 'From 3 bidders,.', 'It is stopped. Notice to clients 1.', 'Notice to clients 1, 2', 'Contracts sent for clients 3. 5.', 'Client banks 3 and 4 left.', 'Processing for other banks: suspended', 'suspended', 'It is stopped. Structure.', 'Client bank 5 refused: Supervisory hold.', 'runoff. It goes on.', 'Prior losses']) expect([text, faultOf(text)]).not.toEqual([text, null]);
+-    for (const text of ['It signed municipal issuer 19001 for $1.73M (your order).', 'Client bank 1 signed for 4,596 accounts.', 'Took community development fund 17001, community development bank 17002. Paid out $750K.', 'The answer is due in March 2029.', 'Its people go from 2 to 0: fewer accounts than people.', '$7.50 a month at 0.25%.', 'Notice is given to 2 client banks.', 'An issue is signed. Room to sell $90.0M of loans.', 'The answer of its regulator: refused.', 'Handed to Closing company 1.']) expect([text, faultOf(text)]).toEqual([text, null]);
++    for (const text of ['It is stopped. Signed . Left 32003: Over the largest commitment.', 'Left 12: Hiring.', 'It signed client 7.', 'Contract 4 has ended.', 'Company 2 owes $400.', 'It signed municipal issuer 19001 for $1.73M.', 'Took community development fund 17001. Paid out $750K.', 'Bond 34001 is sold', 'Nothing moved. . It goes on.', 'Its cash is short .', 'Refused: .', 'It signed.', 'From 3 bidders,.', 'It is stopped. Notice to clients 1.', 'Notice to clients 1, 2', 'Contracts sent for clients 3. 5.', 'Client banks 3 and 4 left.', 'Processing for other banks: suspended', 'suspended', 'It is stopped. Structure.', 'Client bank 5 refused: Supervisory hold.', 'runoff. It goes on.', 'Prior losses']) expect([text, faultOf(text)]).not.toEqual([text, null]);
++    for (const text of ['It signed municipal issuer 1 of February 2028 for $1.73M (your order).', 'Client bank 1 signed for 4,596 accounts.', 'Took community development fund 1 of December 2027, community development bank 2 of December 2027. Paid out $750K.', 'The answer is due in March 2029.', 'Its people go from 2 to 0: fewer accounts than people.', '$7.50 a month at 0.25%.', 'Notice is given to 2 client banks.', 'An issue is signed. Room to sell $90.0M of loans.', 'The answer of its regulator: refused.', 'Handed to Closing company 1.']) expect([text, faultOf(text)]).toEqual([text, null]);
+   });
+   it.each(Object.keys(BUSINESS_GAMES) as BusinessGame[])('holds no raw cents, number, code or key, and no broken sentence: %s', (name) => {
+     const { engine, game } = BUSINESS_GAMES[name](assets.get(WITH_CLIENTS.has(name)) as EngineAssets), s: GameState = game, left = new Set<string>();
+diff --git a/denovo/apps/web/test/news-faults.ts b/denovo/apps/web/test/news-faults.ts
+index f4ffa8cc..483f8e50 100644
+--- a/denovo/apps/web/test/news-faults.ts
++++ b/denovo/apps/web/test/news-faults.ts
+@@ -3,8 +3,8 @@ import { businessesUi, capitalMarketsUi, poolsUi, processingUi, swapsUi } from '
+ /** Nothing of the engine's in what the player reads of a business: no raw cents, key, code or arrow. */
+ const LEFT = /[→_{}#]|undefined|NaN|\bnull\b|\bcents\b|\b[a-z]+[A-Z]\w*|\d{6,}/;
+ const FUNDS = ['community development fund {number}', 'community development bank {number}', 'housing tax credit fund {number}', 'new markets tax credit fund {number}'];
+-/** Those with no name but a label and a number, which their own pages call them by too: a dealer's clients, a fund or a bank a desk puts money in, a processor's client banks. */
+-const NAMED = new RegExp(`\\b(?:${[...Object.values(capitalMarketsUi.clients), ...FUNDS].map((name) => name.replace('{number}', '\\d{4,}')).join('|')}|${processingUi.requests.client.replace('{number}', '\\d+')})\\b`, 'gi');
++/** Those with no name but a label and a number, which their own pages call them by too: a dealer's clients, a fund or a bank a desk puts money in, each with the month it asked in, a processor's client banks. */
++const NAMED = new RegExp(`\\b(?:${[...Object.values(capitalMarketsUi.clients), ...FUNDS].map((name) => name.replace('{number}', '\\d+ of [A-Z][a-z]+ 20\\d\\d')).join('|')}|${processingUi.requests.client.replace('{number}', '\\d+')})\\b`, 'gi');
+ /** A number the engine tells one thing from another by: a long one that is no year, no sum and no count with its commas, or any after the word for the thing. */
+ const RAW = /(?<![\d$,.])\d{4,}(?![\d,.]*\d|%)/g, YEAR = /^20[2-9]\d$/, COUNTED = /(?<!\b(?!The |Its |An? )[A-Z][a-z]+ )\b(?:[Cc]lient|[Cc]lient bank|[Cc]ontract|[Cc]ompany|[Mm]andate|[Ff]ile|[Bb]orrower|[Ii]ssuer|[Ff]und|[Hh]olding|[Oo]ffer|[Oo]rder|[Bb]usiness|[Aa]gency|[Dd]esk|[Dd]eal|[Cc]ase|[Pp]art|[Ii]ssue|[Ss]wap|[Oo]ffice) #?\d+\b(?!%)/;
+ /** The same of several at once: "to clients 1, 2", "of files 3 and 4". */
 diff --git a/denovo/apps/web/test/percent-fields.test.ts b/denovo/apps/web/test/percent-fields.test.ts
 new file mode 100644
 index 00000000..c66ca693
@@ -1210,8 +2018,30 @@ index 00000000..c66ca693
 +  expect(line(bankConfig.capital.targets.default.leverage, 0.0945)).toEqual(['9.0%', '9.45%']);
 +  expect(line(0.12, 0.125)).toEqual(['12.0%', '12.5%']);
 +});
+diff --git a/denovo/packages/ui/src/charts/TimeSeriesChart.tsx b/denovo/packages/ui/src/charts/TimeSeriesChart.tsx
+index da359960..53109dfb 100644
+--- a/denovo/packages/ui/src/charts/TimeSeriesChart.tsx
++++ b/denovo/packages/ui/src/charts/TimeSeriesChart.tsx
+@@ -54,7 +54,7 @@ const HAIR = 2;
+ function roomFor(ctx: CanvasRenderingContext2D, labels: readonly string[], font: string): number {
+   ctx.save();
+   ctx.font = font;
+-  const widest = labels.reduce((most, text) => Math.max(most, ctx.measureText(text).width), 0);
++  const widest = labels.reduce((most, text) => Math.max(most, ctx.measureText(monthOnAxis(text)).width), 0);
+   ctx.restore();
+   return Math.max(EDGE, Math.ceil(widest / 2) + HAIR);
+ }
+@@ -109,7 +109,7 @@ export function TimeSeriesChart({ label, x, series, band, format, xHeader = 'Mon
+           gap: 10,
+           size: 34,
+           incrs: [1, 2, 3, 6, 12, 24, 36, 60, 120],
+-          values: (_u, splits) => splits.map((value) => latest.current.x[Math.round(value)] ?? ''),
++          values: (_u, splits) => splits.map((value) => monthOnAxis(latest.current.x[Math.round(value)] ?? '')),
+         },
+         { ...axis, size: 64, values: (_u, splits) => splits.map((value) => latest.current.format(value)) },
+       ],
 diff --git a/denovo/packages/ui/src/format/format.ts b/denovo/packages/ui/src/format/format.ts
-index d625c68f..cb8b14b9 100644
+index d625c68f..a4492c77 100644
 --- a/denovo/packages/ui/src/format/format.ts
 +++ b/denovo/packages/ui/src/format/format.ts
 @@ -100,6 +100,12 @@ export function formatPercent(value: number | null | undefined, options: Percent
@@ -1227,11 +2057,31 @@ index d625c68f..cb8b14b9 100644
  /** A decimal rate difference in basis points: 0.0025 as "25 bps". */
  export function formatBps(value: number | null | undefined, options: { signed?: boolean; decimals?: number } = {}): string {
    if (!usable(value)) return NO_VALUE;
+@@ -148,10 +154,10 @@ export function formatMonth(date: YearMonth): string {
+   return `${MONTH_NAMES[month - 1] as string} ${year}`;
+ }
+ 
+-/** "Jul 2026", for chart axes and narrow columns. */
+-export function formatMonthShort(date: YearMonth): string {
+-  const { year, month } = checked(date);
+-  return `${(MONTH_NAMES[month - 1] as string).slice(0, 3)} ${year}`;
++/** A month as it stands under a chart's axis, where there is no room for the whole of it: "July 2026" as "Jul 2026". What is no month stays as it is. */
++export function monthOnAxis(name: string): string {
++  const [month = '', year = '', ...rest] = name.split(' ');
++  return rest.length === 0 && MONTH_NAMES.includes(month) ? `${month.slice(0, 3)} ${year}` : name;
+ }
+ 
+ /** "Q3 2026". */
 diff --git a/denovo/packages/ui/src/index.ts b/denovo/packages/ui/src/index.ts
-index 2674ba3d..50e07493 100644
+index 2674ba3d..f9fd9633 100644
 --- a/denovo/packages/ui/src/index.ts
 +++ b/denovo/packages/ui/src/index.ts
-@@ -30,6 +30,7 @@ export {
+@@ -25,11 +25,11 @@ export {
+   formatMoney,
+   formatMoneyFull,
+   formatMonth,
+-  formatMonthShort,
+   formatMultiple,
    formatNumber,
    formatPercent,
    formatQuarter,
