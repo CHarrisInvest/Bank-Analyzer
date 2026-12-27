@@ -1,3 +1,666 @@
+diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
+index 0d1a716d..f9177e17 100644
+--- a/denovo/apps/web/src/business-words.ts
++++ b/denovo/apps/web/src/business-words.ts
+@@ -350,7 +350,8 @@ export interface Stop {
+ export function stopOf(reason: string): Stop {
+   const known = [...words.bars, ...words.refusals].find((entry) => entry.code === boardSaid(reason));
+   if (known) return { says: known.says, mend: known.mend ?? null, to: known.to ? `#${known.to}` : null };
+-  if (lineClosed(reason)) return { says: barText(reason), mend: words.mendsClosed, to: null };
++  const closed = lineClosed(reason);
++  if (closed) return { says: barText(reason), mend: closed.as === 'left' ? words.mendsClosed : words.mendsNever, to: null };
+   const line = lineNeeded(reason);
+   if (line) return { says: barText(reason), mend: words.mendsLine, to: catalogLink(line) };
+   return { says: reason ? ended(capital(plain(reason))) : words.unknownBar, mend: null, to: null };
+diff --git a/denovo/apps/web/src/home-words.ts b/denovo/apps/web/src/home-words.ts
+index 048700ce..b0c53ac1 100644
+--- a/denovo/apps/web/src/home-words.ts
++++ b/denovo/apps/web/src/home-words.ts
+@@ -3,16 +3,16 @@
+  * 35, G2): what waits for the player and what is dated, which news needs an answer, the board's minutes in words, and each
+  * business's own mode. The engine's sentences stay as they were written and are said again here. Pure, so that each is tested.
+  */
+-import { bankConfig, homeUi, type ControlMode, type DecisionArea } from '@denovo/config';
++import { bankConfig, businessesUi, homeUi, type ControlMode, type DecisionArea } from '@denovo/config';
+ import type { Alert, DecisionPatch, DeskTerms, MonthRef, PayIn, TermsPlan } from '@denovo/sim';
+ import { formatMoneyFull } from '@denovo/ui/format';
+ import { plain, tell } from './business-words';
+ import { monthNameAt } from './figures';
+ import type { EngineApi } from './engine/api';
+ import { alertText, AREA_NAMES } from './labels';
+-import { askedText, closingOwes, dollars, isPurchase, lineName, pageLink, waitsOf, type BusinessesView } from './screens/businesses/words';
++import { askedText, awaited, barText, closingOwes, dollars, isPurchase, leftAs, lineClosed, lineName, pageLink, waitsOf, type BusinessesView } from './screens/businesses/words';
+ 
+-const words = homeUi;
++const words = homeUi, ENDING = Object.values(businessesUi.ending);
+ const fill = (text: string, values: Readonly<Record<string, string>>): string => text.replace(/\{([a-z]+)\}/g, (all, key: string) => values[key] ?? all);
+ const capital = (text: string): string => text.replace(/^./, (first) => first.toUpperCase());
+ const lowered = (text: string): string => text.replace(/^./, (first) => first.toLowerCase());
+@@ -54,15 +54,19 @@ export function waitingOf(view: BusinessesView, owing?: Owing): { readonly answe
+       if (money !== null) answers.push({ ...about, what: money, money: 'send' });
+       continue;
+     }
+-    const renewal = renewalOf(c, view.month);
++    // No renewal is taken for a service of a business that is closed, or not at work yet.
++    const renewal = leftAs(c) || awaited(c) !== null ? null : renewalOf(c, view.month), renews = renewal === view.month && !isPurchase(c);
+     // In that very month it waits for the player: after it the approval has run out. A purchase is never completed, renewed or not.
+-    if (renewal === view.month && !isPurchase(c)) answers.push({ ...about, what: words.waits.renewalNow });
++    if (renews) answers.push({ ...about, what: words.waits.renewalNow });
+     else if (renewal !== null) dates.push({ ...about, what: words.waits.renewal, month: renewal });
+     // No sum is asked for here: only the page plays the closing forward and knows what this month needs.
+     const owes = closingOwes(c);
+     if (owes !== null) answers.push({ ...about, what: owes > 0 ? fill(words.waits.owes, { amount: dollars(owes) }) : words.waits.clear, closing: true });
+     for (const { what, month } of waitsOf(view, c, view.month, judged, false)) {
+-      if (month === null) answers.push({ ...about, what, ...(what === money && c.entity?.asked ? { money: c.entity.asked.what } : {}) });
++      // It opens in that month only once it is renewed.
++      if (renews && what === businessesUi.next.opening) continue;
++      // The last month of an agreement or a license is the player's to act in.
++      if (month === null || ENDING.includes(what)) answers.push({ ...about, what, ...(what === money && c.entity?.asked ? { money: c.entity.asked.what } : {}) });
+       else if (!c.pending || month > view.month) dates.push({ ...about, what, month });
+     }
+   }
+@@ -79,6 +83,11 @@ export interface AlertLine {
+   /** The page of the business where the answer is given. */
+   readonly link: { readonly to: string; readonly name: string } | null;
+ }
++/** The news of a service that stopped with its business names the one it waits for; where that never comes back to it, it says so. */
++function saidOf(alert: Alert, c: BusinessesView['cases'][number] | undefined): string {
++  const says = alertText(alert), closed = c && leftAs(c) ? c.standing.bars.find((bar) => lineClosed(bar) !== null) : undefined, needs = /Requires active \w+/.exec(alert.policy ?? '')?.[0];
++  return closed && needs ? says.replace(barText(needs), barText(closed)) : says;
++}
+ const ORDER: readonly AlertKindOfNews[] = ['serious', 'answer', 'notice', 'news'];
+ /** The month's alerts by what they ask of the player, the gravest first. News of a business needs an answer only while something of it waits for one. */
+ export function alertLines(alerts: readonly Alert[], view: BusinessesView | null, owing?: Owing): AlertLine[] {
+@@ -87,7 +96,7 @@ export function alertLines(alerts: readonly Alert[], view: BusinessesView | null
+     .map((alert): AlertLine => {
+       const id = alert.kind === 'organization' ? /^[A-Za-z_]+ #(\d+) /.exec(alert.policy ?? '')?.[1] : undefined, waiting = id === undefined ? undefined : waits.get(Number(id));
+       const kind = alert.severity === 'red' ? 'serious' : waiting ? 'answer' : alert.kind === 'organization' && tell(alert.policy ?? '').about !== null ? 'news' : 'notice';
+-      return { kind, says: alertText(alert), link: waiting ? { to: waiting.link, name: waiting.name } : null };
++      return { kind, says: saidOf(alert, view?.cases.find((one) => one.id === Number(id))), link: waiting ? { to: waiting.link, name: waiting.name } : null };
+     })
+     .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+ }
+diff --git a/denovo/apps/web/src/screens/businesses/Opening.tsx b/denovo/apps/web/src/screens/businesses/Opening.tsx
+index 462e19c0..b36bd983 100644
+--- a/denovo/apps/web/src/screens/businesses/Opening.tsx
++++ b/denovo/apps/web/src/screens/businesses/Opening.tsx
+@@ -14,14 +14,15 @@ import { Stops } from './LineDetail';
+ import { SignOrder, TopicWords } from './Orders';
+ import styles from './Businesses.module.css';
+ import { useSaid } from './use-said';
+-import { dollars, type Business } from './words';
++import { awaited, dollars, leftAs, type Business } from './words';
+ 
+ /** The board's approval ran out on the way: the same terms are put to it again. */
+ export function Renewal({ business, now }: { readonly business: Business; readonly now: MonthRef }) {
+   const { done, line, say } = useSaid(now, business.pending === 'renew');
+   // In the month it could open an approval that ends with it is renewed before it is found to have run out.
+   const ended = business.status === 'expired' || (business.status === 'building' && business.earliest === now.period && business.consent + bankConfig.governance.expires <= now.period);
+-  const open = ended && !business.pending;
++  // The approval of a service is renewed only while the business it is to be part of is at work.
++  const open = ended && !business.pending && !leftAs(business) && awaited(business) === null;
+   if (!open && done === null) return null;
+   return (
+     <Panel title="Renew its approval">
+diff --git a/denovo/apps/web/src/screens/businesses/Partnerships.tsx b/denovo/apps/web/src/screens/businesses/Partnerships.tsx
+index 0021e966..597275d6 100644
+--- a/denovo/apps/web/src/screens/businesses/Partnerships.tsx
++++ b/denovo/apps/web/src/screens/businesses/Partnerships.tsx
+@@ -14,7 +14,7 @@ import table from '../decision-table.module.css';
+ import styles from './Businesses.module.css';
+ import { SignOrder, TopicWords } from './Orders';
+ import {
+-  answeredText, businessesOf, companiesOf, earnedShort, earnedText, endText, failureText, feeText, forText, kindOf, nameOf, noticeText, nowText, offerText, partnershipsPath, percentText, programsPath, reliedText, renewalText, runsText, shareText,
++  answeredText, businessesOf, closes, companiesOf, earnedShort, earnedText, endText, failureText, feeText, forText, kindOf, nameOf, noticeText, nowText, offerText, partnershipsPath, percentText, programsPath, reliedText, renewalText, runsText, shareText,
+   standsShort, standsText, subjectOf, untilShort, type Named,
+ } from './partnership-words';
+ import { useSaid } from './use-said';
+@@ -148,7 +148,7 @@ export function AgreementDetail({ row, now, onBack }: { readonly row: AgreementR
+         </div>
+         {renewal.signed !== null ? (
+           done === null ? <p role="status">{`Its renewal is signed for ${monthName(now)}. ${runsText(now, renewal.signed)}`}</p> : null
+-        ) : renewal.how === 'order' || renewal.how === 'atEnd' ? (
++        ) : (renewal.how === 'order' && !closes(row)) || renewal.how === 'atEnd' ? (
+           <section className={styles.block} aria-label="Renew it">
+             <h4 className={styles.caption}>Renew it</h4>
+             {renewal.why !== null ? (
+diff --git a/denovo/apps/web/src/screens/businesses/partnership-words.ts b/denovo/apps/web/src/screens/businesses/partnership-words.ts
+index 0874354e..675f76ac 100644
+--- a/denovo/apps/web/src/screens/businesses/partnership-words.ts
++++ b/denovo/apps/web/src/screens/businesses/partnership-words.ts
+@@ -31,7 +31,7 @@ export function standsShort(row: AgreementRow, now: MonthRef): string {
+   if (row.failed) return 'The company has failed';
+   if (row.succeeded) return 'Its successor serves';
+   if (row.renewal.signed !== null) return 'Renewal signed';
+-  if (row.until !== null && row.until <= now.period && row.renewal.how !== 'atEnd') return 'It has ended';
++  if (row.until !== null && row.until <= now.period && row.renewal.how !== 'atEnd' && row.stage !== 'ending') return row.until < now.period ? 'It has ended' : 'It ends this month';
+   return words.stages[row.stage];
+ }
+ /** The same in full. */
+@@ -40,7 +40,7 @@ export function standsText(row: AgreementRow, now: MonthRef): string {
+   if (back !== null) return `The company is down until ${monthNameAt(now, back)}, when another takes over its agreement on the same terms.${stage === 'stopped' && row.restarts ? ' The business is stopped until you then start it again.' : ''}`;
+   if (failed) return 'Nobody takes its place under this agreement.';
+   if (row.succeeded) return words.failed.successor;
+-  if (row.kind !== 'program' && until !== null && until <= now.period && stage !== 'ending') return `It ran out in ${monthNameAt(now, until)}.`;
++  if (row.kind !== 'program' && until !== null && until < now.period && stage !== 'ending') return `It ran out in ${monthNameAt(now, until)}.`;
+   const name = line === null ? '' : lineName(line);
+   switch (stage) {
+     case 'coming': return row.kind === 'program' || row.kind === 'lender' ? 'It is signed, and its first customers are still to come.' : `It is signed. The business is not at work yet: ${name}.`;
+@@ -51,19 +51,25 @@ export function standsText(row: AgreementRow, now: MonthRef): string {
+ }
+ 
+ export const untilShort = ({ until }: Pick<AgreementRow, 'until'>, now: MonthRef): string => (until === null ? 'No end' : monthNameAt(now, until));
++/** Whether it goes with a business that winds down: it is then made no longer, whatever its date. */
++export const closes = ({ stage, kind, business, until }: Pick<AgreementRow, 'stage' | 'kind' | 'business' | 'until'>): boolean => stage === 'ending' && business !== null && until !== null && kind !== 'program' && kind !== 'stormCover';
+ /** When it ends and what follows, unless it is renewed. */
+ export function endText(row: AgreementRow, now: MonthRef): string {
+   const { until, atEnd, license, kind } = row;
+   if (row.failed && kind !== 'program') return words.failed.end;
+   if (until === null || atEnd === null) return kind === 'lender' ? words.ends.lender : license !== null ? words.ends.license.replace('{month}', monthNameAt(now, license)) : words.ends.business;
+-  const past = until <= now.period && kind !== 'program';
+-  return `${past ? `It ended in ${monthNameAt(now, until)}.` : until === now.period ? 'It ends this month, unless it is renewed.' : `It ends in ${monthNameAt(now, until)}.`} ${words.ends[atEnd]}`;
++  if (closes(row)) return words.ends.closing;
++  const { how, why, signed } = row.renewal, past = until < now.period && kind !== 'program';
++  return `${past ? `It ended in ${monthNameAt(now, until)}.` : until > now.period ? `It ends in ${monthNameAt(now, until)}.` : how === 'none' || how === 'newCover' || (why !== null && signed === null) ? 'It ends this month.' : 'It ends this month, unless it is renewed.'} ${words.ends[atEnd]}`;
+ }
+ /** Whether it can be renewed, and how; and where it cannot, what the bank can do instead. */
+-export function renewalText({ renewal, again, restarts, until, failed }: AgreementRow): readonly string[] {
++export function renewalText(row: AgreementRow): readonly string[] {
++  const { renewal, again, restarts, until, failed } = row;
+   if (failed) return [words.failed.renewal, ...(again ? [words.renewals.again] : [])];
++  if (closes(row)) return [];
+   switch (renewal.how) {
+-    case 'order': return [words.renewals.order, ...(restarts ? [words.renewals.started] : [])];
++    // Where the order would not be taken now, why it would not is told under this and no more.
++    case 'order': return renewal.why === null ? [words.renewals.order, ...(restarts ? [words.renewals.started] : [])] : [];
+     case 'atEnd': return [words.renewals.atEnd];
+     case 'newCover': return [words.renewals.newCover];
+     case 'none': return until === null ? [words.renewals.business] : [words.renewals.none, ...(again ? [words.renewals.again] : [])];
+diff --git a/denovo/apps/web/src/screens/businesses/performance-words.ts b/denovo/apps/web/src/screens/businesses/performance-words.ts
+index 13652169..2c574919 100644
+--- a/denovo/apps/web/src/screens/businesses/performance-words.ts
++++ b/denovo/apps/web/src/screens/businesses/performance-words.ts
+@@ -46,13 +46,12 @@ export function rowName(row: PerformanceRow, { cut, companies }: Pick<Performanc
+   }
+ }
+ const ORDER = ['First', 'Second', 'Third'];
+-/** Every row's name. A line entered again after it was closed is two businesses of one name: they are told apart by which came first, before the name, since a list cuts a long one at its end. */
++/** Every row's name. A line entered again after it was closed is two businesses of one name: they are told apart by which of all the bank had in it each is, before the name, since a list cuts a long one at its end. */
+ export function rowNames(view: Pick<PerformanceView, 'cut' | 'companies' | 'rows'>, now: MonthRef): string[] {
+   const names = view.rows.map((row) => rowName(row, view, now));
+   return names.map((name, i) => {
+-    const twins = view.rows.filter((_, k) => names[k] === name).map((row) => row.business ?? 0).sort((a, b) => a - b);
+-    const at = twins.indexOf(view.rows[i]?.business ?? 0);
+-    return twins.length > 1 ? `${ORDER[at] ?? `Number ${String(at + 1)}`}: ${name}` : name;
++    const rank = view.rows[i]?.rank ?? null;
++    return rank !== null && names.filter((other) => other === name).length > 1 ? `${ORDER[rank - 1] ?? `Number ${String(rank)}`}: ${name}` : name;
+   });
+ }
+ /** What a row is, in a few words: a line that serves no one kind of customer is there because it has to be somewhere. */
+diff --git a/denovo/apps/web/src/screens/businesses/words.ts b/denovo/apps/web/src/screens/businesses/words.ts
+index dee95ded..80189b9b 100644
+--- a/denovo/apps/web/src/screens/businesses/words.ts
++++ b/denovo/apps/web/src/screens/businesses/words.ts
+@@ -45,6 +45,11 @@ export function placeOf(link: string): string {
+ }
+ 
+ export const lineName = (line: string): string => words.lines[line]?.name ?? 'Another line of business';
++/** A company of the group; two of one line are told apart by when they were formed, as Reports does. */
++export function companyName(cases: readonly Pick<Business, 'id' | 'terms' | 'entity'>[], { id, line }: { readonly id: number; readonly line: string }): string {
++  const own = cases.filter((one) => one.terms.line === line && one.entity), since = own.find((one) => one.id === id)?.entity?.since;
++  return since === undefined || own.length < 2 ? lineName(line) : `${lineName(line)}, formed in ${monthOfGame(since)}`;
++}
+ /** A step of the trees of add-ons: a line of business under its own name, anything else under the one it has there. */
+ export const stepName = (step: string): string => addOnsUi.steps[step]?.name ?? lineName(step);
+ /** The line of the catalog that opens a product, where nothing else does. */
+@@ -56,13 +61,20 @@ export const isPurchase = (c: Business): boolean => c.terms.route.mode === 'buy'
+ export const isForming = (c: Business): boolean => ['queued', 'review', 'building', 'expired', 'marketplace'].includes(c.status) || (c.status === 'effective' && !c.standing.opened);
+ /** Whether the bank has a business in its line, is closing one, or has no more than proposed to start or to buy one. */
+ export const hasText = (c: Business): string => (isPurchase(c) ? words.purchase.has : isForming(c) ? 'The bank has proposed this business' : c.status === 'runoff' ? 'The bank is closing this business' : 'The bank has this business');
+-/** Whether it is a stopped service of a business the bank has closed: nothing starts it again, and it is to be closed as well. */
+-export const isLeft = (c: Business): boolean => c.status === 'suspended' && c.standing.bars.some((bar) => lineClosed(bar) !== null);
++/** Of a service whose business was closed or handed over without it: one the bank has never starts again and is to be closed (`left`), a proposal never opens and is to be withdrawn (`never`); null for any other. */
++export const leftAs = ({ status, standing: { bars } }: Pick<Business, 'status' | 'standing'>): 'left' | 'never' | null =>
++  bars.some((bar) => bar.startsWith(NEVER)) ? 'never' : status === 'suspended' && bars.some((bar) => bar.startsWith(ENDED)) ? 'left' : null;
++/** The line a proposed service waits for, as a sentence names it: the business it is to be part of is not at work yet, and until it is no renewal is taken; null for any other. */
++export const awaited = (c: Business): string | null => (isForming(c) && !c.standing.opened && c.effective === null ? c.standing.bars.flatMap((bar) => lineNeeded(bar) ?? []).map(inSentence)[0] ?? null : null);
++const inSentence = (line: string): string => words.inSentence[line] ?? lineName(line);
+ /** Where a business stands, in a word and in a sentence. */
+ export function stageOf(c: Business): { readonly name: string; readonly says: string } {
+   if (c.standing.seized) return words.seized;
+   if (c.status === 'runoff' && c.standing.finished) return words.finished;
+-  if (isLeft(c)) return words.left;
++  const left = leftAs(c);
++  if (left) return words[left];
++  // A closed service of the trust department keeps its clients there, whatever becomes of the department.
++  if (c.status === 'runoff' && c.standing.opened && c.standing.host !== null) return { ...words.stages.runoff, says: words.outlasts };
+   if (isPurchase(c) && (c.status === 'building' || c.status === 'expired')) return words.purchase[c.status];
+   return c.status === 'effective' && !c.standing.opened ? words.unopened : words.stages[c.status];
+ }
+@@ -86,27 +98,36 @@ export function nextOf(c: Business, now: number): Dated | null {
+   // A company its state winds up has no date of its own any more: its license may run out, and nothing hangs on it.
+   if (!next || c.standing.seized) return null;
+   if (next.what === 'review') return { what: next.review ? reviewName(c.terms.line, next.review) : words.stages.review.name, month: next.month };
+-  // What has run out is no date to come: it is told without one.
+-  if (next.month <= now && (next.what === 'license' || next.what === 'agreement')) return { what: words.past[next.what], month: null };
+-  return { what: isPurchase(c) && next.what === 'opening' ? words.purchase.next : words.next[next.what], month: next.month };
++  // What has run out is no date to come: it is told without one. In the month it ends in, it has not yet.
++  if (next.month <= now && (next.what === 'license' || next.what === 'agreement')) return next.month < now ? { what: words.past[next.what], month: null } : { what: words.ending[next.what], month: now };
++  if (next.what !== 'opening') return { what: words.next[next.what], month: next.month };
++  // A service of a business that is closed never opens; one whose next business is still to open waits for that.
++  const line = awaited(c);
++  return leftAs(c) ? null : { what: isPurchase(c) ? words.purchase.next : line === null ? words.next.opening : words.awaits.opening.replace('{line}', line), month: next.month };
+ }
+ 
+ const NEEDS = 'Requires active ';
+ /** The line another waits for, by the bar the engine gives; null where the bar is of another kind. */
+ export const lineNeeded = (bar: string): string | null => (bar.startsWith(NEEDS) && words.lines[bar.slice(NEEDS.length)] ? bar.slice(NEEDS.length) : null);
+-const ENDED = 'Worked through a closed ';
+-/** The line a service worked through that the bank closed: that service never starts again; null where the bar is of another kind. */
+-export const lineClosed = (bar: string): string | null => (bar.startsWith(ENDED) && words.lines[bar.slice(ENDED.length)] ? bar.slice(ENDED.length) : null);
++const ENDED = 'Worked through a closed ', NEVER = 'Was to work through a closed ';
++/** The line a service worked through, or was to, that the bank closed or handed over: null where the bar is of another kind. */
++export function lineClosed(bar: string): { readonly line: string; readonly as: 'left' | 'never' } | null {
++  const as = bar.startsWith(ENDED) ? 'left' : bar.startsWith(NEVER) ? 'never' : null, line = as && bar.slice((as === 'left' ? ENDED : NEVER).length);
++  return as && line && words.lines[line] ? { line, as } : null;
++}
+ /** A bar of the engine's in words, or null where it is none the game knows. */
+ export function barKnown(bar: string): string | null {
+   const known = words.bars.find((entry) => entry.code === bar);
+   if (known) return known.says;
+-  const closed = lineClosed(bar), line = closed ?? lineNeeded(bar);
+-  return line ? (closed ? words.closedLine : words.needsLine).replace('{line}', words.inSentence[line] ?? lineName(line)) : null;
++  const closed = lineClosed(bar), line = closed?.line ?? lineNeeded(bar);
++  return line ? (closed ? (closed.as === 'left' ? words.closedLine : words.neverLine) : words.needsLine).replace('{line}', inSentence(line)) : null;
+ }
+ export const barText = (bar: string): string => barKnown(bar) ?? words.unknownBar;
+-/** What bars a business, each thing once. */
+-export const barsOf = (c: Business): string[] => (c.standing.finished ? [] : [...new Set([...c.standing.bars, ...c.bars].map(barText))]);
++/** What bars a business, each thing once. An open one is stopped by the end of its agreement or license as that month is played, and until then has it. */
++export function barsOf(c: Business): string[] {
++  const said = (bar: string) => { const ends = c.status === 'effective' ? words.bars.find((entry) => entry.code === bar)?.ends : undefined; return ends ? `${words.ending[ends]}.` : barText(bar); };
++  return c.standing.finished ? [] : [...new Set([...c.standing.bars, ...c.bars].map(said))];
++}
+ 
+ const reasonOf = (reason: string): { readonly says: string; readonly about: 'people' | 'work' | 'room' } | null =>
+   reason === '' ? null : (words.reasons.find((entry) => entry.code === reason) ?? { says: reason in words.stages ? 'It was not open during that month.' : words.unknownReason, about: 'work' });
+@@ -143,7 +164,7 @@ export const shutBy = ({ standing }: Pick<Business, 'standing'>) => standing.hol
+ export const isSpent = ({ standing }: Pick<Business, 'standing'>): boolean => standing.holds.includes('dealer');
+ /** The five questions of a business at work, each with its reason: may it, is it paid for, is it staffed, does it run, can it take more. */
+ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: Business): AnswerRow[] {
+-  const { standing } = c;
++  const { standing } = c, left = leftAs(c);
+   if (standing.finished) return [];
+   const { close, opened } = standing, joins = close?.people ? null : standing.joins;
+   // An add-on has no people or books of its own: it stands as the desk it is part of does.
+@@ -160,7 +181,7 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
+       return c.pending ? row('Allowed', false, words.pending[c.pending]) : row('Allowed', true, holds.length > 0 ? 'Every approval is in hand.' : 'Every approval is in hand, and nothing bars it.');
+     }
+     // Cleared is what the game itself would start again, and nothing less. What stands is listed under this with where each is mended.
+-    if (c.status === 'suspended') return row('Allowed', false, c.pending ? words.pending[c.pending] : standing.restart?.open ? (isSpent(c) ? 'It may be started again, and could then sign nothing new.' : 'What stopped it is cleared. It waits to be restarted.') : isLeft(c) ? 'It is stopped, and cannot be started again.' : 'It is stopped, and cannot be started again yet.');
++    if (c.status === 'suspended') return row('Allowed', false, c.pending ? words.pending[c.pending] : standing.restart?.open ? (isSpent(c) ? 'It may be started again, and could then sign nothing new.' : 'What stopped it is cleared. It waits to be restarted.') : left ? 'It is stopped, and cannot be started again.' : 'It is stopped, and cannot be started again yet.');
+     // What would bar a launch says nothing of one that is on its way out.
+     if (c.status === 'runoff') return row('Allowed', false, stageOf(c).says);
+     return row('Allowed', c.status === 'marketplace' ? false : 'Not yet', [stageOf(c).says, ...bars].join(' '));
+@@ -206,9 +227,9 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
+   };
+   // The bank never comes to own a purchase, so none of the rest is still to come.
+   if (isPurchase(c)) return [allowed(), row('Funded', false, words.purchase.funded), row('Staffed', false, words.purchase.staffed), row('Working', false, words.purchase.working), row('Room for more', false, words.purchase.room)];
+-  // A service goes with the desk it worked at, whatever that one's people still do.
+-  const gone = 'The business it was part of is closed.';
+-  if (isLeft(c)) return [allowed(), funded(), row('Staffed', false, gone), row('Working', false, gone), row('Room for more', false, 'It takes nothing new.')];
++  // A service goes with the desk it worked at, whatever that one's people still do; a proposal of one comes to nothing.
++  if (left === 'left') return [allowed(), funded(), row('Staffed', false, words.left.gone), row('Working', false, words.left.gone), row('Room for more', false, 'It takes nothing new.')];
++  if (left === 'never') return [row('Allowed', false, stageOf(c).says), ...(['Funded', 'Staffed', 'Working', 'Room for more'] as const).map((asks) => row(asks, false, words.never.gone))];
+   const before = [allowed(), funded(), staffed(), working()];
+   const room = (): AnswerRow => {
+     if (c.status === 'runoff' || standing.seized) return row('Room for more', false, 'It takes nothing new.');
+@@ -265,20 +286,21 @@ export function askedText({ entity }: Pick<Business, 'entity'>, here = false, pa
+ }
+ /** What a business waits for, the dated things first. `asks`: whether what its owner is to do for one that winds down is among them; Home leaves that to its page. */
+ export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now: number, pay: PayIn | null = null, asks = true): Dated[] {
+-  const { standing } = c;
++  const { standing } = c, left = leftAs(c);
+   if (standing.finished) return [];
+   const list: Dated[] = [];
+   if (c.pending) list.push({ what: words.pending[c.pending], month: now });
++  if (left === 'never') return c.pending ? list : [{ what: words.never.waits, month: null }];
+   if (c.status === 'review') for (const review of c.reviews) if (review.granted === null) list.push({ what: reviewName(c.terms.line, review.kind), month: review.due });
+   const filed = c.relicensing?.at(-1);
+   if (filed?.granted === null) list.push({ what: 'The renewal of its license', month: filed.due });
+-  const next = nextOf(c, now);
++  const next = nextOf(c, now), line = awaited(c);
+   if (next && standing.next?.what !== 'review') list.push(next);
+   if (c.status === 'effective' && !standing.opened && !c.pending) list.push({ what: c.entity ? `The company is to pay ${dollars(c.exposure)} to set it up` : ownerOf(view, c.terms.line) !== 'bank' ? `Its owner is to form the company, which then pays ${dollars(c.exposure)} to set it up` : `The bank is to pay ${dollars(c.exposure)} to set it up`, month: null });
+   if (standing.seized) return [{ what: 'Its state winds it up', month: null }];
+   // Nothing starts one again whose agreement has run out and cannot be renewed.
+   if (isSpent(c) && !c.pending) list.push({ what: 'It is to be closed: nothing new can be signed under its agreement, started again or not', month: null });
+-  else if (c.status === 'suspended' && !c.pending) list.push({ what: standing.restart?.stands.some((stand) => stand.what === 'expired' && stand.agreement === null && !stand.signed) || isLeft(c) ? 'It is to be wound down: nothing starts it again' : 'It is to be restarted, or wound down', month: null });
++  else if (c.status === 'suspended' && !c.pending) list.push({ what: standing.restart?.stands.some((stand) => stand.what === 'expired' && stand.agreement === null && !stand.signed) || left ? words.left.waits : 'It is to be restarted, or wound down', month: null });
+   // What its page has its owner do, and no more than that: a payment that waits in it for the month is not asked for again.
+   if (c.status === 'runoff' && asks) {
+     const way = pay?.way, asked = pay?.winding ? pay.amount : (c.entity?.support?.lacks ?? 0) > 0 ? lacking(c) : 0, later = pay?.winding ? pay.later : [], due = pay?.winding ? now : null, more = asked - lacking(c);
+@@ -291,6 +313,6 @@ export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now
+   const unpaid = askedText(c, asks, pay);
+   if (unpaid !== null && !c.pending) list.push({ what: unpaid, month: null });
+   if (isPurchase(c) && (c.status === 'expired' || c.status === 'marketplace') && !c.pending) list.push({ what: words.purchase.waits, month: null });
+-  else if (c.status === 'expired' && !c.pending) list.push({ what: 'Its approval is to be renewed, or the proposal withdrawn', month: null });
++  else if (c.status === 'expired' && !c.pending) list.push({ what: line === null ? 'Its approval is to be renewed, or the proposal withdrawn' : words.awaits.renewal.replace('{line}', line), month: null });
+   return list.sort((a, b) => (a.month ?? Infinity) - (b.month ?? Infinity));
+ }
+diff --git a/denovo/apps/web/src/screens/corporate/Group.tsx b/denovo/apps/web/src/screens/corporate/Group.tsx
+index 65e4f51d..700afdd5 100644
+--- a/denovo/apps/web/src/screens/corporate/Group.tsx
++++ b/denovo/apps/web/src/screens/corporate/Group.tsx
+@@ -12,7 +12,7 @@ import { useAsk, useKept } from '../../state/use-ask';
+ import { useView } from '../../state/use-view';
+ import { SignOrder } from '../businesses/Orders';
+ import { useSaid } from '../businesses/use-said';
+-import { lineName, pageLink, stageOf, type Business, type BusinessesView } from '../businesses/words';
++import { companyName, pageLink, stageOf, type Business, type BusinessesView } from '../businesses/words';
+ import table from '../decision-table.module.css';
+ import { Await, css } from './display';
+ import { Ticket } from './Ticket';
+@@ -68,7 +68,7 @@ export function Companies({ org, view, cases }: { readonly org: Org; readonly vi
+               const found = cases.find((x) => x.id === one.id);
+               return (
+                 <tr key={one.id}>
+-                  <th scope="row"><a href={pageLink(one.id)}>{lineName(one.line)}</a></th>
++                  <th scope="row"><a href={pageLink(one.id)}>{companyName(cases, one)}</a></th>
+                   <td>{ownerName(one)}</td>
+                   <td>{one.formed ? (found ? stageOf(found).name : '') : say.unformed}</td>
+                   <td className={table.num}>{one.formed ? about(one.cash) : ''}</td>
+@@ -145,8 +145,8 @@ export function Owed({ view, active, now, reset }: { readonly view: GroupMoney;
+   );
+ }
+ 
+-function Row({ company, draft, put, asked }: { readonly company: GroupCompany; readonly draft: Drafted; readonly put: (draft: Drafted) => void; readonly asked: boolean }) {
+-  const { money: say } = words, texts = roomTexts(company), open = texts.filter((one) => one.open), { text, wrong } = sumOf(company, draft), exact = draft.act ? company.orders[draft.act]?.exact : false, name = lineName(company.line), row = useRef<HTMLTableCellElement>(null);
++function Row({ company, name, draft, put, asked }: { readonly company: GroupCompany; readonly name: string; readonly draft: Drafted; readonly put: (draft: Drafted) => void; readonly asked: boolean }) {
++  const { money: say } = words, texts = roomTexts(company), open = texts.filter((one) => one.open), { text, wrong } = sumOf(company, draft), exact = draft.act ? company.orders[draft.act]?.exact : false, row = useRef<HTMLTableCellElement>(null);
+   useEffect(() => { if (asked) row.current?.focus(); }, [asked]);
+   return (
+     <tr>
+@@ -168,7 +168,7 @@ function Row({ company, draft, put, asked }: { readonly company: GroupCompany; r
+ }
+ 
+ /** Every business that can be given money or give any, in one form: the orders of a month are one batch. */
+-export function MoneyForm({ view, active, now }: { readonly view: GroupMoney; readonly active: boolean; readonly now: MonthRef }) {
++export function MoneyForm({ view, cases, active, now }: { readonly view: GroupMoney; readonly cases: readonly Business[]; readonly active: boolean; readonly now: MonthRef }) {
+   const { money: say } = words, [drafts, setDrafts] = useState<ReadonlyMap<number, Drafted>>(new Map()), asked = useRouterState({ select: (s) => (s.location.search as Readonly<Record<string, unknown>>)['with'] }), signed = view.signed.length > 0, { line, say: sayDone } = useSaid(now, signed), { orders, over } = batchOf(view, drafts), topic = guidanceConfig.controls['groupMoney'];
+   return (
+     <Panel title={say.title} flush>
+@@ -193,7 +193,7 @@ export function MoneyForm({ view, active, now }: { readonly view: GroupMoney; re
+             </thead>
+             <tbody>
+               {view.companies.map((company) => (
+-                <Row key={company.id} company={company} asked={String(asked) === String(company.id)} draft={active ? (drafts.get(company.id) ?? NOTHING) : NOTHING} put={(draft) => setDrafts((all) => new Map(all).set(company.id, draft))} />
++                <Row key={company.id} company={company} name={companyName(cases, company)} asked={String(asked) === String(company.id)} draft={active ? (drafts.get(company.id) ?? NOTHING) : NOTHING} put={(draft) => setDrafts((all) => new Map(all).set(company.id, draft))} />
+               ))}
+             </tbody>
+           </table>
+@@ -214,7 +214,7 @@ export function MoneyForm({ view, active, now }: { readonly view: GroupMoney; re
+ export function Chart({ org }: { readonly org: Org }) {
+   const cases = useView((engine) => engine.businesses(), []), { group: say } = words;
+   const formed = (cases?.cases ?? []).filter((one) => one.entity && !(one.standing.finished && one.entity.cash === 0)), under = (owner: number) => formed.filter((one) => one.entity?.owner === owner);
+-  const list = (all: readonly Business[]) => all.map((one) => <li key={one.id}>{lineName(one.terms.line)}</li>), bank = <li>{org.bankName}{under(1).length > 0 ? <ul>{list(under(1))}</ul> : null}</li>;
++  const list = (all: readonly Business[]) => all.map((one) => <li key={one.id}>{companyName(cases?.cases ?? [], { id: one.id, line: one.terms.line })}</li>), bank = <li>{org.bankName}{under(1).length > 0 ? <ul>{list(under(1))}</ul> : null}</li>;
+   return (
+     <ul className={cx(table.plainText, css.tree)} aria-label="Who owns whom">
+       <li>
+@@ -238,7 +238,7 @@ export function Group({ org, active, reset }: { readonly org: Org; readonly acti
+           <HeldBack org={org} view={view} needing={needing} now={now} />
+           <Owed view={view} active={active} now={now} reset={reset} />
+           <SignedOrders only="entityOrders" />
+-          <MoneyForm view={view} active={active} now={now} />
++          <MoneyForm view={view} cases={businesses.cases} active={active} now={now} />
+         </>
+       )}
+     </Await>
+diff --git a/denovo/packages/config/data/ui/businesses.json b/denovo/packages/config/data/ui/businesses.json
+index 2fa641ca..e8bfc346 100644
+--- a/denovo/packages/config/data/ui/businesses.json
++++ b/denovo/packages/config/data/ui/businesses.json
+@@ -125,7 +125,9 @@
+     "leads": "Go to its page to withdraw it"
+   },
+   "finished": { "name": "Closed", "says": "It has wound down. Nobody is left to serve and nothing is owed." },
+-  "left": { "name": "Stopped", "says": "The business it was part of is closed. It takes nothing new and cannot be started again: it is to be closed as well." },
++  "left": { "name": "Stopped", "says": "The business it is part of was closed or handed over. It takes nothing new and cannot be started again: it is to be closed as well.", "gone": "The business it is part of was closed or handed over.", "waits": "It is to be wound down: nothing starts it again" },
++  "never": { "name": "Cannot open", "says": "The business it was to be part of was closed or handed over, and it cannot open. The proposal is to be withdrawn.", "gone": "It is never set up.", "waits": "The proposal is to be withdrawn: it cannot open" },
++  "outlasts": "It takes nothing new. It is over once nothing is left of the business it is part of.",
+   "seized": { "name": "Taken over by its state", "says": "Its state has taken it over and winds it up. It never starts again, nothing can be paid into it, and nothing comes home from it." },
+   "unopened": { "name": "Approved, not set up", "says": "It is allowed to work, and waits for the payment that sets it up." },
+   "reviews": {
+@@ -150,6 +152,11 @@
+     "license": "Its license ran out",
+     "agreement": "Its agreement ran out"
+   },
++  "ending": {
++    "license": "Its license ends this month",
++    "agreement": "Its agreement ends this month"
++  },
++  "awaits": { "opening": "It may open, if {line} is at work by then", "renewal": "Its approval can be renewed once {line} is at work, or the proposal withdrawn" },
+   "pending": {
+     "restart": "A restart is ordered. It is decided as the month is played.",
+     "cancel": "Its withdrawal is ordered and takes effect as the month is played.",
+@@ -242,13 +249,13 @@
+     { "code": "National small-place power not evidenced by opening county proxy", "says": "It is open only to a national bank whose home county is small enough.", "mend": "Nothing mends this for a bank founded elsewhere: the home county counts as it was at the opening. A financial holding company may own a full agency instead." },
+     { "code": "Missing home jurisdiction", "says": "The bank’s home state is not on file.", "mend": "Nothing mends this: the state has no rules in the game for a license of this kind." },
+     { "code": "Requires active commercial cards", "says": "It needs the bank’s commercial cards at work first.", "mend": "Open own card issuing first, and have business cards out." },
+-    { "code": "Home license missing or expired", "says": "The license in the bank’s home state is missing or has run out.", "mend": "Propose it with a license of the bank’s home state that runs beyond this month." },
++    { "code": "Home license missing or expired", "says": "The license in the bank’s home state is missing or has run out.", "mend": "Propose it with a license of the bank’s home state that runs beyond this month.", "ends": "license" },
+     { "code": "Appointment interrupted", "says": "An insurer it sells for has suspended its appointment." },
+-    { "code": "No appointed carrier", "says": "No insurer has appointed it to sell its policies.", "mend": "Propose it with an insurer’s appointment that runs beyond this month." },
++    { "code": "No appointed carrier", "says": "No insurer has appointed it to sell its policies.", "mend": "Propose it with an insurer’s appointment that runs beyond this month.", "ends": "agreement" },
+     { "code": "Taken over by its state", "says": "Its state has taken it over." },
+-    { "code": "Insurance license missing or expired", "says": "Its insurance license is missing or has run out.", "mend": "Propose it with a license of the bank’s home state that runs beyond this month." },
++    { "code": "Insurance license missing or expired", "says": "Its insurance license is missing or has run out.", "mend": "Propose it with a license of the bank’s home state that runs beyond this month.", "ends": "license" },
+     { "code": "Statutory capital under the required minimum. Add capital before an explicit restart", "says": "Its capital is below what its state requires.", "mend": "Its owner pays capital in, and you start it again once that is enough." },
+-    { "code": "Wealth agreement expired", "says": "Its agreement has run out." },
++    { "code": "Wealth agreement expired", "says": "Its agreement has run out.", "ends": "agreement" },
+     { "code": "Wealth supervision unavailable", "says": "The bank’s compliance programs are too weak to supervise it." },
+     { "code": "Dealer net capital deficient. Capitalize before explicit restart", "says": "The dealer’s net capital is below its minimum.", "mend": "Its owner pays capital in, and you start it again once that is enough." },
+     { "code": "Clearing refused", "says": "The clearing firm refused it." },
+@@ -256,30 +263,33 @@
+     { "code": "Qualified trust officer required", "says": "It needs a qualified trust officer." },
+     { "code": "Capital below minimum", "says": "The bank’s capital is below what fiduciary powers require." },
+     { "code": "Fiduciary controls insufficient", "says": "The bank’s compliance programs are too weak for fiduciary work." },
+-    { "code": "Engagement expired", "says": "The trust officer’s engagement has run out." },
+-    { "code": "Title license missing or expired", "says": "Its license is missing or has run out.", "mend": "Propose it with a license of the bank’s home state that runs beyond this month." },
++    { "code": "Engagement expired", "says": "The trust officer’s engagement has run out.", "ends": "agreement" },
++    { "code": "Title license missing or expired", "says": "Its license is missing or has run out.", "mend": "Propose it with a license of the bank’s home state that runs beyond this month.", "ends": "license" },
+     { "code": "Product approval required", "says": "It lacks an approval its products need.", "mend": "Get the government’s approval to make these loans, or propose it for loans that need none.", "to": "/play/lending/programs" },
+     { "code": "Issuer net worth", "says": "The bank’s net worth is below what an issuer must hold.", "mend": "Raise the bank’s equity, or sell the loans to an investor instead.", "to": "/play/bank/capital" },
+     { "code": "Net capital under its minimum. Capitalize before an explicit restart", "says": "Its net capital is below its minimum.", "mend": "Its owner pays capital in, and you start it again once that is enough." },
+     { "code": "Outside provider will terminate at the next lock", "says": "The outside provider ends its agreement as the month is played: too little business came." },
+     { "code": "Processor unavailable or statement unresolved", "says": "The card processor cannot serve it, or its last statement does not agree." },
+     { "code": "Processor suspended. Reconcile or renew and request restart.", "says": "The card processor has suspended it. Settle its statement or renew the agreement, then restart it." },
+-    { "code": "NDFI agreement expired", "says": "Its servicing agreement has run out." },
+-    { "code": "ABL agreement expired", "says": "Its servicing agreement has run out." },
+-    { "code": "Warehouse agreement expired", "says": "Its servicing agreement has run out." },
+-    { "code": "respondent agreement expired", "says": "Its agreement with the other banks has run out." },
+-    { "code": "Correspondent agreement expired", "says": "Its agreement with the other banks has run out." },
++    { "code": "NDFI agreement expired", "says": "Its servicing agreement has run out.", "ends": "agreement" },
++    { "code": "ABL agreement expired", "says": "Its servicing agreement has run out.", "ends": "agreement" },
++    { "code": "Warehouse agreement expired", "says": "Its servicing agreement has run out.", "ends": "agreement" },
++    { "code": "respondent agreement expired", "says": "Its agreement with the other banks has run out.", "ends": "agreement" },
++    { "code": "Correspondent agreement expired", "says": "Its agreement with the other banks has run out.", "ends": "agreement" },
+     { "code": "Settlement interrupted. Review before restarting.", "says": "An incident interrupted its settlements. Review what happened, then restart it." },
+-    { "code": "processor expired", "says": "The card processor’s agreement has run out." },
+-    { "code": "issuer contract expired", "says": "The card issuer’s agreement has run out." },
++    { "code": "Processor renewed from next month", "says": "Its agreement is renewed from next month. It stops as this month is played, and is then to be started again." },
++    { "code": "processor expired", "says": "The card processor’s agreement has run out.", "ends": "agreement" },
++    { "code": "issuer contract expired", "says": "The card issuer’s agreement has run out.", "ends": "agreement" },
+     { "code": "No loan to insure", "says": "The bank has no loan of its own, held one by one and in good standing, that this cover could be tied to.", "mend": "Make a loan large enough to be followed by itself, and keep it in good standing.", "to": "/play/lending/material-loans" },
+     { "code": "Jurisdiction changed", "says": "The bank has moved to another state since it was approved." }
+   ],
+   "needsLine": "It needs {line} at work first.",
+   "inSentence": { "trust": "the trust department", "custody": "the custody service" },
+   "mendsLine": "Start that line first, and wait until it is at work.",
+-  "closedLine": "It works through {line}, which the bank has closed. It cannot be started again.",
+-  "mendsClosed": "Close it. A new one may be proposed once the bank has that line at work again.",
++  "closedLine": "It works through {line}, which the bank has closed or handed over. It cannot be started again.",
++  "neverLine": "It was to work through {line}, which the bank has closed or handed over. It cannot open.",
++  "mendsClosed": "Close it. A new one may be proposed once nothing is left of it, and only while the bank has that line at work.",
++  "mendsNever": "Withdraw the proposal. A new one may be made only while the bank has that line at work.",
+   "unknownBar": "A condition of its approval is not met.",
+   "reasons": [
+     { "code": "runoff", "says": "It is winding down.", "about": "work" },
+@@ -350,10 +360,10 @@
+     "full": { "says": "Its people have all the work they are given.", "mend": "Allow it more people, or let customers fill more of their time, among its terms." }
+   },
+   "stands": {
+-    "renewable": { "says": "Its agreement has run out.", "mend": "Renew it, and start the business again the month after.", "to": "agreement" },
+-    "renewed": { "says": "Its agreement has run out, and its renewal is signed.", "mend": "Start the business again once the month is played." },
+-    "endedAgain": { "says": "Its agreement has run out, and cannot be renewed.", "mend": "Close the business. Once nothing is left of it the line may be started again on a new agreement." },
+-    "license": { "says": "Its license has run out.", "mend": "Its state has to grant a new one before it can work again." },
++    "renewable": { "says": "Its agreement has run out or ends this month.", "mend": "Renew it, and start the business again the month after.", "to": "agreement" },
++    "renewed": { "says": "Its agreement has run out or ends this month, and its renewal is signed.", "mend": "Start the business again once the month is played." },
++    "endedAgain": { "says": "Its agreement has run out or ends this month, and cannot be renewed.", "mend": "Close the business. Once nothing is left of it the line may be started again on a new agreement." },
++    "license": { "says": "Its license has run out or ends this month.", "mend": "Its state has to grant a new one before it can work again." },
+     "licenseFiled": { "says": "Its license has run out, and a new one is filed for.", "mend": "The answer is due in {month}." },
+     "supplier": { "says": "{companies}, on which it relies, is down.", "mend": "Another company takes its place in {month}. Start the business again from then.", "to": "/play/businesses/partnerships" },
+     "office": { "says": "The head office is shut.", "mend": "It is open again in {month}. Start the business again from then." },
+@@ -389,6 +399,7 @@
+   "launched": "The projection has no other banks in it: those that seek the same customers stay as they are today, and take none of the steps they would take against the bank. Reviews are taken to be answered as they most likely will be. No failure, storm, exam finding or run is drawn. Of the orders you have yet to sign, those named above are counted and no others.",
+   "refusals": [
+     { "code": "The bank has proposed to buy this business, and no purchase is completed in this game. Withdraw that proposal first.", "says": "The bank has proposed to buy this business, and no purchase is completed in this game.", "mend": "Withdraw that proposal first, on its own page.", "to": "/play/businesses/active" },
++    { "code": "The bank has proposed this business already, and that proposal cannot open any more. Withdraw it first.", "says": "The bank has proposed this business already, and that proposal cannot open any more.", "mend": "Withdraw it first, on its own page.", "to": "/play/businesses/active" },
+     { "code": "The business the bank had in this line is over, but a service of it is not. Close or withdraw every service of it first.", "says": "The business the bank had in this line is over, but a service that worked through it is not. Every such service is to be closed first, or withdrawn where it was only proposed." },
+     { "code": "No valid player mandate or positive capital", "says": "The board cannot approve it: the bank has no capital left, or the order says too little.", "mend": "Raise capital first.", "to": "/play/bank/capital" },
+     { "code": "Lacks unencumbered parent cash", "says": "The holding company has too little cash that is free." },
+diff --git a/denovo/packages/config/data/ui/line-products.json b/denovo/packages/config/data/ui/line-products.json
+index 03604192..7b883bd2 100644
+--- a/denovo/packages/config/data/ui/line-products.json
++++ b/denovo/packages/config/data/ui/line-products.json
+@@ -21,13 +21,13 @@
+   "states": {
+     "none": "The bank does not have it.",
+     "refused": "The bank does not have it: its last proposal was refused.",
+-    "proposed": "The bank has proposed it, and it is not open yet.",
++    "proposed": "The bank has proposed it, and it is not open.",
+     "expired": "The bank has proposed it, and the board’s approval ran out before it opened.",
+     "unopened": "The bank has it approved, and it waits for the payment that sets it up.",
+     "purchase": "The bank has proposed to buy it, and no purchase is completed in this game.",
+     "atWork": "The bank has it, and it is at work.",
+     "idle": "The bank has it at work, with none of these on the books now.",
+-    "stopped": "The bank has it, and it is stopped: it takes nothing new until it is started again.",
++    "stopped": "The bank has it, and it is stopped: it takes nothing new.",
+     "closing": "The bank is closing it, and it takes nothing new.",
+     "closed": "The bank had it, and has closed it."
+   },
+diff --git a/denovo/packages/config/data/ui/partnerships.json b/denovo/packages/config/data/ui/partnerships.json
+index e8b39427..7b077895 100644
+--- a/denovo/packages/config/data/ui/partnerships.json
++++ b/denovo/packages/config/data/ui/partnerships.json
+@@ -104,6 +104,7 @@
+     "business": "It has no end of its own: it runs as long as the business does.",
+     "license": "It has no end of its own: it runs as long as the business does, whose license runs to {month}.",
+     "lender": "It has no end: it runs until the bank ends it on the page of lending programs.",
++    "closing": "The business is winding down, and its agreement is not made longer.",
+     "stops": "The business then takes nothing new, and goes on serving the customers it has.",
+     "windsDown": "The company then leaves and the business winds down: it serves the customers it has until none is left.",
+     "another": "The other carrier then writes all of the new policies.",
+diff --git a/denovo/packages/config/src/businesses-ui.ts b/denovo/packages/config/src/businesses-ui.ts
+index 2f0eab07..03bc5b61 100644
+--- a/denovo/packages/config/src/businesses-ui.ts
++++ b/denovo/packages/config/src/businesses-ui.ts
+@@ -5,6 +5,7 @@ import { parseConfig, versioned } from './parse';
+ 
+ const sentence = z.string().min(1);
+ const named = z.strictObject({ name: sentence, says: sentence });
++const left = named.extend({ gone: sentence, waits: sentence });
+ /** Each word the engine gives as a reason, once, with what the player reads in its place. */
+ const translation = z.strictObject({ code: sentence, says: sentence });
+ /** The same of what stops a launch: the way to mend it, and the page of the game where that is done, if there is one. */
+@@ -34,8 +35,11 @@ export const businessesUiSchema = versioned(1, {
+   purchase: z.strictObject({ has: sentence, building: named, expired: named, next: sentence, funded: sentence, staffed: sentence, working: sentence, room: sentence, waits: sentence, leads: sentence }),
+   /** A business that has wound down to nothing. */
+   finished: named,
+-  /** A stopped service of a business the bank has closed. */
+-  left: named,
++  /** A stopped service of a business the bank has closed or handed over, and a proposal of one: where it stands, what its questions are answered with, and the one thing to do. */
++  left,
++  never: left,
++  /** A closed service whose clients stay with the business it is part of. */
++  outlasts: sentence,
+   /** An insurer its state has taken over, whatever stage it was in. */
+   seized: named,
+   /** One that may work and whose owner has not paid for setting it up. */
+@@ -44,6 +48,10 @@ export const businessesUiSchema = versioned(1, {
+   next: z.record(z.enum(['filing', 'opening', 'license', 'agreement']), sentence),
+   /** The same of a date that has gone by. */
+   past: z.record(z.enum(['license', 'agreement']), sentence),
++  /** The same of one that falls in the month to be played. */
++  ending: z.record(z.enum(['license', 'agreement']), sentence),
++  /** What a proposed service waits for while the business it would be part of is not at work yet. */
++  awaits: z.strictObject({ opening: sentence.includes('{line}'), renewal: sentence.includes('{line}') }),
+   pending: z.record(pending.unwrap(), sentence),
+   /**
+    * An order signed for the month about to be played: what it says, by its key and what it does; for a line's own order, each
+@@ -57,17 +65,19 @@ export const businessesUiSchema = versioned(1, {
+     goes: z.record(z.string().regex(/^[A-Za-z]+(\.[a-z]+)?$/), sentence),
+     rest: sentence,
+   }),
+-  bars: z.array(mendable).min(1).refine(once, TWICE),
++  /** `ends`: a bar of an agreement or a license that has run out; an open business meets it in the very month that one ends. */
++  bars: z.array(mendable.extend({ ends: z.enum(['license', 'agreement']).optional() })).min(1).refine(once, TWICE),
+   /** For a line that waits for another, whose name takes the place of `{line}`. */
+   needsLine: sentence.includes('{line}'),
+   /** A line's name in the middle of that sentence, where the name alone does not read. */
+   inSentence: z.record(line, sentence),
+-  /** For one that waits for a line the bank closed for good. */
+   /** The way to mend that. */
+   mendsLine: sentence,
+-  /** Of a service whose line was closed: that it never starts again, and what to do. */
++  /** Of a service whose line was closed or handed over: that it never starts again, or never opens, and what to do. */
+   closedLine: sentence.includes('{line}'),
++  neverLine: sentence.includes('{line}'),
+   mendsClosed: sentence,
++  mendsNever: sentence,
+   unknownBar: sentence,
+   /**
+    * Why a business took nothing new in the month last closed, and which of its answers that is about: the people it lacks,
+diff --git a/denovo/packages/config/src/partnerships-ui.ts b/denovo/packages/config/src/partnerships-ui.ts
+index e15fcf92..598e9b5e 100644
+--- a/denovo/packages/config/src/partnerships-ui.ts
++++ b/denovo/packages/config/src/partnerships-ui.ts
+@@ -23,7 +23,7 @@ export const partnershipsUiSchema = versioned(1, {
+   stages: words('coming', 'running', 'stopped', 'ending'),
+   shares: words('income', 'spending', 'fees', 'policies', 'loans', 'none'),
+   /** When it ends and what follows if it is not renewed. */
+-  ends: words('business', 'license', 'lender', 'stops', 'windsDown', 'another', 'leaves', 'uncovered'),
++  ends: words('business', 'license', 'lender', 'closing', 'stops', 'windsDown', 'another', 'leaves', 'uncovered'),
+   notice: words('none', 'own', 'lender', 'cover', 'steady'),
+   renewals: words('order', 'started', 'atEnd', 'newCover', 'none', 'again', 'business'),
+   /** Of an agreement no outside company is part of, on the page of its business: before its end, in the month of it, and after. */
+diff --git a/denovo/packages/sim/src/businesses/addon-trees.ts b/denovo/packages/sim/src/businesses/addon-trees.ts
+index c3dd8ed8..bbc0e04a 100644
+--- a/denovo/packages/sim/src/businesses/addon-trees.ts
++++ b/denovo/packages/sim/src/businesses/addon-trees.ts
+@@ -17,6 +17,7 @@ import type { RegionalModel } from '../regional/model';
+ import { commissioning, type facilities } from './brokerage';
+ import { barOf, NO_REASON, NOT_SET_UP, SIGNED, type TryOut } from './desk-terms';
+ import { catalogLine, launchReview, type CatalogLine } from './line-catalog';
++import { closedAbove, leftBar } from './line-history';
+ import { issuerBars } from './mortgage';
+ import { commercialCards, exposure, profile } from './powers';
+ import { proposedTerms } from './proposed-terms';
+@@ -280,7 +281,12 @@ export function addonTrees(c: Catalog, regional: RegionalModel | null, s: GameSt
+   }
+   /** Of the lines a step is part of, those the bank has, one at work first. */
+   const had = (rule: StepRule) => rule.lines.flatMap((id) => living(id) ?? []).sort((a, b) => Number(b.at === 'atWork') - Number(a.at === 'atWork'));
+-  const has = ({ b, at, ready }: Living): Now => ({ state: at, line: b.terms.line, business: b.id, missing: [], cost: span([exposure(b.terms.route)]), ready });
++  const has = ({ b, at, ready }: Living): Now => {
++    // A proposal of a service whose business is closed never opens: it is withdrawn, and nothing of it is on its way.
++    const gone = b.effective === null ? closedAbove(c, s, b) : null;
++    return gone === null ? stands({ b, at, ready }) : { ...stands({ b, at, ready: null }), state: 'closed', missing: [leftBar(b, gone)] };
++  };
++  const stands = ({ b, at, ready }: Living): Now => ({ state: at, line: b.terms.line, business: b.id, missing: [], cost: span([exposure(b.terms.route)]), ready });
+   /** A line the bank does not have, by the ways of it a step is started in. */
+   function toStart(rule: StepRule, modes: readonly LaunchMode[] = ['partner', 'build', 'liftout']): Now {
+     const rows = rule.lines.filter((id) => !living(id)).map((id) => ({ id, ways: lineOf(id).ways.filter((way) => modes.includes(way.mode)) })), row = rows.find(({ ways }) => ways.some((way) => way.open)) ?? rows[0];
 diff --git a/denovo/packages/sim/src/businesses/delivery-view.ts b/denovo/packages/sim/src/businesses/delivery-view.ts
 index 2a90bf09..c60ea2c3 100644
 --- a/denovo/packages/sim/src/businesses/delivery-view.ts
@@ -20,7 +683,7 @@ index 2a90bf09..c60ea2c3 100644
      if (s.runs.player.months || s.runs.player.rate) return 'run';
      if (!transferable(program, own?.dealer?.brokerage) || (program?.sweep && (!sweeps(w) || !sweeps(target.wealth)))) return 'services';
 diff --git a/denovo/packages/sim/src/businesses/lifecycle.ts b/denovo/packages/sim/src/businesses/lifecycle.ts
-index e05dc1a7..40a78ccd 100644
+index e05dc1a7..a8065745 100644
 --- a/denovo/packages/sim/src/businesses/lifecycle.ts
 +++ b/denovo/packages/sim/src/businesses/lifecycle.ts
 @@ -15,7 +15,7 @@ import {nameTaken} from './insurer-policies';
@@ -58,15 +721,53 @@ index e05dc1a7..40a78ccd 100644
      ...titleCompanyBars(state,c)];
    if(c.terms.merchant&&merchantBar(state,c,month))bars.push('Processor unavailable or statement unresolved');
    if(c.terms.ndfi&&month>=c.terms.ndfi.expires)bars.push('NDFI agreement expired');
-@@ -444,7 +451,7 @@ export function suspendedIn(state: GameState, c: BusinessCase, month: number) {
+@@ -442,10 +449,11 @@ export function merchantBar(s:GameState,b:BusinessCase,month:number){
+ export function suspendedIn(state: GameState, c: BusinessCase, month: number) {
+   return c.status === 'suspended' && state.businesses.events.some(e => e.id === c.id && e.month === month && e.message.startsWith(c.terms.line + ' #' + c.id + ' suspended. '));
  }
++const PROCESSOR = 'Processor suspended. Reconcile or renew and request restart.';
  /** What stops a business at work, by what stands now. */
  function stopBars(catalog: Catalog, regional: RegionalModel | null, state: GameState, c: BusinessCase, at: number = state.meta.monthIndex) {
 -  const bars = powers(catalog, regional, state, profile(catalog, c.terms.line));
+-  if(c.terms.merchant&&(interrupted(state, c.id, at)||merchantBar(state,c,state.meta.monthIndex)))bars.push('Processor suspended. Reconcile or renew and request restart.');
 +  const bars = hosted(catalog, state, c, powers(catalog, regional, state, profile(catalog, c.terms.line)));
-   if(c.terms.merchant&&(interrupted(state, c.id, at)||merchantBar(state,c,state.meta.monthIndex)))bars.push('Processor suspended. Reconcile or renew and request restart.');
++  if(c.terms.merchant&&(interrupted(state, c.id, at)||merchantBar(state,c,state.meta.monthIndex)))bars.push(PROCESSOR);
    if(c.terms.ndfi&&c.terms.ndfi.expires<=state.meta.monthIndex)bars.push('NDFI agreement expired');
    if(c.terms.abl&&c.terms.abl.expires<=state.meta.monthIndex)bars.push('ABL agreement expired');
+   if(c.terms.warehouse&&c.terms.warehouse.expires<=state.meta.monthIndex)bars.push('Warehouse agreement expired');
+@@ -460,6 +468,11 @@ function stopBars(catalog: Catalog, regional: RegionalModel | null, state: GameS
+ }
+ /** What bars a business as it stands: what would stop it at work, or what would block it at its next lock. For the screens. */
+ export function barsNow(catalog: Catalog, regional: RegionalModel | null, state: GameState, c: BusinessCase) {
++  // A processor suspends an open business for one cause alone where nothing is held or interrupted: the end of its agreement this month, renewed in time for the next or not.
++  if (c.status === 'effective' && c.terms.merchant && !interrupted(state, c.id)) {
++    const desk = state.entityBooks?.services?.desks.find((d) => d.id === c.id);
++    if (!desk?.history.at(-1)?.merchant?.carry.held) return stopBars(catalog, regional, state, c).map((bar) => (bar !== PROCESSOR ? bar : desk?.merchant?.action === 'renew' ? 'Processor renewed from next month' : 'processor expired'));
++  }
+   return c.status === 'effective' || c.status === 'suspended' ? stopBars(catalog, regional, state, c) :
+     ['queued', 'review', 'building', 'expired'].includes(c.status) ? lockBars(catalog, regional, state, c, null) : [];
+ }
+diff --git a/denovo/packages/sim/src/businesses/line-catalog.ts b/denovo/packages/sim/src/businesses/line-catalog.ts
+index 8c167e33..a7fead88 100644
+--- a/denovo/packages/sim/src/businesses/line-catalog.ts
++++ b/denovo/packages/sim/src/businesses/line-catalog.ts
+@@ -15,6 +15,7 @@ import { submitBusiness } from './lifecycle';
+ import { heldBy, type LineHeld } from './line-history';
+ import { exposure, isParent, powers, profile, schedule } from './powers';
+ import { leastCapital, proposedTerms } from './proposed-terms';
++import { worded } from './refusals';
+ import { accountsClaimed } from './settle';
+ import { serviceLane, type ServiceLane } from './service-lane';
+ 
+@@ -81,7 +82,7 @@ function wayOn(c: Catalog, s: GameState, p: AuthorityProfile, terms: BusinessTer
+ /** What stops a launch on these terms now, by the game itself: nothing where it would be taken. The board's minutes of it are on `copy`. */
+ function barsOn(c: Catalog, regional: RegionalModel | null, copy: GameState, terms: BusinessTerms): string[] {
+   const refused = submitBusiness(c, regional, copy, { action: 'launch', month: copy.meta.monthIndex, id: copy.businesses.next, terms })?.issues[0];
+-  if (refused) return [refused.reason ?? ''];
++  if (refused) return [worded(c, copy, refused.reason ?? '')];
+   // The game would take the proposal and then never set it up: it is stopped here, where it is drawn up.
+   const taken = accountsClaimed(copy, terms);
+   return taken ? [taken] : [];
 diff --git a/denovo/packages/sim/src/businesses/line-history.ts b/denovo/packages/sim/src/businesses/line-history.ts
 index 5912f1b5..caf540a1 100644
 --- a/denovo/packages/sim/src/businesses/line-history.ts
@@ -161,6 +862,68 @@ index 5912f1b5..caf540a1 100644
 -  return closed === null ? bar : ENDED + closed;
 +  return closed === null ? bar : leftBar(b, closed);
  }
+diff --git a/denovo/packages/sim/src/businesses/performance.ts b/denovo/packages/sim/src/businesses/performance.ts
+index ef6d14ff..f7dbf18f 100644
+--- a/denovo/packages/sim/src/businesses/performance.ts
++++ b/denovo/packages/sim/src/businesses/performance.ts
+@@ -42,6 +42,8 @@ export interface PerformanceRow {
+   readonly line: string | null;
+   /** The business it is, by its number; null where it is none, or several. */
+   readonly business: number | null;
++  /** Which of all the bank has set up in its line that one is, the first of them 1; null where it is none, or several. */
++  readonly rank: number | null;
+   /** What it is of that business, where it is not its own books: the bank's side of a processor's charge, what sending it customers cost, its filing. */
+   readonly part: 'affiliate' | 'referrals' | 'filing' | null;
+   /** The company it is, by its number in the group (1 the bank, 2 its holding company), and the month it was formed in. */
+@@ -126,7 +128,8 @@ export function describer({ catalog: c }: EngineParts, s: GameState, cut: Perfor
+   const products = new Set([...c.loans, ...c.deposits].map((product) => product.id));
+   const segments = new Set<string>([...c.loans.map((product) => product.segment), ...c.depositSegments.map((segment) => segment.id)]);
+   const lineKind = (line: string): PerformanceKind => (profiles.has(line) ? 'business' : line === 'parent' ? 'company' : line === 'shared' ? 'shared' : UNASSIGNED.includes(line) ? 'unassigned' : 'book');
+-  const none = { line: null, business: null, part: null, entity: null, since: null, counterparty: null };
++  const none = { line: null, business: null, rank: null, part: null, entity: null, since: null, counterparty: null };
++  const ranked = (id: number) => ({ business: id, rank: s.businesses.cases.filter((one) => one.id <= id && one.terms.line === caseOf(id)?.terms.line && openingPaid(s, one)).length });
+   return (key: string): Omit<PerformanceRow, 'key' | 'figures' | 'either' | 'seen' | 'first' | 'months'> => {
+     if (key === 'eliminations') return { ...none, kind: 'eliminated' };
+     if (cut === 'entity') return { ...none, kind: 'company', entity: Number(key), ...companies.find((one) => one.entity === Number(key)) };
+@@ -134,19 +137,19 @@ export function describer({ catalog: c }: EngineParts, s: GameState, cut: Perfor
+     if (cut === 'partner') {
+       const agreement = key === 'unassigned' ? undefined : caseOf(Number(key.slice('partner.'.length)));
+       const route = agreement?.terms.route;
+-      return agreement && route?.mode === 'partner' ? { ...none, kind: 'partner', business: agreement.id, line: agreement.terms.line, counterparty: route.counterparty } : { ...none, kind: 'unassigned' };
++      return agreement && route?.mode === 'partner' ? { ...none, kind: 'partner', ...ranked(agreement.id), line: agreement.terms.line, counterparty: route.counterparty } : { ...none, kind: 'unassigned' };
+     }
+     if (cut === 'segment' && segments.has(key)) return { ...none, kind: 'segment' };
+     if (cut === 'product') {
+       const own = PART.exec(key);
+-      if (own) return { ...none, kind: 'business', business: Number(own[2]), line: caseOf(Number(own[2]))?.terms.line ?? null, part: own[1] === 'business' ? null : (own[1] as NonNullable<PerformanceRow['part']>) };
++      if (own) return { ...none, kind: 'business', ...ranked(Number(own[2])), line: caseOf(Number(own[2]))?.terms.line ?? null, part: own[1] === 'business' ? null : (own[1] as NonNullable<PerformanceRow['part']>) };
+       if (products.has(key)) return { ...none, kind: 'product' };
+       // The pools of common costs, by what each is shared by.
+       if (isPool(key)) return { ...none, kind: 'shared' };
+     }
+     // A line's row is one business's, unless the bank had more than one of the line at work in the months told: one that was over before them is no part of it.
+     const all = s.businesses.cases.filter((one) => one.terms.line === key), [first, ...others] = all.length < 2 ? all : all.filter((one) => openingPaid(s, one) && (endedIn(s, one) ?? from) >= from);
+-    return { ...none, kind: lineKind(key), line: key, business: first && others.length === 0 ? first.id : null };
++    return { ...none, kind: lineKind(key), line: key, ...(first && others.length === 0 ? ranked(first.id) : {}) };
+   };
+ }
+ 
+diff --git a/denovo/packages/sim/src/businesses/standing.ts b/denovo/packages/sim/src/businesses/standing.ts
+index 7d5d188e..9f39a8dd 100644
+--- a/denovo/packages/sim/src/businesses/standing.ts
++++ b/denovo/packages/sim/src/businesses/standing.ts
+@@ -143,7 +143,10 @@ function runsOut(state: GameState, c: BusinessCase): NextDate | null {
+   if (terms.insurer || terms.titleCompany) return { what: 'license', month: licenseExpiry(c, state.meta.monthIndex), review: null };
+   const agreement = (month: number | undefined): NextDate | null => (month === undefined ? null : { what: 'agreement', month, review: null });
+   if (AGREEMENTS.some((key) => terms[key])) return agreement(agreedUntil(state, c));
+-  if (terms.merchant) return agreement(state.entityBooks?.services?.desks.find((desk) => desk.id === c.id)?.history.at(-1)?.merchant?.carry.expires ?? terms.merchant.expires);
++  if (terms.merchant) {
++    const desk = state.entityBooks?.services?.desks.find((one) => one.id === c.id);
++    return agreement((desk?.merchant?.action === 'renew' ? desk.merchant.expires : undefined) ?? desk?.history.at(-1)?.merchant?.carry.expires ?? terms.merchant.expires);
++  }
+   return agreement((terms.ndfi ?? terms.abl ?? terms.warehouse ?? terms.correspondent ?? terms.lease?.vendor)?.expires ?? endsIn(c));
+ }
+ 
 diff --git a/denovo/packages/sim/src/game/loop.ts b/denovo/packages/sim/src/game/loop.ts
 index 07df55fb..bae83bbc 100644
 --- a/denovo/packages/sim/src/game/loop.ts
@@ -174,3 +937,157 @@ index 07df55fb..bae83bbc 100644
          opens: (draft) => gameProblem(catalog, draft, identity(), regional, industry, markets, shocks) === null,
        });
        return why === null ? { ok: true, issues: [] } : { ...refused('withdraw', why), ...(first ? { first } : {}) };
+diff --git a/denovo/packages/sim/test/starting-again.test.ts b/denovo/packages/sim/test/starting-again.test.ts
+index 766aaba3..23894e4b 100644
+--- a/denovo/packages/sim/test/starting-again.test.ts
++++ b/denovo/packages/sim/test/starting-again.test.ts
+@@ -128,6 +128,149 @@ describe('what one life asks of another', () => {
+   });
+ });
+ 
++describe('the services of a desk that is handed over, or closed', () => {
++  const ENDED = 'Worked through a closed ', NEVER = 'Was to work through a closed ';
++  const hosts = (s: GameState) => engine.businesses(s).cases.map((x) => x.standing.host), standingOf = (s: GameState, id: number) => need(engine.businesses(s).cases.find((x) => x.id === id)).standing;
++  const why = (s: GameState, action: 'restart' | 'renew' | 'cancel' | 'runoff', id: number) => engine.submitDecisions({ ...s }, b.act(s, action, id)).issues[0]?.reason ?? null;
++  const modules = (s: GameState) => s.entityBooks?.services?.desks.map((d) => [d.id, (d.modules ?? d.fiduciary ?? []).map((m) => m.id)]);
++  const step = (s: GameState, line: string) => need(engine.addonTrees(s).steps.find((x) => x.id === line));
++  function propose(s: GameState, line: string): number {
++    const id = s.businesses.next;
++    b.sign(s, { business: { action: 'launch', id, month: at(s), terms: need(engine.launchProposal(s, line, wayOf(line))).terms } });
++    return id;
++  }
++  function handOver(s: GameState, id: number): number {
++    const next = s.businesses.next;
++    b.sign(s, { business: { action: 'convert', id, month: at(s), ...handoverOf(need(need(engine.ordersOpen(s, id)).handover)) } });
++    return next;
++  }
++  /** Approved, renewed where it has to be, and paid for. */
++  function setUp(s: GameState, id: number): number {
++    for (let k = 0; b.caseOf(s, id).status !== 'effective'; k++) {
++      if (k > 20) throw Error(`never approved: ${b.caseOf(s, id).status}`);
++      if (b.caseOf(s, id).status === 'expired') b.sign(s, b.act(s, 'renew', id));
++      b.play(s);
++    }
++    b.sign(s, b.batch(s, [id, 'commit', exposure(b.caseOf(s, id).terms.route)]));
++    b.play(s);
++    return id;
++  }
++  it.each([['treasury', 'lockbox', 'achOrigin'], ['trust', 'custody', 'estate']])('one at work stays with the desk that has it and never starts again, and one on its way goes on to the next: %s', (line, here, coming) => {
++    const s = engine.load(start), old = open(s, line), kept = open(s, here);
++    b.play(s, 2);
++    const way = propose(s, coming);
++    b.play(s);
++    expect(hosts(s)).toEqual([null, old, old]);
++    const next = handOver(s, old);
++    b.play(s);
++    expect(hosts(s)).toEqual([null, old, next, null]);
++    // The one it had: stopped for good, whatever comes after its desk.
++    const left = () => {
++      expect([why(s, 'restart', kept), why(s, 'runoff', kept)]).toEqual([ENDED + line, null]);
++      expect(standingOf(s, kept)).toMatchObject({ host: old, bars: [ENDED + line], restart: { open: false, stands: [{ what: 'other', why: ENDED + line }] } });
++      expect([standingOf(s, old).services, standingOf(s, next).services]).toEqual([[kept], []]);
++    };
++    left();
++    // The one on its way waits for the next desk, and is refused until that is at work for no other reason.
++    expect(standingOf(s, way).bars).toEqual(['Requires active ' + line]);
++    expect(step(s, coming)).toMatchObject({ state: 'coming', business: way });
++    while (b.caseOf(s, way).status !== 'expired') b.play(s);
++    if (b.caseOf(s, next).status !== 'effective') expect(why(s, 'renew', way)).toBe('Requires active ' + line);
++    setUp(s, next);
++    left();
++    expect([why(s, 'renew', way), standingOf(s, way).bars]).toEqual([null, []]);
++    setUp(s, way);
++    expect(modules(s)).toEqual([[old, [kept]], [next, [way]]]);
++    expect([hosts(s), b.caseOf(s, way).status, step(s, coming).state]).toEqual([[null, old, next, null], 'effective', 'atWork']);
++    expect(standingOf(s, way)).toMatchObject({ host: next, bars: [] });
++    expect(need(engine.breakEvens(s).find((x) => x.id === way)).host).toBe(next);
++    const page = engine.familyView(s, next), own = engine.familyView(s, old), rows = (v: typeof page) => (v?.family === 'treasury' ? v.services.flatMap((row) => row.business ?? []) : v?.family === 'trust' ? v.services.map((row) => row.id) : null);
++    expect([rows(own), rows(page)]).toEqual([[kept], [way]]);
++    reloaded(s);
++    // The line of the one left opens once it is closed: with the month for the treasury's, with the department for the trust's.
++    b.sign(s, b.act(s, 'runoff', kept));
++    b.play(s);
++    if (line === 'trust') {
++      expect(engine.businessCatalog(s).lines.find((row) => row.id === here)?.held?.what).toBe('closing');
++      for (let k = 0; !discharged(s, b.caseOf(s, old), at(s)); k++) { if (k > 8) throw Error('never over'); b.play(s); }
++    }
++    expect(engine.businessCatalog(s).lines.find((row) => row.id === here)?.held).toBeNull();
++    const again = open(s, here);
++    expect(modules(s)).toEqual([[old, [kept]], [next, [way, again]]]);
++    // The next desk closed as well: its own stop with it, and the line waits for them and for nothing of the first's.
++    closed(s, next);
++    expect([standingOf(s, old).services, standingOf(s, next).services]).toEqual([[], [way, again]]);
++    expect(why(s, 'restart', way)).toBe(ENDED + line);
++    for (const id of [way, again]) { b.sign(s, b.act(s, 'runoff', id)); b.play(s); }
++    expect(engine.businessCatalog(s).lines.find((row) => row.id === line)?.held).toBeNull();
++    // And a second handover, of a second desk.
++    const second = open(s, line), box = open(s, here);
++    b.play(s, 2);
++    const third = handOver(s, second);
++    b.play(s);
++    expect([standingOf(s, box).host, why(s, 'restart', box), standingOf(s, third).services]).toEqual([second, ENDED + line, []]);
++    reloaded(s);
++  }, 90_000);
++
++  it('one approved and not paid for goes on to the next desk too, and is started there', () => {
++    const s = engine.load(start), old = open(s, 'treasury');
++    b.play(s, 2);
++    const way = propose(s, 'lockbox');
++    while (b.caseOf(s, way).status !== 'effective') b.play(s);
++    const next = handOver(s, old);
++    b.play(s);
++    expect([b.caseOf(s, way).status, why(s, 'restart', way), standingOf(s, way).host]).toEqual(['suspended', 'Requires active treasury', next]);
++    setUp(s, next);
++    b.sign(s, b.act(s, 'restart', way));
++    b.play(s);
++    setUp(s, way);
++    expect(modules(s)).toEqual([[old, []], [next, [way]]]);
++    reloaded(s);
++  });
++
++  it('a proposal never opens where the business above it was closed: it is withdrawn, and nothing else is open to it', () => {
++    const s = engine.load(start), desk = open(s, 'treasury');
++    b.play(s, 2);
++    const way = propose(s, 'lockbox');
++    b.play(s);
++    closed(s, desk);
++    const proposed = () => engine.businessCatalog(s).lines.find((row) => row.id === 'lockbox')?.held?.why;
++    for (let k = 0; b.caseOf(s, way).status !== 'expired'; k++) { if (k > 12) throw Error('never ran out'); b.play(s); }
++    expect([why(s, 'renew', way), why(s, 'cancel', way)]).toEqual([NEVER + 'treasury', null]);
++    expect(standingOf(s, way)).toMatchObject({ host: desk, bars: [NEVER + 'treasury'] });
++    expect(step(s, 'lockbox')).toMatchObject({ state: 'closed', business: way, missing: [NEVER + 'treasury'], ready: null });
++    expect(proposed()).toBe('The bank has proposed this business already, and that proposal cannot open any more. Withdraw it first.');
++    expect(standingOf(s, desk).services).toEqual([way]);
++    b.sign(s, b.act(s, 'cancel', way));
++    b.play(s);
++    expect([proposed(), engine.businessCatalog(s).lines.find((row) => row.id === 'treasury')?.held]).toEqual([undefined, null]);
++  });
++
++  it('one that works through a service that was left behind is left with it, set up or not', () => {
++    const s = engine.load(start), old = open(s, 'trust'), custody = open(s, 'custody');
++    b.play(s, 2);
++    const way = propose(s, 'institutional');
++    b.play(s);
++    const next = handOver(s, old);
++    b.play(s);
++    setUp(s, next);
++    expect([hosts(s), why(s, 'renew', way), why(s, 'restart', custody)]).toEqual([[null, old, old, null], NEVER + 'trust', ENDED + 'trust']);
++    expect(standingOf(s, custody).services).toEqual([]);
++    reloaded(s);
++  });
++
++  it('a save in which the line was signed again with a service of the first still open is refused', () => {
++    const s = engine.load(start), first = open(s, 'treasury'), box = open(s, 'lockbox');
++    closed(s, first);
++    b.sign(s, b.act(s, 'runoff', box));
++    b.play(s);
++    open(s, 'treasury');
++    const altered = engine.load(engine.save(s));
++    b.caseOf(altered, box).status = 'suspended';
++    expect(() => engine.load(engine.save(altered))).toThrow('Invalid business mandate, review or effective date');
++  });
++});
++
+ describe('home loans and the servicing of them, twice', () => {
+   it('the second makes, sells and collects its own loans, and the bank’s rights are the second’s alone', () => {
+     const { engine: own, funded, play, sign } = lending, s = funded(), of = (id: number) => need(s.businesses.cases.find((x) => x.id === id));

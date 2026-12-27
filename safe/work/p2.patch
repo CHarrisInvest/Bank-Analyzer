@@ -326,6 +326,64 @@ index 00000000..a1b94767
 +    // Each screen that decides something was tried, so a page that no longer shows its bar is noticed.
 +    expect(decide.length).toBeGreaterThanOrEqual(17);
 +  });
+diff --git a/denovo/apps/web/e2e/looks.spec.ts b/denovo/apps/web/e2e/looks.spec.ts
+index 1c48ce30..3ada4271 100644
+--- a/denovo/apps/web/e2e/looks.spec.ts
++++ b/denovo/apps/web/e2e/looks.spec.ts
+@@ -3,7 +3,7 @@ import { openBusinesses } from './business-saves';
+ import { corporateSave } from './corporate-fixture';
+ import { looksRight, still } from './looks';
+ import { openOn } from './loan-saves';
+-import { openSave, prepare } from './support';
++import { firstHeading, openSave, prepare } from './support';
+ import { marketAssets, type BusinessGame } from '../test/business-games';
+ import { closingGame } from '../test/closing-game';
+ import { buildMarketFixtureData } from '../test/fixture-data';
+@@ -45,7 +45,7 @@ const PAGES: readonly (readonly [BusinessGame, readonly number[], readonly strin
+ /** Goes to a screen and waits until it has all it asks the engine for. */
+ async function show(page: Page, path: string): Promise<void> {
+   await page.evaluate((to) => { location.hash = to; }, `#/play/${path}`);
+-  await expect(page.getByRole('main').getByRole('heading', { level: 3 }).first()).toBeVisible();
++  await expect(firstHeading(page)).toBeVisible();
+   await still(page);
+ }
+ 
+diff --git a/denovo/apps/web/e2e/support.ts b/denovo/apps/web/e2e/support.ts
+index 08e8a43e..68f36976 100644
+--- a/denovo/apps/web/e2e/support.ts
++++ b/denovo/apps/web/e2e/support.ts
+@@ -85,6 +85,9 @@ export async function settle(page: Page): Promise<void> {
+ /** A section's link in the rail. */
+ export const rail = (page: Page, section: string) => page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: new RegExp(`^${section}`) });
+ 
++/** The heading of the first panel or step of a page: the page has it once it has been drawn. Its level is by what stands over it. */
++export const firstHeading = (page: Page) => page.getByRole('main').locator('section > header > :is(h2, h3), section > h3').first();
++
+ /** Every control of the page open now: it has a name, the keyboard can get to it, and with `decides` the guidance panel explains each that sets something. */
+ export async function walkPage(page: Page, name: string, decides: boolean): Promise<void> {
+   const guide = page.getByRole('complementary', { name: 'Guidance' });
+@@ -136,7 +139,7 @@ export async function walkSection(page: Page, section: string, tabs: readonly st
+     if (decides) {
+       await expect(guide).toBeVisible();
+     } else {
+-      await expect(page.getByRole('main').getByRole('heading', { level: 3 }).first()).toBeVisible();
++      await expect(firstHeading(page)).toBeVisible();
+       await expect(guide).toHaveCount(0);
+       await expect(page.getByRole('main').getByRole('button', { name: 'Discard changes' })).toHaveCount(0);
+     }
+diff --git a/denovo/apps/web/e2e/tour.ts b/denovo/apps/web/e2e/tour.ts
+index c4faf9b5..62482bee 100644
+--- a/denovo/apps/web/e2e/tour.ts
++++ b/denovo/apps/web/e2e/tour.ts
+@@ -84,7 +84,7 @@ await shot('home-opening');
+ const visit = async (hash: string, name: string) => {
+   await page.goto(`${base}#${hash}`);
+   // A screen is drawn once the engine has answered: its first panel is the sign of it. While a save of every bank is being written the engine answers late.
+-  await page.getByRole('main').getByRole('heading', { level: 3 }).first().waitFor({ timeout: 20_000 }).catch(() => undefined);
++  await page.getByRole('main').locator('section > header > :is(h2, h3), section > h3').first().waitFor({ timeout: 20_000 }).catch(() => undefined);
+   await page.waitForTimeout(300);
+   await shot(name);
+ };
 diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
 index 0d1a716d..2be18e46 100644
 --- a/denovo/apps/web/src/business-words.ts
@@ -1392,51 +1450,52 @@ index 00000000..2bfcedd6
 +});
 diff --git a/denovo/apps/web/test/held-choices.test.tsx b/denovo/apps/web/test/held-choices.test.tsx
 new file mode 100644
-index 00000000..7ced4c6c
+index 00000000..a74dc605
 --- /dev/null
 +++ b/denovo/apps/web/test/held-choices.test.tsx
-@@ -0,0 +1,109 @@
-+// @vitest-environment jsdom
+@@ -0,0 +1,110 @@
 +import { bankConfig, groupMoneyUi } from '@denovo/config';
-+import type { Engine, GameState, GroupCompany, MonthRef, OwnerDebts } from '@denovo/sim';
-+import { cleanup, render, screen, within } from '@testing-library/react';
++import type { Engine, GameState, GroupCompany, MonthRef } from '@denovo/sim';
++import type { DataTableProps } from '@denovo/ui';
 +import { renderToStaticMarkup } from 'react-dom/server';
-+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-+import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
++import { describe, expect, it, vi } from 'vitest';
++import { need } from '../../../packages/sim/bin/company-lines';
++import { groupMoney } from '../../../packages/sim/src/businesses/group-money';
++import type { PlayOn } from '../../../packages/sim/src/businesses/pay-in';
 +import { monthNameAt } from '../src/figures';
 +import { roomTexts, signedTexts } from '../src/group-words';
 +import { FilesLimits } from '../src/screens/businesses/family/files';
 +import { Grid } from '../src/screens/corporate/display';
 +import { LineConcentrationsPanel } from '../src/screens/risk/LineRules';
 +import table from '../src/screens/decision-table.module.css';
-+import { useGame } from '../src/state/game';
 +import { BUSINESS_GAMES, marketAssets } from './business-games';
 +
 +/** Choices of the screens that were right and that no test held (STATUS items 145 and 149): each figure here is reckoned from the contracts, the ledger or by hand. */
 +const nowOf = (s: GameState): MonthRef => ({ period: s.meta.monthIndex, year: 2026 + Math.floor((6 + s.meta.monthIndex) / 12), monthOfYear: ((6 + s.meta.monthIndex) % 12) + 1 });
 +const go = (engine: Engine, s: GameState) => engine.advance(s, { target: { months: 1 }, stopOn: [] });
-+beforeAll(() => {
-+  // jsdom lays nothing out: give a table's viewport a size so that its rows are drawn.
-+  for (const [name, size] of [['offsetHeight', 400], ['clientHeight', 400], ['offsetWidth', 900]] as const) Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => size });
-+  globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
-+});
-+afterEach(cleanup);
++type Row = Readonly<Record<string, unknown>>;
++/** What the table was given last: its rows are drawn by the browser alone. */
++const given = vi.hoisted(() => ({ last: null as unknown }));
++vi.mock('@denovo/ui', async (real) => ({ ...(await real<typeof import('@denovo/ui')>()), DataTable: (props: unknown) => { given.last = props; return null; } }));
++// The month the game stands in, which names the others.
++vi.mock('../src/state/game', () => ({ useGame: (pick: (state: unknown) => unknown) => pick({ shell: { month: { period: 30, year: 2029, monthOfYear: 1 } } }) }));
 +
 +describe('a record table of Corporate', () => {
 +  it('writes cents as dollars, a share in percent, a month by name and a count plainly, each with its unit over it', () => {
-+    useGame.setState({ shell: { month: { period: 30, year: 2029, monthOfYear: 1 } } as never });
-+    render(<Grid title="Records" rows={[{ Owner: 'Institutions', Month: 25, Amount: 123_456_78, Share: 0.0625, Shares: 1500 }]} units={{ Month: 'date', Amount: 'money', Share: 'percent' }} totals={['Amount']} />);
-+    const grid = screen.getByRole('grid', { name: 'Records' }), [head, row, total] = within(grid).getAllByRole('row').map((one) => [...one.children].map((cell) => cell.textContent));
-+    expect(head).toEqual(['Owner', 'Month', 'Amount $', 'Share %', 'Shares']);
++    const row = { Owner: 'Institutions', Month: 25, Amount: 123_456_78, Share: 0.0625, Shares: 1500 };
++    renderToStaticMarkup(<Grid title="Records" rows={[row]} units={{ Month: 'date', Amount: 'money', Share: 'percent' }} totals={['Amount']} />);
++    const { columns } = given.last as DataTableProps<Row>, written = columns.map((column) => [column.header, column.unit ?? '', column.format?.(column.value(row)) ?? String(column.value(row))]);
 +    // Month 25 is 25 after July 2026: August 2028.
-+    expect(row).toEqual(['Institutions', 'Aug 2028', '$123,456.78', '6.25%', '1,500']);
-+    expect(total?.[2]).toBe('$123,456.78');
++    expect(written).toEqual([['Owner', '', 'Institutions'], ['Month', '', 'Aug 2028'], ['Amount', '$', '$123,456.78'], ['Share', '%', '6.25%'], ['Shares', '', '1500']]);
++    // A file has the same in the unit over it, and the sum is of what is a sum.
++    expect(columns.map((column) => column.exportValue?.(row) ?? column.value(row))).toEqual(['Institutions', 'Aug 2028', 123_456.78, 6.25, 1500]);
++    expect(columns.flatMap((column) => (column.total === undefined ? [] : [column.id]))).toEqual(['Amount']);
 +  });
 +});
 +
 +describe('"Of its limit" among the concentrations', () => {
 +  const line = (more: object) => ({ id: 1, line: 'abl', kind: 'promisedAll' as const, limit: 500_000_00, stands: 400_000_00, each: 0, company: false, closing: false, ...more });
-+  const cell = (more: object) => { const box = document.createElement('div'); box.innerHTML = renderToStaticMarkup(<LineConcentrationsPanel rules={{ limits: [line(more)] }} totalCapital={10_000_000} />); const last = need(box.querySelector('tbody tr td:last-child')); return { says: last.textContent, marked: last.classList.contains(need(table.outside)) }; };
++  const cell = (more: object) => { const html = renderToStaticMarkup(<LineConcentrationsPanel rules={{ limits: [line(more)] }} totalCapital={10_000_000} />); const [, classes = '', says = ''] = need([...html.matchAll(/<td class="([^"]*)">([^<]*)<\/td>/g)].at(-1)); return { says, marked: classes.split(' ').includes(need(table.outside)) }; };
 +  it('is marked only where more stands than the limit, and not of a desk that is closing', () => {
 +    expect(cell({})).toEqual({ says: '80%', marked: false });
 +    // The whole of it is not past it.
@@ -1469,7 +1528,7 @@ index 00000000..7ced4c6c
 +}, 60_000);
 +
 +describe('the holding company’s cash (group-money and group-words)', () => {
-+  const { owed } = groupMoneyUi, now: MonthRef = { period: 30, year: 2029, monthOfYear: 1 }, at = (month: number) => monthNameAt(now, month);
++  const now: MonthRef = { period: 30, year: 2029, monthOfYear: 1 }, at = (month: number) => monthNameAt(now, month);
 +  it('of two shortfalls, tells the one that comes first and then the one after the last of the cash', () => {
 +    const settled = { clears: 36, again: 41, dips: { clears: 31, again: 33 } }, [first, second, ...more] = signedTexts({ signed: [], settled, followed: 24 }, [], now);
 +    // Months 31, 33, 36 and 41 counted from July 2026.
@@ -1480,18 +1539,19 @@ index 00000000..7ced4c6c
 +    // Free today, the first is told by how long its cash lasts.
 +    expect(signedTexts({ signed: [], settled: { ...settled, dips: { clears: 30, again: 33 } }, followed: 24 }, [], now)[0]).toBe('As things stand, its cash lasts until April 2029, unless more comes by then.');
 +  });
-+  it('that its supervisor still restricts it is no unpaid bill: where the cash pays all it owes, no shortfall is told for the months the restriction lasts', async () => {
-+    const { engine, game } = BUSINESS_GAMES.ownerOwes(await marketAssets()), owner = (s: GameState): OwnerDebts => need(engine.groupMoney(s).owner), sale = need(owner(game).ways.find((way) => way.way === 'stock'));
-+    expect(engine.submitDecisions(game, need(sale.patch)).ok).toBe(true);
-+    let held = 0;
-+    for (let k = 0; game.meta.monthIndex < need(sale.clears); k++) {
-+      if (k > 12) throw new Error('it was never free');
-+      const { unpaid, missed, restricted, settled } = owner(game), parent = need(game.organization.parent ?? undefined);
-+      // By the ledger it owes nothing past its date, and its supervisor has not looked again.
-+      if (parent.unpaidSince === null && unpaid === 0 && missed.length === 0 && restricted) { held++; expect(settled).toEqual({ clears: sale.clears, again: null, dips: null }); }
-+      go(engine, game);
-+    }
-+    expect(held).toBeGreaterThan(0);
++  it('that its supervisor restricts it is no unpaid bill: a month in which all is paid counts as one, and the next with a bill unpaid is told, though it was never free before', async () => {
++    const { engine, game } = BUSINESS_GAMES.ownerOwes(await marketAssets()), start = game.meta.monthIndex, parent = need(game.organization.parent ?? undefined), review = need(parent.review ?? undefined);
++    /** The months after this one: whether a bill is unpaid, and whether its supervisor restricts it. */
++    const told = (months: readonly (readonly [unpaid: boolean, restricted: boolean])[]) => {
++      const play: PlayOn = (state, _, each) => { months.some(([unpaid, restricted], k) => each({ ...state, meta: { ...state.meta, monthIndex: start + k + 1 }, organization: { ...state.organization, parent: { ...parent, unpaidSince: unpaid ? start : null, review: { ...review, restricted, input: { ...review.input, overdue: unpaid } } } } } as GameState)); };
++      const { settled } = need(groupMoney(engine.catalog, game, engine.businesses(game).cases.map((one) => ({ id: one.id, finished: one.standing.finished, entity: one.entity })) as never, (state, patch) => engine.submitDecisions(state, patch), play).owner);
++      return settled;
++    };
++    expect([game.organization.parent?.unpaidSince === null, review.restricted]).toEqual([false, true]);
++    // Paid in the first month and restricted, unpaid in the second, and free from the third on.
++    expect(told([[false, true], [true, true], [false, false], [false, false]])).toEqual({ clears: start + 3, again: null, dips: { clears: null, again: start + 2 } });
++    // Paid all along and restricted for two months more: nothing is unpaid again.
++    expect(told([[false, true], [false, true], [false, false], [false, false]])).toEqual({ clears: start + 3, again: null, dips: null });
 +  }, 60_000);
 +  it('what keeps more money from going home is told beside what may go, and of no other order', () => {
 +    const why = 'Outstanding operating arrears', room = { most: 500_00, least: 0, exact: false, proposed: null, why }, company = { id: 1, line: 'agency', owner: 'parent', formed: true, desk: false, orders: { distribute: room, capitalize: room, advance: room } } as unknown as GroupCompany;
@@ -1502,14 +1562,13 @@ index 00000000..7ced4c6c
 +    expect(says.advance).toBe('The bank may lend it up to $500, which it pays back the month after with a month’s interest.');
 +    // With nothing in the way it says no more.
 +    expect(roomTexts({ ...company, orders: { distribute: { ...room, why: null } } })[0]?.says).toBe('Up to $500 may go home.');
-+    expect(owed.title.length).toBeGreaterThan(0);
 +  });
 +});
 diff --git a/denovo/apps/web/test/record-tables.test.ts b/denovo/apps/web/test/record-tables.test.ts
-index 136a99a6..12ab8905 100644
+index 136a99a6..7c71406a 100644
 --- a/denovo/apps/web/test/record-tables.test.ts
 +++ b/denovo/apps/web/test/record-tables.test.ts
-@@ -158,3 +158,77 @@ it('what a value is made of adds up: earnings before and after tax, and what sha
+@@ -158,3 +158,80 @@ it('what a value is made of adds up: earnings before and after tax, and what sha
      expect(rates.slice(0, -1).reduce((a, b) => a + b, 0)).toBeCloseTo(rates.at(-1) ?? 0, 10);
    }
  });
@@ -1578,10 +1637,13 @@ index 136a99a6..12ab8905 100644
 +};
 +it('gives each column the unit of what it holds, and a count none', () => {
 +  const played = games.flatMap(({ engine, game }) => all(engine, game)), titles = new Set(played.map((table) => table.title));
++  /** Tables with a column for each payer there is: a bank without a holding company has one. */
++  const payers = new Set(['What limits it', 'Capital once it is paid']);
 +  expect([...titles].sort()).toEqual(Object.keys(HOLDS).sort());
 +  for (const { title, units, rows } of played) {
 +    const holds = need(HOLDS[title]), { count = [], ...given } = holds;
-+    expect(units, title).toEqual(Object.fromEntries(Object.entries(given).flatMap(([unit, names]) => names.map((name) => [name, unit]))));
++    const want = Object.fromEntries(Object.entries(given).flatMap(([unit, names]) => names.filter((name) => !payers.has(title) || rows.length === 0 || rows.some((row) => name in row)).map((name) => [name, unit])));
++    if (!payers.has(title) || rows.length > 0) expect(units, title).toEqual(want);
 +    // A figure without a unit is a count, and one of those named.
 +    const plain = new Set(rows.flatMap((row) => Object.entries(row).filter(([name, value]) => typeof value === 'number' && units[name] === undefined).map(([name]) => name)));
 +    for (const name of plain) expect(count, `${title}: ${name}`).toContain(name);
