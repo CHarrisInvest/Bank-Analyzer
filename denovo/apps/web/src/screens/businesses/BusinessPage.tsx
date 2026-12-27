@@ -1,7 +1,7 @@
 /** A business's own page: whether it may work, is paid for, staffed and running and can take more; its last month; and what it waits for. */
 import { businessesUi } from '@denovo/config';
 import type { MonthRef, PayIn } from '@denovo/sim';
-import { Figure, Figures, Panel, cx } from '@denovo/ui';
+import { Figure, Figures, Panel, Under, cx } from '@denovo/ui';
 import { useParams } from '@tanstack/react-router';
 import { useEffect, useState, type RefObject } from 'react';
 import type { Stop } from '../../business-words';
@@ -252,7 +252,9 @@ export function BusinessPage() {
       {!view || !now ? (
         <p role="status">Reading the business.</p>
       ) : business ? (
-        <Page view={view} business={business} now={now} onWithdrawn={(text, order) => setTold({ id, text, desk: order.patch.business?.action === 'convert' ? order.patch.business.id : null })} />
+        <Under>
+          <Page view={view} business={business} now={now} onWithdrawn={(text, order) => setTold({ id, text, desk: order.patch.business?.action === 'convert' ? order.patch.business.id : null })} />
+        </Under>
       ) : told?.id === id ? (
         <Withdrawn text={told.text}>
           <p>

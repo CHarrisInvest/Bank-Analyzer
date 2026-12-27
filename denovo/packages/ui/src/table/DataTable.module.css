@@ -39,6 +39,12 @@
   overscroll-behavior: contain;
 }
 
+/* With larger text a table is as tall as its rows ask, and may be taller than the window: past its end the page scrolls on. */
+.grown {
+  flex: none;
+  overscroll-behavior: auto;
+}
+
 .row {
   display: grid;
   grid-template-columns: var(--table-columns);

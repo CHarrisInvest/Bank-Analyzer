@@ -84,7 +84,7 @@ await shot('home-opening');
 const visit = async (hash: string, name: string) => {
   await page.goto(`${base}#${hash}`);
   // A screen is drawn once the engine has answered: its first panel is the sign of it. While a save of every bank is being written the engine answers late.
-  await page.getByRole('main').getByRole('heading', { level: 3 }).first().waitFor({ timeout: 20_000 }).catch(() => undefined);
+  await page.getByRole('main').locator('section > header > :is(h2, h3), section > h3').first().waitFor({ timeout: 20_000 }).catch(() => undefined);
   await page.waitForTimeout(300);
   await shot(name);
 };

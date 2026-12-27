@@ -5,6 +5,7 @@ import { monthShortAt, share } from '../../figures';
 import { useGame } from '../../state/game';
 import type { Answer } from '../../state/use-ask';
 import css from './Corporate.module.css';
+import { columnWidth } from './report-words';
 export { css };
 export type View<K extends keyof EngineApi> = ReturnType<EngineApi[K]>;
 export type Entity = 1 | 2;
@@ -80,7 +81,7 @@ export function Grid({
   empty?: string;
   /** Rows shown before the table scrolls. */
   most?: number;
-  /** Room for a column of words that are longer than most, in px. */
+  /** Room for a column whose words, or whose heading, are longer than most, in px. */
   wide?: Readonly<Record<string, number>>;
 }) {
   const at = useDate();
@@ -91,16 +92,7 @@ export function Grid({
     return {
       id: key,
       header: key,
-      width:
-        key === 'Field'
-          ? 410
-          : key === 'Value' || key === 'Line'
-            ? 330
-            : kind === 'text'
-              ? Math.max(208, wide[key] ?? 0)
-              : kind === 'money'
-                ? 175
-                : 128,
+      width: columnWidth(key, kind, wide),
       kind: kind === 'text' || kind === 'date' ? 'text' : 'number',
       value: (r) => r[key] ?? null,
       ...(kind === 'money'

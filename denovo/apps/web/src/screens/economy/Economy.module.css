@@ -26,11 +26,6 @@
   min-width: 0;
 }
 
-.tableBox {
-  height: min(62vh, 640px);
-  min-height: 320px;
-}
-
 .prose {
   max-width: 75ch;
 }
@@ -59,7 +54,7 @@
   border-top: 0;
 }
 
-.guidance h4 {
+.guidance [data-sub] {
   margin: 0;
   font-size: var(--text-body);
   font-weight: 600;

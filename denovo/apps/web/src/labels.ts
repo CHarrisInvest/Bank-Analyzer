@@ -4,7 +4,7 @@ import { applicationsConfig, depositBehaviorConfig, enforcementConfig, feesConfi
 import type { Alert, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition, ValidationResult } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui/format';
 import { businessChange, eventText, isBusinessChange, refusalReason, type LineOf } from './business-words';
-import type { LoadFailure } from './engine/api';
+import type { LoadFailure, NamedAlert } from './engine/api';
 
 export const monthName = (m: MonthRef) => formatMonth({ year: m.year, month: m.monthOfYear });
 export const monthShort = (m: MonthRef) => formatMonthShort({ year: m.year, month: m.monthOfYear });
@@ -208,7 +208,7 @@ const money = (dollars: number | undefined) => formatMoney(dollars ?? 0);
 const ratio = (value: number | undefined) => formatPercent(value ?? 0, { kind: 'ratio' });
 
 /** One sentence per alert: what happened, with its figure. */
-export function alertText(alert: Alert): string {
+export function alertText(alert: NamedAlert): string {
   switch (alert.kind) {
     case 'borrowedFunds':
       return `The bank borrowed ${money(alert.amount)} overnight to keep cash at its minimum.`;
@@ -243,7 +243,7 @@ export function alertText(alert: Alert): string {
     case 'approvalRefused':
       return `${applicationsDecided(alert, false)} The regulator read the bank’s capital, its last examination’s rating, its record under the Community Reinvestment Act and any action it is under. It may apply again in ${String(applicationsConfig.reapplyMonths)} months.`;
     case 'organization':
-      return alert.policy ? eventText(alert.policy) : 'Corporate structure changed.';
+      return alert.policy ? eventText(alert.policy, alert.line) : 'Corporate structure changed.';
     case 'approvalLost': {
       const lost = (alert.policy ?? '').split(',').filter((id) => id !== '');
       const approvals = lost.filter((id) => id !== 'brokeredWaiver').map((id) => APPROVAL_NAMES.get(id) ?? id);

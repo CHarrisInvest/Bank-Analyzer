@@ -7,7 +7,7 @@
  */
 import type { FamilyTopic } from '@denovo/config';
 import type { MonthRef } from '@denovo/sim';
-import { Panel, cx } from '@denovo/ui';
+import { Panel, cx, SubHeading } from '@denovo/ui';
 import { useState, type ReactNode } from 'react';
 import { stopOf } from '../../business-words';
 import table from '../decision-table.module.css';
@@ -19,7 +19,7 @@ import { useSaid } from './use-said';
 export function FamilyTopicWords({ topic }: { readonly topic: FamilyTopic }) {
   return (
     <section aria-label="What it does" className={styles.explained}>
-      <h4>{topic.label}</h4>
+      <SubHeading>{topic.label}</SubHeading>
       <p>{topic.what}</p>
       <p>{`What it affects: ${topic.affects.map((text) => text.replace(/^./, (first) => first.toLowerCase())).join(', ')}.`}</p>
       <p className={table.muted}>{topic.risks}</p>

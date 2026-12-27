@@ -136,9 +136,13 @@ export interface OpeningSetup {
   readonly lenders: readonly { readonly family: string; readonly people: number }[];
 }
 
+/** An alert, and the line of the business it is news of, where the engine kept which one: a family's news is told under the name its page has. */
+export type NamedAlert = Alert & { readonly line?: string };
+export type Shell = Omit<ShellView, 'alerts'> & { readonly alerts: readonly NamedAlert[] };
+
 /** What every screen needs after anything changes. */
 export interface Snapshot {
-  readonly shell: ShellView;
+  readonly shell: Shell;
   /** Counts up with every change to the game, so screens know to ask again. */
   readonly revision: number;
 }
@@ -176,7 +180,7 @@ export interface RecapView {
   readonly start: RecapPoint | null;
   readonly end: RecapPoint;
   /** Every alert of the run, oldest first, each with the month it was raised in. */
-  readonly alerts: readonly (Alert & { readonly when: MonthRef })[];
+  readonly alerts: readonly (NamedAlert & { readonly when: MonthRef })[];
   readonly automatedChanges: number;
   /** What came to need the player's answer in the last month of the run, where that stop was chosen. */
   readonly answers: readonly Waiting[];

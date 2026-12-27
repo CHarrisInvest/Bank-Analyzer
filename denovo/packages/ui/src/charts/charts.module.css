@@ -67,6 +67,15 @@
   border-radius: var(--radius-control);
 }
 
+/* As wide as the chart's text is tall: watched, so that the names along the bottom are set again as the text grows. */
+.type {
+  position: absolute;
+  visibility: hidden;
+  width: 1em;
+  height: 0;
+  font-size: var(--text-legend);
+}
+
 .svg {
   display: block;
   width: 100%;
@@ -170,7 +179,7 @@
 }
 
 .tableWrap {
-  max-height: 320px;
+  max-height: 20rem;
   overflow: auto;
   border: 1px solid var(--rule);
   border-radius: var(--radius-control);

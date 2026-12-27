@@ -1,6 +1,6 @@
 import { economyUiConfig, guidanceConfig, type GuidanceTopic } from '@denovo/config';
 import { Button, Delta, formatMoney, SegmentedControl } from '@denovo/ui';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { changeInClosure, forecastResult } from '../forecast-result';
 import { BusinessEffect } from './BusinessEffect';
 import { EarningsBridge } from './EarningsBridge';
@@ -65,6 +65,11 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
     setPendingDraft(pending ? applyLabel : null);
     return () => setPendingDraft(null);
   }, [pending, applyLabel, setPendingDraft]);
+  // Applying and discarding disable the button that was pressed, and the focus would fall to the top of the page: the line that says what is left to apply takes it.
+  const actions = useRef<HTMLDivElement>(null), left = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    if (!dirty && actions.current?.contains(document.activeElement)) left.current?.focus();
+  }, [dirty]);
   const view = closed || impact.pending ? null : impact.view;
   const closure = view?.baseline.failure || view?.changed.failure;
   // Changes too small to show are shown as none.
@@ -77,8 +82,8 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
       <div className={styles.controls}>
         {children}
         {bar ? <div className={styles.bar}>{bar}</div> : (
-          <div className={styles.bar}>
-            <p className={styles.barNote} role="status">
+          <div className={styles.bar} ref={actions}>
+            <p className={styles.barNote} role="status" ref={left} tabIndex={-1}>
               {shell?.status === 'removed' ? 'The board removed the CEO. Settings are read-only.' : closed ? 'The bank is closed. Its settings can no longer be changed.' : problem ? problem : dirty ? `Not yet in force. Select ${applyLabel} to apply these changes to ${shell ? monthName(shell.month) : 'the coming month'}.` : 'No changes to apply.'}
             </p>
             <Button onClick={onReset} disabled={!dirty}>

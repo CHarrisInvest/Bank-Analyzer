@@ -1,6 +1,7 @@
 import type { CountyEconomy, CountyVariable, Driver, RegionalTable } from '@denovo/sim';
 import { DataTable, Figure, Figures, Panel, formatCount, formatMoney, formatNumber, type DataColumn } from '@denovo/ui';
 import { useEffect, useMemo, useState } from 'react';
+import { TALL_LIST_HEIGHT } from '../../components/table-room';
 import type { Place } from '../../data/assets';
 import { useGameData } from '../../data/use-game-data';
 import { useGame } from '../../state/game';
@@ -169,21 +170,19 @@ export function RegionalScreen() {
       </Panel>
       <div className={styles.split}>
         <Panel title="Counties" flush>
-          <div className={styles.tableBox}>
-            <DataTable
-              label="County economies"
-              rows={rows}
-              columns={tableColumns}
-              rowId={(row) => String(row.index)}
-              selectedId={String(index)}
-              onSelect={(_, row) => setSelected(row.index)}
-              defaultView={{ sort: [{ id: 'people', desc: true }], hidden: ['commercialRealEstate', 'deposits', 'incomePerHead'], filter: '' }}
-              filterPlaceholder="Filter by county or state"
-              exportName="county-economies"
-              emptyText="No county matches the filter."
-              height="100%"
-            />
-          </div>
+          <DataTable
+            label="County economies"
+            rows={rows}
+            columns={tableColumns}
+            rowId={(row) => String(row.index)}
+            selectedId={String(index)}
+            onSelect={(_, row) => setSelected(row.index)}
+            defaultView={{ sort: [{ id: 'people', desc: true }], hidden: ['commercialRealEstate', 'deposits', 'incomePerHead'], filter: '' }}
+            filterPlaceholder="Filter by county or state"
+            exportName="county-economies"
+            emptyText="No county matches the filter."
+            height={TALL_LIST_HEIGHT}
+          />
         </Panel>
         {place && detail?.view ? <CountyDetail place={place} view={detail.view} /> : null}
       </div>

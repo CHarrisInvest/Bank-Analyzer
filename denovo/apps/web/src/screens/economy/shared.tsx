@@ -1,7 +1,7 @@
 /** What the Economy and Plan screens share: labels for months, the wording of changes, and the notes beside each figure. */
 import { economyUiConfig } from '@denovo/config';
 import type { EconomyMonth, IndicatorDriver } from '@denovo/sim';
-import { Panel, formatBps, formatMonth, formatMonthShort, formatNumber, formatPercent, formatQuarter } from '@denovo/ui';
+import { Panel, formatBps, formatMonth, formatMonthShort, formatNumber, formatPercent, formatQuarter, SubHeading } from '@denovo/ui';
 import type { ReactNode } from 'react';
 import styles from './Economy.module.css';
 
@@ -74,7 +74,7 @@ export function Unavailable({ what }: { readonly what: 'economy' | 'counties' })
 export function Guidance({ title, children }: { readonly title: string; readonly children: ReactNode }) {
   return (
     <section className={styles.guidance} aria-label={title}>
-      <h4>{title}</h4>
+      <SubHeading>{title}</SubHeading>
       {children}
     </section>
   );

@@ -6,6 +6,7 @@ export { Delta, type DeltaProps } from './components/Delta';
 export { Dialog, type DialogProps } from './components/Dialog';
 export { Field, type FieldControlProps, type FieldProps } from './components/Field';
 export { Figure, Figures, type FigureProps, type FiguresProps } from './components/Figures';
+export { SubHeading, Under } from './components/HeadingLevel';
 export * from './components/icons';
 export { Menu, MenuCheckboxItem, MenuItem, MenuLabel, MenuSeparator, type MenuProps } from './components/Menu';
 export { Panel, type PanelProps } from './components/Panel';

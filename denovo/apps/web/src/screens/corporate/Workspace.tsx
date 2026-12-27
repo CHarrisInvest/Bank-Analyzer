@@ -1,4 +1,4 @@
-import { Button, Panel, formatMoneyFull } from '@denovo/ui';
+import { Button, Panel, Under, formatMoneyFull } from '@denovo/ui';
 import { governanceConfig, ratings } from '@denovo/config';
 import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { useAsk, useKept } from '../../state/use-ask';
@@ -97,16 +97,18 @@ export function Workspace({ tab }: { tab: Tab }) {
                 {s.status === 'removed' ? 'CEO dismissed. The bank was not closed.' : 'Bank closed.'} Read-only history.
               </p>
             ) : null}
-            <Page
-              key={[stays ? 'stays' : revision, tab, entity, draft].join('-')}
-              org={org}
-              entity={entity}
-              active={s.status === 'active'}
-              month={s.month.period}
-              mo={s.month.monthOfYear}
-              year={s.month.year}
-              reset={() => clear((x) => x + 1)}
-            />
+            <Under>
+              <Page
+                key={[stays ? 'stays' : revision, tab, entity, draft].join('-')}
+                org={org}
+                entity={entity}
+                active={s.status === 'active'}
+                month={s.month.period}
+                mo={s.month.monthOfYear}
+                year={s.month.year}
+                reset={() => clear((x) => x + 1)}
+              />
+            </Under>
           </div>
         );
       }}

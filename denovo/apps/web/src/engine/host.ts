@@ -57,6 +57,7 @@ import {
   type Engine,
   type EngineAssets,
   type GameState,
+  type Alert,
   type HedgeOrder,
   type ImpactView,
   type OfficeOrder,
@@ -150,7 +151,22 @@ export function createHost(options: HostOptions): EngineApi & {
     const header = readSaveHeader(bytes);
     return { revision, identity, saveVersion: header.saveVersion, bytes, bankName: header.bankName, monthIndex: header.monthIndex, month: monthOf(header.monthIndex), status: header.status, stateHash: header.stateHash };
   }
-  const snapshot = (): Snapshot => ({ shell: shellView(catalog, calendar, game()), revision });
+  /** News of a business with the line it is of: the engine writes the same sentence among what happened to that business. */
+  const named = <A extends Alert>(alerts: readonly A[]): (A & { readonly line?: string })[] => {
+    const { events, cases } = game().businesses, told = new Map<string, number>();
+    return alerts.map((alert) => {
+      const says = alert.kind === 'organization' ? alert.policy : undefined, key = `${String(alert.month)} ${says ?? ''}`, nth = told.get(key) ?? 0;
+      told.set(key, nth + 1);
+      // Two businesses may have the same news in a month: it comes in the same order in both lists.
+      const id = says === undefined ? undefined : events.filter((event) => event.month === alert.month && event.message === says)[nth]?.id;
+      const line = cases.find((one) => one.id === id)?.terms.line;
+      return line === undefined ? alert : { ...alert, line };
+    });
+  };
+  const snapshot = (): Snapshot => {
+    const shell = shellView(catalog, calendar, game());
+    return { shell: { ...shell, alerts: named(shell.alerts) }, revision };
+  };
   const changed = (): Snapshot => {
     revision += 1;
     return snapshot();
@@ -343,7 +359,7 @@ export function createHost(options: HostOptions): EngineApi & {
         netIncome: recap.turns.reduce((total, turn) => total + turn.summary.netIncome, 0) / cents,
         start: recap.start ? point(recap.start) : null,
         end: point(recap.end),
-        alerts: recap.turns.flatMap((turn) => turn.alerts.map((a) => ({ ...a, ...(a.amount === undefined ? {} : { amount: a.amount / cents }), when: monthOf(a.month) }))),
+        alerts: recap.turns.flatMap((turn) => named(turn.alerts).map((a) => ({ ...a, ...(a.amount === undefined ? {} : { amount: a.amount / cents }), when: monthOf(a.month) }))),
         automatedChanges: recap.automatedChanges,
         answers: come.length > 0 ? waiting(current).filter((one) => come.includes(answerKey(one))) : [],
       };

@@ -1,7 +1,7 @@
 /** Businesses > Partnerships: every agreement with an outside company, the offers that wait for an answer, and the companies the bank relies on, with the agreement or the offer chosen in full beside the list. */
 import { bankConfig, bidFor, declineProgram, partnershipsUi, renewAgreement, renewProgram } from '@denovo/config';
 import type { AgreementRow, MonthRef, OfferRow, PartnershipsView, ProgramProposal } from '@denovo/sim';
-import { Button, Panel, cx } from '@denovo/ui';
+import { Button, Panel, cx, SubHeading } from '@denovo/ui';
 import { useState, type ReactNode } from 'react';
 import { NumberField, readPercent } from '../../components/NumberField';
 import { SignedOrders, Withdrawn } from '../../components/SignedOrders';
@@ -143,14 +143,14 @@ export function AgreementDetail({ row, now, onBack }: { readonly row: AgreementR
           <Fact name={figures ? 'What is counted' : 'Earned'}>{earnedText(row)}</Fact>
         </Facts>
         <div className={styles.block}>
-          <h4 className={styles.caption}>When it ends</h4>
+          <SubHeading className={styles.caption}>When it ends</SubHeading>
           <p>{[endText(row, now), ...renewalText(row)].join(' ')}</p>
         </div>
         {renewal.signed !== null ? (
           done === null ? <p role="status">{`Its renewal is signed for ${monthName(now)}. ${runsText(now, renewal.signed)}`}</p> : null
         ) : (renewal.how === 'order' && !closes(row)) || renewal.how === 'atEnd' ? (
           <section className={styles.block} aria-label="Renew it">
-            <h4 className={styles.caption}>Renew it</h4>
+            <SubHeading className={styles.caption}>Renew it</SubHeading>
             {renewal.why !== null ? (
               <p>{`Not now. ${renewal.why}`}</p>
             ) : renewal.agreement ? (
@@ -164,7 +164,7 @@ export function AgreementDetail({ row, now, onBack }: { readonly row: AgreementR
           </section>
         ) : null}
         <div className={styles.block}>
-          <h4 className={styles.caption}>If the company fails</h4>
+          <SubHeading className={styles.caption}>If the company fails</SubHeading>
           <p>{failureText(row).join(' ')}</p>
         </div>
         <ul className={styles.leads}>

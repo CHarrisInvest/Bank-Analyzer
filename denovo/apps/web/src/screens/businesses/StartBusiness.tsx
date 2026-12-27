@@ -1,7 +1,7 @@
 /** Businesses > Catalog > starting one (12_business_lines.md §1): the way into the line, its terms, who must approve it and when, what it would come to, and signing it. */
 import { beyondUsual, businessCatalogUi, businessesUi, factsOf, fieldsOf, launchForm, termAt, termsHold, usualAt, type BusinessTerms, type GuidanceTopic, type LaunchField, type TermValue } from '@denovo/config';
 import type { CatalogLine, IssueRoom, LaunchProposal, LaunchReview, MonthRef, ServiceLane, WayStudy } from '@denovo/sim';
-import { Button, Figure, Figures, Panel, cx, formatMoney } from '@denovo/ui';
+import { Button, Figure, Figures, Panel, Under, cx, formatMoney } from '@denovo/ui';
 import { useParams, useRouterState } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DecisionPage } from '../../components/DecisionPage';
@@ -50,7 +50,7 @@ function StepBody({ title, arrived, children }: { readonly title: string; readon
       <h3 ref={heading} tabIndex={-1} className={styles.stepTitle}>
         {title}
       </h3>
-      {children}
+      <Under>{children}</Under>
     </section>
   );
 }
@@ -643,23 +643,25 @@ function Start({ id, asked }: { readonly id: string; readonly asked: Route | nul
   return (
     <div className={styles.page}>
       <Heading id={id} />
-      <InsteadOf own={own} line={line} now={now} arrived={own !== undefined && own.id === signed} />
-      {/* Beside the steps and not inside them: it stays, with its word and the focus, when the business it is about goes. */}
-      <SignedOrders business={own?.id ?? signed ?? -1} />
-      {own ? null : line.ways.some((one) => one.open) ? (
-        <Launching
-          view={view}
-          profile={profile}
-          line={line}
-          now={now}
-          kept={kept}
-          keep={(change) => setKept((all) => ({ ...all, ...change }))}
-          onSigned={(business) => {
-            setSigned(business);
-            setKept((all) => ({ ...all, moved: false }));
-          }}
-        />
-      ) : null}
+      <Under>
+        <InsteadOf own={own} line={line} now={now} arrived={own !== undefined && own.id === signed} />
+        {/* Beside the steps and not inside them: it stays, with its word and the focus, when the business it is about goes. */}
+        <SignedOrders business={own?.id ?? signed ?? -1} />
+        {own ? null : line.ways.some((one) => one.open) ? (
+          <Launching
+            view={view}
+            profile={profile}
+            line={line}
+            now={now}
+            kept={kept}
+            keep={(change) => setKept((all) => ({ ...all, ...change }))}
+            onSigned={(business) => {
+              setSigned(business);
+              setKept((all) => ({ ...all, moved: false }));
+            }}
+          />
+        ) : null}
+      </Under>
     </div>
   );
 }

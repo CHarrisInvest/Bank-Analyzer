@@ -4,11 +4,11 @@
  * business's own mode. The engine's sentences stay as they were written and are said again here. Pure, so that each is tested.
  */
 import { bankConfig, businessesUi, homeUi, type ControlMode, type DecisionArea } from '@denovo/config';
-import type { Alert, DecisionPatch, DeskTerms, MonthRef, PayIn, TermsPlan } from '@denovo/sim';
+import type { DecisionPatch, DeskTerms, MonthRef, PayIn, TermsPlan } from '@denovo/sim';
 import { formatMoneyFull } from '@denovo/ui/format';
 import { plain, tell } from './business-words';
 import { monthNameAt } from './figures';
-import type { EngineApi } from './engine/api';
+import type { EngineApi, NamedAlert } from './engine/api';
 import { alertText, AREA_NAMES } from './labels';
 import { askedText, awaited, barText, closingOwes, dollars, isPurchase, leftAs, lineClosed, lineName, pageLink, waitsOf, type BusinessesView } from './screens/businesses/words';
 
@@ -84,13 +84,13 @@ export interface AlertLine {
   readonly link: { readonly to: string; readonly name: string } | null;
 }
 /** The news of a service that stopped with its business names the one it waits for; where that never comes back to it, it says so. */
-function saidOf(alert: Alert, c: BusinessesView['cases'][number] | undefined): string {
+function saidOf(alert: NamedAlert, c: BusinessesView['cases'][number] | undefined): string {
   const says = alertText(alert), closed = c && leftAs(c) ? c.standing.bars.find((bar) => lineClosed(bar) !== null) : undefined, needs = /Requires active \w+/.exec(alert.policy ?? '')?.[0];
   return closed && needs ? says.replace(barText(needs), barText(closed)) : says;
 }
 const ORDER: readonly AlertKindOfNews[] = ['serious', 'answer', 'notice', 'news'];
 /** The month's alerts by what they ask of the player, the gravest first. News of a business needs an answer only while something of it waits for one. */
-export function alertLines(alerts: readonly Alert[], view: BusinessesView | null, owing?: Owing): AlertLine[] {
+export function alertLines(alerts: readonly NamedAlert[], view: BusinessesView | null, owing?: Owing): AlertLine[] {
   const waits = new Map((view ? waitingOf(view, owing).answers : []).map((one) => [one.id, one]));
   return alerts
     .map((alert): AlertLine => {

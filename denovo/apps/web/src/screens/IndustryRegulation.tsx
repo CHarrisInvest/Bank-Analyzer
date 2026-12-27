@@ -3,6 +3,7 @@ import { ASSESSMENT_PRICINGS, ENFORCEMENT_ACTIONS, PCA_CATEGORIES, RESOLUTION_KI
 import type { CapitalView, CraView, EnforcementView, FailuresView, InsuranceView, SupervisionView, ThresholdsView } from '@denovo/sim';
 import { DataTable, Figure, Figures, Panel, formatMoney, formatNumber, type DataColumn } from '@denovo/ui';
 import { NOTED } from '../components/noted';
+import { LIST_HEIGHT } from '../components/table-room';
 import { monthShortAt, share } from '../figures';
 import { CAPITAL_CATEGORY_NAMES } from '../labels';
 import { ACTION_NAMES, FAILURE_REASON_NAMES, PRICING_NAMES, RESOLUTION_NAMES, craRatingName } from '../regulation';
@@ -98,9 +99,7 @@ function Failures({ view }: { readonly view: FailuresView }) {
       <Panel title="The latest closures" flush>
         {rows.length ? <p className={table.note}>Scroll across for resolution costs or use the arrow keys in the table. End moves to the payoff estimate.</p> : null}
         {rows.length > 0 ? (
-          <div className={styles.tableBox}>
-            <DataTable label="Banks closed" rows={rows} columns={columns} rowId={(row) => `${String(row.bank)}-${String(row.month)}`} defaultView={{ sort: [{ id: 'when', desc: true }], hidden: [], filter: '' }} filterPlaceholder="Filter by bank" exportName="closed-banks" emptyText="No bank matches the filter." height="100%" />
-          </div>
+          <DataTable label="Banks closed" rows={rows} columns={columns} rowId={(row) => `${String(row.bank)}-${String(row.month)}`} defaultView={{ sort: [{ id: 'when', desc: true }], hidden: [], filter: '' }} filterPlaceholder="Filter by bank" exportName="closed-banks" emptyText="No bank matches the filter." height={LIST_HEIGHT} />
         ) : (
           <p className={table.note}>No bank has been closed. A bank critically undercapitalized for three month ends running, with no tangible equity left, or that cannot repay what it borrowed in an emergency, is closed and marketed to the banks in or beside its counties.</p>
         )}
@@ -179,9 +178,7 @@ function Supervision({ supervision, enforcement, capital, cra, insurance, thresh
           <p className={table.muted}>A memorandum of understanding is private; formal agreements and consent orders are made public, and are listed here. A bank under one turns around: tighter credit, no growth and no dividends, its costs cut toward its peers’.</p>
         </div>
         {rows.length > 0 ? (
-          <div className={styles.tableBox}>
-            <DataTable label="Public enforcement actions" rows={rows} columns={columns} rowId={(row) => String(row.bank)} defaultView={{ sort: [{ id: 'assets', desc: true }], hidden: [], filter: '' }} filterPlaceholder="Filter by bank" exportName="enforcement-actions" emptyText="No bank matches the filter." height="100%" />
-          </div>
+          <DataTable label="Public enforcement actions" rows={rows} columns={columns} rowId={(row) => String(row.bank)} defaultView={{ sort: [{ id: 'assets', desc: true }], hidden: [], filter: '' }} filterPlaceholder="Filter by bank" exportName="enforcement-actions" emptyText="No bank matches the filter." height={LIST_HEIGHT} />
         ) : (
           <p className={table.note}>No bank is under a formal agreement or a consent order.</p>
         )}

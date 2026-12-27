@@ -15,14 +15,17 @@ import {
   Figures,
   formatMoney,
   ModeBadge,
+  Panel,
   Seal,
   SegmentedControl,
   Sparkline,
+  SubHeading,
   Tab,
   TabList,
   TabPanel,
   Tabs,
   TextField,
+  Under,
   UiProvider,
   type DataColumn,
   type TableView,
@@ -226,6 +229,27 @@ describe('DataTable', () => {
   it('says so when there is nothing to show', () => {
     render(<DataTable rows={[]} columns={COLUMNS} rowId={(r: Row) => r.id} label="Empty" />);
     expect(screen.getByText('Nothing to show yet.')).toBeTruthy();
+  });
+});
+
+describe('headings', () => {
+  const levels = () => [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((one) => `${one.tagName} ${one.textContent ?? ''}`);
+  it('of a panel stand under the page’s own, and what is in it one deeper', () => {
+    render(
+      <>
+        <h1>Lending</h1>
+        <Panel title="Products"><SubHeading>What it affects</SubHeading><Panel title="Within it"><SubHeading>Deeper</SubHeading></Panel></Panel>
+        <Panel><SubHeading>In one without a title</SubHeading></Panel>
+        <h2>A business</h2>
+        <Under><Panel title="Where it stands"><SubHeading>When it ends</SubHeading></Panel></Under>
+      </>,
+    );
+    expect(levels()).toEqual(['H1 Lending', 'H2 Products', 'H3 What it affects', 'H3 Within it', 'H4 Deeper', 'H2 In one without a title', 'H2 A business', 'H3 Where it stands', 'H4 When it ends']);
+    expect(screen.getByRole('region', { name: 'Where it stands' })).toBeTruthy();
+  });
+  it('of a panel in a window stand under the window’s title, wherever it was opened from', () => {
+    render(<Under><Under><Dialog open onOpenChange={() => undefined} title="Changes"><Panel title="Orders">None</Panel></Dialog></Under></Under>);
+    expect(levels()).toEqual(['H2 Changes', 'H3 Orders']);
   });
 });
 

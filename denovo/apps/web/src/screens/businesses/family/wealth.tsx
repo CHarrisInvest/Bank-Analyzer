@@ -1,7 +1,7 @@
 /** The investment program, private banking and the registered advisers (12_business_lines.md §4.4; Stage 35, E7): whose clients they are, what moved their assets, the services of a program and their terms, its people and its months; the handing on of its clients; and what a launch costs. */
 import { launchForm, wealthUi } from '@denovo/config';
 import type { BrokerageView, DealerView, DeliveryView, MonthRef, WealthView } from '@denovo/sim';
-import { Figure, Figures, Panel, cx } from '@denovo/ui';
+import { Figure, Figures, Panel, cx, SubHeading } from '@denovo/ui';
 import { useEffect, useState } from 'react';
 import { NOTED } from '../../../components/noted';
 import { TableScroll } from '../../../components/TableScroll';
@@ -315,7 +315,7 @@ export function WealthTerms(props: TermsProps) {
       <TermFields {...props} fields={plain} />
       {services.length > 0 ? (
         <section aria-label="Services beside plain trading" className={table.stack}>
-          <h4>Services beside plain trading</h4>
+          <SubHeading>Services beside plain trading</SubHeading>
           <p className={table.muted}>{words.launch.broker}</p>
           <TermFields {...props} fields={services} />
         </section>

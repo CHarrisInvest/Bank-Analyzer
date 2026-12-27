@@ -1,6 +1,7 @@
 import type { MarketRow } from '@denovo/sim';
 import { DataTable, Figure, Figures, Panel, formatMoney, formatMoneyFull, formatNumber, formatPercent, type DataColumn } from '@denovo/ui';
 import { useEffect, useMemo, useState } from 'react';
+import { LIST_HEIGHT } from '../components/table-room';
 import type { Place } from '../data/assets';
 import { useGameData } from '../data/use-game-data';
 import type { MarketCountyView } from '../engine/api';
@@ -221,21 +222,19 @@ export function MarketsScreen() {
         </Figures>
       </Panel>
       <Panel title="Counties" flush>
-        <div className={styles.tableBox}>
-          <DataTable
-            label="County markets"
-            rows={rows}
-            columns={COLUMNS}
-            rowId={(row) => String(row.county)}
-            selectedId={String(index)}
-            onSelect={(_, row) => setSelected(row.county)}
-            defaultView={{ sort: [{ id: 'deposits', desc: true }], hidden: ['offices', 'noOffice', 'yourLoans'], filter: '' }}
-            filterPlaceholder="Filter by county or state"
-            exportName="county-markets"
-            emptyText="No county matches the filter."
-            height="100%"
-          />
-        </div>
+        <DataTable
+          label="County markets"
+          rows={rows}
+          columns={COLUMNS}
+          rowId={(row) => String(row.county)}
+          selectedId={String(index)}
+          onSelect={(_, row) => setSelected(row.county)}
+          defaultView={{ sort: [{ id: 'deposits', desc: true }], hidden: ['offices', 'noOffice', 'yourLoans'], filter: '' }}
+          filterPlaceholder="Filter by county or state"
+          exportName="county-markets"
+          emptyText="No county matches the filter."
+          height={LIST_HEIGHT}
+        />
       </Panel>
       {place && detail?.view ? <CountyDetail place={place} view={detail.view} /> : null}
     </div>

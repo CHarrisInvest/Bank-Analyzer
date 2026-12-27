@@ -2,6 +2,7 @@ import { economyUiConfig } from '@denovo/config';
 import type { EconomyNews, EconomyView, IndicatorView } from '@denovo/sim';
 import { DataTable, Figure, Figures, Panel, Sparkline, TimeSeriesChart, formatCount, formatNumber, type DataColumn } from '@denovo/ui';
 import { useMemo, useState } from 'react';
+import { TALL_LIST_HEIGHT } from '../../components/table-room';
 import { useView } from '../../state/use-view';
 import styles from './Economy.module.css';
 import { GROUP_LABELS, Guidance, INDICATORS, Unavailable, bps, drivenSentence, monthAfter, monthLabel, monthShortLabel, monthsFrom, note, plain, points, quarterLabel, rate, share } from './shared';
@@ -162,9 +163,7 @@ export function NationalScreen() {
       </div>
       <div className={styles.split}>
         <Panel title="Indicators" flush>
-          <div className={styles.tableBox}>
-            <DataTable label="Economic indicators" rows={rows} columns={tableColumns} rowId={(r) => r.id} selectedId={row?.id ?? null} onSelect={(id) => setSelected(id)} filterPlaceholder="Filter indicators" exportName="economy-indicators" emptyText="No indicator matches the filter." height="100%" />
-          </div>
+          <DataTable label="Economic indicators" rows={rows} columns={tableColumns} rowId={(r) => r.id} selectedId={row?.id ?? null} onSelect={(id) => setSelected(id)} filterPlaceholder="Filter indicators" exportName="economy-indicators" emptyText="No indicator matches the filter." height={TALL_LIST_HEIGHT} />
         </Panel>
         {row ? <Detail row={row} view={view} /> : null}
       </div>

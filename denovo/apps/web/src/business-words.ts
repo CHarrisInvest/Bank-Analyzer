@@ -291,7 +291,7 @@ export function tell(sentence: string, desk = false): { readonly about: string |
   const body = line ? (logged?.[2] ?? '') : sentence;
   const told = (says: string, subject: string | null) => ({ about: line ? lineName(line) : subject ? (words.subjects[subject] ?? lineName(subject)) : null, says });
   const fixed = words.events.find((entry) => entry.code === body);
-  if (fixed) return told(fixed.says, null);
+  if (fixed) return told(fixed.says, fixed.about ?? null);
   for (const [pattern, subject, says] of line || desk ? [...RULES, LAST] : RULES) {
     const parts = pattern.exec(body)?.slice(1);
     if (parts) return told(says(...parts), typeof subject === 'function' ? subject(...parts) : subject);
@@ -302,9 +302,9 @@ export function tell(sentence: string, desk = false): { readonly about: string |
   return told(line ? ended(capital(plain(body))) : plain(body), null);
 }
 
-/** A sentence the engine wrote of a business, said to the player: the business by name, amounts in dollars, months by name. */
-export function eventText(sentence: string): string {
-  const { about, says } = tell(sentence);
+/** A sentence the engine wrote of a business, said to the player: the business by name, amounts in dollars, months by name. `line`: the business's own, where it is known; the sentence alone may say no more than its family. */
+export function eventText(sentence: string, line?: string): string {
+  const { about: family, says } = tell(sentence), about = line === undefined ? family : lineName(line);
   return about ? `${about}: ${says}` : says;
 }
 

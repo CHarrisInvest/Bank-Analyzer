@@ -75,7 +75,7 @@ function Planner({ view, counties, states }: { readonly view: NetworkView; reado
       { id: 'deposits', header: 'Deposit market', kind: 'number', value: (c) => c.deposits, format: (v) => formatMoney(v as number), width: 156, description: 'Deposits held by banks and credit unions in the county, plus what households without an account could bring.' },
       { id: 'yours', header: 'Your offices', value: (c) => offices(here.get(c.idx)?.branches ?? 0, here.get(c.idx)?.loanOffices ?? 0), width: 170 },
       { id: 'population', header: 'Population', kind: 'number', value: (c) => c.population, format: (v) => formatCount(v as number) },
-      { id: 'banks', header: 'Banks based here', kind: 'number', value: (c) => c.banksBased, width: 132 },
+      { id: 'banks', header: 'Banks based here', kind: 'number', value: (c) => c.banksBased, width: 160 },
     ],
     [here],
   );
@@ -110,20 +110,18 @@ function Planner({ view, counties, states }: { readonly view: NetworkView; reado
             <Field label="State">
               {(control) => <Select {...control} className={cx(styles.stateSelect)} value={state} onValueChange={setState} options={[{ value: ALL_STATES, label: 'All states' }, ...states.map((s) => ({ value: s.abbr, label: s.name }))]} />}
             </Field>
-            <div className={styles.countyTable}>
-              <DataTable
-                label="Counties"
-                rows={rows}
-                columns={columns}
-                rowId={(c) => String(c.idx)}
-                selectedId={String(county)}
-                onSelect={(_, picked) => setCounty(picked.idx)}
-                defaultView={{ sort: [{ id: 'deposits', desc: true }], hidden: [], filter: '' }}
-                filterPlaceholder="Filter counties"
-                emptyText="No county matches the filter."
-                height="100%"
-              />
-            </div>
+            <DataTable
+              label="Counties"
+              rows={rows}
+              columns={columns}
+              rowId={(c) => String(c.idx)}
+              selectedId={String(county)}
+              onSelect={(_, picked) => setCounty(picked.idx)}
+              defaultView={{ sort: [{ id: 'deposits', desc: true }], hidden: [], filter: '' }}
+              filterPlaceholder="Filter counties"
+              emptyText="No county matches the filter."
+              height={300}
+            />
           </div>
           <div className={styles.quote}>
             <div onFocus={() => setTopic('officeKind', 'Kind of office')}>

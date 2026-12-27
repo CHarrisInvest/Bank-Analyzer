@@ -138,12 +138,12 @@
   flex-wrap: nowrap;
 }
 
-.chosen > section > header > h3 {
+.chosen > section > header > :first-child {
   flex: 1;
   min-width: 0;
 }
 
-.chosen > section > header > h3 + div {
+.chosen > section > header > :first-child + div {
   flex: none;
 }
 
@@ -789,7 +789,7 @@
   padding: var(--space-4) var(--space-5);
   border-left: 2px solid var(--rule-strong);
 }
-.explained h4 {
+.explained [data-sub] {
   font-weight: 600;
 }
 .explained p {

@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ChartFrame, ColumnChart, Gauge, PointChart, tableHeight, TimeSeriesChart, UiProvider, DENSITY } from '../src/index';
+import { layOut, wrap } from '../src/charts/axis-labels';
+import { grownHeight } from '../src/table/height';
 
 beforeAll(() => {
   // jsdom lays nothing out: give charts a width so they draw.
@@ -151,11 +153,40 @@ describe('Gauge', () => {
   });
 });
 
+describe('the names under a chart once the text has grown', () => {
+  /** Ten px a letter. */
+  const measure = (text: string) => text.length * 10;
+  it('go over several lines where every word fits between two columns, and are all written', () => {
+    expect(layOut(['Small businesses', 'Local governments', 'Households'], 120, 8, measure)).toEqual({ every: 1, first: 0, lines: [['Small', 'businesses'], ['Local', 'governments'], ['Households']] });
+    // Two short words share a line.
+    expect(wrap('Q1 2026 so far', 80, measure)).toEqual(['Q1 2026', 'so far']);
+  });
+  it('are fewer where a word does not fit, with room for each and the one that is kept among them', () => {
+    // "governments" is 110 px and 8 apart from the next: two columns of 60 px hold it.
+    const { every, first, lines } = layOut(['Small', 'Local governments', 'Wealthy', 'Larger'], 60, 8, measure, 3);
+    expect([every, first, lines]).toEqual([2, 1, [[], ['Local', 'governments'], [], ['Larger']]]);
+    for (const line of lines.flat()) expect(measure(line)).toBeLessThanOrEqual(2 * 60 - 8);
+  });
+  it('are one where there is no room at all', () => {
+    expect(layOut(['One', 'Two'], 0, 8, measure).every).toBe(2);
+    expect(layOut([], 40, 8, measure).lines).toEqual([]);
+  });
+});
+
 describe('tableHeight', () => {
   it('is the rows, the header and the toolbar at the density\'s sizes', () => {
     const { rowHeight, controlHeight } = DENSITY.comfortable;
     expect(tableHeight(9, 'comfortable')).toBe(9 * rowHeight + rowHeight + 4 + controlHeight + 26 + 2);
     expect(tableHeight(9, 'comfortable', false)).toBe(10 * rowHeight + 6);
     expect(tableHeight(9, 'touch')).toBeGreaterThan(tableHeight(9, 'compact'));
+  });
+  it('grows with the text by its header and rows alone, whether it was given in px or by the window', () => {
+    // Nine rows, the header and its 6 px, twice over; the toolbar takes what it takes, and there is room for a bar that scrolls sideways.
+    expect(grownHeight(tableHeight(9, 'comfortable'), 2, 'comfortable', true)).toBe(`calc((${String(10 * 32 + 6 + 56)}px - 56px) * 2 + 17px)`);
+    expect(grownHeight('min(46vh, 480px)', 1.5, 'comfortable', false)).toBe('calc((min(46vh, 480px) - 0px) * 1.5 + 17px)');
+    expect(grownHeight('100%', 2, 'compact', false, '30vh')).toBe('calc((30vh - 0px) * 2 + 17px)');
+  });
+  it('is left alone at the usual size, and where the rows or the container set it', () => {
+    expect([grownHeight(400, 1, 'comfortable', true), grownHeight('auto', 2, 'comfortable', true), grownHeight('100%', 2, 'comfortable', true), grownHeight(undefined, 2, 'comfortable', true), grownHeight('100%', 1, 'comfortable', true, '30vh')]).toEqual([null, null, null, null, null]);
   });
 });

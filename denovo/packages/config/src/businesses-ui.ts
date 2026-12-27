@@ -113,7 +113,7 @@ export const businessesUiSchema = versioned(1, {
   /** Why the engine refuses an order of a business, where it says so in a word of its own (beside `bars`). */
   refusals: z.array(mendable).min(1).refine(once, TWICE),
   /** What the engine writes of a business as it happens, where the sentence is always the same: a saved sentence is never reworded, and is put in these words on the screen. */
-  events: z.array(translation).min(1).refine(once, TWICE),
+  events: z.array(translation.extend({ /** The line, or the subject, a sentence is about that does not say so itself. */ about: line.optional() })).min(1).refine(once, TWICE),
   /** What a line of the month's change list is about, by the part of its control after "business.", where that is no line of the catalog. */
   subjects: z.record(line, sentence),
   /** What about it changed, by the last part of the control. */
@@ -127,6 +127,7 @@ export const businessesUiSchema = versioned(1, {
   const fail = (message: string) => ctx.addIssue({ code: 'custom', message });
   for (const id of known) if (!words.lines[id] || placed.filter((other) => other === id).length !== 1) fail(`${id} needs a name and one family`);
   for (const id of [...placed, ...Object.keys(words.lines), ...Object.values(words.products), ...Object.keys(words.inSentence)]) if (!known.includes(id)) fail(`${id} is no line of business`);
+  for (const { code, about } of words.events) if (about !== undefined && !known.includes(about) && !(about in words.subjects)) fail(`${code} is about nothing known`);
   if (new Set(names).size !== names.length) fail('Two lines share a name');
 });
 export type BusinessesUiConfig = z.infer<typeof businessesUiSchema>;

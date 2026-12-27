@@ -3,7 +3,7 @@ import { openBusinesses } from './business-saves';
 import { corporateSave } from './corporate-fixture';
 import { looksRight, still } from './looks';
 import { openOn } from './loan-saves';
-import { openSave, prepare } from './support';
+import { firstHeading, openSave, prepare } from './support';
 import { marketAssets, type BusinessGame } from '../test/business-games';
 import { closingGame } from '../test/closing-game';
 import { buildMarketFixtureData } from '../test/fixture-data';
@@ -45,7 +45,7 @@ const PAGES: readonly (readonly [BusinessGame, readonly number[], readonly strin
 /** Goes to a screen and waits until it has all it asks the engine for. */
 async function show(page: Page, path: string): Promise<void> {
   await page.evaluate((to) => { location.hash = to; }, `#/play/${path}`);
-  await expect(page.getByRole('main').getByRole('heading', { level: 3 }).first()).toBeVisible();
+  await expect(firstHeading(page)).toBeVisible();
   await still(page);
 }
 
