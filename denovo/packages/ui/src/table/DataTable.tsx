@@ -265,6 +265,26 @@ export function DataTable<T>({
     },
     [modelRows.length, shown.length, virtualizer],
   );
+  // Reveals a cell's column beyond the pinned name.
+  const revealColumn = (cell: HTMLElement) => {
+    const box = viewportRef.current;
+    if (!box) return;
+    const boundary = box.getBoundingClientRect();
+    const pinned = cell.parentElement?.firstElementChild?.getBoundingClientRect().right ?? boundary.left;
+    const rect = cell.getBoundingClientRect();
+    const right = boundary.left + box.clientWidth;
+    if (rect.left < pinned) box.scrollLeft += rect.left - pinned;
+    else if (rect.right > right) box.scrollLeft += Math.min(rect.right - right, rect.left - pinned);
+  };
+  // Rows and columns grow with the text, and so does the page: the cell in use stays in view.
+  useEffect(() => {
+    const cell = document.activeElement;
+    if (!(cell instanceof HTMLElement) || !viewportRef.current?.contains(cell)) return;
+    const { row, column } = cell.dataset;
+    if (Number(row ?? HEADER_ROW) >= 0) virtualizer.scrollToIndex(Number(row));
+    cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (Number(column ?? 0) > 0) revealColumn(cell);
+  }, [scale, virtualizer]);
   useEffect(() => {
     if (!focusWanted.current) return;
     let tries = 0;
@@ -274,16 +294,8 @@ export function DataTable<T>({
       if (cell) {
         focusWanted.current = false;
         cell.focus({ preventScroll: activeRow >= 0 });
-        // The virtualizer handles vertical movement. Reveal the column beyond the pinned name.
-        const box = viewportRef.current;
-        if (box && activeColumn > 0) {
-          const boundary = box.getBoundingClientRect();
-          const pinned = cell.parentElement?.firstElementChild?.getBoundingClientRect().right ?? boundary.left;
-          const rect = cell.getBoundingClientRect();
-          const right = boundary.left + box.clientWidth;
-          if (rect.left < pinned) box.scrollLeft += rect.left - pinned;
-          else if (rect.right > right) box.scrollLeft += Math.min(rect.right - right, rect.left - pinned);
-        }
+        // The virtualizer handles vertical movement.
+        if (activeColumn > 0) revealColumn(cell);
       } else if (tries++ < 5) {
         // The row has been scrolled to but not drawn yet.
         frame = requestAnimationFrame(focus);

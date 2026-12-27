@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "source": "Words of equipment leasing and of securitization (12 §4.3, IDs 20 and 34; Stage 35, E6). Figures the rules hold are named by their place. First judgments of the screen alone: the shape an issue is proposed in (`proposed`), the margin over what investors ask now that the bank is proposed to accept (`margin`), and the kinds of company that leases and loans are handed to.",
+  "how": {
+    "leases": [
+      { "title": "What it does", "says": "The bank buys equipment a customer has chosen and leases it out. Rents pay back the cost, but for what the equipment is counted on to be worth at the end." },
+      { "title": "Who brings the leases", "says": "The bank’s own lenders, and an equipment dealer where the agreement names one. The dealer is paid {percent:equipment.vendorFee} of each lease it brings, and some of its leases are disputed and lost." },
+      { "title": "How many it can sign", "says": "One lender signs about {count:equipment.files} leases a month. Looking after the leases there are takes a part of that time, and one more person serves about {count:equipment.support} of them." },
+      { "title": "The end of a lease", "says": "The user buys the equipment, gives it back or goes on for {months:equipment.extension}, as the lease has it. What is given back is sold in the month after, for less when business is bad." },
+      { "title": "Losses", "says": "A lease whose rents stay behind for more than three months is written off, and the equipment is taken back and sold. About {percent:equipment.cure} of those behind catch up in a month." },
+      { "title": "Closing", "says": "No lease is signed any more. Those there are run to their ends, or another company serves them. The leases themselves stay with the bank." }
+    ],
+    "pools": [
+      { "title": "What it does", "says": "The bank puts loans it has made into a trust, and investors buy notes that are paid from them. The bank gets its money back at once." },
+      { "title": "Three kinds of note", "says": "The safest notes are paid first and pay the least. The middle notes come next. What is left goes to the last notes, which bear losses first and are sold at a price far under their face." },
+      { "title": "What the bank keeps", "says": "By law at least {percent:securitization.minimum} of every kind of note. With {percent:securitization.maxRetention} or more it still bears the risk, and its capital is not freed." },
+      { "title": "What it costs", "says": "Lawyers, the rating, the trustee and the bankers cost the same for a small issue as for a large one: {cents:securitization.legal}, {cents:securitization.rating}, {cents:securitization.trustee} and {cents:securitization.structure}. It pays for issues of {cents:securitization.bands.volume.0} a year and more." },
+      { "title": "When it fails", "says": "Investors may decline, or the rating may come out too low. The lawyers and the rating are paid all the same." },
+      { "title": "Closing", "says": "No loans are sold any more. The bank goes on collecting for the issues there are until the last is paid, or another company does. Watching them costs {cents:securitization.monitor} a month for each and {cents:securitization.step} in all until then, which may be for as long as the loans run." }
+    ]
+  },
+  "options": { "purchase": "The user buys it", "return": "It is given back", "renew": "The lease goes on" },
+  "ranks": { "senior": "Safest notes", "mezzanine": "Middle notes", "residual": "Last notes" },
+  "excluded": {
+    "Seasoning": "Made less than {months:securitization.minimumAge} ago",
+    "Tier": "Credit too weak to be sold",
+    "Arrears": "Too much of it is behind",
+    "No current unencumbered receivables": "None free and paid on time",
+    "Matured": "About to be repaid"
+  },
+  "refused": {
+    "Structure": "The last notes are too small to bear the first losses, or one of the kinds is empty.",
+    "Rating": "The safest notes would not get the rating asked for. Make them a smaller part.",
+    "Transfer failed": "The loans would not leave the bank’s books.",
+    "Rated cash shortfall": "The loans would not pay enough to cover what the rated notes are promised.",
+    "Investor declined": "Investors would ask for more than the most the bank pays, or would not take so much."
+  },
+  "proposed": { "senior": 0.8, "mezzanine": 0.12, "part": 0.5 },
+  "margin": 0.01,
+  "orders": {
+    "issue": { "name": "Sell loans in an issue", "apply": "Sign the issue", "says": "Choose the loans, then how the notes are cut. It is carried out as the month is played, on the loans as they stand then." },
+    "poolTerms": { "name": "Set how it works", "apply": "Set its terms", "says": "How much it may sell by itself and how closely it is watched. No rule sells loans: each issue is signed by you." },
+    "poolHandover": { "name": "Hand over the collecting", "apply": "Hand it over", "says": "The company named collects the loans of every issue from this month, and has the fees for it. Where another company collects them already, nothing changes. What the bank keeps of the notes stays with the bank." },
+    "leaseTerms": { "name": "Set how it works", "apply": "Set its terms", "says": "How many leases it signs, which it looks at twice, and what becomes of those that fall behind." },
+    "leaseHandover": { "name": "Hand its leases to another company", "apply": "Hand them over", "says": "The company named serves every lease from this month, for a fee. The leases, the equipment and what may be lost on them stay with the bank." }
+  },
+  "ways": {
+    "sale": { "name": "Sell them", "says": "The loans leave the bank’s books, with a gain or a loss at once." },
+    "funding": { "name": "Borrow on them", "says": "The loans stay on the bank’s books and in its capital. The notes are a debt that they repay." }
+  },
+  "companies": { "lease": "Lease servicer", "pool": "Loan servicer" },
+  "topics": {
+    "loans": { "label": "Loans of the issue", "what": "Which of the bank’s loans go into the trust, by credit and by when they were made, and how much of each.", "affects": ["Loans and the income from them", "Cash", "The rating", "What the issue costs beside its size"], "risks": "Only loans of the {count:securitization.tiers} strongest credit tiers that are {months:securitization.minimumAge} old, paid on time and pledged to nobody can go in, and no more than {percent:securitization.weakShare} of the issue may be of the weakest of those. Loans repaid before the month is played can undo the issue.", "peers": "Banks do not report the loans behind each issue, so no figure of theirs is shown." },
+    "senior": { "label": "Safest notes", "what": "The part of the loans that the safest notes are backed by.", "affects": ["What investors pay", "The rating"], "risks": "The larger this part, the less stands under it to bear losses, and the rating falls. An issue without the rating asked for fails and costs money all the same.", "peers": "Banks do not report how each issue is cut, so no figure of theirs is shown." },
+    "mezzanine": { "label": "Middle notes", "what": "The part that the middle notes are backed by. What is left after both goes to the last notes.", "affects": ["What investors pay", "What bears the first losses"], "risks": "The last notes have to be {percent:securitization.minimumResidual} of the loans or more, or the issue fails.", "peers": "Banks do not report how each issue is cut, so no figure of theirs is shown." },
+    "retain": { "label": "Kept by the bank", "what": "The part of each kind of note that the bank holds until it is paid.", "affects": ["Cash raised", "Capital", "What may still be lost"], "risks": "The law asks for {percent:securitization.minimum}. The bank’s part of the last notes loses first.", "peers": "The law asks the same of every bank. Banks do not report what they keep beyond it." },
+    "limit": { "label": "Most paid on the safest notes", "what": "The highest yearly rate the bank accepts on the safest notes. The others pay more, by what investors ask.", "affects": ["Whether the issue goes through", "What it brings in"], "risks": "If investors ask for more on the day, the issue fails, and the lawyers and the rating are paid all the same.", "peers": "Market rates are under Economy. Banks do not report what each issue paid." },
+    "rating": { "label": "Lowest rating accepted", "what": "The rating of the safest notes under which the bank does not sell.", "affects": ["Whether the issue goes through", "What investors ask"], "risks": "Lower-rated notes pay more, and fewer investors buy them.", "peers": "Banks do not report the ratings of each issue here, so none are shown." },
+    "way": { "label": "Sell or borrow", "what": "Whether the loans leave the bank’s books or stay there with the notes as a debt.", "affects": ["Loans, debt and capital", "Whether a gain or a loss is booked at once"], "risks": "Borrowing frees no capital. A sale can bring a loss as it is made.", "peers": "Banks do both. They report the sums and not the reasons." },
+    "servicing": { "label": "Who collects the loans", "what": "Whether the bank goes on collecting the loans it sells, for a yearly fee of {percent:securitization.service} of what is left.", "affects": ["Fee income", "Work with loans that fall behind"], "risks": "Home loans need a mortgage servicing business of the bank’s that keeps the loans it sells.", "peers": "Banks report loans they collect for others as one sum, so no figure of theirs is shown here." },
+    "mode": { "label": "Who decides", "what": "Whether you set its room, a policy keeps to what you set, or a department head does.", "affects": ["How much it may sell in a month"], "risks": "Under a policy it uses {percent:securitization.limit} of its room at most once an issue has lost its rating or failed. A department head always keeps to that. Neither ever signs an issue.", "peers": "Banks do not publish who decides such things, so no figure of theirs is shown." },
+    "utilization": { "label": "Room it may use", "what": "The part of what its people can carry that may be sold in a month.", "affects": ["The largest issue"], "risks": "An issue larger than its room is not carried out.", "peers": "Banks do not publish this, so no figure of theirs is shown." },
+    "review": { "label": "Monthly review", "what": "A look at every issue each month by someone who had no part in it.", "affects": ["What the business costs", "Whether it may go on"], "risks": "It costs {cents:securitization.review} a month. Without it the business is stopped, and has to be started again.", "peers": "Banks do not publish what such reviews cost, so no figure of theirs is shown." },
+    "handPool": { "label": "Handing over the collecting", "what": "An order that has another company collect the loans of a closing business.", "affects": ["Fees for collecting, which end where the bank has them", "The work left for the bank"], "risks": "Watching the issues costs the bank the same as before, until the last is paid. It can be done once. What the bank keeps of the notes may still lose.", "peers": "Banks do not publish what they agree on this, so no figure of theirs is shown." },
+    "leasePace": { "label": "Time its people may fill", "what": "The part of its people’s time that may go into new leases.", "affects": ["New leases", "Cash", "How many are turned away"], "risks": "While loan pricing is not decided by hand, a month in which customers were turned away or leases disputed also slows the next one.", "peers": "Banks do not publish this, so no figure of theirs is shown." },
+    "leaseReview": { "label": "Look twice at large leases", "what": "A second look at every lease that is large for this bank.", "affects": ["Whether large leases can be signed", "What the business costs"], "risks": "It costs {cents:equipment.review} a lease. Without it a business whose usual lease is that large signs none.", "peers": "Banks do not publish this, so no figure of theirs is shown." },
+    "leaseModify": { "label": "Give users who fall behind more time", "what": "New dates for the rents of users who cannot pay on time.", "affects": ["Losses", "How long rents stay behind"], "risks": "About {percent:equipment.modification} of those behind for two months are put right this way in a month. Some would have paid without it.", "peers": "Banks report leases with new dates among all such loans, so no figure of theirs is shown here." },
+    "handLeases": { "label": "Handing leases over", "what": "An order that has another company serve the leases of a closing business.", "affects": ["What serving them costs", "The people left"], "risks": "It costs {cents:equipment.exit} once. After that the people and systems for them are paid no more, and the company is paid for each lease, which is dearer for one lease than serving it here. It can be done once.", "peers": "Banks do not publish what they agree on this, so no figure of theirs is shown." }
+  },
+  "figures": {
+    "invested": { "name": "In leases", "how": "What is left of the bank’s money in equipment on lease, or given back and not sold." },
+    "leases": { "name": "Leases", "how": "Counted at the usual size of one." },
+    "yield": { "name": "Yield", "how": "Interest of the month, at a year’s pace, over what is in leases." },
+    "residual": { "name": "Counted on at the ends", "how": "What the equipment is expected to be worth when the leases end." },
+    "used": { "name": "Time of its people used", "how": "New leases signed, over what its people could have signed." },
+    "signed": { "name": "New leases", "how": "What the equipment of the leases signed cost." },
+    "left": { "name": "Turned away", "how": "Leases it had won and did not sign, for want of people, cash or room." },
+    "interest": { "name": "Interest", "how": "The part of the rents that is not repayment, with what users pay to end a lease early." },
+    "resale": { "name": "Won or lost at the ends", "how": "What selling returned equipment brought, against what it was counted on to be worth." },
+    "ended": { "name": "Bought, given back and carried on", "how": "What was counted on at the ends of leases that ended in the month." },
+    "behind": { "name": "Behind", "how": "Leases whose rents are late, over all that is in leases." },
+    "losses": { "name": "Set aside for losses", "how": "What the allowance was raised by, with what was written off, less what came back." },
+    "commission": { "name": "Paid to those who bring leases", "how": "The dealer’s fee, and an outside company’s part of the fees." },
+    "people": { "name": "Its people", "how": "Salaries." },
+    "running": { "name": "Systems and service", "how": "The desk’s systems, serving each lease, and collecting late rents." },
+    "leaseResult": { "name": "Left before tax", "how": "Income less the lines of costs above. What it costs to fund the leases, its advertising, and the bank’s common costs are on Performance." },
+    "sold": { "name": "Loans put into issues", "how": "What was owed on them as they went in." },
+    "raised": { "name": "Paid by investors", "how": "For the notes the bank does not keep." },
+    "outstanding": { "name": "Left in its issues", "how": "Owed on the loans of all issues at the end of the month." },
+    "gain": { "name": "Gain or loss as loans were sold", "how": "What investors paid and what the bank keeps, against what the loans stood at." },
+    "kept": { "name": "Interest on notes it keeps", "how": "Passed to the bank’s own part of the notes." },
+    "marks": { "name": "Change in their worth", "how": "What the bank’s own part is worth now, against the month before." },
+    "fees": { "name": "Fees for collecting", "how": "On loans sold that the bank goes on collecting." },
+    "borrowed": { "name": "Loans it borrowed on", "how": "Their interest, less what investors are paid and what is set aside for losses." },
+    "issue": { "name": "Cost of issues", "how": "Lawyers, rating, trustee and bankers, with those of issues that failed, and an outside company’s part of the gain." },
+    "desk": { "name": "Watching the issues", "how": "The desk’s systems, the monthly review, and collecting loans that are behind." },
+    "poolResult": { "name": "Left before tax", "how": "The lines above together. The bank’s common costs, and what it costs to fund the notes it keeps, are on Performance." }
+  }
+}

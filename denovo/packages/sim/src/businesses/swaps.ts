@@ -18,6 +18,7 @@ import {log} from './lifecycle';
 import {profile,powers} from './powers';
 import type {RegionalModel} from '../regional/model';
 import {cellOf} from '../bank/material';
+import {ANOTHER_MONTH,firstOf,NOT_FILLED_IN,refused} from './refusals';
 import {deskCash} from './service';
 import {safe} from './settle';
 import {workingCopy} from '../corporate/books';
@@ -26,6 +27,7 @@ import {trustCash} from './securitization';
 import {takenBack} from './who-decides';
 import {inventory,registration,marks,servicePair,openPair,renewLeg,type Book,type Observation,type Pair,type Volume} from './swap-book';
 
+const NO_SWAPS='The bank has no swap business set up.';
 type Policy=NonNullable<SwapOrder['policy']>;
 interface Plan {
  month:number;cleared:number[];policy:Policy;order?:SwapOrder;expires:number;seats:number;review:boolean;finding:boolean;
@@ -75,33 +77,39 @@ function agreement(s:GameState,d:Desk){
  if(!b?.terms.swap)throw Error('Missing derivative authority');
  return {b,t:b.terms.swap};
 }
-/** Whether a desk may be given this order. A runoff, conversion or restart signed after it in the same month takes nothing from it. */
-function acceptable(c:Catalog,s:GameState,d:Desk,o:SwapOrder){
- if(d.completed!==undefined||o.id!==d.id||o.month!==s.meta.monthIndex)return false;
+export const SWAP_SIGNED='An order of its own is signed this month already. Withdraw that one to give another.';
+/** Why a desk may not be given this order; null where it may. A runoff, conversion or restart signed after it in the same month takes nothing from it. The checks as they always stood: the first that fails says why. */
+export function swapBar(c:Catalog,s:GameState,d:Desk,o:SwapOrder):string|null{
  const {b,t}=agreement(s,d);
  const reviewCure=o.policy?.review&&!o.policy.override&&!d.policy.review;
- if(o.tickets&&b.status!=='effective'||d.exit!==undefined&&!o.close&&!o.replace&&!reviewCure)return false;
- if(o.renew&&(o.renew.dealer!==t.dealer||o.renew.expires<=Math.max(d.expires,o.month)))return false;
- // A separately approved replacement restores a missing offset. It cannot
- // confer authority to originate, restart, extend or increase the client leg.
- if(o.replace&&b.status!=='effective'&&
-    (!['suspended','runoff'].includes(b.status)||o.replace.dealer.reset!==1))return false;
- if(o.close&&!d.book.pairs.some(x=>x.ticket.loan===o.close?.loan))return false;
- if(o.replace&&!d.book.pairs.some(x=>x.ticket.loan===o.replace?.loan&&!x.hedge))return false;
- if(o.tickets){
-  const list=inventory(c,s);
-  for(const a of o.tickets){
-   const l=list.find(x=>x.loan===a.loan);
-   if(!l?.eligible||l.borrower!==a.borrower||a.dealer!==t.dealer||a.dealer===a.borrower||
-    a.months>l.left||a.notional>l.owned||s.entityBooks?.swaps?.some(x=>x.id!==d.id&&x.pending?.tickets?.some(y=>y.loan===a.loan)))return false;
-  }
- }
- return true;
+ return firstOf([
+  [()=>d.completed!==undefined,'It has wound down for good.'],
+  [()=>o.id!==d.id,NO_SWAPS],
+  [()=>o.month!==s.meta.monthIndex,ANOTHER_MONTH],
+  [()=>o.tickets&&b.status!=='effective','It is not at work, and signs no swaps.'],
+  [()=>d.exit!==undefined&&!o.close&&!o.replace&&!reviewCure,'It is winding down, and signs nothing new.'],
+  [()=>o.renew&&(o.renew.dealer!==t.dealer||o.renew.expires<=Math.max(d.expires,o.month)),'It is renewed with the dealer it has, and to a later month than it runs to now.'],
+  // A separately approved replacement restores a missing offset. It cannot
+  // confer authority to originate, restart, extend or increase the client leg.
+  [()=>o.replace&&b.status!=='effective'&&(!['suspended','runoff'].includes(b.status)||o.replace.dealer.reset!==1),'While it is not at work, a dealer is replaced only by one whose rate is set anew every month.'],
+  [()=>o.close&&!d.book.pairs.some(x=>x.ticket.loan===o.close?.loan),'It has no such swap.'],
+  [()=>o.replace&&!d.book.pairs.some(x=>x.ticket.loan===o.replace?.loan&&!x.hedge),'That swap has its dealer still, or is gone.'],
+  [()=>{
+   if(!o.tickets)return false;
+   const list=inventory(c,s);
+   return o.tickets.some(a=>{
+    const l=list.find(x=>x.loan===a.loan);
+    return !l?.eligible||l.borrower!==a.borrower||a.dealer!==t.dealer||a.dealer===a.borrower||
+     a.months>l.left||a.notional>l.owned||s.entityBooks?.swaps?.some(x=>x.id!==d.id&&x.pending?.tickets?.some(y=>y.loan===a.loan));
+   });
+  },'One of the loans cannot carry a swap as it is made out: it is too weak, has one already, or the swap is larger or longer than the loan.'],
+ ]);
 }
+const acceptable=(c:Catalog,s:GameState,d:Desk,o:SwapOrder)=>swapBar(c,s,d,o)===null;
 export function submitSwaps(c:Catalog,s:GameState,order:SwapOrder):ValidationResult|null{
  const parsed=swapOrder.safeParse(order),o=parsed.data,d=s.entityBooks?.swaps?.find(x=>x.id===o?.id);
- if(!o||!d||d.pending||!s.entityBooks?.swaps||agreement(s,d).b.pending||!acceptable(c,s,d,o))
-  return {ok:false,issues:[{control:'swaps',code:'notAllowed'}]};
+ const why=!o?NOT_FILLED_IN:!d||!s.entityBooks?.swaps?NO_SWAPS:d.pending?SWAP_SIGNED:agreement(s,d).b.pending?'It is to be closed, handed over or started again this month, and takes no order beside that.':swapBar(c,s,d,o);
+ if(why||!o||!d||!s.entityBooks?.swaps)return refused('swaps',why??NO_SWAPS);
  s.entityBooks={...s.entityBooks,swaps:s.entityBooks.swaps.map(x=>x===d?{...d,pending:o}:x)};
  return null;
 }
@@ -378,6 +386,18 @@ export function settleSwaps(c:Catalog,s:GameState,regional:RegionalModel|null,ha
   if(d.exit!==undefined&&!d.book.pairs.length&&!d.book.recoveries.length&&!h.arrears&&!h.unpaid&&!h.cost)d.completed=m;
  }
  s.bank.clientSwaps=positions(ds);
+}
+/**
+ * What the desk would sign of its order for the month about to be played, on the loans, the cash and the rates of today. A forecast
+ * cannot say it: it holds the bank's large loans as parts of their cohorts, and finds none to sign a swap on. The month's own steps
+ * run on copies of what they change, with no failure drawn; nothing of the game is touched.
+ */
+export function swapsToday(c:Catalog,regional:RegionalModel|null,s:GameState,id:number):Close|null{
+ if(!s.decisions||!s.entityBooks?.swaps)return null;
+ const x:GameState={...s,changes:[],alerts:[],businesses:structuredClone(s.businesses),entityBooks:{...s.entityBooks,swaps:structuredClone(s.entityBooks.swaps)},bank:{...s.bank,ledger:workingCopy(s.bank.ledger)}};
+ lockSwaps(c,x);clearSwaps(c,x);settleSwaps(c,x,regional,undefined,null,null);
+ const h=x.entityBooks?.swaps?.find(d=>d.id===id)?.history.at(-1);
+ return h?.month===s.meta.monthIndex?h:null;
 }
 // Separate gross coupon lines even when the net remittance is zero.
 function tradeJournal(c:Catalog,l:Ledger,id:number,h:Close,prior:Close|undefined){

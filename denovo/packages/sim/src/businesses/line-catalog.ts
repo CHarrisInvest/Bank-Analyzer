@@ -15,6 +15,7 @@ import { submitBusiness } from './lifecycle';
 import { barMet, closesForGood, heldBy, type LineHeld } from './line-history';
 import { exposure, isParent, powers, profile, schedule } from './powers';
 import { leastCapital, proposedTerms } from './proposed-terms';
+import { accountsClaimed } from './settle';
 import { serviceLane, type ServiceLane } from './service-lane';
 
 type Mode = BusinessTerms['route']['mode'];
@@ -80,7 +81,10 @@ function wayOn(c: Catalog, s: GameState, p: AuthorityProfile, terms: BusinessTer
 /** What stops a launch on these terms now, by the game itself: nothing where it would be taken. The board's minutes of it are on `copy`. */
 function barsOn(c: Catalog, regional: RegionalModel | null, copy: GameState, terms: BusinessTerms): string[] {
   const refused = submitBusiness(c, regional, copy, { action: 'launch', month: copy.meta.monthIndex, id: copy.businesses.next, terms })?.issues[0];
-  return refused ? [refused.reason ?? ''] : [];
+  if (refused) return [refused.reason ?? ''];
+  // The game would take the proposal and then never set it up: it is stopped here, where it is drawn up.
+  const taken = accountsClaimed(copy, terms);
+  return taken ? [taken] : [];
 }
 
 function wayOf(c: Catalog, regional: RegionalModel | null, s: GameState, p: AuthorityProfile, mode: Mode): CatalogWay | null {

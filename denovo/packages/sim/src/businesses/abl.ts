@@ -29,23 +29,38 @@ interface Facility {
   verificationAt?: number; cureAt?: number; proceedsAt?: number; proceeds?: number;
 }
 export interface Book { next: number; lines: Facility[]; pipeline: number; successor?: string }
-export function invalidAblOrders(o: AblOrders, old: Book | undefined, month: number, exit: boolean) {
-  return (!!o.successor && (!exit || !!old?.successor || !old?.lines.length)) || o.notices.some(n => {
-    const f = old?.lines.find(x => x.id === n.id);
-    if (!f || (n.collateral === 'verified' && f.verificationAt !== undefined)) return true;
-    // A dated review can repair a failed file or report an adverse mark
-    // without authorizing another receipt or withdrawing a frozen draw.
-    if (n.status === 'review' && n.failedAt !== undefined)
-      return f.failedAt !== n.failedAt || !f.estate ||
-        (n.mark !== undefined && n.mark > f.mark && n.collateral !== 'verified') ||
-        !(n.collateral || n.hold || n.mark !== undefined || n.dilution !== undefined);
-    if (n.status === 'discharge' || n.status === 'liquidate')
-      return f.failedAt !== n.failedAt || (n.status === 'discharge' ? !f.pending || f.releaseAt !== undefined : !f.estate || f.proceeds !== undefined || Number(n.proceeds) > f.estate);
-    return f.failedAt !== undefined || (n.status === 'renew' && (exit || f.expires !== month)) ||
-      (n.status === 'withdraw' && (!f.pending || f.releaseAt !== undefined)) ||
-      (n.status === 'missed' && !f.funded) || (n.status === 'cure' && (f.cureAt !== undefined || (!f.late && !f.deficiency)));
-  });
+/** Why an order for one borrower would not be taken; null where it would. */
+export function ablNoticeBar(n: AblOrders['notices'][number], old: Book | undefined, month: number, exit: boolean): string | null {
+  const f = old?.lines.find(x => x.id === n.id);
+  if (!f) return 'The business has no such borrower.';
+  if (n.collateral === 'verified' && f.verificationAt !== undefined) return 'Its collateral is being checked already.';
+  // A dated review can repair a failed file or report an adverse mark
+  // without authorizing another receipt or withdrawing a frozen draw.
+  if (n.status === 'review' && n.failedAt !== undefined)
+    return f.failedAt !== n.failedAt ? 'It did not fail in that month.' : !f.estate ? 'Nothing is left to be claimed from that borrower.' :
+      n.mark !== undefined && n.mark > f.mark && n.collateral !== 'verified' ? 'Its stock is worth more only once that is checked.' :
+      !(n.collateral || n.hold || n.mark !== undefined || n.dilution !== undefined) ? 'The review says nothing new.' : null;
+  if (n.status === 'discharge' || n.status === 'liquidate')
+    return f.failedAt === undefined ? 'That borrower has not failed.' : f.failedAt !== n.failedAt ? 'It did not fail in that month.' :
+      n.status === 'discharge' ? (!f.pending ? 'No draw of that borrower’s waits to be paid.' : f.releaseAt !== undefined ? 'Its draw is being released already.' : null) :
+      !f.estate ? 'Nothing is left to be claimed from that borrower.' : f.proceeds !== undefined ? 'What it left is being sold already.' : Number(n.proceeds) > f.estate ? 'It is more than that borrower owes.' : null;
+  if (f.failedAt !== undefined) return 'That borrower has failed. What it owes is settled by a sale or a release alone.';
+  if (n.status === 'renew' && exit) return 'The business is winding down and renews no line.';
+  if (n.status === 'renew' && f.expires !== month) return 'A line can be renewed only in the month it ends.';
+  if (n.status === 'withdraw' && (!f.pending || f.releaseAt !== undefined)) return 'No draw of that borrower’s waits to be paid.';
+  if (n.status === 'missed' && !f.funded) return 'That borrower owes nothing.';
+  if (n.status === 'cure' && (f.cureAt !== undefined || (!f.late && !f.deficiency))) return 'That borrower is neither behind nor short of collateral.';
+  return null;
 }
+export function ablBar(o: AblOrders, old: Book | undefined, month: number, exit: boolean): string | null {
+  if (o.successor) {
+    if (!exit) return 'Its service is handed over only while the business winds down. Close it first.';
+    if (old?.successor) return 'Its service is handed over already.';
+    if (!old?.lines.length) return 'It has no borrowers left to hand over.';
+  }
+  return o.notices.map(n => ablNoticeBar(n, old, month, exit)).find(why => why !== null) ?? null;
+}
+export const invalidAblOrders = (o: AblOrders, old: Book | undefined, month: number, exit: boolean) => ablBar(o, old, month, exit) !== null;
 
 // Underwrite the entire commitment on the prior close. Existing tenders
 // rank ahead of discretionary growth, including after suspension or runoff.

@@ -15,8 +15,8 @@
     "onceWith": "The line is then closed to the bank for good, and every service that works through it with it: none of them can ever be started again.",
     "handed": "If the outside company’s proposal is refused, the bank is left without the line for good: its own desk closes now, and can never be started again.",
     "people": {
-      "stay": "Its people stay while there is work left, and are paid for {months:staffing.hiring.severanceMonths} after.",
-      "leave": "Its people leave as it closes, and are paid for {months:staffing.hiring.severanceMonths} more. What is left is followed without them, at a cost.",
+      "stay": "Its people stay while there is work left, and are paid for {after} after.",
+      "leave": "Its people leave as it closes, and are paid for {after} more. What is left is followed without them, at a cost.",
       "outside": "The outside company’s people see to what is left."
     },
     "money": {
@@ -76,6 +76,23 @@
     "again": "It may then be started again in {clears}.",
     "stopsFirst": "It is stopped for want of money before that, and may be started again in {clears}.",
     "clear": "It then owes nothing past its date in {clears}.",
+    "winding": "It cannot finish winding down until that is paid.",
+    "closes": "{amount} pays it: no more than it owes is taken from its owner while it winds down.",
+    "goesOn": "Pay in {amount} now. No more than it owes is taken at a time, and its bills go on until that pays them.",
+    "mostBoard": "The board lets its owner put in no more than {amount} at once.",
+    "mostCash": "Its owner can spare no more than {amount} now.",
+    "covered": "What it holds covers what it owes now, but not all of its bills to the end.",
+    "wait": "Pay in nothing this month. No more than it owes is taken at a time, and what it owes now would not carry it until those it serves are handed on.",
+    "more": "It will need more: {later}.",
+    "handsNow": "Hand those it serves to a successor this month, by the order for that on this page. Its bills would go on for as long as they stay.",
+    "hands": "In {hands} its bills are paid and those it serves can be handed to a successor, by the order for that on this page. Sign it then: its bills go on for as long as they stay.",
+    "leave": "Those it serves leave by themselves, as things stand, and it goes on until the last has.",
+    "ends": "It has then wound down in {ends}, with nothing left to serve or to pay. What is left over in it can then be sent home.",
+    "slow": "It goes on winding down after that, and may come to owe again.",
+    "tied": "Its policies end with the loans they are on or with their own year, so no month can be told for its end. Its bills go on until the last has ended, and are to be paid in as they come.",
+    "endless": "Even so it is not over within two years: it still serves people then, and its bills go on.",
+    "endlessShort": "Even so it is not over within two years: its bills go on, and what its owner can pay in does not keep up with them.",
+    "tooMuch": "Enter no more than the {owes} it owes: nothing over that is taken while it winds down.",
     "others": "From {clears} money stands in its way no longer. What else is listed still does."
   },
   "sale": {

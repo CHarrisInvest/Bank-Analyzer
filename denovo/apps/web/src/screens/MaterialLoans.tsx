@@ -148,9 +148,9 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
     }
     // The limit and the review program are the department head's while the loans are delegated.
     if (mode !== 'delegated' && Object.keys(material).length > 0) next.material = material;
-    if (!sameQueue(queue, saved)) next.loanActions = queue;
+    if (!sameQueue(queue, saved)) next.loanActions = [...queue, ...view.titleSales];
     return Object.keys(next).length > 0 ? next : null;
-  }, [mode, who.patch, draft.rule, policy.rule, program, houseShare, participate, queue, saved, own.program, own.houseLimitShare, own.participate]);
+  }, [mode, who.patch, draft.rule, policy.rule, program, houseShare, participate, queue, saved, view.titleSales, own.program, own.houseLimitShare, own.participate]);
   const limitError = mode === 'delegated' ? undefined : houseError;
   const decision = useDecision(patch, reset, { problem: limitError });
 

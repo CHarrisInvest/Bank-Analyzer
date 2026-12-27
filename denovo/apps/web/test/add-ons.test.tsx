@@ -65,7 +65,7 @@ describe('a step of the trees in full', () => {
     expect(leadsOf(stepIn(steps, 'merchantReferral')).map((lead) => lead.href)).toEqual(['#/play/businesses/start/merchant?way=partner']);
     // A part of an agreement leads into the launch only where its form asks for it, and always says whose agreement it is.
     expect(leadsOf(stepIn(steps, 'mortgageAgencies')).map((lead) => lead.href)).toEqual(['#/play/businesses/start/mortgage?way=build']);
-    expect(leadsOf(stepIn(steps, 'brokerSweep')).map((lead) => lead.href)).toEqual(['#/play/businesses/catalog?line=brokerDealer']);
+    expect(leadsOf(stepIn(steps, 'brokerSweep')).map((lead) => lead.href)).toEqual(['#/play/businesses/start/brokerDealer?way=build']);
     for (const step of steps.filter((one) => one.kind === 'signed')) expect(kindText(step)).toBe(`It is part of the agreement of another business: ${stepName(need(step.line))}. It is settled as that is signed, and cannot be added to an agreement already signed.`);
     // An approval is asked for on its own page.
     expect(leadsOf(stepIn(steps, 'sbaLender'))).toEqual([{ says: 'Go to Programs under Lending', href: '#/play/lending/programs' }]);
@@ -108,6 +108,8 @@ describe('a step of the trees in full', () => {
       for (const stop of stopsOfStep(step.missing)) expect([stop.mend, stop.to, stop.final]).toEqual([null, null, true]);
     }
     expect(text).not.toMatch(/Not yet|Not there yet|first|mended/);
+    // The bank never had a lockbox: it cost nothing to start, and nothing a month.
+    expect(text).not.toMatch(/cost to start|To start it|Each month|What it takes/);
     expect(text).toContain('Closed to the bank for good');
     plain(text);
     expect(standsShort(lockbox)).toContain('(closed for good)');

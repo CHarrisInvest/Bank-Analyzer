@@ -7,6 +7,7 @@ import { NOTED } from '../../components/noted';
 import { monthNameAt } from '../../figures';
 import { useGame } from '../../state/game';
 import table from '../decision-table.module.css';
+import { countedText } from './family/capital-markets-words';
 import styles from './Businesses.module.css';
 import { NEVER, keepsText, measureText, monthsText, notOffered, ownerText, permitsOf, reviewsOf, sizeText, stopsOf, stopsOfWay, teamText, volumeText } from './catalog-words';
 import { heldTexts } from './restart-words';
@@ -54,7 +55,9 @@ export function Stops({ stops }: { readonly stops: readonly Stop[] }) {
 /** Why the bank cannot propose a line: its own past in it first, with who refused it and from when it may be asked again, or that it is closed for good; then what is to be mended. */
 export function Closed({ line, heading = true }: { readonly line: Pick<CatalogLine, 'bars' | 'held'>; /** Left out where the panel round it says it. */ readonly heading?: boolean }) {
   const now = useGame((s) => s.shell?.month.period) ?? 0;
-  const { held } = line, stops = stopsOf(line.bars.filter((bar) => bar !== held?.why)), final = stops.some((stop) => stop.final);
+  const { held } = line, all = stopsOf(line.bars.filter((bar) => bar !== held?.why)), final = all.some((stop) => stop.final);
+  // Where one thing closes it for good, nothing else is left to mend.
+  const stops = final ? all.filter((stop) => stop.final) : all;
   const past = held && heldTexts(held, now), waits = past || final ? 'This stands in the way as well.' : 'This must be mended first.';
   return (
     <>
@@ -240,6 +243,9 @@ function Ways({ profile, line, own, studies, now, view }: DetailProps) {
         </table>
       </div>
       <p className={table.muted}>{studies?.length === 0 ? basis.unknown : `${studies?.some((study) => study.common) ? basis.common : basis.own} ${basis.adverse}`}</p>
+      {studies?.map(({ mode, counted }) =>
+        counted ? <p key={mode}>{studies.length > 1 ? `${routes[mode]}: ${countedText(counted).replace(/^./, (letter) => letter.toLowerCase())}` : countedText(counted)}</p> : null,
+      )}
       {studies?.some((study) => !study.usual.breakEven || !study.adverse.breakEven) && ways.some((way) => way.team > 0) ? <p className={table.muted}>{basis.team}</p> : null}
       {alone.map(({ way, stops }) => (
         <div key={way.mode}>

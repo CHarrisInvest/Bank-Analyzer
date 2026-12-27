@@ -62,6 +62,9 @@ export function costText(step: AddonStep): string {
   if (step.cost) return spanText(step.cost, dollars);
   return step.kind === 'signed' || step.kind === 'either' ? 'Nothing beyond its agreement' : 'Nothing by itself';
 }
+/** What its cost is called: past for a step the bank has or is closing, to come for one ahead or on its way; none for one it does from its first day, never took up or can no longer. */
+export const costLabel = (step: AddonStep): string | null =>
+  step.kind === 'held' || step.gone || step.state === 'leftOut' || step.state === 'passed' ? null : step.state === 'atWork' || step.state === 'stopped' ? 'It cost to start' : 'To start it';
 /** Months: "5 to 8 months", counted from its signing or from the opening of what it is part of. */
 export function timeText(step: AddonStep): string {
   if (step.kind === 'earned') return 'As the bank’s record grows';
@@ -104,7 +107,7 @@ export function leadsOf(step: AddonStep): readonly Lead[] {
   if (state === 'after') return step.on.map((on) => ({ says: `Start with ${stepName(on.step)}`, href: stepLink(on.step) }));
   if (business !== null) return [{ says: `Go to ${lineName(line)}`, href: pageLink(business) }];
   // A part of an agreement leads into its launch where the form of the launch asks for it.
-  if ((kind === 'signed' || kind === 'either') && !launchForm.fields.some((field) => field.path === step.term)) return [{ says: `See ${lineName(line)} in the catalog`, href: catalogLink(line) }];
+  if ((kind === 'signed' || kind === 'either') && !launchForm.fields.some((field) => field.path === step.term || (field.elects && field.path.endsWith(`.brokerage.${step.term ?? ''}`)))) return [{ says: `See ${lineName(line)} in the catalog`, href: catalogLink(line) }];
   if (state === 'open' || state === 'atSigning') {
     const starts = ways.map((way) => ({ says: `Start ${lineName(line)}: ${businessesUi.routes[way].toLowerCase()}`, href: startLink(line, way) }));
     if (starts.length) return starts;

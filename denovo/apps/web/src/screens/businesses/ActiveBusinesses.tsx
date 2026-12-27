@@ -13,7 +13,7 @@ import { useView } from '../../state/use-view';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { changeText, decidedBy, forceText, keptText, MODE_OPTIONS, POSTURE_OPTIONS, PRICE_OPTIONS } from './terms-words';
-import { answersOf, catalogPath, lineName, nextOf, ownerOf, pageLink, stageOf, type Business, type BusinessesView } from './words';
+import { answersOf, catalogPath, dollars, lineName, nextOf, ownerOf, pageLink, stageOf, type Business, type BusinessesView } from './words';
 
 const words = businessOrdersUi;
 
@@ -32,7 +32,7 @@ function Ended({ view, cases }: { readonly view: BusinessesView; readonly cases:
           </thead>
           <tbody>
             {cases.map((c) => {
-              const stage = stageOf(c);
+              const stage = stageOf(c), left = c.standing.seized ? 0 : (c.entity?.cash ?? 0);
               return (
                 <tr key={c.id}>
                   <th scope="row" className={table.lead}>
@@ -44,6 +44,7 @@ function Ended({ view, cases }: { readonly view: BusinessesView; readonly cases:
                   <td className={table.prose}>
                     {stage.name}
                     <span className={styles.what}>{stage.says}</span>
+                    {left > 0 ? <span className={styles.what}>{`It still holds ${dollars(left)}. Its page says how that goes home.`}</span> : null}
                   </td>
                 </tr>
               );

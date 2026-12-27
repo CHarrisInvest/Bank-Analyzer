@@ -8,7 +8,7 @@
  * A family of businesses adds a sentence of its own here, with a line in `test/business-words.test.ts`, which reads the
  * engine's code for every sentence it can write and fails where one is not told.
  */
-import { businessesUi, programsConfig, tiersConfig } from '@denovo/config';
+import { businessesUi, programsConfig, syndicationsUi, tiersConfig } from '@denovo/config';
 import type { ChangeEntry, ValidationResult } from '@denovo/sim';
 import { formatMoney, formatPercent } from '@denovo/ui';
 import { monthOfGame } from './game-months';
@@ -50,8 +50,8 @@ function entries(text: string, known: readonly string[]): string[] {
 const BARS = words.bars.map((bar) => bar.code);
 const barsText = (text: string): string => entries(text, BARS).map((bar) => barKnown(bar) ?? ended(capital(plain(bar)))).join(' ');
 
-/** Why a desk took nothing, or why an order for money came to nothing: the engine's word in words, or as it stands. */
-const why = (reason: string): string => (reason === 'suspended' ? 'It is stopped.' : words.reasons.some((entry) => entry.code === reason) || reason in words.stages ? (reasonText(reason) ?? '') : (refusalOf(reason) ?? ended(capital(plain(reason)))));
+/** Why a desk took nothing, or left a piece of work, or why an order for money came to nothing: the engine's word in words, or as it stands. */
+export const why = (reason: string): string => (reason === 'suspended' ? 'It is stopped.' : words.reasons.some((entry) => entry.code === reason) || reason in words.stages ? (reasonText(reason) ?? '') : (refusalOf(reason) ?? ended(capital(plain(reason)))));
 
 /** A refusal's own word, a bar of the business, or nothing where neither list has it. */
 const refusalOf = (reason: string): string | null => words.refusals.find((entry) => entry.code === reason)?.says ?? barKnown(reason);
@@ -146,10 +146,11 @@ const RULES: readonly Rule[] = [
   [/^Closed (sale|secured funding) for (\d+) cents\.$/, 'securitization', (kind, cents) => (kind === 'sale' ? `Loans sold to a trust for ${money(cents)}.` : `${money(cents)} borrowed on loans that stay on the bank’s books.`)],
   [/^(.*), hold ([\d.]+) of the legal limit, fee ([\d.]+), (\d+) credits this month$/, 'syndications', (state, hold, fee, credits) => `${state === 'Leading' ? `It may lead ${many(credits, 'loan')} this month` : `It leads none this month. ${ended(why(state)).slice(0, -1)}`}. It keeps up to ${percent(hold)} of what the bank may lend one borrower, for a fee of ${percent(fee, 2)}.`],
   [/^(?:The rule proposes nothing: (.*?)|Rule: ([\d.]+) of the legal limit a part, tier (\d+) or stronger, (\w*) look, ([\d.]+) of capital in all)\. Proposes (\d+) of (\d+) parts on offer for (\d+) cents\. The player signed (\d+), of which (\d+) outside the rule\. .*$/, 'syndications', (nothing, share, tier, look, most, proposed, offered, cents, own, outside) =>
-    `${nothing ? `The rule proposes nothing. ${why(nothing)}` : `The rule: up to ${percent(share)} of what the bank may lend one borrower, credit of ${lower(tiersConfig.commercial.names[Number(tier) - 1] ?? `tier ${tier}`)} or stronger, a ${lower(programsConfig.participations.diligence.find((level) => level.id === look)?.label ?? look)} look at each, ${percent(most)} of capital in all.`} It proposes ${count(proposed)} of ${many(offered, 'part')} on offer, for ${money(cents)}. You signed for ${count(own)}${Number(outside) ? `, ${count(outside)} of them outside the rule` : ''}. The rule only advises.`],
-  [/^The player’s order for part \d+ \((\d+) cents\) lies outside the purchase rule in force: (.*)\. It is the player’s own and is carried out as signed\.$/, 'syndications', (cents, limit) => `Your order for a part of ${money(cents)} lies outside your purchase rule: ${lower(ended(why(limit)))} It is carried out as you signed it.`],
+    `${nothing ? `The rule proposes nothing. ${why(nothing)}` : `The rule: up to ${percent(share)} of what the bank may lend one borrower, credit of ${lower(tiersConfig.commercial.names[Number(tier)] ?? `tier ${tier}`)} or stronger, a ${lower(programsConfig.participations.diligence.find((level) => level.id === look)?.label ?? look)} look at each, ${percent(most)} of capital in all.`} It proposes ${count(proposed)} of ${many(offered, 'part')} on offer, for ${money(cents)}. You signed for ${count(own)}${Number(outside) ? `, ${count(outside)} of them outside the rule` : ''}. The rule only advises.`],
+  [/^The player’s order for part \d+ \((\d+) cents\) lies outside the purchase rule in force: (.*)\. It is the player’s own and is carried out as signed\.$/, 'syndications', (cents, limit) =>
+    Object.hasOwn(syndicationsUi.outside, limit) ? `Your order for a part of ${money(cents)} lies outside your purchase rule: ${lower(syndicationsUi.outside[limit as keyof typeof syndicationsUi.outside])}. It is carried out as you signed it.` : `Your purchase rule proposed nothing when you signed for a part of ${money(cents)}. ${ended(why(limit))} Your order is carried out as you signed it.`],
   [/^Order \d+ for (\d+) cents\. (.*?)\. Review (?:(\d+) cents|skipped)\. Bought (\d+) cents for (\d+) cents\.$/, 'syndications', (asked, result, review, bought, paid) =>
-    `Your order for a part of ${money(asked)}: ${{ Declined: 'given up after a look at the borrower', 'Review unaffordable': 'there was no cash to look at the borrower', 'No available bid': 'the part was no longer on offer', 'Borrower limit': 'it would have passed the limit on one borrower', 'Insufficient funds': 'there was too little cash', 'Unavailable remainder': 'only a part of it was left', Filled: 'filled' }[result] ?? lower(result)}. ${Number(bought) ? `${money(bought)} bought for ${money(paid)}.` : 'Nothing was bought.'}${Number(review) ? ` Looking at the borrower cost ${money(review)}.` : ''}`],
+    `Your order for a part of ${money(asked)}: ${{ Declined: 'given up after a look at the borrower', 'Review unaffordable': 'there was no cash to look at the borrower', 'No available bid': lower(syndicationsUi.results.buy.none).replace(/\.$/, ''), 'Borrower limit': 'it would have passed the limit on one borrower', 'Insufficient funds': 'there was too little cash', 'Unavailable remainder': 'only a part of it was left', Filled: 'filled' }[result] ?? lower(result)}. ${Number(bought) ? `${money(bought)} bought for ${money(paid)}.` : result === 'No available bid' ? '' : 'Nothing was bought.'}${Number(review) ? ` Looking at the borrower cost ${money(review)}.` : ''}`],
   [/^Bought (\d+) cents of parts the player signed for, after looking for (\d+)\. Walked away from (\d+)\.$/, 'syndications', (bought, looking, declined) => `${money(bought)} of loans bought on your orders. Looking at the borrowers cost ${money(looking)}.${Number(declined) ? ` ${many(declined, 'part')} given up after the look.` : ''}`],
   [/^Led (\d+) credits, placed (\d+) cents for a fee of (-?\d+)\. Participants lost (\d+) and took (\d+) in kind\.$/, 'syndications', (credits, placed, fee, lost, kind) => `${many(credits, 'loan')} led and ${money(placed)} placed with other banks, for a fee of ${money(fee)}.${Number(lost) || Number(kind) ? ` ${tally([[lost, sum('lost by the other banks')], [kind, sum('of property taken by them')]])}` : ''}`],
   [/^A workout wrote (\d+) cents off (.*)$/, 'syndications', (cents, rest) => `A workout wrote ${money(cents)} off ${rest}`],
@@ -166,7 +167,7 @@ const RULES: readonly Rule[] = [
   [/^Open for policies( at (\w+) rates)?((?:, raised because .*?)?(?:\. .*)?)$/, 'insurer', (_, price, rest) => `It writes new policies${price ? ` at ${priced(price)} rates` : ''}${told(rest) || '.'}`],
   [/^Income tax of (\d+) cents is due and not paid: (.*)$/, 'insurer', (cents, rest) => `Income tax of ${money(cents)} is due and not paid: ${rest}`],
   [/^Taken over by its state: its surplus of (-?\d+) cents is under (\d+), (.*)$/, 'insurer', (surplus, floor, rest) => `Taken over by its state: its capital of ${money(surplus)} is under ${money(floor)}, ${rest}`],
-  [/^Offered (\d+) cents of premium, room for (\d+) held by (.*?)\. (\d+) wait a month, (\d+) refused\.$/, 'insurer', (offered, room, cause, wait, refused) => `Customers asked for ${money(offered)} of cover and it had room for ${money(room)}, held by ${lower(capital(cause.replace('the player’s bound', 'your bound')))}. ${money(wait)} waits a month and ${money(refused)} was refused.`],
+  [/^Offered (\d+) cents of premium, room for (\d+) held by (.*?)\. (\d+) wait a month, (\d+) refused\.$/, 'insurer', (offered, room, cause, wait, refused) => asked(offered, room, cause, wait, refused)],
   [/^No new files: (.*?)(, .*)?$/, null, (reason, rest) => `It takes no new files. ${why(reason)}${closers(rest)}`],
   [/^Room for (\d+) files in (.*?) at the (\w+) fee(, raised after months at a loss)?(, .*)?$/, null, (files, states, price, raised, rest) => `Room for ${many(files, 'file')} this month in ${states}, at the ${priced(price)} fee${raised ? ', raised after months at a loss' : ''}.${closers(rest)}`],
   [/^License filed in (\w+), review due (\d+)$/, null, (state, month) => `A license is filed for in ${state}. The answer is due in ${monthOfGame(Number(month))}.`],
@@ -179,6 +180,13 @@ const RULES: readonly Rule[] = [
 const LAST: Rule = [/^(Open to clients|[A-Z][\w ,-]*?)(?:\. Contracts sent for clients ([\d, ]+))?(?:\. Notice to clients ([\d, ]+))?$/, null, (state, sent, told) =>
   `${state === 'Open to clients' ? 'It is open to new clients.' : why(state)}${sent ? ` Contracts are sent to ${many(String(sent.split(', ').length), 'client bank')}.` : ''}${told ? ` Notice is given to ${many(String(told.split(', ').length), 'client bank')}.` : ''}`];
 const people = (had: string, now: string, cause: string): string => ` Its people go from ${count(had)} to ${count(now)}: ${cause}.`;
+const HOLDS = ['the player’s bound', 'its surplus', 'its teams', 'the capital its state requires'];
+/** Customers an insurer had no room for: how many asked, what held its room or closed it, and what became of them. */
+function asked(offered: string, room: string, cause: string, wait: string, refused: string): string {
+  const had = HOLDS.includes(cause) ? `it had room for ${money(room)}, held by ${cause.replace('the player’s bound', 'your bound')}.` : `it took on nobody: ${lower(why(cause))}`;
+  const first = Number(offered) ? `Customers asked for ${money(offered)} of cover and ${had}` : capital(had);
+  return `${first}${Number(wait) ? ` ${money(wait)} waits a month.` : ''}${Number(refused) ? ` ${money(refused)} that had waited already was turned away.` : ''}`;
+}
 /** What follows the first clause of an insurer's month: its room, what was signed with it, its bonds and its margin. */
 function told(rest: string): string {
   if (rest === '') return '';

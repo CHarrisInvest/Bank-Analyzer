@@ -4,6 +4,7 @@ import type { MonthRef, PayIn } from '@denovo/sim';
 import { Figure, Figures, Panel, cx } from '@denovo/ui';
 import { useParams } from '@tanstack/react-router';
 import { useEffect, useState, type RefObject } from 'react';
+import type { Stop } from '../../business-words';
 import { NOTED } from '../../components/noted';
 import { SignedOrders, Withdrawn } from '../../components/SignedOrders';
 import { monthNameAt } from '../../figures';
@@ -13,14 +14,15 @@ import { useView } from '../../state/use-view';
 import table from '../decision-table.module.css';
 import { Await } from '../corporate/display';
 import styles from './Businesses.module.css';
-import { FAMILY_PANELS } from './families';
+import { FAMILY_ORDERS, FAMILY_PANELS } from './families';
+import { SendHome } from './family/company-orders';
 import { DeskPolicy } from './DeskPolicy';
 import { Stops } from './LineDetail';
 import { Opening, Renewal } from './Opening';
 import { BusinessOrders } from './Orders';
 import { outcomeTexts, standsOf } from './restart-words';
 import { useArrival } from './use-chosen';
-import { activePath, answersOf, catalogLink, dollars, lineName, nextOf, ownerOf, pageLink, peopleText, reasonText, stageOf, waitsOf, type Business, type BusinessesView } from './words';
+import { activePath, answersOf, catalogLink, dollars, lineName, nextOf, ownerOf, pageLink, peopleText, lastReason, shutBy, stageOf, waitsOf, type Business, type BusinessesView } from './words';
 
 interface Props {
   readonly view: BusinessesView;
@@ -30,7 +32,9 @@ interface Props {
 
 /** The questions and their answers. Pure, so that its words are tested on a business of every kind. */
 export function Answers({ view, business, pay = null }: Omit<Props, 'now'> & { /** What a company short of money lacks. */ readonly pay?: PayIn | null }) {
-  const answers = answersOf(view, business), stands = standsOf(business, pay);
+  const answers = answersOf(view, business), stands = standsOf(business, pay), host = view.cases.find((other) => other.id === business.standing.host);
+  // One that is part of another has no terms of its own: they are set there.
+  const held = shutBy(business).map((hold): Stop => { const { says, mend, to } = businessesUi.holds[hold]; return { says, mend: host ? mend.replace('among its terms', `among the terms of the business it is part of, ${lineName(host.terms.line)}`) : mend, to: to === undefined ? null : `#${to}` }; });
   if (answers.length === 0) return null;
   return (
     <Panel title="Can it do business" flush>
@@ -50,6 +54,7 @@ export function Answers({ view, business, pay = null }: Omit<Props, 'now'> & { /
               <td className={table.prose}>
                 {why}
                 {asks === 'Allowed' && stands.length > 0 ? <Stops stops={stands} /> : null}
+                {asks === 'Room for more' && held.length > 0 ? <Stops stops={held} /> : null}
               </td>
             </tr>
           ))}
@@ -59,7 +64,7 @@ export function Answers({ view, business, pay = null }: Omit<Props, 'now'> & { /
   );
 }
 
-export function Waits({ view, business, now }: Props) {
+export function Waits({ view, business, now, pay = null }: Props & { /** What a company short of money lacks. */ readonly pay?: PayIn | null }) {
   // One that is over waits for nothing: what became of it is told, and whether its line may be proposed again.
   if (business.standing.finished) {
     const { line } = business.terms, since = view.cases.some((other) => other.id > business.id && other.terms.line === line);
@@ -71,7 +76,7 @@ export function Waits({ view, business, now }: Props) {
       </Panel>
     );
   }
-  const waits = waitsOf(view, business, view.month);
+  const waits = waitsOf(view, business, view.month, pay);
   return (
     <Panel title="What waits" flush>
       {waits.length === 0 ? (
@@ -108,7 +113,7 @@ function LastMonth({ view, business, now }: Props) {
   const recent = close !== null && close.month === closed;
   const report = useAsk((engine) => engine.profitability({ dimension: 'line', span: 'month' }), recent ? line : '', 0);
   if (!close) return null;
-  const reason = reasonText(close.reason);
+  const reason = lastReason(business);
   return (
     <Panel title={`Its last month closed: ${monthNameAt(now, close.month)}`}>
       <div className={table.stack}>
@@ -194,25 +199,29 @@ function Page({ onWithdrawn, ...props }: Props & { readonly onWithdrawn: NonNull
   useEffect(() => {
     if (bank) document.title = `${name}, Businesses – ${bank} – De Novo`;
   }, [name, bank]);
-  const Family = FAMILY_PANELS[business.terms.line];
+  const Orders = FAMILY_ORDERS[business.terms.line], Family = FAMILY_PANELS[business.terms.line];
   return (
     <>
       <Head {...props} arrived={arrived} />
       <div className={styles.columns}>
         <div className={styles.column}>
           {business.standing.finished ? <Waits {...props} /> : <Answers {...props} pay={pay} />}
+          {business.standing.finished && !business.standing.seized ? <SendHome business={business} now={props.now} /> : null}
           <LastMonth {...props} />
-          <BusinessOrders key={business.id} view={props.view} business={business} pay={pay} />
+          {Orders ? null : <BusinessOrders key={business.id} view={props.view} business={business} pay={pay} />}
         </div>
         <div className={styles.column}>
           <SignedOrders business={business.id} onWithdrawn={onWithdrawn} />
           <Renewal business={business} now={props.now} />
           <Opening business={business} now={props.now} />
-          {business.standing.finished ? null : <Waits {...props} />}
+          {business.standing.finished ? null : <Waits {...props} pay={pay} />}
+          {/* A family with an order of its own a month brings that up under the first panels: what is ordered once stands beside them. */}
+          {Orders ? <BusinessOrders key={business.id} view={props.view} business={business} pay={pay} /> : null}
         </div>
       </div>
-      {business.standing.finished ? null : <DeskPolicy key={business.id} business={business.id} now={props.now} />}
-      {Family ? <Family view={props.view} business={business} /> : null}
+      {business.standing.finished ? null : <DeskPolicy key={business.id} business={business.id} now={props.now} decides={!Orders} />}
+      {Orders && !business.standing.finished ? <Orders key={`orders-${String(business.id)}`} view={props.view} business={business} now={props.now} /> : null}
+      {Family ? <Family key={`family-${String(business.id)}`} view={props.view} business={business} now={props.now} /> : null}
       <p className={styles.links}>
         <a className={styles.link} href={`#${activePath}`}>
           All of the bank’s businesses

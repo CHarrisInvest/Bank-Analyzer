@@ -8,7 +8,7 @@ import { monthNameAt } from '../../figures';
 import { useGame } from '../../state/game';
 import { useView } from '../../state/use-view';
 import table from '../decision-table.module.css';
-import { aheadShort, costText, effectOf, idleText, isAhead, kindText, leadsOf, NO_STEP_FILTERS, recordText, shownTrees, standsShort, standText, stateName, stateText, stopsOfStep, timeText, whatOf, type StepFilters } from './add-on-words';
+import { aheadShort, costLabel, costText, effectOf, idleText, isAhead, kindText, leadsOf, NO_STEP_FILTERS, recordText, shownTrees, standsShort, standText, stateName, stateText, stopsOfStep, timeText, whatOf, type StepFilters } from './add-on-words';
 import styles from './Businesses.module.css';
 import { ALL } from './catalog-words';
 import { Stops } from './LineDetail';
@@ -41,7 +41,7 @@ function Row({ step, chosen, asked, onChoose }: RowProps) {
 
 /** One step in full. Pure, so that its words are tested on every step. */
 export function StepDetail({ step, now, onBack }: { readonly step: AddonStep; readonly now: MonthRef; readonly onBack: () => void }) {
-  const leads = leadsOf(step), settled = !isAhead(step);
+  const leads = leadsOf(step), settled = !isAhead(step), cost = costLabel(step);
   return (
     <Panel
       title={stepName(step.id)}
@@ -60,13 +60,15 @@ export function StepDetail({ step, now, onBack }: { readonly step: AddonStep; re
         <p>
           <strong>What it changes:</strong> {effectOf(step.id)}
         </p>
+        {cost === null && step.ready === null && !step.record ? null : (
         <Figures className={NOTED} label="What it takes">
-          {step.kind === 'held' ? null : <Figure label={settled ? 'It cost to start' : 'To start it'} value={costText(step)} />}
-          {step.monthly !== null ? <Figure label="Each month, beside its people" value={dollars(step.monthly)} /> : null}
+          {cost === null ? null : <Figure label={cost} value={costText(step)} />}
+          {cost !== null && step.monthly !== null ? <Figure label="Each month, beside its people" value={dollars(step.monthly)} /> : null}
           {settled ? null : <Figure label="Time" value={timeText(step)} />}
           {step.ready !== null ? <Figure label="Starts" value={monthNameAt(now, step.ready)} /> : null}
           {step.record ? <Figure label="Record" value={recordText(step.record)} /> : null}
         </Figures>
+        )}
         {step.on.length ? (
           <table className={table.table}>
             <caption className={styles.caption}>What it stands on</caption>

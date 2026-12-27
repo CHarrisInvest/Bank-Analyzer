@@ -26,7 +26,8 @@ export const businessOrdersUiSchema = versioned(1, {
     once: sentence,
     onceWith: sentence,
     handed: sentence,
-    people: z.strictObject({ stay: sentence, leave: sentence, outside: sentence }),
+    /** `{after}` is how many months its people are paid for once their work is over, which each line's own closing decides. */
+    people: z.strictObject({ stay: sentence.includes('{after}'), leave: sentence.includes('{after}'), outside: sentence }),
     /** `{owner}` is who owns the company. */
     money: z.strictObject({ bank: sentence, company: sentence.includes('{owner}') }),
     /** Of a service that is part of another line's desk, by the family of that line. */
@@ -41,6 +42,9 @@ export const businessOrdersUiSchema = versioned(1, {
     one: sentence.includes('{amount}'), over: sentence, after: sentence.includes('{burns}'), board: sentence.includes('{amount}').includes('{payments}'), cash: sentence.includes('{amount}').includes('{payments}'),
     never: sentence.includes('{amount}'), none: sentence, signed: sentence.includes('{signed}'), signedShort: sentence.includes('{signed}'), busy: sentence,
     again: sentence.includes('{clears}'), stopsFirst: sentence.includes('{clears}'), clear: sentence.includes('{clears}'), others: sentence.includes('{clears}'),
+    /** Of one that winds down: what stands, the payment that ends it, and when nothing is left of it. */
+    winding: sentence, closes: sentence.includes('{amount}'), goesOn: sentence.includes('{amount}'), mostBoard: sentence.includes('{amount}'), mostCash: sentence.includes('{amount}'), covered: sentence, wait: sentence, tied: sentence, more: sentence.includes('{later}'), handsNow: sentence, hands: sentence.includes('{hands}'), leave: sentence,
+    ends: sentence.includes('{ends}'), slow: sentence, endless: sentence, endlessShort: sentence, tooMuch: sentence.includes('{owes}'),
   }),
   /** `{likely}` and `{weak}` are what it is indicated to be worth. */
   sale: z.strictObject({ buyer: sentence, worth: sentence.includes('{likely}').includes('{weak}'), unknown: sentence }),

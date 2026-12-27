@@ -72,7 +72,7 @@ function Longer({ agreement, now, onSigned }: { readonly agreement: NonNullable<
 
 const LEAST_FEE = bankConfig.baas.fees.discount;
 /** The fee and the partner's part, within what the partner has said it takes. */
-function ProgramForm({ proposal, sign, onSigned, draw }: { readonly proposal: ProgramProposal; readonly sign: string; readonly onSigned: () => void; readonly draw: typeof bidFor | typeof renewProgram }) {
+export function ProgramForm({ proposal, sign, onSigned, draw }: { readonly proposal: ProgramProposal; readonly sign: string; readonly onSigned: () => void; readonly draw: typeof bidFor | typeof renewProgram }) {
   const { proposed, ceiling, minimum, order } = proposal;
   const [fee, setFee] = useState((proposed.fee / 100).toFixed(2));
   const [part, setPart] = useState(String(Math.round(proposed.share * 10_000) / 100));
@@ -274,7 +274,7 @@ export function Relied({ view, now }: { readonly view: Pick<PartnershipsView, 'r
                     <div>{nameOf(row.name)}</div>
                     {runs ? <div className={table.under}>{runs}</div> : null}
                   </th>
-                  <td className={cx(table.prose, row.back !== null && table.outside)}>{nowText(row, now)}</td>
+                  <td className={cx(table.prose, (row.back !== null || row.failed) && table.outside)}>{nowText(row, now)}</td>
                   <td className={table.prose}>{stops.length > 0 ? <Names list={stops} /> : 'No business of the bank'}</td>
                   <td className={table.prose}>
                     {restarts.length > 0 ? <Names list={restarts} /> : stops.length > 0 ? 'None: they go on by themselves' : 'None'}

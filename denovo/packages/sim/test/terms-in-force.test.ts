@@ -177,4 +177,3 @@ describe('who decides, in the month staffing is taken by hand', () => {
     }
   }, 60_000);
 });
-

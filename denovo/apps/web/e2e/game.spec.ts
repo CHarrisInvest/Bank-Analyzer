@@ -81,7 +81,7 @@ test('founds a bank, plays it, and finds the game again after a reload', async (
   const offered = page.getByRole('region', { name: 'Business loans: offered' });
   await expect(offered.getByRole('rowheader', { name: /Commercial term loans/ })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Consumer loans: available to add' }).getByRole('rowheader', { name: /Auto loans/ })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Not open to the bank yet' }).getByRole('row', { name: /Consumer credit cards/ })).toContainText('Opens with the Credit cards business');
+  await expect(page.getByRole('region', { name: 'With a line of business' }).getByRole('row', { name: /Consumer credit cards/ })).toContainText('Comes with Own card issuing.');
   await page.getByRole('link', { name: 'Pricing and standards' }).click();
   await expect(page.getByRole('rowheader', { name: 'Commercial term loans' })).toBeVisible();
   await expect(page.getByRole('rowheader', { name: /Auto/ })).toHaveCount(0);

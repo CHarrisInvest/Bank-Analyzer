@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "source": "What the screens outside Businesses say of a line of business, and what the section says of itself the first time it is opened (Stage 35, E13). Which line a product belongs to is in `products` of `ui/businesses.json`; the line has one name everywhere, the catalog's. A product two lines bring names the others in `also`. `apart` marks one whose money never stands among the bank's loans or deposits, so that a balance of nothing says nothing of the line.",
+  "adds": {
+    "baas_program": { "says": "It holds the accounts of outside companies’ customers. Prepaid and payroll cards bring deposits of this kind too.", "also": ["prepaid_payroll"] },
+    "commercial_sweep": { "says": "It moves business customers’ spare cash each night into repurchase agreements, which the bank owes as borrowings, or into an outside fund. None of it stands among the deposits.", "apart": true },
+    "correspondent_due_to": { "says": "It clears payments for other banks, which keep balances here for the service." },
+    "escrow": { "says": "It collects taxes and insurance with borrowers’ payments, and the bank earns a part of the interest on that money until it is paid out. The money is kept apart and does not stand among the deposits.", "apart": true },
+    "hsa": { "says": "It opens these accounts for the staff of the employers it signs." },
+    "sweep_brokerage": { "says": "Its cash sweep, a service chosen as its agreement is signed, moves clients’ spare cash into deposits here. A broker-dealer of the group may do the same.", "also": ["brokerDealer"] },
+    "abl": { "says": "It signs the borrowers, lends them up to a share of their receivables and inventory, and checks that collateral." },
+    "credit_card_business": { "says": "It issues the cards on the bank’s own books. How many go to businesses is set in its agreement." },
+    "credit_card_consumer": { "says": "It issues the cards on the bank’s own books. How many go to households is set in its agreement." },
+    "equipment_lease": { "says": "It buys the equipment and leases it out from the bank’s own books. A leasing company keeps its leases on books of its own." },
+    "loans_to_depositories": { "says": "It lends to the banks it clears payments for." },
+    "ndfi_fund_finance": { "says": "It signs investment funds and finance companies and lends to them against what their investors have promised or what they own." },
+    "ndfi_warehouse": { "says": "It signs mortgage companies and lends to them for the weeks between making a home loan and selling it." },
+    "securities_based": { "says": "Its credit lines against securities, a service chosen as its agreement is signed, lend to the clients of the program." }
+  },
+  "comes": "Comes with",
+  "states": {
+    "none": "The bank does not have it.",
+    "gone": "The bank does not have it, and never can: it works through {line}, which the bank has closed for good.",
+    "refused": "The bank does not have it: its last proposal was refused.",
+    "proposed": "The bank has proposed it, and it is not open yet.",
+    "expired": "The bank has proposed it, and the board’s approval ran out before it opened.",
+    "unopened": "The bank has it approved, and it waits for the payment that sets it up.",
+    "purchase": "The bank has proposed to buy it, and no purchase is completed in this game.",
+    "atWork": "The bank has it, and it is at work.",
+    "idle": "The bank has it at work, with none of these on the books now.",
+    "stopped": "The bank has it, and it is stopped: it takes nothing new until it is started again.",
+    "closing": "The bank is closing it, and it takes nothing new.",
+    "closed": "The bank had it, and has closed it.",
+    "once": "The bank has closed it for good."
+  },
+  "holdings": [
+    { "holding": "agentCard", "lines": ["agentCards", "ownCards"], "says": "Credit cards counts those who hold a card of" },
+    { "holding": "specialty", "lines": ["equipment", "leasing", "leasingCompany"], "says": "Specialty loans counts the customers of" }
+  ],
+  "development": {
+    "lines": ["communityDesk", "cdc"],
+    "outside": "cdcCompany"
+  },
+  "introduction": {
+    "ask": "Guidance",
+    "about": "on what a business is",
+    "title": "What a business is",
+    "says": [
+      "Beside lending and taking deposits, the bank or its holding company may take up other lines of business, such as cards, a trust department or insurance. Each is proposed, approved, paid for and staffed by itself, has a result of its own, and may be closed again.",
+      "It takes new customers only while five questions are all answered yes. The page of each business you have answers them, and says why where the answer is no."
+    ],
+    "questions": [
+      { "asks": "Allowed", "means": "Are its approvals in hand, with nothing that bars it?" },
+      { "asks": "Funded", "means": "Is it set up, and are its bills paid?" },
+      { "asks": "Staffed", "means": "Does it have the people its work calls for?" },
+      { "asks": "Working", "means": "Do its systems run, and those of the companies it relies on?" },
+      { "asks": "Room for more", "means": "Do its plan, its people and its cash leave room for new customers?" }
+    ],
+    "ends": "Begin with the catalog: it says which lines are open to the bank now, what each costs, and what stops the others.",
+    "close": "Close this explanation"
+  }
+}

@@ -3,8 +3,9 @@
  * nothing says why: the month's own settlement is asked, nothing is worked
  * out again. Kept for the last month alone, and only where one was signed. */
 import type { Catalog } from '../bank/catalog';
-import { ownTitle, type TitleSale } from '../bank/title-sales';
+import { ownTitle, titleGrade, type TitleSale } from '../bank/title-sales';
 import type { WholeSales } from '../bank/sale-delivery';
+import { gradePrice } from '../bank/material';
 import { cents } from '../core/money';
 import { face, sameListing, type LoanListing } from '../industry/loan-bids';
 import { positionBalances } from '../industry/matched-loans';
@@ -13,7 +14,8 @@ import type { IndustryModel } from '../industry/model';
 import type { PlayerDecisions } from './decisions';
 import type { LoanAttempt } from './loan-attempt';
 import { listed, type ClearedLoans } from './loan-orders';
-import type { MarketSales } from './loan-sales';
+import { marketSales, type MarketSales } from './loan-sales';
+import { saleMarketOf } from './sales';
 import { offeredBorrower } from './programs';
 import type { ChangeEntry, GameState } from './state';
 
@@ -141,6 +143,8 @@ export interface TitleView {
   readonly serviced: boolean;
   /** Whether an order stands to sell what the bank holds of it. */
   readonly selling: boolean;
+  /** What investors pay for each dollar of what the bank holds of it, going by its grade, where the bank can sell it: another bank may bid more. Null where no one buys it. */
+  readonly price: number | null;
 }
 
 export interface LoanMarketView {
@@ -164,6 +168,7 @@ export function loanMarketView(c: Catalog, model: IndustryModel | null, s: GameS
   if (!industry || !model) return null;
   const paying = new Set(s.bank.loans.matched?.positions?.map(x => x.id));
   const held: TitleView[] = [], sold: TitleView[] = [], books = new Map<number, { count: number; face: number; cash: number }>();
+  const market = marketSales(c, s), { stress } = saleMarketOf(c, s.macro);
   let titles = 0, outstanding = 0;
   for (const { book, loan } of industry.matched?.rights ?? []) {
     const { shares, listing: { lot, borrower }, primary, follows } = loan, parts = positionBalances(loan);
@@ -188,6 +193,7 @@ export function loanMarketView(c: Catalog, model: IndustryModel | null, s: GameS
       seller: lot.owner === 'player' ? s.setup.bankName : model.banks[lot.owner]?.name ?? '', since: loan.listing.month,
       balance: dollars(loan.balance), own: dollars(own + (file?.balance ?? 0)), banks: dollars(banks), receiver: dollars(receiver), basis: dollars(basis),
       rate: primary?.rate ?? lot.coupon, monthsLeft: loan.remaining, serviced: !!primary || !!follows, selling: s.settings.loanActions.some(x => x.title === loan.id),
+      price: !mine && market.file({ loan: 0, action: 'sell', title: loan.id }) ? gradePrice(c, titleGrade(c, s, loan), stress) : null,
       behind: loan.balance > 0 && (primary ? !primary.paying : file ? file.stage >= 0 : !mine && !paying.has(loan.id)),
       toCollect: dollars(loan.claims.reduce((n, x) => n + x.parts.reduce((a, p) => a + p.face, 0) - x.collected, 0)) };
     (mine ? sold : held).push(row);

@@ -1,5 +1,5 @@
 /** What the player may order for a business, on its own page: each order that is open now with its words, what follows from it, its projection and its signing; and why the rest are not open. */
-import { beyondUsual, businessOrdersUi, guidanceConfig, handoverFacts, handoverFields, handoverHolds, handoverOf, launchForm, type LaunchField } from '@denovo/config';
+import { beyondUsual, businessesUi, businessOrdersUi, guidanceConfig, handoverFacts, handoverFields, handoverHolds, handoverOf, launchForm, type LaunchField } from '@denovo/config';
 import type { BusinessAct, OrdersOpen, PayIn } from '@denovo/sim';
 import { Button, Panel, cx } from '@denovo/ui';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -15,10 +15,10 @@ import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { Stops } from './LineDetail';
 import { drawUp, Facts, TermFields, type Changes } from './TermFields';
-import { payTexts, standsOf } from './restart-words';
+import { filled, payTexts, standsOf } from './restart-words';
 import { useSaid } from './use-said';
 import { closingTexts, worthOf, worthText } from './terms-words';
-import type { Business, BusinessesView } from './words';
+import { isSpent, type Business, type BusinessesView } from './words';
 
 const words = businessOrdersUi;
 const acts = Object.keys(words.acts) as BusinessAct[];
@@ -150,12 +150,12 @@ export function PayTexts({ pay, stopped }: { readonly pay: PayIn; readonly stopp
 /** What a company lacks, paid in by its owner as capital. */
 function PayInForm({ business, pay, onSigned }: { readonly business: Business; readonly pay: PayIn; readonly onSigned: () => void }) {
   const [typed, setTyped] = useState((pay.proposed / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }));
-  const amount = amountOf(typed);
+  const amount = amountOf(typed), over = pay.winding && amount !== null && amount > pay.owes;
   return (
     <>
       <PayTexts pay={pay} stopped={business.status === 'suspended'} />
-      <NumberField label="Capital paid in" prefix="$" value={typed} onChange={setTyped} error={typed !== '' && amount === null ? 'Enter an amount of $1 or more.' : undefined} />
-      <SignOrder order={amount === null ? null : { entityOrders: [{ action: 'capitalize', id: business.id, amount }] }} sign={words.payIn.sign} onSigned={onSigned} />
+      <NumberField label="Capital paid in" prefix="$" value={typed} onChange={setTyped} error={over ? filled(words.payIn.tooMuch, pay) : typed !== '' && amount === null ? 'Enter an amount of $1 or more.' : undefined} />
+      <SignOrder order={amount === null || over ? null : { entityOrders: [{ action: 'capitalize', id: business.id, amount }] }} sign={words.payIn.sign} onSigned={onSigned} />
     </>
   );
 }
@@ -229,6 +229,7 @@ export function BusinessOrders({ view, business, pay }: { readonly view: Busines
     body[action] = action === 'offer' ? <Offer {...props} /> : action === 'convert' ? <Handover {...props} /> : (
       <>
         {action === 'runoff' ? <Closing view={view} business={business} /> : null}
+        {action === 'restart' && isSpent(business) ? <p className={table.outside}>{`${businessesUi.holds.dealer.says} ${businessesUi.holds.dealer.mend}`}</p> : null}
         <SignOrder order={{ business: { action: action as 'restart', id: business.id } }} sign={words.acts[action].sign} onSigned={props.onSigned} />
       </>
     );

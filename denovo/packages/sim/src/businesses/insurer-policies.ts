@@ -20,6 +20,7 @@ import {ceded,failureOdds,forsaken,inForce,labelOf,openPart,reliedOn,type Cessio
 import {layerOf,perilsFrom,strikesFor,worstShare,type Event} from './insurer-storms';
 import {bondMarket,comingDue,floatOf,holds,investing,sell,yieldsOf,parOf,type Bond,type Float} from './insurer-float';
 import {log} from './lifecycle';
+import {firstOf} from './refusals';
 import {deskCash} from './service';
 
 /**
@@ -188,13 +189,26 @@ export function companyFor(s:GameState,agency:number){
  * Whether the player may appoint the group's agency, or end its appointment. Not an agency of the bank itself (a small
  * place's): the part of its commission that waits a month would be the bank's unsecured credit to an affiliate, and 06
  * §4.4 asks collateral for one. An order already signed stands when the agency's own end is signed after it in the same month. */
-export function appointable(s:GameState,d:Desk,a:InsurerAppointment,signing=true){
- if(!d.book||d.appointment&&d.appointment.agency!==a.agency)return false;
- if(!a.share)return !!d.appointment;
+export const appointable=(s:GameState,d:Desk,a:InsurerAppointment,signing=true)=>appointmentBar(s,d,a,signing)===null;
+/** Why not, by the first check that fails; null where the player may. */
+export function appointmentBar(s:GameState,d:Desk,a:InsurerAppointment,signing=true){
  const b=caseOf(s,a.agency),t=b?.terms.agency,name=companyName(s,d.id);
- return !!b&&!!t&&b.status==='effective'&&(!signing||!b.pending)&&!t.loans&&t.state===caseOf(s,d.id)?.terms.insurer?.state&&t.mix.some(x=>insures(x.product))&&
-  deskFor(s,b.id)?.exit===undefined&&deskFor(s,b.id)?.bank===false&&!!appointments(t,s.meta.monthIndex).length&&t.carrier!==name&&t.alternate?.carrier!==name&&
-  !s.entityBooks?.insurers?.some(x=>x!==d&&x.id!==d.id&&[x.appointment,x.pending?.appointment].some(y=>y?.agency===a.agency));
+ return firstOf([
+  [()=>!d.book,d.history.length?'This game has no county markets, so there is no premium to place with it.':'An agency can be appointed once its first month has been played.'],
+  [()=>d.appointment&&d.appointment.agency!==a.agency,'Another agency of the group is appointed. That one’s appointment has to end first, and ends once it has no policy left with the company.'],
+  [()=>!a.share&&!d.appointment,'No agency is appointed, so there is no appointment to end.'],
+ ])??(!a.share?null:firstOf([
+  [()=>!b||!t,'The group has no such insurance agency.'],
+  [()=>b?.status!=='effective'||deskFor(s,a.agency)?.exit!==undefined,'The agency is not at work.'],
+  [()=>signing&&b?.pending,'The agency is to be closed, handed over or started again this month.'],
+  [()=>t?.loans,'The agency sells only the insurance of the bank’s own loans, which this company does not write.'],
+  [()=>t?.state!==caseOf(s,d.id)?.terms.insurer?.state,'The agency works in another state than the company covers.'],
+  [()=>!t?.mix.some(x=>insures(x.product)),'The agency sells no home, car or business insurance, which is all this company writes.'],
+  [()=>deskFor(s,a.agency)?.bank!==false,'The agency belongs to the bank itself: the company would owe the bank commission without security. Only an agency in a company of its own can be appointed.'],
+  [()=>!t||!appointments(t,s.meta.monthIndex).length,'The insurers it sells for have ended their appointments, and the agency sells nothing.'],
+  [()=>t?.carrier===name||t?.alternate?.carrier===name,'The agency sells for another insurer of the same name.'],
+  [()=>s.entityBooks?.insurers?.some(x=>x!==d&&x.id!==d.id&&[x.appointment,x.pending?.appointment].some(y=>y?.agency===a.agency)),'The agency is appointed by another insurer of the group.'],
+ ]));
 }
 /** A name stands for one company: an agency's outside carrier may not have the insurer's, nor the reverse. */
 export function nameTaken(s:GameState,terms:BusinessCase['terms'],except?:number){

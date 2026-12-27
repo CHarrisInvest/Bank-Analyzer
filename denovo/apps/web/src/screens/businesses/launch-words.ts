@@ -23,8 +23,11 @@ export function typed({ kind }: LaunchField, value: unknown, now: number): strin
 }
 
 /** A term as it is read: "$50,000", "60%", "July 2031", "Give it back". */
-export function readable({ kind, choices, decimals = 0 }: LaunchField, value: unknown, now: MonthRef): string {
+export function readable({ kind, choices, decimals = 0, elects }: LaunchField, value: unknown, now: MonthRef): string {
+  if (elects) return value === undefined ? 'No' : 'Yes';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  // A part of the agreement that is there or not, whatever it holds.
+  if (typeof value === 'object' && value !== null) return 'Yes';
   if (choices) return choices[String(value)] ?? '';
   if (typeof value === 'string') return /^[a-z]/.test(value) ? companyName(value) : value;
   const figure = Number(value);

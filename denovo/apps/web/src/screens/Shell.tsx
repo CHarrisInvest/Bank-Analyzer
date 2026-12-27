@@ -1,3 +1,4 @@
+import { Introduction, IntroductionButton } from './businesses/Introduction';
 import { IssuerSelection } from './corporate/EntityChoice';
 import { Briefing, Related } from './corporate/Briefing';
 import { saveMonth } from '../figures';
@@ -11,6 +12,7 @@ import type { RecapPoint } from '../engine/api';
 import { AREA_NAMES, alertText, monthName, monthShort, STOP_TEXT } from '../labels';
 import { SECTIONS, isUnder, sectionOf } from '../sections';
 import { useGame } from '../state/game';
+import { useIntroduction } from '../state/introduction';
 import styles from './Shell.module.css';
 
 const AUTOSAVE_TEXT = { idle: '', saving: 'Saving', saved: 'Saved' } as const;
@@ -85,6 +87,10 @@ export function Shell() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [requestAdvance, navigate]);
+
+  // The Businesses section says what a business is on the first of its pages opened in this browser.
+  const visit = useIntroduction((s) => s.visit), told = section?.id === 'businesses';
+  useEffect(() => visit(told ? pathname : null), [visit, told, pathname]);
 
   // The browser tab and its history name the page that is open.
   useEffect(() => {
@@ -193,11 +199,13 @@ export function Shell() {
                 ))}
               </nav>
             ) : null}
+            {told ? <IntroductionButton /> : null}
           </div>
         ) : null}
         <Related section={section?.id??""}/>
         <IssuerSelection key={gameId}>
           <div key={pathname} className={styles.content}>
+            {told ? <Introduction /> : null}
             <Outlet />
           </div>
         </IssuerSelection>

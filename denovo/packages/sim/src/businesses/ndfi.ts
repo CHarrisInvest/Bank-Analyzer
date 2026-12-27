@@ -32,25 +32,39 @@ interface Facility {
   callOrder?: { month: number; amount: number }; failedAt?: number; releaseAt?: number; cureAt?: number; proceeds?: number; proceedsAt?: number;
 }
 export interface Book { next: number; lines: Facility[]; successor?: string; commonDefault?: true; commonExcluded?: true; failedSponsors?: number[] }
-export function invalidNdfiOrders(o: NdfiOrders, old: Book | undefined, month: number, exit: boolean) {
-  const live = old?.lines ?? [];
-  const known = live.flatMap(f => f.investors);
-  return (!!o.successor && (!exit || !!old?.successor || !live.length)) ||
-    o.sponsors?.some(id => !live.some(f => f.sponsor === id && f.failedAt === undefined)) ||
-    [...o.defaults ?? [], ...o.delayed ?? [], ...o.excluded ?? []].some(id => !known.some(i => i.id === id && !i.failed)) ||
-    o.notices.some(n => {
-      const f = live.find(x => x.id === n.id);
-      if (!f || (f.specialty && (n.call || n.enforceable !== undefined))) return true;
-      if (n.status === 'discharge' || n.status === 'liquidate')
-        return f.failedAt !== n.failedAt || n.call !== undefined || n.amount !== undefined ||
-          (n.status === 'discharge' ? !f.pending || f.releaseAt !== undefined : !f.estate || f.proceeds !== undefined || Number(n.proceeds) > f.estate);
-      return f.failedAt !== undefined || (n.status === 'renew' && (exit || f.expires !== month)) ||
-        (n.status === 'withdraw' && (!f.pending || f.releaseAt !== undefined)) ||
-        (n.status === 'missed' && !f.funded) || (n.status === 'cure' && (f.cureAt !== undefined || (!f.late && !f.deficiency))) ||
-        (n.amount !== undefined && (f.pending > 0 || n.amount + f.funded > f.limit || month >= f.expires || n.status !== 'normal')) ||
-        (n.call !== undefined && (n.status!=='normal' || month>=f.expires || !!f.callOrder || n.call > f.funded-f.investors.reduce((v,i)=>v+i.called,0)));
-    });
+const NO_FILE = 'The business has no such borrower.', FAILED = 'That borrower has failed. What it owes is settled by a sale or a release alone.';
+/** Why an order for one borrower would not be taken; null where it would. */
+export function ndfiNoticeBar(n: NdfiOrders['notices'][number], old: Book | undefined, month: number, exit: boolean): string | null {
+  const f = old?.lines.find(x => x.id === n.id);
+  if (!f) return NO_FILE;
+  if (f.specialty && (n.call || n.enforceable !== undefined)) return 'A finance company has no investors to call on.';
+  if (n.status === 'discharge' || n.status === 'liquidate')
+    return f.failedAt === undefined ? 'That borrower has not failed.' : f.failedAt !== n.failedAt ? 'It did not fail in that month.' : n.call !== undefined || n.amount !== undefined ? 'A failed borrower’s investors cannot be called on again, and it draws no more.' :
+      n.status === 'discharge' ? (!f.pending ? 'No draw of that borrower’s waits to be paid.' : f.releaseAt !== undefined ? 'Its draw is being released already.' : null) :
+      !f.estate ? 'Nothing is left to be claimed from that borrower.' : f.proceeds !== undefined ? 'What it left is being sold already.' : Number(n.proceeds) > f.estate ? 'It is more than that borrower owes.' : null;
+  if (f.failedAt !== undefined) return FAILED;
+  if (n.status === 'renew' && exit) return 'The business is winding down and renews no line.';
+  if (n.status === 'renew' && f.expires !== month) return 'A line can be renewed only in the month it ends.';
+  if (n.status === 'withdraw' && (!f.pending || f.releaseAt !== undefined)) return 'No draw of that borrower’s waits to be paid.';
+  if (n.status === 'missed' && !f.funded) return 'That borrower owes nothing.';
+  if (n.status === 'cure' && (f.cureAt !== undefined || (!f.late && !f.deficiency))) return 'That borrower is neither behind nor short of collateral.';
+  if (n.amount !== undefined && (f.pending > 0 || n.amount + f.funded > f.limit || month >= f.expires || n.status !== 'normal')) return 'That borrower’s line is not open to such a draw.';
+  if (n.call !== undefined && (n.status !== 'normal' || month >= f.expires || !!f.callOrder || n.call > f.funded - f.investors.reduce((v, i) => v + i.called, 0)))
+    return 'Its investors are called on already for all that is drawn, or the line has ended.';
+  return null;
 }
+export function ndfiBar(o: NdfiOrders, old: Book | undefined, month: number, exit: boolean): string | null {
+  const live = old?.lines ?? [], known = live.flatMap(f => f.investors);
+  if (o.successor) {
+    if (!exit) return 'Its service is handed over only while the business winds down. Close it first.';
+    if (old?.successor) return 'Its service is handed over already.';
+    if (!live.length) return 'It has no borrowers left to hand over.';
+  }
+  if (o.sponsors?.some(id => !live.some(f => f.sponsor === id && f.failedAt === undefined))) return NO_FILE;
+  if ([...o.defaults ?? [], ...o.delayed ?? [], ...o.excluded ?? []].some(id => !known.some(i => i.id === id && !i.failed))) return 'The business has no such investor.';
+  return o.notices.map(n => ndfiNoticeBar(n, old, month, exit)).find(why => why !== null) ?? null;
+}
+export const invalidNdfiOrders = (o: NdfiOrders, old: Book | undefined, month: number, exit: boolean) => ndfiBar(o, old, month, exit) !== null;
 // Underwrite the entire commitment on the prior close. Existing tenders
 // rank ahead of discretionary growth, including after suspension or runoff.
 export function lockNdfi(parts: EngineParts, s: GameState, d: Desk, b: BusinessCase, a: Plan, netCash: number, seniorCash: number, priorRisk: number) {

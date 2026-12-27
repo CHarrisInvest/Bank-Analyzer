@@ -62,6 +62,7 @@ import { MarketingOverviewScreen } from './screens/marketing/Overview';
 import { BudgetPlannerScreen, CampaignsScreen } from './screens/marketing/Planner';
 import { AtmsScreen, FacilitiesScreen } from './screens/network/Facilities';
 import { OfficesScreen } from './screens/network/Offices';
+import { BoxesScreen } from './screens/network/Boxes';
 import { PlannerScreen } from './screens/network/Planner';
 import { IncidentsScreen, VendorsScreen } from './screens/operations/OperationsViews';
 import { StaffingScreen } from './screens/operations/Staffing';
@@ -158,6 +159,7 @@ const routeTree = root.addChildren([
     under('network/planner', PlannerScreen),
     under('network/facilities', FacilitiesScreen),
     under('network/atms', AtmsScreen),
+    under('network/boxes', BoxesScreen),
     under('marketing/overview', MarketingOverviewScreen),
     under('marketing/planner', BudgetPlannerScreen),
     under('marketing/campaigns', CampaignsScreen),

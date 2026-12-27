@@ -1,59 +1,81 @@
-import type { DecisionPatch, LoanAction, ParticipationOfferView, ParticipationsView, SellablePartView } from '@denovo/sim';
+import type { DecisionPatch, LoanAction, LoanMarketView, ParticipationOfferView, ParticipationsView, SellablePartView } from '@denovo/sim';
 import { Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
 import { useMemo } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { SetAll } from '../components/SetAll';
 import { useDecision, useDraft, useTopics } from '../state/use-decision';
 import { useView } from '../state/use-view';
+import { useGame } from '../state/game';
+import { BoughtLoans, OrderResults } from './LoanTrades';
+import { capital, outsideText } from './businesses/family/syndications-words';
 import table from './decision-table.module.css';
 
 const TOPICS = {
   participations: 'Parts of loans shared with other banks',
   participationSales: 'Selling part of a loan',
   participationPurchases: 'Buying part of another bank’s loan',
+  loanResale: 'Selling a loan bought from another bank',
 } as const;
 
 /** How much of what the bank may buy of an offer it buys. */
 const BUY_SHARES = [0, 0.25, 0.5, 1] as const;
+const centsOf = (offer: ParticipationOfferView, part: number) => (offer.rule && offer.rule.amount > 0 && part === offer.rule.amount / offer.most ? Math.round(offer.rule.amount * 100) : Math.max(1, Math.round(offer.most * part * 100)));
+/** The shares offered here, with what the bank's own rule proposes and what is signed for already, each once by the cents it comes to. */
+function buyShares(offer: ParticipationOfferView): readonly number[] {
+  if (offer.most < 0.01) return [0];
+  const shares: number[] = [...(offer.rule && offer.rule.amount > 0 ? [offer.rule.amount / offer.most] : []), ...BUY_SHARES.slice(1), ...(offer.queued ? [offer.queued.amount / offer.most] : [])], seen = new Set<number>();
+  return [0, ...shares.filter((part) => { const cents = centsOf(offer, part), fresh = !seen.has(cents); seen.add(cents); return fresh; }).sort((a, b) => a - b)];
+}
 
 const share = (value: number, decimals = 0) => formatPercent(value, { kind: 'ratio', decimals });
 const months = (value: number) => (value === 1 ? '1 month' : `${String(value)} months`);
+
+/** What the bank's own buying rule makes of an offer, or of what is signed for it. */
+const ruleSays = (offer: ParticipationOfferView, signed: boolean) =>
+  signed && offer.outside !== '' ? outsideText(offer.outside) : signed ? 'Within the rule' : offer.rule && offer.rule.amount > 0 ? `The rule would buy ${formatMoney(offer.rule.amount)}` : `The rule would buy none. ${outsideText(offer.rule?.reason ?? '')}`;
 
 interface Draft {
   /** By loan: the share of what the bank holds that it is to sell; 0 for none. */
   readonly sell: Readonly<Record<number, number>>;
   /** By offer: how much of what the bank may buy it is to buy (a share), and how hard it looks first. */
   readonly buy: Readonly<Record<number, { readonly part: number; readonly diligence: string }>>;
+  /** By loan bought of another bank: whether what the bank holds of it is to be sold. */
+  readonly titles: Readonly<Record<string, boolean>>;
 }
-const EMPTY: Draft = { sell: {}, buy: {} };
+const EMPTY: Draft = { sell: {}, buy: {}, titles: {} };
 
-function Editor({ view }: { readonly view: ParticipationsView }) {
+function Editor({ view, market }: { readonly view: ParticipationsView; readonly market: LoanMarketView | null }) {
+  const now = useGame((s) => s.shell?.month) ?? null;
   const [draft, setDraft, reset] = useDraft(EMPTY);
   const [guide, setTopic] = useTopics(TOPICS, 'participations');
   const { sold, bought, diligence } = view;
   const levelOf = (id: string) => diligence.levels.find((level) => level.id === id);
   const sellOf = (loan: SellablePartView) => draft.sell[loan.id] ?? loan.queued;
   /** What is queued for an offer as the game has it: the nearest of the shares offered here, and its level of diligence. */
-  const queuedBuy = (offer: ParticipationOfferView) => (offer.queued && offer.most > 0 ? { part: BUY_SHARES.reduce((best, entry) => (Math.abs(entry - (offer.queued?.amount ?? 0) / offer.most) < Math.abs(best - (offer.queued?.amount ?? 0) / offer.most) ? entry : best), 1), diligence: offer.queued.diligence } : { part: 0, diligence: diligence.standard });
+  const queuedBuy = (offer: ParticipationOfferView) => {
+    const { queued } = offer, wanted = queued ? Math.round(queued.amount * 100) : 0;
+    return queued && offer.most > 0 ? { part: buyShares(offer).find((part) => part > 0 && centsOf(offer, part) === wanted) ?? 1, diligence: queued.diligence } : { part: 0, diligence: diligence.standard };
+  };
   const buyOf = (offer: ParticipationOfferView) => draft.buy[offer.id] ?? queuedBuy(offer);
 
   const patch = useMemo<DecisionPatch | null>(() => {
     const next: { loanActions?: LoanAction[]; participationOrders?: { offer: number; amount: number; diligence: string }[] } = {};
-    if (sold.sellable.some((loan) => (draft.sell[loan.id] ?? loan.queued) !== loan.queued)) {
+    const held = market?.held ?? [], selling = held.filter((loan) => draft.titles[loan.id] ?? loan.selling);
+    if (sold.sellable.some((loan) => (draft.sell[loan.id] ?? loan.queued) !== loan.queued) || held.some((loan) => (draft.titles[loan.id] ?? loan.selling) !== loan.selling)) {
       // The queue of actions on single loans is sent whole: what Material loans queued stays as it is.
-      next.loanActions = [...view.loanActions.filter((entry) => entry.action !== 'participate'), ...sold.sellable.flatMap((loan) => ((draft.sell[loan.id] ?? loan.queued) > 0 ? [{ loan: loan.id, action: 'participate' as const, share: draft.sell[loan.id] ?? loan.queued }] : []))];
+      next.loanActions = [...view.loanActions.filter((entry) => entry.action !== 'participate' && !held.some((loan) => loan.id === entry.title)), ...selling.map((loan) => ({ loan: 0, action: 'sell' as const, title: loan.id })), ...sold.sellable.flatMap((loan) => ((draft.sell[loan.id] ?? loan.queued) > 0 ? [{ loan: loan.id, action: 'participate' as const, share: draft.sell[loan.id] ?? loan.queued }] : []))];
     }
     const wanted = view.offers.map((offer) => ({ offer, order: draft.buy[offer.id] ?? queuedBuy(offer) }));
     if (wanted.some(({ offer, order }) => order.part !== queuedBuy(offer).part || (order.part > 0 && order.diligence !== queuedBuy(offer).diligence))) {
-      next.participationOrders = wanted.flatMap(({ offer, order }) => (order.part > 0 && offer.most >= 0.01 ? [{ offer: offer.id, amount: Math.max(1, Math.round(offer.most * order.part * 100)), diligence: order.diligence }] : []));
+      next.participationOrders = wanted.flatMap(({ offer, order }) => (order.part > 0 && offer.most >= 0.01 ? [{ offer: offer.id, amount: centsOf(offer, order.part), diligence: order.diligence }] : []));
     }
     return Object.keys(next).length > 0 ? next : null;
     // The helpers read only the draft and the view.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft, view]);
+  }, [draft, view, market]);
   const decision = useDecision(patch, reset);
   const looking = view.offers.reduce((total, offer) => total + (buyOf(offer).part > 0 ? (levelOf(buyOf(offer).diligence)?.cost ?? 0) : 0), 0);
-  const buying = view.offers.reduce((total, offer) => total + offer.most * buyOf(offer).part, 0);
+  const buying = view.offers.reduce((total, offer) => total + (buyOf(offer).part > 0 ? centsOf(offer, buyOf(offer).part) / 100 : 0), 0);
 
   return (
     <DecisionPage {...guide} {...decision} applyLabel="Set participations">
@@ -215,7 +237,7 @@ function Editor({ view }: { readonly view: ParticipationsView }) {
                   return (
                     <tr key={offer.id} onFocus={() => setTopic('participationPurchases')}>
                       <th scope="row" className={table.lead}>
-                        <div>{offer.borrower}</div>
+                        <div>{capital(offer.borrower)}</div>
                         <div className={table.under}>{`${offer.business}. ${offer.kindLabel}.`}</div>
                       </th>
                       <td className={table.figure}>
@@ -232,8 +254,8 @@ function Editor({ view }: { readonly view: ParticipationsView }) {
                             className={cx(table.select)}
                             aria-label={`${offer.borrower}: how much to buy`}
                             value={String(order.part)}
-                            onValueChange={(value) => set({ part: Number(value) })}
-                            options={BUY_SHARES.map((value) => ({ value: String(value), label: value === 0 ? 'Buy none' : `Buy ${formatMoney(offer.most * value)}` }))}
+                            onValueChange={(value) => set({ part: Number(value), ...(offer.rule && order.part === 0 ? { diligence: offer.rule.diligence } : {}) })}
+                            options={buyShares(offer).map((value) => ({ value: String(value), label: value === 0 ? 'Buy none' : `Buy ${formatMoney(centsOf(offer, value) / 100)}${offer.rule && Math.round(offer.rule.amount * 100) === centsOf(offer, value) ? ', as the rule proposes' : ''}` }))}
                           />
                           {order.part > 0 ? <Select className={cx(table.select)} aria-label={`${offer.borrower}: how hard to look first`} value={order.diligence} onValueChange={(value) => set({ diligence: value })} options={diligence.levels.map((entry) => ({ value: entry.id, label: `Look first: ${entry.label.toLowerCase()}` }))} /> : null}
                           <span className={table.under}>
@@ -247,6 +269,7 @@ function Editor({ view }: { readonly view: ParticipationsView }) {
                                   ? 'Offered for the coming month only'
                                   : `Offered for ${months(offer.expiresInMonths + 1)} more`}
                           </span>
+                          {offer.rule ? <span className={cx(table.under, order.part > 0 && draft.buy[offer.id] === undefined && offer.outside !== '' ? table.outside : undefined)}>{ruleSays(offer, order.part > 0 && draft.buy[offer.id] === undefined)}</span> : null}
                         </div>
                       </td>
                     </tr>
@@ -256,9 +279,10 @@ function Editor({ view }: { readonly view: ParticipationsView }) {
             </table>
           </div>
         )}
+        {market ? <p className={table.note}>The bank pays the price of the offer and no more. Other banks may bid higher, and then nothing is bought: most orders end so.</p> : null}
         {buying > 0 ? (
           <p className={table.note} role="status">
-            {`To buy when the month is played: ${formatMoney(buying)}, after ${looking > 0 ? `${formatMoney(looking)} spent looking into the loans` : 'no look into them'}. A purchase needs the cash to pay for it.`}
+            {`To buy when the month is played: ${formatMoney(buying)}, after ${looking > 0 ? `${formatMoney(looking)} spent looking into the loans` : 'no look into them'}. ${view.funds ? `The bank has ${formatMoney(view.funds.cash)} of cash for them, and room for ${formatMoney(view.funds.principal)} of loans.` : 'A purchase needs the cash to pay for it.'}`}
           </p>
         ) : null}
         <p className={table.note}>
@@ -296,18 +320,22 @@ function Editor({ view }: { readonly view: ParticipationsView }) {
         </div>
       </Panel>
 
+      {market && now && market.results.length > 0 ? <OrderResults results={market.results} month={market.month} now={now} /> : null}
+
+      {market && now && market.held.length > 0 ? <BoughtLoans loans={market.held} now={now} sells={(loan) => draft.titles[loan.id] ?? loan.selling} onSell={(ids, on) => setDraft((d) => ({ ...d, titles: { ...d.titles, ...Object.fromEntries(ids.map((id) => [id, on])) } }))} onFocus={() => setTopic('loanResale')} /> : null}
+
       <Panel title="Parts of other banks’ loans the bank holds">
         <div className={table.stack}>
           <Figures>
             {bought.products.map((product) => (
               <Figure key={product.id} label={product.name} value={formatMoney(product.balance)} title={formatMoneyFull(product.balance)} />
             ))}
-            <Figure label="Kept one by one, on Material loans" value={bought.kept === 1 ? '1 loan' : `${String(bought.kept)} loans`} />
+            <Figure label="Held one by one" value={bought.kept === 1 ? '1 loan' : `${String(bought.kept)} loans`} />
             <Figure label="Bought last month" value={formatMoney(bought.month.bought)} />
             <Figure label="Spent looking into loans last month" value={formatMoney(bought.month.diligence)} />
             <Figure label="Walked away from last month" value={formatMoney(bought.month.declined)} />
           </Figures>
-          <p className={table.muted}>These loans are repaid over about five years. The larger of them are on Material loans with the bank’s own, each under the name of the bank it was bought from. Participations stay where you set them in every control mode.</p>
+          <p className={table.muted}>These loans are repaid over about five years. Those held one by one are listed above, or on Material loans, each with the bank it was bought from. Participations stay where you set them in every control mode.</p>
         </div>
       </Panel>
     </DecisionPage>
@@ -315,6 +343,6 @@ function Editor({ view }: { readonly view: ParticipationsView }) {
 }
 
 export function ParticipationsScreen() {
-  const view = useView((engine) => engine.participations(), []);
-  return view ? <Editor view={view} /> : null;
+  const view = useView((engine) => engine.participations(), []), market = useView((engine) => engine.loanMarket().then((value) => ({ value })), []);
+  return view && market ? <Editor view={view} market={market.value} /> : null;
 }

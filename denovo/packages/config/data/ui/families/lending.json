@@ -1,0 +1,884 @@
+{
+  "schemaVersion": 1,
+  "source": "Words of the three lending lines that sell what they make or serve what others own (12 §4.3, 07 §§13 and 17; Stage 35, E4). Every figure the rules hold is named by its place in mortgage.json, servicing.json, sba.json, staffing.json or programs.json; none is typed.",
+  "leaving": {
+    "there": "They leave as the business winds down.",
+    "gone": "They have left. The business is winding down."
+  },
+  "decides": {
+    "mortgageSales": "It has no choice of its own of who decides: it goes with who decides mortgage sales.",
+    "loanPricing": "It has no choice of its own of who decides: it goes with who decides loan pricing."
+  },
+  "modes": {
+    "mortgage": {
+      "manual": "It works on your terms alone.",
+      "policy": "Inside your terms it keeps no more processors than the last month’s applications call for, and takes nothing while the bank is short of capital or in a run.",
+      "delegated": "Inside your terms its head keeps no more processors than the last month’s applications call for, hedges all of it whatever you set, and takes nothing while the bank is short of capital or in a run."
+    },
+    "servicing": {
+      "manual": "It works on your terms alone.",
+      "policy": "Inside your terms it takes on nothing new after a month that lost more on loans than its fees.",
+      "delegated": "Inside your terms its head takes on nothing new after a month that lost more on loans than its fees, and lets new rights go after a month in which they were written down."
+    },
+    "guaranteed": {
+      "manual": "It works on your terms alone.",
+      "policy": "Inside your terms it makes nothing new after a month that lost more on loans than sales and fees brought.",
+      "delegated": "Inside your terms its head makes nothing new after a month that lost more on loans than sales and fees brought, and sells {percent:sba.shares.1} of the guaranteed parts at most."
+    }
+  },
+  "mortgage": {
+    "how": [
+      {
+        "title": "The work",
+        "says": "The bank makes home loans to sell them. A rate is promised to the borrower in one month, the loan is made in the next and sold in the one after."
+      },
+      {
+        "title": "Which loans it gets",
+        "says": "Borrowers come from the bank’s own markets, by the rate it asks for this loan under Lending. The business sees their loans through and sells them. Of those approved, the ones it has no room for go elsewhere."
+      },
+      {
+        "title": "Where they come from",
+        "says": "Seeing a loan through costs {cents:mortgage.retail} from the bank’s own lenders, {cents:mortgage.direct} by phone and online and {cents:mortgage.broker} from brokers. Online sales reach {multiple:mortgage.directReach} as many borrowers and brokers {multiple:mortgage.brokerReach}, but brokers bring weaker ones at {percent:mortgage.discount} less interest."
+      },
+      {
+        "title": "Loans of other lenders",
+        "says": "It can buy loans that others have made, for {percent:mortgage.purchasePremium} over what is owed on them and {cents:mortgage.correspondent} each. While it is set to buy, its own borrowers are turned away, and each month’s purchase needs an order of its own."
+      },
+      {
+        "title": "When rates fall",
+        "says": "Those who have a loan refinance it, and more applications come. But more of those who were promised a rate before leave for a lower one."
+      },
+      {
+        "title": "Loans that fall through",
+        "says": "Of the loans promised, about {percent:mortgage.through} are made while rates hold still."
+      },
+      {
+        "title": "The hedge",
+        "says": "The bank bears what rates do between the promise and the sale. The hedge sells mortgage securities ahead for the loans it expects to make, for a small fee. What it brings or loses makes up for the loans’ own change in price. Where fewer loans are made than were hedged, the rest of it stands alone."
+      },
+      {
+        "title": "Selling them",
+        "says": "An investor pays one price for a loan with its servicing. Fannie Mae and Freddie Mac pay {percent:mortgage.delivery} more in cash, and twice that where the bank takes mortgage securities for the loans it has not sold ahead. Both take {percent:mortgage.gFee} for their guarantee out of the price."
+      },
+      {
+        "title": "Ginnie Mae",
+        "says": "A bank that puts its loans into Ginnie Mae securities pays {percent:mortgage.gnFee} for the guarantee, must be worth {cents:mortgage.issuerBase} and {percent:mortgage.issuerShare} of what it has in them, and buys back loans that miss their first payments: about {percent:mortgage.delinquency} of them, {months:mortgage.buyoutDelay} after the sale."
+      },
+      {
+        "title": "Its people",
+        "says": "Each processor sees {count:mortgage.files} loans of {cents:mortgage.ticket} through in a month. New ones start {months:staffing.hiring.producerMonths} after they are asked for. Those let go stay for {months:staffing.hiring.staffMonths} and are then paid for {months:staffing.hiring.severanceMonths} more."
+      },
+      {
+        "title": "Its costs",
+        "says": "The office costs {cents:mortgage.fixed} a month, each processor {cents:mortgage.seat}, and {cents:mortgage.step} more in a month of over {count:mortgage.threshold} loans."
+      },
+      {
+        "title": "Keeping the servicing",
+        "says": "With a mortgage servicing business the bank can keep the right to service what it sells. The buyer then pays {percent:mortgage.srp} less for the loan."
+      },
+      {
+        "title": "Closing it",
+        "says": "Closing takes on nothing new, and what was promised is still made and sold. From then on the bank makes no more loans of this kind: borrowers who ask for one are turned away."
+      }
+    ],
+    "products": {
+      "res_1st_fixed30": "30-year loans at a fixed rate",
+      "res_1st_fixed15": "15-year loans at a fixed rate",
+      "res_fha_va": "loans with government insurance"
+    },
+    "channels": {
+      "retail": {
+        "name": "The bank’s own lenders",
+        "how": "Borrowers who come to the bank."
+      },
+      "direct": {
+        "name": "By phone and online",
+        "how": "Reaches {multiple:mortgage.directReach} as many borrowers."
+      },
+      "broker": {
+        "name": "Brokers",
+        "how": "Reaches {multiple:mortgage.brokerReach} as many borrowers, weaker ones and at less interest."
+      },
+      "correspondent": {
+        "name": "Loans of other lenders",
+        "how": "Bought once they are made, month by month on your order. No borrower of the bank’s own is served."
+      }
+    },
+    "routes": {
+      "aggregator": {
+        "name": "An investor",
+        "how": "Takes the loan and its servicing at one price."
+      },
+      "cash": {
+        "name": "Fannie Mae and Freddie Mac, for cash",
+        "how": "Buy loans one by one."
+      },
+      "swap": {
+        "name": "Fannie Mae and Freddie Mac, for securities",
+        "how": "The bank gets mortgage securities for the loans it has not sold ahead, and keeps them."
+      },
+      "ginnie": {
+        "name": "Into Ginnie Mae securities",
+        "how": "The bank issues the securities itself, and answers for the first payments."
+      }
+    },
+    "loans": {
+      "applications": {
+        "name": "Applied for",
+        "how": "By the bank’s own markets."
+      },
+      "promised": {
+        "name": "Promised a rate",
+        "how": "To be made in the month after."
+      },
+      "lost": {
+        "name": "Turned away for want of room",
+        "how": "More than its people or its limit could take."
+      },
+      "away": {
+        "name": "Turned away for another reason",
+        "how": "It took none of the bank’s own borrowers: it bought from other lenders, was stopped or closing, or the bank could not or would not lend."
+      },
+      "due": {
+        "name": "To be made in the month",
+        "how": "Promised the month before, and bought from other lenders."
+      },
+      "fell": {
+        "name": "Fell through",
+        "how": "Borrowers who left or whom the bank could not pay out in time."
+      },
+      "made": {
+        "name": "Made or bought",
+        "how": "The sum of the two lines over it."
+      },
+      "kept": {
+        "name": "Kept by the bank",
+        "how": "The part that is not sold, the weakest among them: they earn interest with the bank’s other loans."
+      },
+      "forSale": {
+        "name": "Made for sale",
+        "how": "Sold in the month after."
+      },
+      "sold": {
+        "name": "Sold",
+        "how": "Made for sale the month before, and paid for in this one."
+      }
+    },
+    "figures": {
+      "gain": {
+        "name": "Gain on sale",
+        "how": "What buyers paid over what the loans cost the bank, with the fees borrowers paid, and the worth of the servicing where it was kept."
+      },
+      "marked": {
+        "name": "Written down before the sale",
+        "how": "What loans still to be sold were worth less than they cost, at the month’s end. It comes back in the gain."
+      },
+      "hedge": {
+        "name": "The hedge",
+        "how": "What the securities sold ahead brought or lost as rates moved, less their cost."
+      },
+      "interest": {
+        "name": "Interest until the sale",
+        "how": "What borrowers paid on loans that waited for their buyer, told in the month of the sale. Performance has it in the month it was earned."
+      },
+      "loss": {
+        "name": "Lost on loans bought back",
+        "how": "Of loans in Ginnie Mae securities that missed their first payments, what neither the house nor the insurance covered."
+      },
+      "partner": {
+        "name": "The outside company’s part",
+        "how": "Of the gain on sale."
+      },
+      "commission": {
+        "name": "Commission",
+        "how": "Paid to lenders on what the bank’s own borrowers took."
+      },
+      "files": {
+        "name": "Seeing loans through",
+        "how": "Paid for each loan made or bought."
+      },
+      "office": {
+        "name": "Office and processors",
+        "how": "Paid whatever is made, with pay for those let go."
+      },
+      "result": {
+        "name": "Left before tax",
+        "how": "The sum of the lines over it. Interest on the loans kept and the bank’s common costs are on Performance."
+      }
+    },
+    "ahead": {
+      "room": "In {month} it could promise loans of up to {amount}.",
+      "buys": "In {month} it would buy about {amount}.",
+      "less": "In {month} it would buy about {amount}: other lenders have no more to sell, or the bank’s cash and people no more room.",
+      "none": "In {month} it would take on nothing: {why}",
+      "unordered": "In {month} it would take on nothing: it buys loans, and no purchase is ordered.",
+      "hires": "Those it hires start in {month}."
+    },
+    "weakest": "Buyers do not take the weakest of these loans, which the bank keeps. Of the others {sold} are sold, and {forward} of those at a price agreed ahead. Both are set under Loan sales.",
+    "sales": "{sold} of these loans are sold, and {forward} of those at a price agreed ahead. Both are set under Loan sales.",
+    "unsold": "None of these loans is sold, so it earns nothing on them itself. Set what is sold under Loan sales.",
+    "partSold": "It buys loans only while all of these loans are sold. {sold} are now: set it under Loan sales.",
+    "rates": {
+      "fallen": "{points} lower than a year before. More borrowers refinance.",
+      "risen": "{points} higher than a year before. Few refinance.",
+      "flat": "As it was a year before."
+    },
+    "answers": "Of loans in Ginnie Mae securities. The first of them are past their first payments in {month}.",
+    "issuer": {
+      "good": "An issuer for Ginnie Mae must be worth {needs}.",
+      "poor": "An issuer for Ginnie Mae must be worth {needs}. The business takes no order until the bank is."
+    },
+    "orders": {
+      "terms": {
+        "name": "Change its terms",
+        "sign": "Set its terms",
+        "says": "They hold from the coming month until you change them."
+      },
+      "purchase": {
+        "name": "Buy loans from other lenders",
+        "sign": "Order the purchase",
+        "says": "The loans are paid for in the coming month and sold in the one after. Each month needs an order of its own."
+      }
+    },
+    "purchase": {
+      "amount": "To buy",
+      "cost": "The bank pays {premium} over what is owed on them, {fee} for each to see it through, about {loans} in all, and is paid as they are sold.",
+      "sets": "With this order its loans come from other lenders until you change that. Its own borrowers are turned away meanwhile."
+    },
+    "topics": {
+      "channel": {
+        "label": "Where its loans come from",
+        "what": "The door that borrowers, or their loans, come in by.",
+        "affects": [
+          "How many loans it gets",
+          "What each costs to see through",
+          "How good the borrowers are"
+        ],
+        "risks": "Brokers bring weaker borrowers. While it buys from other lenders it serves none of its own, and buys nothing without an order for the month.",
+        "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+      },
+      "route": {
+        "label": "How it sells them",
+        "what": "Who takes the loans, and what the bank gets for them.",
+        "affects": [
+          "The gain on sale",
+          "What the bank still answers for"
+        ],
+        "risks": "Mortgage securities taken for loans stay on the bank’s books and lose value when rates rise. Loans in Ginnie Mae securities are bought back where the first payments are missed.",
+        "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+      },
+      "hedge": {
+        "label": "Hedged",
+        "what": "The part of the promised loans, those it expects to make and sell, that is hedged against rates.",
+        "affects": [
+          "What a move in rates does to its income"
+        ],
+        "risks": "A hedge that is too large gains or loses by itself when borrowers leave. One that is too small leaves the loans’ price open.",
+        "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+      },
+      "limit": {
+        "label": "Most in a month",
+        "what": "The most it promises or buys in a month.",
+        "affects": [
+          "How many loans it makes",
+          "The cash tied up until they are sold"
+        ],
+        "risks": "Its people set a limit too: the lower one holds.",
+        "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+      },
+      "processors": {
+        "label": "Processors",
+        "what": "How many see loans through.",
+        "affects": [
+          "How many loans it can make",
+          "What it costs whatever it makes"
+        ],
+        "risks": "New ones start some months later. Those let go are paid for some months more. A hiring freeze holds back new ones.",
+        "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+      },
+      "purchase": {
+        "label": "Buy loans from other lenders",
+        "what": "Loans that other lenders have made, bought to be sold on.",
+        "affects": [
+          "The loans it sells in the month after",
+          "Cash for one month"
+        ],
+        "risks": "They are somewhat weaker than the bank’s own. If rates rise before the sale, they bring less than they cost, but for what is sold ahead. Other lenders in the bank’s markets may have fewer to sell than it orders.",
+        "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+      }
+    },
+    "launch": {
+      "people": "It opens with {people}, paid {payroll} a month whether loans come or not.",
+      "outside": "The outside company’s people do the work. The bank hires nobody for it.",
+      "running": "The office costs {running} a month more.",
+      "capacity": "They can see {loans} loans through in a month at full pace, about {amount}.",
+      "each": "Seeing one through costs {each}, and commission comes on top.",
+      "terms": "Once it is set up you choose where its loans come from, how they are sold and how much is hedged."
+    }
+  },
+  "servicing": {
+    "how": {
+      "own": [
+        {
+          "title": "The work",
+          "says": "The bank collects the payments on home loans it has sold, hands them on to the investors who own the loans, and keeps a fee."
+        },
+        {
+          "title": "What it earns",
+          "says": "{percent:servicing.conventional} a year of what is owed on ordinary loans and {percent:servicing.ginnie} on government loans, {cents:servicing.ancillary} a year for each loan in small fees, and interest on what borrowers pay in for taxes and insurance. A borrower who pays nothing brings nothing."
+        },
+        {
+          "title": "The rights",
+          "says": "The right to that fee is an asset of the bank’s. It appears as a loan is sold and its servicing kept: the buyer pays less, and the bank has the right instead. Only the bank’s own mortgage banking brings loans to it."
+        },
+        {
+          "title": "What falling rates do",
+          "says": "Borrowers refinance, their loans are paid off, and the fees end with them: the rights are worth less. Higher rates do the opposite. That is the reverse of what rates do to making loans."
+        },
+        {
+          "title": "How the rights are carried",
+          "says": "Written off as loans are repaid, and written down where they are worth less than that. A business started at fair value marks them to their worth every month instead."
+        },
+        {
+          "title": "Advances",
+          "says": "The bank pays investors for borrowers who are behind. It gets that back {months:servicing.delay} later, but for {percent:servicing.advanceLoss}."
+        },
+        {
+          "title": "Government loans",
+          "says": "Where a borrower defaults the bank buys the loan back, and the insurance pays most of the loss a month later."
+        },
+        {
+          "title": "Loans of other owners",
+          "says": "It can service loans for others for {cents:servicing.subfee} a year each. It owns no rights to them, and advances nothing."
+        },
+        {
+          "title": "Its costs",
+          "says": "{cents:servicing.platform} a month for systems, {cents:servicing.seat} for each of its people, {cents:servicing.performing} a year for a loan that pays and {cents:servicing.delinquent} for one that does not."
+        },
+        {
+          "title": "How many it can carry",
+          "says": "Each of its people looks after {count:servicing.capacity} loans. Each loan over that costs {cents:servicing.overload} a month."
+        },
+        {
+          "title": "Closing it",
+          "says": "Closing takes on nothing new and costs {cents:servicing.termination}. What is left can be handed to a successor for {cents:servicing.transfer} a loan. The bank gets nothing for the rights."
+        }
+      ],
+      "office": [
+        {
+          "title": "The work",
+          "says": "An office of the holding company collects payments on home loans for the investors who own them. It owns no rights to them and advances nothing."
+        },
+        {
+          "title": "What it earns",
+          "says": "{cents:servicing.subfee} a year for each loan."
+        },
+        {
+          "title": "How loans come",
+          "says": "By contract with an owner, one order at a time. None come by themselves."
+        },
+        {
+          "title": "Its costs",
+          "says": "{cents:servicing.platform} a month for systems, {cents:servicing.seat} for each of its people, {cents:servicing.performing} a year for a loan that pays and {cents:servicing.delinquent} for one that does not. What it cannot pay it owes until it can."
+        },
+        {
+          "title": "How many it can carry",
+          "says": "Each of its people looks after {count:servicing.capacity} loans. Each loan over that costs {cents:servicing.overload} a month."
+        },
+        {
+          "title": "Closing it",
+          "says": "Closing takes on nothing new and costs {cents:servicing.termination}. What is left can be handed to a successor for {cents:servicing.transfer} a loan."
+        }
+      ]
+    },
+    "groups": {
+      "conventional": "Ordinary loans the bank sold",
+      "government": "Government loans the bank sold",
+      "contract": "Loans of other owners"
+    },
+    "none": "It services no loans yet. They come as mortgage banking sells loans and keeps their servicing, or by a contract with another owner.",
+    "gone": "It services no loans any more.",
+    "noneOffice": "It services no loans yet. They come by a contract with an owner.",
+    "loans": {
+      "opening": {
+        "name": "Owed at the start",
+        "how": "Of all loans it looked after as the span began."
+      },
+      "added": {
+        "name": "Kept from the bank’s own sales",
+        "how": "Loans sold with their servicing kept."
+      },
+      "external": {
+        "name": "Taken on by contract",
+        "how": "Loans of other owners."
+      },
+      "scheduled": {
+        "name": "Paid as agreed",
+        "how": "Borrowers’ regular payments."
+      },
+      "prepaid": {
+        "name": "Paid off early",
+        "how": "Borrowers who refinanced or sold the house. More of them when rates fall."
+      },
+      "defaults": {
+        "name": "Defaulted",
+        "how": "Taken back by the investors, or bought back by the bank where they are government loans."
+      },
+      "handed": {
+        "name": "Handed to a successor",
+        "how": "As the business winds down."
+      },
+      "ending": {
+        "name": "Owed at the end",
+        "how": "The sum of the lines over it."
+      }
+    },
+    "rights": {
+      "opening": {
+        "name": "Rights at the start",
+        "how": "As the bank’s books held them."
+      },
+      "initial": {
+        "name": "New rights",
+        "how": "Worth of the servicing kept in the bank’s sales."
+      },
+      "amortization": {
+        "name": "Written off as loans were repaid",
+        "how": "A part of the rights for each part of their fees that was earned."
+      },
+      "impairment": {
+        "name": "Written down",
+        "how": "Where they were worth less than the books held. A gain is a write-down that came back."
+      },
+      "mark": {
+        "name": "Marked to their worth",
+        "how": "Up or down as rates moved, and down as loans were repaid."
+      },
+      "ending": {
+        "name": "Rights at the end",
+        "how": "The sum of the lines over it."
+      }
+    },
+    "advances": {
+      "opening": {
+        "name": "Advances at the start",
+        "how": "Paid to investors for borrowers who were behind."
+      },
+      "advanced": {
+        "name": "Paid for borrowers",
+        "how": "In the month."
+      },
+      "recovered": {
+        "name": "Came back",
+        "how": "From borrowers who caught up, or from the sale of the house."
+      },
+      "lost": {
+        "name": "Lost",
+        "how": "The part that never comes back."
+      },
+      "ending": {
+        "name": "Advances at the end",
+        "how": "The sum of the lines over it."
+      }
+    },
+    "figures": {
+      "fees": {
+        "name": "Fees",
+        "how": "From borrowers who paid, a part of what they owe."
+      },
+      "contract": {
+        "name": "Fees from other owners",
+        "how": "For each loan serviced by contract."
+      },
+      "float": {
+        "name": "Interest on escrow",
+        "how": "On what borrowers have paid in for taxes and insurance."
+      },
+      "small": {
+        "name": "Small fees",
+        "how": "Late charges and the like."
+      },
+      "rights": {
+        "name": "Change in the rights",
+        "how": "Written off, written down or marked, as told above."
+      },
+      "losses": {
+        "name": "Lost on advances and buybacks",
+        "how": "What did not come back of either."
+      },
+      "care": {
+        "name": "Looking after the loans",
+        "how": "More for each borrower who is behind."
+      },
+      "partner": {
+        "name": "The outside company’s part",
+        "how": "Of the fees."
+      },
+      "extra": {
+        "name": "Overload, handing over and closing",
+        "how": "For loans over what its people can carry, and what ending the business costs."
+      },
+      "office": {
+        "name": "People and systems",
+        "how": "Paid whatever it looks after."
+      },
+      "result": {
+        "name": "Left before tax",
+        "how": "The sum of the lines over it. The bank’s common costs are on Performance."
+      }
+    },
+    "rates": {
+      "title": "What interest rates would do to the rights",
+      "says": "Their worth if every rate moved by so much at once. When rates fall, borrowers refinance and the fees end.",
+      "now": "Rates as they are",
+      "down": "{points} lower",
+      "up": "{points} higher"
+    },
+    "carried": {
+      "fair": "The bank carries them at what they are worth.",
+      "cost": "The bank carries them at cost less what is written off, and never over what they are worth."
+    },
+    "carries": "Its people can look after so many at the most.",
+    "escrow": "Borrowers’ money for taxes and insurance. It is kept apart, and is not the bank’s.",
+    "advance": "Paid to investors for borrowers who are behind. {amount} of it is due back in {month}, less a small part.",
+    "noAdvance": "No borrower’s payment is advanced now.",
+    "claim": "For government loans bought back, due from the insurance in the coming month.",
+    "orders": {
+      "terms": {
+        "name": "Change its terms",
+        "sign": "Set its terms",
+        "says": "They hold from the coming month until you change them."
+      },
+      "contract": {
+        "name": "Service loans for another owner",
+        "sign": "Sign the contract",
+        "says": "An outside owner hands over the servicing of loans in the coming month, and pays a fee for each."
+      },
+      "transfer": {
+        "name": "Hand its loans to a successor",
+        "sign": "Order the handover",
+        "says": "Another company takes over all the loans in the coming month. The bank gets nothing for the rights, and writes off what is left of them."
+      }
+    },
+    "contract": {
+      "amount": "Loans to take on, by what is owed",
+      "earns": "About {loans}, for {fee} a year in all while they last.",
+      "opens": "Its limit for new loans is {limit} a month now. This order raises it to {new}.",
+      "admits": "In {month} it would take on {amount}.",
+      "less": "In {month} it would take on {amount}: its people or its limit have room for no more.",
+      "none": "In {month} it would take on nothing: {why}",
+      "lead": "It has nobody who can take on so much."
+    },
+    "keeps": {
+      "kept": "In {month} it would keep the servicing of {amount} of loans.",
+      "ready": "In {month} it would have room for {amount} of new loans.",
+      "none": "In {month} it would take on nothing: {why}",
+      "let": "In {month} the servicing of what the bank sells would go to the buyer."
+    },
+    "transfer": {
+      "cost": "It costs {cost}, {each} for each loan. {right} of rights are written off.",
+      "free": "It costs {cost}, {each} for each loan.",
+      "goes": "In {month} loans of {amount} would go."
+    },
+    "topics": {
+      "retain": {
+        "label": "Keep the servicing of loans the bank sells",
+        "what": "Whether the bank keeps the right to service the loans its mortgage banking sells, or sells it with them.",
+        "affects": [
+          "The gain on sale, which has less cash in it",
+          "Fees for as long as the loans last"
+        ],
+        "risks": "The rights lose value when rates fall, and weigh on the bank’s capital. A month’s sales are kept whole or not at all: where there is no room for all of them, the buyer gets the servicing.",
+        "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+      },
+      "limit": {
+        "label": "Most taken on in a month",
+        "what": "The most new loans, by what is owed on them, that it takes on in a month.",
+        "affects": [
+          "How fast it grows"
+        ],
+        "risks": "A month’s sales over the limit go to the buyer with their servicing.",
+        "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+      },
+      "utilization": {
+        "label": "Time its people may fill",
+        "what": "The part of what its people can carry that new loans may fill.",
+        "affects": [
+          "How fast it grows",
+          "How much is left for borrowers who fall behind"
+        ],
+        "risks": "A borrower who is behind takes far more work than one who pays.",
+        "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+      },
+      "contract": {
+        "label": "Service loans for another owner",
+        "what": "Loans that an outside owner hands over to be serviced.",
+        "affects": [
+          "Fees for each loan",
+          "How full its people are"
+        ],
+        "risks": "The loans are repaid over time and no new ones follow by themselves. It takes only what its people have room for.",
+        "peers": "Banks do not publish the contracts they sign, so no figure of theirs is shown beside this."
+      },
+      "transfer": {
+        "label": "Hand its loans to a successor",
+        "what": "The company that takes over the loans of a business that is closing.",
+        "affects": [
+          "How long its people are paid",
+          "The fees the loans still bring"
+        ],
+        "risks": "All the loans go at once. Advances are still collected in the months after.",
+        "peers": "Banks do not publish what they pay to hand on loans, so no figure of theirs is shown beside this."
+      }
+    },
+    "launch": {
+      "people": "It opens with {people}, paid {payroll} a month whether there are loans or not.",
+      "outside": "The outside company does the work, for {each} a loan a year and its part of the fees. The bank hires nobody for it.",
+      "running": "Systems cost {running} a month more.",
+      "capacity": "It can look after {loans} loans at full pace, about {amount}.",
+      "each": "Looking after one costs {each} a year while the borrower pays.",
+      "own": "Loans come to it only as the bank’s mortgage banking sells them, or by contracts you sign.",
+      "office": "Loans come to it only by contracts you sign."
+    }
+  },
+  "guaranteed": {
+    "how": [
+      {
+        "title": "The work",
+        "says": "The bank makes business loans of which the government guarantees a part: loans of the Small Business Administration, first mortgages beside its debentures, and loans to rural businesses. Where the borrower fails, the government pays its part of the loss."
+      },
+      {
+        "title": "Which loans it gets",
+        "says": "Borrowers come from the bank’s own markets, by the rates it asks under Lending. The business sees them through. What it has no room for goes elsewhere."
+      },
+      {
+        "title": "The approvals",
+        "says": "Each program lets only approved lenders in. The bank asks for that under Lending, Programs."
+      },
+      {
+        "title": "What is guaranteed",
+        "says": "{percent:sba.high} of a loan of up to {cents:sba.small}, a smaller part of a larger one, and {cents:sba.limit} at most."
+      },
+      {
+        "title": "Its track record",
+        "says": "After {months:sba.season} of approval and {count:sba.record} loans within {months:sba.window}, with few of them behind, the bank approves such loans itself, and may sell the guaranteed parts. It loses that when its record slips."
+      },
+      {
+        "title": "Selling the guaranteed part",
+        "says": "Investors pay from {percent:sba.prices.0} to {percent:sba.prices.2} over what is owed, most often about {percent:sba.prices.1}. The bank keeps the rest of the loan, and all of its risk."
+      },
+      {
+        "title": "The fee it keeps",
+        "says": "The bank goes on collecting the payments, and keeps {percent:sba.minimum} to {percent:sba.maximum} a year of the part sold. A higher fee brings less at the sale, by {count:sba.duration} times as much."
+      },
+      {
+        "title": "When a borrower fails",
+        "says": "The bank buys the part it sold back, and the government pays for it a month later."
+      },
+      {
+        "title": "The government’s yearly fee",
+        "says": "On loans of the Small Business Administration the bank pays the government {percent:programs.guarantees.sba_7a.annualFee} a year of the guaranteed part, sold or kept."
+      },
+      {
+        "title": "Its costs",
+        "says": "{cents:sba.platform} a month for systems, {cents:sba.seat} for each of its people, {cents:sba.processing} for each loan made, {cents:sba.perFile} a month to look after one, and {cents:sba.lateCost} for one that is behind."
+      },
+      {
+        "title": "How many it can make",
+        "says": "Each of its people sees {count:sba.files} loans through in a month, and looks after those made before."
+      },
+      {
+        "title": "Closing it",
+        "says": "Closing makes nothing new and costs {cents:sba.termination}. The servicing of what was sold can be handed to a successor for {cents:sba.transfer}. The loans the bank kept stay with it."
+      }
+    ],
+    "programs": {
+      "sba_7a": "Small Business Administration loans",
+      "sba_504_first": "First mortgages beside an SBA debenture",
+      "usda_bi": "Loans to rural businesses"
+    },
+    "approved": {
+      "held": "The bank is approved.",
+      "applied": "The bank has applied.",
+      "none": "The bank is not approved.",
+      "free": "Needs no approval."
+    },
+    "offered": {
+      "yes": "The bank makes them.",
+      "no": "The bank does not make them now."
+    },
+    "trusted": {
+      "sells": "It approves such loans itself, and may sell their guaranteed parts.",
+      "holds": "It approves such loans itself. It sells no guaranteed parts while these loans are not on offer or its people have no time.",
+      "not": "It takes {needs} loans within {window}, {months} of approval and few loans behind before the bank may approve them itself and sell the guaranteed parts."
+    },
+    "loans": {
+      "made": {
+        "name": "Loans made",
+        "how": "How many Small Business Administration loans."
+      },
+      "gross": {
+        "name": "What was lent",
+        "how": "The whole of each."
+      },
+      "covered": {
+        "name": "Guaranteed",
+        "how": "The government’s part of the risk."
+      },
+      "sold": {
+        "name": "Sold to investors",
+        "how": "Of the guaranteed part."
+      },
+      "kept": {
+        "name": "Kept by the bank",
+        "how": "What was lent less what was sold."
+      },
+      "others": {
+        "name": "Lent beside them",
+        "how": "First mortgages and loans to rural businesses, which the bank keeps."
+      }
+    },
+    "stock": {
+      "opening": {
+        "name": "Sold parts at the start",
+        "how": "Owed to investors, and collected by the bank."
+      },
+      "sold": {
+        "name": "Sold",
+        "how": "In the month, with the servicing kept."
+      },
+      "repaid": {
+        "name": "Repaid",
+        "how": "As agreed or early."
+      },
+      "defaulted": {
+        "name": "Bought back",
+        "how": "Of borrowers who failed. The government pays for it the month after."
+      },
+      "handed": {
+        "name": "Handed to a successor",
+        "how": "As the business winds down."
+      },
+      "ending": {
+        "name": "Sold parts at the end",
+        "how": "The sum of the lines over it."
+      }
+    },
+    "figures": {
+      "gain": {
+        "name": "Gain on sale",
+        "how": "What investors paid over what the part sold cost, and the worth of the fee kept over the least."
+      },
+      "fees": {
+        "name": "Servicing fees",
+        "how": "Kept from what borrowers of sold parts paid."
+      },
+      "written": {
+        "name": "Written off the right to fees",
+        "how": "As the parts sold are repaid."
+      },
+      "yearly": {
+        "name": "The government’s yearly fee",
+        "how": "On the guaranteed part of Small Business Administration loans, sold or kept."
+      },
+      "partner": {
+        "name": "The outside company’s part",
+        "how": "Of the gain and the fees."
+      },
+      "closing": {
+        "name": "Handing over and closing",
+        "how": "What ending the business costs."
+      },
+      "work": {
+        "name": "People, systems and loans",
+        "how": "Paid each month, for each loan made and for each looked after."
+      },
+      "result": {
+        "name": "Left before tax",
+        "how": "The sum of the lines over it. Interest and losses on what the bank keeps, and its common costs, are on Performance."
+      }
+    },
+    "prices": {
+      "title": "What a buyer pays today",
+      "says": "For the guaranteed part of an ordinary loan of {size}, {covered} of it, at the usual rate to the borrower.",
+      "fee": "Fee kept",
+      "over": "Paid over what is owed",
+      "right": "Worth of the fee kept"
+    },
+    "held": "What the bank holds of the loans, after what it sold. {insured} of it is guaranteed.",
+    "claim": "For parts bought back from investors, due from the government in the coming month.",
+    "ahead": {
+      "room": "In {month} it could make {loans}, and would sell {share} of each guaranteed part.",
+      "holds": "In {month} it could make {loans}, and would sell no guaranteed part yet.",
+      "none": "In {month} it would make nothing: {why}",
+      "approval": "In {month} it would make no Small Business Administration loans: the bank is not approved for them."
+    },
+    "orders": {
+      "terms": {
+        "name": "Change its terms",
+        "sign": "Set its terms",
+        "says": "They hold from the coming month until you change them. What is sold already stays as it was sold."
+      },
+      "transfer": {
+        "name": "Hand the servicing to a successor",
+        "sign": "Order the handover",
+        "says": "Another company collects the payments on what was sold from then on, and gets the fee. The bank gets nothing for it, and keeps its own part of each loan."
+      }
+    },
+    "transfer": {
+      "cost": "It costs {cost}. The servicing of {amount} goes, and {right} of the right to its fees is written off.",
+      "chance": "It goes at the end of {month}, and only if none of the loans is behind then. Nobody can know that before.",
+      "untold": "A projection expects a small part of the loans to be behind in every month, and so takes the handover for refused. If it goes through, it costs {cost}, writes off {right} of the right to its fees, and ends both those fees and the work of collecting them."
+    },
+    "topics": {
+      "share": {
+        "label": "Guaranteed parts sold",
+        "what": "How much of the guaranteed part of each new loan is sold to investors.",
+        "affects": [
+          "The gain on sale",
+          "The interest the bank goes on earning",
+          "How much it can lend on its deposits"
+        ],
+        "risks": "A sale brings income at once and leaves less for later. It counts only once the bank’s track record lets it sell.",
+        "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+      },
+      "fee": {
+        "label": "Fee kept for servicing",
+        "what": "The part of the interest on what was sold that the bank keeps each year.",
+        "affects": [
+          "What investors pay",
+          "Fees for as long as the loans last"
+        ],
+        "risks": "The more it keeps, the less the sale brings. Fees end when a borrower repays early. A loan whose margin over prime is smaller than the fee is not sold.",
+        "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+      },
+      "utilization": {
+        "label": "Time its people may fill",
+        "what": "The part of what its people can do that new loans may fill.",
+        "affects": [
+          "How many loans it makes"
+        ],
+        "risks": "Loans turned away go to another lender. The rest of their time is for the loans already made.",
+        "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+      },
+      "transfer": {
+        "label": "Hand the servicing to a successor",
+        "what": "The company that collects the payments on what was sold, once the business is closing.",
+        "affects": [
+          "How long the sold parts are looked after",
+          "The fees they still bring"
+        ],
+        "risks": "It is refused where any of the loans falls behind before the month is over, and can then be ordered again.",
+        "peers": "Banks do not publish what they pay to hand on servicing, so no figure of theirs is shown beside this."
+      }
+    },
+    "launch": {
+      "people": "It opens with {people}, paid {payroll} a month whether loans come or not.",
+      "outside": "The outside company’s people do the work. The bank hires nobody for it.",
+      "running": "Systems cost {running} a month more.",
+      "capacity": "They can see {loans} loans through in a month at full pace, about {amount}.",
+      "each": "Each loan made costs {each}, and looking after it more.",
+      "record": "No guaranteed part can be sold before the bank has its track record: {months:sba.season} of approval and {count:sba.record} loans."
+    }
+  }
+}

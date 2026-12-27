@@ -51,8 +51,8 @@ describe('the parts of the company as the screen has them', () => {
       expect(unavailableText(view.unavailable)).toHaveLength(view.unavailable.length);
     }
   }, 60_000);
-  it('were of every kind there is, but the channel of home loans, which these banks do not make for sale', () => {
-    expect([...seen].sort()).toEqual((Object.keys(performanceUi.kinds) as PerformanceKind[]).filter((kind) => kind !== 'channel').sort());
+  it('were of every kind there is', () => {
+    expect([...seen].sort()).toEqual((Object.keys(performanceUi.kinds) as PerformanceKind[]).sort());
   });
 
   it('names a channel, a borrower, a depositor and each side of a business', () => {

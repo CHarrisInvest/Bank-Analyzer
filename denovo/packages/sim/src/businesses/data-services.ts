@@ -29,6 +29,8 @@ import {annualFee,feeDue} from '../corporate/ratings';
 import {deskCash} from './service';
 import {safe} from './settle';
 import {takenBack} from './who-decides';
+import {newWorkBar,DESK_CLOSING,DESK_ENDING,DESK_OVER,DESK_TAKEN,NO_DESK} from './desk-bar';
+import {ANOTHER_MONTH,NOT_FILLED_IN,refused} from './refusals';
 
 /**
  * Catalog 40 (12 §3; 9.32): a holding company's subsidiary that keeps other banks' books. The player signs
@@ -149,12 +151,16 @@ export function coverOf(c:Catalog,affiliate:number,capital:number,others:readonl
 const paperOf=(x:Request):ServicesPaper=>({client:x.client,accounts:x.accounts,transactions:x.transactions,price:x.price,minimum:x.minimum,term:x.term,notice:x.notice,target:x.target,deposit:x.deposit,approved:true});
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 /** Whether a desk with nothing pending may be given this order. A runoff or a restart signed after it in the same month takes nothing from it. */
-function acceptable(s:GameState,d:Desk,o:ServicesOrder){
- if(d.completed!==undefined||d.exit!==undefined||o.id!==d.id||o.month!==s.meta.monthIndex)return false;
+const acceptable=(s:GameState,d:Desk,o:ServicesOrder)=>servicesBar(s,d,o)===null;
+/** Why it may not, by the first check that fails. */
+function servicesBar(s:GameState,d:Desk,o:ServicesOrder):string|null{
+ if(d.completed!==undefined||d.exit!==undefined)return d.completed!==undefined?DESK_OVER:DESK_ENDING;
+ if(o.id!==d.id||o.month!==s.meta.monthIndex)return ANOTHER_MONTH;
  const {b}=agreement(s,d.id),requests=requestsOf(d);
- if((o.signs||o.step)&&(b.status!=='effective'||servicesBehind(s,d.id)))return false;
- if(o.stop?.some(n=>!bookOf(d).clients.some(x=>x.client===n&&x.gone===null&&!x.leaves)))return false;
- return !o.signs?.some(p=>!requests.some(x=>same(paperOf(x),paperOf({...x,...p}))&&x.client===p.client));
+ if((o.signs||o.step)&&b.status!=='effective')return newWorkBar(b);
+ if((o.signs||o.step)&&servicesBehind(s,d.id))return 'Owes its suppliers, the bank or tax';
+ if(o.stop?.some(n=>!bookOf(d).clients.some(x=>x.client===n&&x.gone===null&&!x.leaves)))return 'A client named is no longer served, or has its notice already.';
+ return o.signs?.some(p=>!requests.some(x=>same(paperOf(x),paperOf({...x,...p}))&&x.client===p.client))?'Offer withdrawn or changed':null;
 }
 /** What the lock would find if the month began now, with what is signed so far: the month as it will be worked but for its news. */
 function foresee(parts:Pick<EngineParts,'catalog'|'markets'>,s:GameState,d:Desk){
@@ -172,32 +178,35 @@ export function servicesAhead(parts:Pick<EngineParts,'catalog'|'markets'>,s:Game
  * a contract or a step there is no room, people, capital or cash for; a dividend the month's costs would eat; a loan from the bank beside
  * a contract that brings a deposit. The later of two such orders is refused, whichever it is.
  */
+const NOTHING_NEW:Readonly<Record<string,string>>={Hiring:'Its people have not started yet. It can take clients once they have.',[STOPPED]:'What it relies on is down, or the head office is shut. It takes nothing new until that is over.','Supervisory hold':'The bank’s regulator holds its growth, and that of its group.','Pre-action capital or supervision':'Pre-action capital or supervisory restriction',suspended:'It is stopped. It takes nothing new until it is started again.'};
 export function servicesConflict(parts:Pick<EngineParts,'catalog'|'markets'>,s:GameState):ValidationResult|null{
- const refuse=(control:string):ValidationResult=>({ok:false,issues:[{control,code:'notAllowed'}]});
+ const refuse=refused;
  // One purse pays for every company of the holding company's in the batch.
  const paid=(s.entityBooks?.pending??[]).filter(e=>e.action==='capitalize'&&isParent(profile(parts.catalog,s.businesses.cases.find(b=>b.id===e.id)?.terms.line??'')));
- if(paid.some(e=>s.businesses.cases.some(b=>b.id===e.id&&b.terms.dataServices))&&paid.reduce((n,e)=>n+e.amount,0)>ownerFree(parts.catalog,s))return refuse('entityOrders');
+ if(paid.some(e=>s.businesses.cases.some(b=>b.id===e.id&&b.terms.dataServices))&&paid.reduce((n,e)=>n+e.amount,0)>ownerFree(parts.catalog,s))return refuse('entityOrders','Parent cash unavailable');
  for(const d of s.entityBooks?.dataServices??[]){
   if(d.completed!==undefined)continue;
   const {b}=agreement(s,d.id),o=d.pending,e=s.entityBooks?.pending.find(e=>e.id===d.id);
   if(o?.signs||o?.step){
    const {input,month}=foresee(parts,s,d);
-   if(input.reason||month.refusals.length||o.step&&!month.ordered)return refuse('dataServices');
+   if(input.reason||month.refusals.length||o.step&&!month.ordered)return refuse('dataServices',input.reason?NOTHING_NEW[input.reason]??'It cannot take anything new this month.':month.refusals[0]?.reason??'The company has too little cash for more room on its platform.');
   }
   if(e?.action==='advance'){
-   if(o?.signs?.some(x=>x.deposit))return refuse('dataServices');
+   if(o?.signs?.some(x=>x.deposit))return refuse('dataServices','A contract that brings a deposit cannot be signed in a month the bank lends the company money.');
    // With every client paying on time its own bills are still not covered: it would be behind before the bank is asked.
    const {input,month}=foresee(parts,s,d);
-   if(ownCash(parts.catalog,s,d.id)+month.collected+month.fees<month.cost+month.refunded+input.charge)return refuse('entityOrders');
+   if(ownCash(parts.catalog,s,d.id)+month.collected+month.fees<month.cost+month.refunded+input.charge)return refuse('entityOrders','The month’s own bills would take more than the company has, and the bank lends nothing to one that is behind.');
   }
-  if(e?.action==='distribute'&&e.amount>servicesCeiling(parts.catalog,s,b,servicesAhead(parts,s,d)))return refuse('entityOrders');
+  if(e?.action==='distribute'&&e.amount>servicesCeiling(parts.catalog,s,b,servicesAhead(parts,s,d)))return refuse('entityOrders','Over what it may send home');
  }
  return null;
 }
+/** Why nothing can be signed for a desk beside what is signed; null where an order may be. */
+export const servicesTaken=(s:GameState,d:Desk|undefined):string|null=>!d?NO_DESK:d.pending?DESK_TAKEN:agreement(s,d.id).b.pending?DESK_CLOSING:null;
 export function submitDataServices(s:GameState,order:ServicesOrder):ValidationResult|null{
  const parsed=servicesOrder.safeParse(order),o=parsed.data,d=s.entityBooks?.dataServices?.find(x=>x.id===o?.id);
- if(!o||!d||d.pending||!s.entityBooks?.dataServices||agreement(s,d.id).b.pending||!acceptable(s,d,o))
-  return {ok:false,issues:[{control:'dataServices',code:'notAllowed'}]};
+ const why=!o?NOT_FILLED_IN:servicesTaken(s,d)??(d?servicesBar(s,d,o):NO_DESK);
+ if(why!==null||!o||!d||!s.entityBooks?.dataServices)return refused('dataServices',why??NO_DESK);
  s.entityBooks={...s.entityBooks,dataServices:s.entityBooks.dataServices.map(x=>x===d?{...d,pending:o}:x)};
  return null;
 }

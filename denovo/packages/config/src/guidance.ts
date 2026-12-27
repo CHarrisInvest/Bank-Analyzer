@@ -16,6 +16,9 @@ const topicSchema = z.strictObject({
   peers: sentence.optional(),
 });
 export type GuidanceTopic = z.infer<typeof topicSchema>;
+/** A topic a family of businesses keeps in its own file of words, with the heading it is explained under: every part of it is there. */
+export const familyTopicSchema = topicSchema.required().extend({ label: sentence });
+export type FamilyTopic = z.infer<typeof familyTopicSchema>;
 
 /**
  * Help text for the player's controls, keyed by control id (19_ui_ux_spec.md §6), so it can be edited without code.
@@ -61,6 +64,27 @@ export function fillText(text: string, config: BankConfig): string {
     return WAYS[way as keyof typeof WAYS](value);
   });
   if (/[{}]/.test(filled)) throw new RangeError(`a placeholder is not closed: ${text}`);
+  return filled;
+}
+
+/** The words of a file with the figures of a config written in, at any depth. What the screen fills itself (`{month}`) is left as it stands. */
+export function fillWords<T>(file: string, words: T, config: BankConfig): T {
+  const problems: string[] = [];
+  const walk = (value: unknown, at: string): unknown => {
+    if (typeof value === 'string')
+      return value.replace(/\{[a-z]+:[^{}]*\}/g, (figure) => {
+        try {
+          return fillText(figure, config);
+        } catch (error) {
+          problems.push(`${at}: ${(error as Error).message}`);
+          return figure;
+        }
+      });
+    if (Array.isArray(value)) return value.map((one, i) => walk(one, `${at}.${String(i)}`));
+    return value !== null && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, one]) => [key, walk(one, at ? `${at}.${key}` : key)])) : value;
+  };
+  const filled = walk(words, '') as T;
+  if (problems.length > 0) throw new ConfigError(file, problems);
   return filled;
 }
 

@@ -5,7 +5,7 @@
  * credit model expects as things stand and why; and each product's loans by tier and by the
  * quarter they were made, with each vintage's losses through its life.
  */
-import { drawnByFunds, lossesExpected } from '../businesses/community';
+import { climateAt, drawnByFunds, lossesExpected } from '../businesses/community';
 import { heldApart } from '../businesses/held-apart';
 import { annualized, ratio } from '../accounting/period';
 import { CREDIT_DRIVERS, LOAN_FAMILIES, type CreditDriver, type LoanFamily } from '@denovo/config';
@@ -73,6 +73,13 @@ export interface CreditProductView extends PastDueView {
   readonly exposure: number;
 }
 
+/** Loans to community development funds, in the shape of a product's row, so that a table by product adds up to the view's totals. What the credit model keeps of a product alone is null. */
+export interface CreditCommunityView extends Omit<CreditProductView, 'id' | 'name' | 'family' | 'severe' | 'exposure'> {
+  readonly id: 'community';
+  readonly severe: null;
+  readonly exposure: null;
+}
+
 export interface CreditQualityView extends PastDueView {
   /** Dollars. */
   readonly loans: number;
@@ -109,6 +116,8 @@ export interface CreditQualityView extends PastDueView {
   };
   /** Products the bank has loans of, in catalog order. */
   readonly products: readonly CreditProductView[];
+  /** The bank's own loans to community development funds, which are no product's and stand in every total here; null where it holds none, has none promised, and lost and recovered nothing on them in the month. */
+  readonly community: CreditCommunityView | null;
 }
 
 export function creditQualityView(catalog: Catalog, regional: RegionalModel | null, franchise: FranchiseModel | null, state: GameState): CreditQualityView {
@@ -253,6 +262,8 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
   }
   // Loans to community development funds are no product's: they join the totals here.
   const community = state.bank.community;
+  const lending = drawnByFunds(state);
+  let funds: CreditCommunityView | null = null;
   if (community) {
     loans += community.loans;
     behind.days30 += community.days30 / CENTS;
@@ -261,8 +272,18 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
     const losses = lossesExpected(catalog, state);
     expected += losses.now;
     cycle += losses.plain;
+    const { failure, severity } = catalog.config.community.loan;
+    if (community.loans || community.chargedOff || community.recovered || community.allowance || lending.undrawn || lending.drawn) funds = {
+      id: 'community',
+      balance: community.loans / CENTS, days30: community.days30 / CENTS, days60: community.days60 / CENTS, days90: 0, nonaccrual: community.late / CENTS,
+      chargedOff: community.chargedOff / CENTS, recovered: community.recovered / CENTS, allowance: community.allowance / CENTS,
+      // What is promised to them carries no reserve of its own.
+      unfunded: 0, undrawn: lending.undrawn / CENTS, drawn: lending.drawn / CENTS,
+      expectedRate: ratio(losses.now, community.loans), overCycle: failure * severity, severe: null,
+      probability: ratio(losses.now, community.loans * severity), lossGivenDefault: community.loans > 0 ? severity : null, ordinaryLoss: severity,
+      economy: climateAt(catalog, state, state.meta.monthIndex - 1)?.cycle ?? 1, age: null, terms: null, exposure: null,
+    };
   }
-  const lending = drawnByFunds(state);
   const concentration = bankConcentration(catalog, state);
   const guidance = model.config.concentration;
   const sum = (values: Float64Array) => values.reduce((total, amount) => total + amount, 0);
@@ -298,6 +319,7 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
       multiple: concentration.multiple,
     },
     products,
+    community: funds,
   };
 }
 

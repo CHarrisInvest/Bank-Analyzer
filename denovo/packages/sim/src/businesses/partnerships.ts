@@ -7,7 +7,7 @@
  * Nothing in the month reads this file, and nothing of it is saved.
  */
 import {
-  bidFor, launchTerms, partnershipsUi, renewAgreement, renewProgram, type AgreementOrder, type BusinessCase, type kinds, type ProgramOrder, type ProgramTerms,
+  bidFor, companyName, launchTerms, partnershipsUi, renewAgreement, renewProgram, type AgreementOrder, type BusinessCase, type kinds, type ProgramOrder, type ProgramTerms,
 } from '@denovo/config';
 import { brokeredAllowed } from '../bank/wholesale';
 import type { Catalog } from '../bank/catalog';
@@ -16,7 +16,7 @@ import { waiverHeld } from '../game/applications';
 import type { DecisionPatch } from '../game/decisions';
 import type { EngineParts } from '../game/month/parts';
 import type { GameState } from '../game/state';
-import { companiesOf, COUNTED, openedIn } from '../shocks/companies';
+import { companiesOf, COUNTED, dealersFailed, openedIn } from '../shocks/companies';
 import type { ShocksView } from '../shocks/selectors';
 import { failureCost } from '../shocks/suppliers';
 import { appointments, licenseExpiry } from './agency';
@@ -58,6 +58,8 @@ export interface AgreementRow {
   readonly failure: 'relied' | 'own' | 'none';
   /** It has failed, and nobody takes its place under this agreement. */
   readonly failed: boolean;
+  /** The company has failed for another line, and its successor goes on with this agreement as it stands. */
+  readonly succeeded: boolean;
   /** The month a successor is there, while one of its companies is down. */
   readonly back: number | null;
   /** Whether the business waits for the player to start it again after a failure or an interruption. */
@@ -215,12 +217,12 @@ function programs(c: Catalog, s: GameState, b: BusinessCase, tryOut: TryOut): { 
     return {
       ...own, key: `p${String(b.id)}.${String(p.id)}`, kind: 'program', companies: [partnerName(p.partner)], subject: p.kind satisfies Kind,
       stage: p.leaving ? 'ending' : p.held ? 'stopped' : p.signed < month - 1 ? 'running' : 'coming', share: { of: 'fees', part: p.share }, until: p.end, license: null, atEnd: 'leaves', again: null,
-      renewal: p.leaving ? NO_ORDER : {
+      renewal: p.leaving || p.failed ? NO_ORDER : {
         how: 'atEnd', signed: asked ? month + c.config.baas.term : null, agreement: null, program: proposal,
         why: p.end === month ? why(renewProgram(proposal.order, terms)) : NOT_YET,
       },
       earned: last ? { basis: 'fees', last: last.month === month - 1 ? last.net : 0, year: months.reduce((sum, one) => sum + one.net, 0), total: null } : null,
-      failure: 'own', failed: p.failed, back: null, restarts: false, review: null, cover: null,
+      failure: 'own', failed: p.failed, succeeded: false, back: null, restarts: false, review: null, cover: null,
     };
   });
   const { offer } = book, open = !!offer && offer.expires > month && b.status !== 'runoff';
@@ -249,7 +251,7 @@ function lenders(c: Catalog, s: GameState): { readonly rows: AgreementRow[]; rea
       return {
         ...LENDER, key: `l${String(p.id)}`, companies: [p.name], subject: loans(p.product), stage: ends ? 'ending' : p.opens > month ? 'coming' : 'running', share: { of: 'loans', part: p.fee },
         until: null, license: null, atEnd: null, again: null, renewal: NO_ORDER, earned: { basis: 'lent', last: p.lastMonth, year: null, total: p.lent },
-        failure: 'none', failed: false, back: null, restarts: false, review: null, cover: null,
+        failure: 'none', failed: false, succeeded: false, back: null, restarts: false, review: null, cover: null,
       };
     }),
     offers: partners.offers.filter((offer) => offer.expires >= month).map((offer): OfferRow => ({
@@ -273,7 +275,8 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
     return own && last ? { basis: 'business', last: last.month === month - 1 ? last.net : 0, year: own.net, total: null } : null;
   };
   const backOf = (names: readonly string[]) => s.shocks?.suppliers?.filter((row) => names.includes(row.name) && month < row.until).reduce<number | null>((most, row) => Math.max(most ?? 0, row.until), null) ?? null;
-  const gone = new Set((s.entityBooks?.swaps ?? []).flatMap((d) => d.history.at(-1)?.tape.failed ?? []));
+  // By the name the page shows: an agreement may keep a company by a key, another by its name.
+  const shown = (name: string) => (/^[a-z]/.test(name) ? companyName(name) : name), failures = new Set([...dealersFailed(s)].map(shown)), gone = (name: string) => failures.has(shown(name));
 
   const agreements: AgreementRow[] = [], offers: OfferRow[] = [];
   for (const b of alive) {
@@ -283,10 +286,11 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
     for (const one of contractsOf(s, b)) {
       const { kind, companies, share, until, atEnd } = one;
       const review = kind === 'broker' ? t.wealth?.network?.review : undefined, desk = review && deskOf(s, b.id), due = desk && review ? desk.paid + review.afterMonths + 1 : null;
+      const lost = kind === 'swapDealer' && companies.some(gone);
       agreements.push({
-        ...shared, key: `b${String(b.id)}.${kind}`, kind, companies, share, until, atEnd, renewal: renewalOf(s, b, one, opened, (orders) => barOf(tryOut(stamped(orders, month)))),
+        ...shared, key: `b${String(b.id)}.${kind}`, kind, companies, share, until, atEnd, renewal: lost ? NO_ORDER : renewalOf(s, b, one, opened, (orders) => barOf(tryOut(stamped(orders, month)))),
         stage: opened || b.status !== 'effective' ? (STAGES[b.status] ?? 'coming') : 'coming', earned: resultOf(b),
-        failure: OWN.includes(kind) ? 'own' : companies.some((name) => relied.includes(name)) ? 'relied' : 'none', failed: kind === 'swapDealer' && companies.some((name) => gone.has(name)),
+        failure: OWN.includes(kind) ? 'own' : companies.some((name) => relied.includes(name)) ? 'relied' : 'none', failed: lost, succeeded: !lost && companies.some(gone),
         back: backOf(companies), review: review && due !== null && due >= month ? { month: due, least: review.minimumAssets, now: desk?.history.at(-1)?.wealth?.providerAssets ?? 0 } : null, cover: null,
       });
     }
@@ -295,7 +299,7 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
       const { reinsurer, retention, limit, premium, from } = insurer.cover;
       agreements.push({
         ...shared, key: `b${String(b.id)}.stormCover`, kind: 'stormCover', companies: [labelOf(reinsurer)], stage: STAGES[b.status] ?? 'running', share: null, until: from + MONTHS_PER_YEAR, atEnd: 'uncovered', restarts: false,
-        renewal: { ...NO_ORDER, how: 'newCover' }, earned: null, failure: 'own', failed: false, back: null, review: null, cover: { retention, limit, premium },
+        renewal: { ...NO_ORDER, how: 'newCover' }, earned: null, failure: 'own', failed: false, succeeded: false, back: null, review: null, cover: { retention, limit, premium },
       });
     }
     const { rows, offers: asked } = programs(c, s, b, tryOut);
@@ -312,7 +316,7 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
     relied: suppliers.map(({ name, platform, lines, back, failed }): ReliedRow => {
       // Every line runs on the bank's core. A service that is part of another business stops with it, and is not named beside it.
       const stops = working.filter((b) => (platform === 'core' ? !profile(c, b.terms.line).addonOf : lines.includes(b.id))), restarts = stops.filter(asksRestart);
-      return { name, platform, back, failed: !!failed, stops: stops.map((b) => b.id), restarts: restarts.map((b) => b.id), waiting: restarts.filter((b) => b.status === 'suspended' && (back !== null || known.get(b.id)?.restart?.open)).map((b) => b.id), cost: failureCost(c, s, { name, lines, platform: platform as Parameters<typeof failureCost>[2]['platform'] }, month) };
+      return { name, platform, back, failed: !!failed || gone(name), stops: stops.map((b) => b.id), restarts: restarts.map((b) => b.id), waiting: restarts.filter((b) => b.status === 'suspended' && (back !== null || known.get(b.id)?.restart?.open)).map((b) => b.id), cost: failureCost(c, s, { name, lines, platform: platform as Parameters<typeof failureCost>[2]['platform'] }, month) };
     }),
   };
 }

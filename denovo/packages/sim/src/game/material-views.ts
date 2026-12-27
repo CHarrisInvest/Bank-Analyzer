@@ -8,7 +8,7 @@ import type { LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { titledLoans } from '../bank/loan-book';
 import { heldApart } from '../businesses/held-apart';
-import { cellOf, lendingLimits, materialThreshold, PAYING, type LoanActionKind, type MaterialLoan } from '../bank/material';
+import { cellOf, lendingLimits, materialThreshold, PAYING, type LoanAction, type LoanActionKind, type MaterialLoan } from '../bank/material';
 import { leadName, type LeadBanks } from './programs';
 import { netAssets } from '../bank/measures';
 import { monthIndex } from '../core/ids';
@@ -95,9 +95,11 @@ export interface MaterialLoansView {
   readonly byKind: readonly { readonly kind: string; readonly balance: number; readonly share: number }[];
   /** Per loan product id: closings waiting to make up the next loan of the kind, dollars (below zero where a loan was made ahead of them). */
   readonly pending: Readonly<Record<string, number>>;
+  /** The queued orders to sell loans bought of other banks (Lending > Participations): a change to the queue here is sent with them. */
+  readonly titleSales: readonly LoanAction[];
 }
 
-const STAGE_OF: Record<number, LoanStage> = { [PAYING]: 'paying', [LATE.missed]: 'missed', [LATE.troubled]: 'troubled', [LATE.days60]: 'days60', [LATE.days90]: 'days90', [LATE.liquidation]: 'liquidation' };
+export const STAGE_OF: Record<number, LoanStage> = { [PAYING]: 'paying', [LATE.missed]: 'missed', [LATE.troubled]: 'troubled', [LATE.days60]: 'days60', [LATE.days90]: 'days90', [LATE.liquidation]: 'liquidation' };
 
 /** What may be done about a loan as it stands. */
 function actionsFor(loan: MaterialLoan): LoanActionKind[] {
@@ -200,5 +202,6 @@ export function materialLoansView(catalog: Catalog, calendar: Calendar, markets:
     byGrade: grades,
     byKind: [...kinds].map(([kind, balance]) => ({ kind, balance, share: total > 0 ? balance / total : 0 })).sort((a, b) => b.balance - a.balance || (a.kind < b.kind ? -1 : 1)),
     pending: Object.fromEntries(catalog.loans.flatMap((product, p) => (catalog.materialSizes[p] && (book.pending[p] as number) !== 0 ? [[product.id, (book.pending[p] as number) / CENTS]] : []))),
+    titleSales: state.settings.loanActions.filter((entry) => entry.title !== undefined).map((entry) => ({ ...entry })),
   };
 }

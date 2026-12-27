@@ -15,9 +15,10 @@ import type {MarketModel} from '../markets/model';
 import {discharged} from './agency-license';
 import {licenseExpiry} from './agency';
 import type {EntityBooks,Subsidiary} from './books';
-import {invalidTax,overdueTax} from './insurer';
+import {busyWith,invalidTax,NOT_SET_UP,OVER,overdueTax,PENDING} from './insurer';
 import {answer,drawErrors,earn,emptyBook,lateOf,moveFiles,openFiles,partnerPart,reserveOf,sum,type Book,type Flow} from './title-company-book';
 import {log} from './lifecycle';
+import {ANOTHER_MONTH,firstOf,NOT_FILLED_IN,refused} from './refusals';
 import {deskCash} from './service';
 import {takenBack} from './who-decides';
 
@@ -146,20 +147,38 @@ export function flowOf(c:Catalog,s:GameState,month:number):Flow{
  return {lots,closed,left:onTheWay(c,s)};
 }
 
-/** Whether a company with nothing pending may be given this order. A runoff or a conversion signed after it takes nothing from it. */
-function acceptable(c:Catalog,s:GameState,d:Desk,o:TitleCompanyOrder,signing=true){
- const {b,route}=agreement(s,d.id),month=s.meta.monthIndex,q=c.config.titleCompany;
- if(d.completed!==undefined||d.exit!==undefined||o.id!==d.id||o.month!==month)return false;
- if(o.policy)return o.policy.closers<=staffOf(route);
- const last=d.licenses.findLast(x=>x.state===o.license);
- return (!signing||b.status==='effective')&&o.license!==b.jurisdiction&&d.places.some(p=>p.state===o.license)&&
-  (!last||last.granted!==null&&(last.granted?Number(last.expires)<=month+q.state.months+1:month>=last.due+c.config.applications.reapplyMonths))&&
-  (!signing||deskCash(c,s,d)>=q.state.filing);
+const CLOSING='It is winding down: it finishes the files it has open, and takes no other order.';
+/** Why nothing at all can be signed for it beside what is signed already; null where an order may be. */
+export function taken(s:GameState,d:Desk|undefined){
+ return !d?NOT_SET_UP:d.completed!==undefined?OVER:d.exit!==undefined?CLOSING:d.pending?PENDING:busyWith(s,agreement(s,d.id).b);
 }
+/** Why it may not file for the license of this state, by the first check that fails; null where it may. */
+export function licenseBar(c:Catalog,s:GameState,d:Desk,state:string|undefined,signing=true){
+ const {b}=agreement(s,d.id),month=s.meta.monthIndex,q=c.config.titleCompany,last=d.licenses.findLast(x=>x.state===state);
+ return firstOf([
+  [()=>signing&&b.status!=='effective','It is stopped, and files for no license until it is started again.'],
+  [()=>state===b.jurisdiction,'It opened on this state’s license. Once that runs out, a new one is filed for by an order of its own.'],
+  [()=>!d.places.some(p=>p.state===state),'The bank has no office and no home loan in that state.'],
+  [()=>last?.granted===null,'A license is filed for there already, and its answer is still to come.'],
+  [()=>last?.granted&&Number(last.expires)>month+q.state.months+1,'Its license there still runs. It may be filed for again shortly before it ends.'],
+  [()=>last?.granted===false&&month<last.due+c.config.applications.reapplyMonths,'That state refused it a license not long ago, and hears nothing new from it yet.'],
+  [()=>signing&&deskCash(c,s,d)<q.state.filing,'Its own cash does not reach the fee of the filing.'],
+ ]);
+}
+/** Why a company with nothing pending may not be given this order; null where it may. A runoff or a conversion signed after it takes nothing from it. */
+function against(c:Catalog,s:GameState,d:Desk,o:TitleCompanyOrder,signing=true){
+ const {route}=agreement(s,d.id);
+ return firstOf([
+  [()=>d.completed!==undefined,OVER],
+  [()=>d.exit!==undefined,CLOSING],
+  [()=>o.id!==d.id||o.month!==s.meta.monthIndex,ANOTHER_MONTH],
+  [()=>o.policy&&o.policy.closers>staffOf(route),'It has room for no more closers than were signed for as it was launched.'],
+ ])??(o.policy?null:licenseBar(c,s,d,o.license,signing));
+}
+const acceptable=(c:Catalog,s:GameState,d:Desk,o:TitleCompanyOrder,signing=true)=>against(c,s,d,o,signing)===null;
 export function submitTitleCompany(c:Catalog,s:GameState,order:TitleCompanyOrder):ValidationResult|null{
- const parsed=titleCompanyOrder.safeParse(order),o=parsed.data,d=o&&deskOf(s,o.id);
- if(!o||!d||d.pending||!s.entityBooks?.titleCompanies||agreement(s,d.id).b.pending||!acceptable(c,s,d,o))
-  return {ok:false,issues:[{control:'titleCompany',code:'notAllowed'}]};
+ const parsed=titleCompanyOrder.safeParse(order),o=parsed.data,d=o&&deskOf(s,o.id),why=!o?NOT_FILLED_IN:taken(s,d)??(d?against(c,s,d,o):null);
+ if(why!==null||!o||!d||!s.entityBooks?.titleCompanies)return refused('titleCompany',why??NOT_SET_UP);
  s.entityBooks={...s.entityBooks,titleCompanies:s.entityBooks.titleCompanies.map(x=>x===d?{...d,pending:o}:x)};
  return null;
 }
@@ -253,11 +272,16 @@ export function titleOrderBar(c:Catalog,s:GameState,b:BusinessCase,o:EntityOrder
  return wouldStop(c,s,b.id)&&!(o.action==='capitalize'&&dueOf(s,b.id,o.month)>0)?'New files are about to stop':'';
 }
 /** Whether terms signed after a restart or an order for its money, or a change of who decides, would undo it at the lock. */
-export function undoes(c:Catalog,s:GameState){
- return !!s.entityBooks?.titleCompanies?.some(d=>{
-  const {b}=agreement(s,d.id),o=s.entityBooks?.pending.find(o=>o.id===d.id);
-  return b.pending==='restart'&&wouldStop(c,s,d.id)||!!o&&!!titleOrderBar(c,s,b,o);
- });
+export const undoes=(c:Catalog,s:GameState)=>undoneOrder(c,s)!==null;
+const UNDONE={restart:'its restart',capitalize:'the capital to be paid into it',commit:'the payment that sets it up',advance:'the bank’s loan to it',distribute:'the money it is to send home'} as const;
+/** The order signed this month that they would undo, by name, with what to do about it; null where they undo none. */
+export function undoneOrder(c:Catalog,s:GameState){
+ for(const d of s.entityBooks?.titleCompanies??[]){
+  const {b}=agreement(s,d.id),o=s.entityBooks?.pending.find(o=>o.id===d.id),stops=wouldStop(c,s,d.id);
+  const what=b.pending==='restart'&&stops?'restart':o&&titleOrderBar(c,s,b,o)?o.action:null;
+  if(what)return 'An order signed for the company this month stands in the way: '+UNDONE[what]+'. '+(stops?'It would come to nothing, since the company would take no new files.':'It would come to nothing, since the company would then have less to spare.')+' Withdraw that order first, or change what is asked here.';
+ }
+ return null;
 }
 export function lockTitleCompanies(c:Catalog,s:GameState,draw:(()=>number)|null){
  const month=s.meta.monthIndex,q=c.config.titleCompany;

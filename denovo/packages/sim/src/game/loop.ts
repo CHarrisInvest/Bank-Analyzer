@@ -1,4 +1,4 @@
-import {submitSwaps} from '../businesses/swaps';
+import {submitSwaps,swapsToday} from '../businesses/swaps';
 import {servicesConflict,submitDataServices} from '../businesses/data-services';
 import {registerDataServices} from '../businesses/data-services-economics';
 import { buildShockModel, shocksIn } from '../shocks/disasters';
@@ -8,12 +8,13 @@ import {submitUnderwriting} from '../businesses/capital-markets';
 import {coverOffers,submitInsurer} from '../businesses/insurer';
 import {nearOf} from '../businesses/insurer-storms';
 import {submitCommunity} from '../businesses/community';
-import {submitTitleCompany,undoes} from '../businesses/title-company';
+import {submitTitleCompany,undoes,undoneOrder} from '../businesses/title-company';
 import {registerTitleCompanies} from '../businesses/catalog';
 import {submitSyndications} from '../businesses/syndications';
 import {submitTrust} from '../businesses/securitization';
 import {submitLease} from '../businesses/equipment';
 import {editTreasury} from '../businesses/treasury';
+import {boxOffices,type BoxOffice} from '../businesses/treasury-view';
 import {submitSba} from '../businesses/sba';
 import {registerCommunity,registerInsurers,registerUnderwriters,registerSyndications,registerSwaps,registerTrustPools,registerMerchants,registerPrograms,registerNdfi,registerAbl,registerWarehouse,registerCorrespondent,registerEquipment,registerMortgages,registerServicing,registerAgency,registerTrust,registerWealth} from "../businesses/catalog";
 import {submitServicing} from '../businesses/servicing';
@@ -45,7 +46,8 @@ import { partnerships, type PartnershipsView } from '../businesses/partnerships'
 import { breakEvens, type BreakEvenRow } from '../businesses/break-even';
 import { businessHealth, type HealthView } from '../businesses/business-health';
 import { performance, type PerformanceGap, type PerformanceRequest, type PerformanceSpan, type PerformanceView } from '../businesses/performance';
-import { changeTerms, termsAfter, deskTerms, lineResults, ordersOpen, type DeskTerms, type LineResult, type OrdersOpen, type TermsChange, type TermsPlan } from '../businesses/desk-terms';
+import { familyTeam, familyView, type FamilyTeam, type FamilyView } from '../businesses/family-views';
+import { barOf, changeTerms, termsAfter, deskTerms, lineResults, ordersOpen, type DeskTerms, type LineResult, type OrdersOpen, type TermsChange, type TermsPlan } from '../businesses/desk-terms';
 import { launchReview, lineCatalog, type LaunchReview, type LineCatalog } from '../businesses/line-catalog';
 import { lineStudies, type WayStudy } from '../businesses/line-studies';
 import { launchProposal, type LaunchProposal } from '../businesses/proposed-terms';
@@ -257,6 +259,11 @@ export interface EngineOptions {
   readonly assets?: EngineAssets;
 }
 
+/** One business in the coming month, as a patch would leave it (`Engine.monthAhead`). */
+export interface MonthAhead {
+  readonly why: string | null;
+  readonly month: ReturnType<typeof projectedBusinesses>[number] | null;
+}
 export interface Engine {
   readonly catalog: Catalog;
   readonly calendar: Calendar;
@@ -432,7 +439,7 @@ export interface Engine {
   /** Every agreement with an outside company in one shape, the offers that wait for an answer, and the companies the bank relies on with what a failure stops. Renewals and answers are tried on a copy. */
   partnerships(state: GameState): PartnershipsView;
   /** What each way into a line must reach to cover its costs, on the terms the game proposes for it; with `terms`, the way they name alone, on them. */
-  businessStudies(state: GameState, line: string, terms?: BusinessTerms): WayStudy[];
+  businessStudies(state: GameState, line: string, terms?: BusinessTerms, capital?: number): WayStudy[];
   /** The terms the game proposes for a launch of a line in this way, and the capital its company would be formed on; null where the line has no such way. */
   launchProposal(state: GameState, line: string, mode: BusinessTerms['route']['mode']): LaunchProposal | null;
   /** What a launch on these terms would meet if it were signed now: what stops it, the board's answer, the reviews and their dates. */
@@ -447,6 +454,17 @@ export interface Engine {
   changeTerms(state: GameState, ids: readonly number[], change: TermsChange): TermsPlan;
   /** The terms of one business once a patch is signed: what would be set and what the coming month would run on; null where the game would not take it. */
   termsAfter(state: GameState, id: number, patch: DecisionPatch): DeskTerms | null;
+  /** What a family of businesses shows of its own (`family-views.ts`): null where the line has none, or the business is not set up. */
+  familyView(state: GameState, id: number): FamilyView | null;
+  /** The safe boxes of each branch that rents some out or may. */
+  boxOffices(state: GameState): readonly BoxOffice[];
+  /** What the people of a launch cost and can do, for a line that tells it. */
+  familyTeam(state: GameState, terms: BusinessTerms): FamilyTeam | null;
+  /**
+   * What the coming month would make of a patch for one business: the month played on a copy, on the consensus and with nothing drawn, by
+   * the steps that will play it. `month` is that business's close in it; `why` is the reason the game would not take the patch at all.
+   */
+  monthAhead(state: GameState, id: number, patch: DecisionPatch): MonthAhead;
   /** What each line of business the bank has, or has had, earned after tax in every month of the last year. Cents. */
   lineResults(state: GameState): readonly LineResult[];
   previewService(state: GameState, service: NonNullable<DecisionPatch['service']>, request?: ForecastRequest): {
@@ -953,7 +971,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         settings.loanActions.some(o=>['sell','participate','restructure'].includes(o.action)&&state.bank.loans.material.loans.some(l=>l.id===o.loan&&l.sbaSold)))
         return {ok:false,issues:[{control:'sba.retained',code:'notAllowed'}]};
       if(settings.poolSales.some(o=>[patch.securitization?.issue?.product,...(state.entityBooks?.trusts??[]).map(d=>d.pending?.issue?.product)].includes(catalog.loans[o.product]?.id)))
-        return {ok:false,issues:[{control:'securitization',code:'notAllowed'}]};
+        return refused('securitization','Loans of one kind are sold whole or in an issue, and not both in one month. Withdraw one of the two.');
       const barred = patch.loanActions && loanOrderIssue(catalog, state, settings.loanActions);
       if (barred) return { ok: false, issues: [barred] };
       startFromLastDecided(catalog, state.settings, settings, patch, state.decisions);
@@ -981,7 +999,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         ?? editServices(draft,patch,settings.modes.staffing)
         ?? editTreasury(draft,patch,settings.modes.staffing)
         // Nothing signed is undone by what is signed beside it: a restart, or something new, that the lock would stop.
-        ?? ((patch.titleCompany||patch.modes||patch.style)&&undoes(catalog,draft)?refused('titleCompany',UNDONE):null)
+        ?? ((patch.titleCompany||patch.modes||patch.style)&&undoes(catalog,draft)?refused('titleCompany',(patch.titleCompany?undoneOrder(catalog,draft):null)??UNDONE):null)
         ?? (signs(patch)&&undone(catalog,draft)?refused('business',UNDONE):null)
         ?? submitAllocation(draft,patch)
         ?? (patch.disclosure!==undefined?disclose(catalog,draft,calendar,patch.disclosure):null)
@@ -1098,14 +1116,16 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
     },
     businesses: state => businessView(catalog, regional, state,markets),
-    payIn: (state, id) => state.status !== 'active' ? null : payIn(catalog, regional, state, id, (from, months, follow) => {
+    payIn(state, id) {
+      return state.status !== 'active' ? null : payIn(catalog, regional, state, id, (from, months, follow) => {
       const economy = from.macro ? scenarioPath(catalog.macro, from.macro, startOf(from), pathMonths(from, months, 'consensus'), 'consensus') : null;
       along(from, economy, months, follow, undefined, purseOf(catalog, from));
-    }),
+      }, (copy, patch) => this.submitDecisions(copy, patch).ok);
+    },
     businessCatalog: state => lineCatalog(catalog, regional, state),
     addonTrees(state) { return addonTrees(catalog, regional, state, (patch) => this.submitDecisions({ ...state }, patch)); },
     partnerships(state) { return partnerships(parts, state, this.shocks(state).suppliers, (patch) => this.submitDecisions({ ...state }, patch)); },
-    businessStudies: (state, line, terms) => lineStudies(catalog, state, markets, profile(catalog, line), terms),
+    businessStudies: (state, line, terms, capital) => lineStudies(catalog, state, markets, profile(catalog, line), terms, capital),
     launchProposal: (state, line, mode) => launchProposal(catalog, state, profile(catalog, line), mode),
     launchReview: (state, terms) => launchReview(catalog, regional, state, terms),
     openingMoney: (state, id) => openingMoney(catalog, regional, state, id),
@@ -1116,6 +1136,14 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     },
     termsAfter(state, id, patch) {
       return termsAfter(catalog, id, patch, () => runsLean(state), (order) => { const copy = { ...state }; return { result: this.submitDecisions(copy, order), copy }; });
+    },
+    familyView: (state, id) => familyView(catalog, state, id, markets, regional),
+    boxOffices,
+    familyTeam: (state, terms) => familyTeam(catalog, terms, state, markets),
+    monthAhead(state, id, patch) {
+      const copy = { ...state }, why = barOf(this.submitDecisions(copy, patch));
+      const month = why === null ? (forecast(copy, { months: 1 }).businesses[0]?.find((one) => one.id === id) ?? null) : null;
+      return { why, month: month?.swaps && patch.swaps ? { ...month, swaps: swapsToday(catalog, regional, copy, id) } : month };
     },
     lineResults: (state) => lineResults(parts, state),
     previewAgencyTransfer(state,agencyTransfer,request={months:config.game.budgets.forecastMonths}){
