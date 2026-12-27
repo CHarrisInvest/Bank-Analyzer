@@ -16,7 +16,7 @@ import { administrative } from '../corporate/access';
 import { retirement } from '../corporate/programs';
 import { ownerBills, ownerFree } from './data-services';
 import { capitalShort, firstCapital } from './issue-room';
-import type { PlayOn } from './pay-in';
+import { DOUBT, type PlayOn } from './pay-in';
 import { exposure, isParent, profile } from './powers';
 import { leastCapital } from './proposed-terms';
 import { homeBar, mostAtOnce, parentBars, purseOf } from './settle';
@@ -103,7 +103,10 @@ export interface OwnerDebts {
   readonly needs: number;
   /** What is on its way to it already, told wherever its own cash does not pay the year ahead, and what that comes to with what it holds: the month from which it is free, this one where it owes nothing now, and the one from which something is unpaid again. */
   readonly signed: readonly OwnerSigned[];
-  readonly settled: Pick<OwnerWay, 'clears' | 'again'>;
+  readonly settled: Pick<OwnerWay, 'clears' | 'again'> & {
+    /** Where its debts are paid now, or by what comes first, and something is unpaid again before `clears`: the month of that, and the one from which it is free until then, null where something else holds it back all along. */
+    readonly dips: { readonly clears: number | null; readonly again: number } | null;
+  };
   /** The ways open beside that: none where that has the holding company free for a good while. */
   readonly ways: readonly OwnerWay[];
   /** For how many months each is followed. */
@@ -128,10 +131,12 @@ export interface EntityFacts { readonly id: number; readonly finished: boolean; 
 const YEAR = 12, { least: LEAST, climb: CLIMB, steps: STEPS } = groupMoneyUi.reckoned.room;
 const whole = (cents: number) => Math.floor(Math.max(0, cents) / 100) * 100;
 const reasonOf = (result: ValidationResult): string | null => (result.ok ? null : (result.issues[0]?.reason ?? 'The order is not open now.'));
+/** Why an order for the group's money is refused: under the board's bar of confidence it lets no sum go, and its word for one too large would be untrue. */
+const worded = (c: Catalog, s: GameState, why: string | null) => (why === 'Risk exceeds mandate' && s.governance.sentiment <= c.config.governance.concern ? DOUBT : why);
 
 function companyOf(c: Catalog, s: GameState, b: BusinessCase, facts: EntityFacts | undefined, take: Take): GroupCompany {
   const month = s.meta.monthIndex, { entity } = profile(c, b.terms.line), desk = entity === 'bank', x = s.entityBooks?.children.find((one) => one.scope === b.id);
-  const order = (action: MoneyAct, amount: number) => reasonOf(take({ entityOrders: [{ id: b.id, month, action, amount }] }));
+  const order = (action: MoneyAct, amount: number) => worded(c, s, reasonOf(take({ entityOrders: [{ id: b.id, month, action, amount }] })));
   /**
    * The most of an order up to `most`: all of it, or as far as the game goes. The smallest sums may be refused where larger ones are
    * taken (what a loan of a dollar costs rounds to nothing), so the search climbs from `from` until one is, and the least is told too.
@@ -157,7 +162,7 @@ function companyOf(c: Catalog, s: GameState, b: BusinessCase, facts: EntityFacts
   const commit = () => { const why = order('commit', cost); return { most: why === null ? cost : 0, exact: true, least: cost, proposed: cost, why }; };
   if (desk) orders.commit = commit();
   else {
-    const { board, cash, bar } = mostAtOnce(c, s, b), lacks = facts?.entity?.support?.lacks ?? 0, limit = whole(Math.min(board, cash));
+    const once = mostAtOnce(c, s, b), { board, cash } = once, bar = worded(c, s, once.bar), lacks = facts?.entity?.support?.lacks ?? 0, limit = whole(Math.min(board, cash));
     const least = x ? 0 : Math.max(LEAST, cost + leastCapital(c, b.terms));
     // While it winds down no more goes in than it lacks, to the cent.
     const most = winding ? Math.min(limit, lacks) : limit;
@@ -225,7 +230,7 @@ function ownerDebts(c: Catalog, s: GameState, facts: readonly EntityFacts[], dra
   const owed = unpaid + missed.reduce((sum, one) => sum + one.owed, 0), overdue = !!review?.input.overdue, year = yearAhead(c, s), needs = owed + year.bills + year.interest + year.principal + year.dividends;
   const sent = signedFor(s), pay = overdue || owed > 0, horizon = Math.max(followed, ...sent.map((one) => one.due - month + 2));
   /** Nothing is owed past its date; and where it owes something now, nothing holds it back any more. */
-  const clear = ({ organization: { parent: own } }: GameState) => !!own && own.unpaidSince === null && !own.review?.input.overdue && !(pay && own.review?.restricted);
+  const settledUp = ({ organization: { parent: own } }: GameState) => !!own && own.unpaidSince === null && !own.review?.input.overdue, clear = (x: GameState) => settledUp(x) && !(pay && x.organization.parent?.review?.restricted);
   type Stretch = Pick<OwnerWay, 'clears' | 'again'>;
   /**
    * The months in which it is free, by the start of each, told from `from` on: the month the last of the cash is in. A run of them
@@ -241,18 +246,20 @@ function ownerDebts(c: Catalog, s: GameState, facts: readonly EntityFacts[], dra
    * until every order has come or will not and something is unpaid again after the last: cash that comes after a shortfall is seen.
    * Where the cash of `own` will not come the rest is not asked.
    */
-  const follow = (state: GameState, own?: string): Stretch & { readonly came: ReadonlyMap<string, number> } => {
-    const orders = signedFor(state), came = new Map<string, number>(), free = [!pay], from = () => Math.max(0, ...[...came.values()].map((at) => at + 1 - month));
+  const follow = (state: GameState, own?: string): OwnerDebts['settled'] & { readonly came: ReadonlyMap<string, number> } => {
+    const orders = signedFor(state), came = new Map<string, number>(), free = [!pay], paid = [!pay], from = () => Math.max(0, ...[...came.values()].map((at) => at + 1 - month));
     play(state, horizon, (copy) => {
       const at = copy.meta.monthIndex, waiting = new Set(signedFor(copy).map((one) => one.key));
       for (const one of orders) if (!came.has(one.key) && one.came(copy)) came.set(one.key, at - 1);
       free.push(clear(copy));
+      paid.push(settledUp(copy));
       if (orders.some((one) => !came.has(one.key) && waiting.has(one.key))) return false;
       if (own !== undefined && !came.has(own)) return true;
       const start = free.indexOf(true, from());
       return start >= 0 && free.indexOf(false, start) >= 0;
     });
-    return { ...stretch(free, from()), came };
+    const told = stretch(free, from()), first = paid.indexOf(true), dip = first < 0 ? -1 : paid.indexOf(false, first), at = free.indexOf(true);
+    return { ...told, dips: told.clears !== null && dip >= 0 && month + dip < told.clears ? { clears: at >= 0 && at < dip ? month + at : null, again: month + dip } : null, came };
   };
   /** Free for `months` at the least, or for as long as is followed. */
   const lasts = (one: Stretch, months = Infinity) => one.clears !== null && (one.again === null || one.again - one.clears >= months);
@@ -261,11 +268,11 @@ function ownerDebts(c: Catalog, s: GameState, facts: readonly EntityFacts[], dra
     const { result, state } = draft(patch);
     if (!result.ok) return none(reasonOf(result));
     // What is signed and brings no cash is no way: a dividend left out in its month, a sale that finds no price.
-    const own = signedFor(state).find((one) => !sent.some((before) => before.key === one.key))?.key ?? '', { came, ...told } = follow(state, own);
-    return came.has(own) ? { patch, ...told, why: null, dry: false } : none(null, true);
+    const own = signedFor(state).find((one) => !sent.some((before) => before.key === one.key))?.key ?? '', { came, clears, again } = follow(state, own);
+    return came.has(own) ? { patch, clears, again, why: null, dry: false } : none(null, true);
   };
   // What is signed is followed first: a way is told beside it, and none where it is enough.
-  const tell = pay || (sent.length > 0 && cash < needs), { came: comes, ...settled } = tell ? follow(s) : { came: new Map<string, number>(), clears: null, again: null };
+  const tell = pay || (sent.length > 0 && cash < needs), { came: comes, ...settled } = tell ? follow(s) : { came: new Map<string, number>(), clears: null, again: null, dips: null };
   const signed = tell ? sent.map((one): OwnerSigned => ({ way: one.way, amount: one.amount, shares: one.shares, id: one.id, comes: comes.get(one.key) ?? null })) : [];
   const ways: OwnerWay[] = [];
   if (pay && !lasts(settled, lasting)) {
@@ -276,7 +283,8 @@ function ownerDebts(c: Catalog, s: GameState, facts: readonly EntityFacts[], dra
     for (const one of facts) {
       const most = one.entity?.distributionCeiling ?? 0;
       if (most <= 0 || !s.entityBooks?.children.some((x) => x.scope === one.id && x.owner === 2) || sent.some((x) => x.id === one.id)) continue;
-      ways.push({ way: 'company', amount: Math.min(most, amount), shares: null, id: one.id, ...tried({ entityOrders: [{ id: one.id, month, action: 'distribute', amount: Math.min(most, amount) }] }) });
+      const found = tried({ entityOrders: [{ id: one.id, month, action: 'distribute', amount: Math.min(most, amount) }] });
+      ways.push({ way: 'company', amount: Math.min(most, amount), shares: null, id: one.id, ...found, why: worded(c, s, found.why) });
     }
     // One dividend and one sale at a time: while one is signed there is no other to tell of.
     if (!sent.some((one) => one.way === 'dividend')) ways.push({ way: 'dividend', amount, shares: null, id: null, ...tried({ dividend: { authorized: true, entity: 1, action: 'special', amount, declare: month, lag: 0, seekExcess: false } }) });

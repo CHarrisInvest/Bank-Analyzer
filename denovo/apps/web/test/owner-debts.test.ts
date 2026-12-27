@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
 import { capitalShort } from '../../../packages/sim/src/businesses/issue-room';
 import { owedTexts, owesText, ownerOwes, roomTexts, shortText, signedTexts, wayTexts } from '../src/group-words';
+import { monthNameAt } from '../src/figures';
 import { BUSINESS_GAMES, marketAssets } from './business-games';
 
 /** Every way out of the holding company's debts, followed as Structure tells it, with the panel read in every month between (Stage 35, corrections of parts F to H). */
@@ -116,10 +117,13 @@ describe('followed as told, a way has the holding company free in the month told
 
 describe('orders for its cash one after another, with a month in between in which it runs short again', () => {
   const borrow = (engine: Engine, s: GameState, amount: number) => expect(engine.submitDecisions(s, { instrument: { action: 'issue', entity: 2, authorized: true, kind: 'term', rate: 'floating', months: 60, amount, callable: false, minimum: 100 } }).ok).toBe(true);
-  /** Offers so many new shares at the price of the day, to settle two months on. */
-  const offer = (engine: Engine, s: GameState, shares: number) => { const price = need(engine.common(s).prices.find((one) => one.action === 'placement')?.quote).price; expect(engine.submitDecisions(s, { common: { authorized: true, action: 'placement', issuer: 2, shares, price, minimum: 1, settle: s.meta.monthIndex + 2 } }).ok).toBe(true); return shares * price; };
+  /** Offers so many new shares at the price of the day, to settle two months on or as told. */
+  const offer = (engine: Engine, s: GameState, shares: number, months = 2) => { const price = need(engine.common(s).prices.find((one) => one.action === 'placement')?.quote).price; expect(engine.submitDecisions(s, { common: { authorized: true, action: 'placement', issuer: 2, shares, price, minimum: 1, settle: s.meta.monthIndex + months } }).ok).toBe(true); return shares * price; };
   const ENOUGH = 'With what is signed it pays its own debts: as things stand, it owes nothing past its date';
-  it('a loan that lasts a month and then new shares: the sale is judged from the month its own cash comes, is no larger than it takes, and is told alike until it settles', () => {
+  const at = (s: GameState, m: number) => monthNameAt(nowOf(s), m);
+  /** The words for a month in which something is unpaid before the signed cash comes, and for the one from which it is free for good. */
+  const dips = (s: GameState, gap: number, clears: number) => `${at(s, gap)}, unless more comes by then. More has to come before that: with what is signed alone, it is free, and stays so, only from ${at(s, clears)}.`;
+  it('a loan that lasts a month and then new shares: the sale is judged from the month its own cash comes, is no larger than it takes, and is told until it settles with the month in between that is unpaid', () => {
     const { engine, s } = dry(undefined, 'A3');
     borrow(engine, s, 15_000_00);
     month(engine, s);
@@ -138,15 +142,32 @@ describe('orders for its cash one after another, with a month in between in whic
       expect(now.owner.signed).toContainEqual({ way: 'stock', amount: way.amount, shares: way.shares, id: null, comes: clears - 1 });
       expect(now.owner).toMatchObject({ settled: { clears, again: null }, ways: [] });
       expect(now.text).toContain('Signed: it offers');
-      expect(now.text).toContain(ENOUGH);
       expect(now.text).not.toContain(owed.reaches);
       expect(now.text).not.toContain('no cash comes of it');
+      // Only where the month in between is behind it is it told that it pays its own debts.
+      expect(now.text.includes(ENOUGH)).toBe(s.meta.monthIndex >= gap);
+      if (s.meta.monthIndex < gap) expect(now.text).toContain(free(now.owner) ? `its cash lasts until ${dips(s, gap, clears)}` : `it is free again from ${at(s, gap - 1)}, but something is unpaid again from ${dips(s, gap, clears).replace(', unless more', ' unless more cash')}`);
       short.push(!free(now.owner));
       month(engine, s);
     }
-    // It owed, owed nothing for a month, and owed again: the page said the same in each.
+    // It owed, owed nothing for a month, and owed again.
     expect(short).toEqual([true, false, true]);
     for (; s.meta.monthIndex < signedAt + followed; month(engine, s)) expect(free(need(engine.groupMoney(s).owner)), String(s.meta.monthIndex)).toBe(true);
+  }, 100_000);
+  it('a sale that settles after the cash has run out: the page names the month it runs out until it has, and never says before that it pays its own debts', () => {
+    const { engine, s } = dry(undefined, 'A3');
+    borrow(engine, s, 15_000_00);
+    while (!free(panel(engine, s).owner)) month(engine, s);
+    offer(engine, s, 60_000, 3);
+    const { settled } = panel(engine, s).owner, clears = need(settled.clears), gap = need(settled.dips).again, seen: boolean[] = [];
+    expect([settled.again, gap > s.meta.monthIndex, clears > gap]).toEqual([null, true, true]);
+    for (; s.meta.monthIndex < clears + 3; month(engine, s)) {
+      const { owner, text } = panel(engine, s), here = s.meta.monthIndex;
+      if (here < gap) expect(text).toContain(`As things stand, its cash lasts until ${dips(s, gap, clears)}`);
+      expect(text.includes(ENOUGH)).toBe(here >= gap && owner.signed.length > 0);
+      seen.push(free(owner) === (here < gap || here >= clears));
+    }
+    expect(new Set(seen)).toEqual(new Set([true]));
   }, 100_000);
   it('while nothing is owed yet, what is signed is told in every month until its cash comes, and no more is asked for where it is enough', () => {
     const { engine, s } = dry(undefined, 'A3');

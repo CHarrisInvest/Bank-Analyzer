@@ -117,7 +117,7 @@ export function owedTexts(owner: OwnerDebts, now: MonthRef): string[] {
   ];
 }
 /** Every order signed for its cash that has not come yet, and what they come to with what it holds. Nothing where there is no such order and its own cash does not free it. */
-export function signedTexts({ signed, settled: { clears, again }, followed }: Pick<OwnerDebts, 'signed' | 'settled' | 'followed'>, companies: readonly Pick<GroupCompany, 'id' | 'line'>[], now: MonthRef): string[] {
+export function signedTexts({ signed, settled: { clears, again, dips }, followed }: Pick<OwnerDebts, 'signed' | 'settled' | 'followed'>, companies: readonly Pick<GroupCompany, 'id' | 'line'>[], now: MonthRef): string[] {
   const say = words.owed.signed, at = (month: number) => monthNameAt(now, month);
   const told = signed.map((one: OwnerSigned) => [
     put(say[one.way], { company: nameOf(one.id, companies), amount: exactly(one.amount), shares: (one.shares ?? 0).toLocaleString('en-US'), price: exactly(one.amount / (one.shares ?? 1)) }),
@@ -125,8 +125,11 @@ export function signedTexts({ signed, settled: { clears, again }, followed }: Pi
   ].join(' '));
   if (clears === null) return told.length > 0 ? [...told, put(say.short, { count: String(followed) })] : [];
   // Free from this month on, it owes nothing yet: what is told is how long that lasts.
-  const yet = clears <= now.period, says = again === null ? (told.length === 0 ? say.held : yet ? say.covers : say.settles) : yet ? say.lasts : say.lapses;
-  return [...told, put(says, { month: at(clears), again: again === null ? '' : at(again), count: String(followed) })];
+  const until = (from: number | null, end: number) => put(from === null || from <= now.period ? say.lasts : say.lapses, { month: at(from ?? now.period), again: at(end) });
+  if (again !== null) return [...told, ...(dips ? [until(dips.clears, dips.again)] : []), until(clears, again)];
+  // Something is unpaid before the last of what is signed comes: that month is told first, and nobody is assured that it pays its own debts.
+  if (dips) return [...told, [until(dips.clears, dips.again), put(say.stays, { month: at(clears) })].join(' ')];
+  return [...told, put(told.length === 0 ? say.held : clears <= now.period ? say.covers : say.settles, { month: at(clears), count: String(followed) })];
 }
 const nameOf = (id: number | null, companies: readonly Pick<GroupCompany, 'id' | 'line'>[]) => lineName(companies.find((one) => one.id === id)?.line ?? '');
 export const wayName = ({ way, id }: Pick<OwnerWay, 'way' | 'id'>, companies: readonly Pick<GroupCompany, 'id' | 'line'>[]): string => put(words.owed.ways[way].name, { company: nameOf(id, companies) });

@@ -30,6 +30,21 @@ describe('what each company may be given, lent or send home', () => {
     // A desk of the bank's has no money of its own, and a company that is over and empty is told no more.
     for (const one of view.companies) { const found = need(engine.businesses(game).cases.find((x) => x.id === one.id)); expect(found.standing.finished && one.cash === 0).toBe(false); expect(one.formed).toBe(found.entity !== null); }
   }, 60_000);
+  it('under the board’s bar of confidence no sum is called too large, for none is taken however small, and above it one is', () => {
+    const { engine, game } = play('group'), { concern } = bankConfig.governance, NO_SUM = 'The board’s confidence in you is too low: it agrees to no sum, however small.';
+    const at = (sentiment: number) => { const s = { ...game, governance: { ...game.governance, sentiment } }, { companies } = engine.groupMoney(s); return { s, rows: companies.flatMap((one) => roomTexts(one).map((row) => ({ ...row, id: one.id }))) }; };
+    const dollar = (s: GameState, id: number, action: MoneyAct) => engine.submitDecisions({ ...s }, { entityOrders: [{ id, action, amount: 100, month: s.meta.monthIndex }] });
+    for (const sentiment of [concern - 5, concern]) {
+      const { s, rows } = at(sentiment), told = rows.filter((row) => row.says.includes(NO_SUM));
+      expect(rows.map((row) => row.says).join(' ')).not.toMatch(/smaller sum|too large/);
+      expect(new Set(told.map((row) => row.act))).toEqual(new Set(['capitalize', 'advance', ...(sentiment < concern ? rows.filter((row) => row.act === 'commit').map((row) => row.act) : [])]));
+      // The engine's own word stays as it is.
+      for (const { id, act } of told) if (act !== 'commit') expect(dollar(s, id, act)).toMatchObject({ ok: false, issues: [{ reason: 'Risk exceeds mandate' }] });
+    }
+    const { s, rows } = at(concern + 10), open = rows.filter((row) => row.act === 'capitalize' && row.open);
+    expect(rows.some((row) => row.says.includes(NO_SUM))).toBe(false);
+    expect([open.length > 0, open.every((row) => dollar(s, row.id, 'capitalize').ok)]).toEqual([true, true]);
+  }, 30_000);
   it('two businesses are paid in one month by one batch, and the money goes as the month is played', () => {
     const { engine, game } = play('desks'), view = engine.groupMoney(game), at = (line: string) => need(view.companies.find((one) => one.line === line)), [abl, swaps] = [at('abl'), at('swapOffice')];
     const drafts = new Map<number, Drafted>([[abl.id, { act: 'commit', typed: null }], [swaps.id, { act: 'capitalize', typed: '1,000,000' }]]), { orders, over } = batchOf(view, drafts);

@@ -17,7 +17,7 @@ export const groupMoneyUiSchema = versioned(1, {
     /** What falls due in the year ahead, a part at a time. */
     year: words('bills', 'interest', 'principal', 'dividends'),
     /** An order for its cash that is signed and has not come: what it is, when it comes, and what all of them come to. */
-    signed: words('company', 'dividend', 'stock', 'debt', 'comes', 'never', 'settles', 'covers', 'held', 'lapses', 'lasts', 'short'),
+    signed: words('company', 'dividend', 'stock', 'debt', 'comes', 'never', 'settles', 'covers', 'held', 'lapses', 'lasts', 'stays', 'short'),
     ways: z.strictObject({ company: words('name', 'sign'), dividend: words('name', 'shut'), stock: words('name', 'shut', 'says') }),
   }),
   /** How far the page looks: sums in cents and factors for the most of an order; months, tries and shares for a way out of the holding company's debts. No result of a game rests on them. */

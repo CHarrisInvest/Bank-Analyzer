@@ -94,7 +94,8 @@ const ONE = 6, MANY = 24;
 const LEAST = 100;
 
 /** Why nothing can be paid in: the board's own word; and one for a confidence under which it lets no sum in, however small, where its own word would be of a sum too large. */
-const LOW = 'Restore capital, cash or board confidence before expanding', DOUBT = 'Board confidence allows no payment';
+const LOW = 'Restore capital, cash or board confidence before expanding';
+export const DOUBT = 'Board confidence allows no payment';
 
 /** `brief`: only whether anything is to be paid in at all (`payments` is 0 where nothing is), without how: what a run of months asks of every month. */
 export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState, id: number, play: PlayOn, submit: Submit, /** Why an order would not be taken now, in the engine's own word; null where it would. */ refusal: (patch: DecisionPatch) => string | null, brief = false): PayIn | null {
