@@ -577,7 +577,7 @@ index d93e3ddd..1051092c 100644
      ['cover against storms', { kind: 'stormCover', until: 46, atEnd: 'uncovered', earned: null, failure: 'own', renewal: { ...none, how: 'newCover' }, cover: { retention: 200_000_000, limit: 500_000_000, premium: 9_000_000 } }, 'It bears what a storm costs over $2.00M, up to $5.00M more, for $90,000 a year'],
      ['a license', { until: null, atEnd: null, license: 100, renewal: none }, 'whose license runs to November 2034.'],
 diff --git a/denovo/apps/web/test/restart-words.test.tsx b/denovo/apps/web/test/restart-words.test.tsx
-index eadcefd9..0f2bfda6 100644
+index eadcefd9..564efe43 100644
 --- a/denovo/apps/web/test/restart-words.test.tsx
 +++ b/denovo/apps/web/test/restart-words.test.tsx
 @@ -15,14 +15,13 @@ const textOf = (html: string) => html.replace(/<[^>]*>/g, ' ').replaceAll('&#x27
@@ -597,7 +597,15 @@ index eadcefd9..0f2bfda6 100644
      [stand('license'), {}, 'Its license has run out.', null],
      [stand('licenseFiled', { until: 40 }), {}, 'Its license has run out, and a new one is filed for.', null],
      [stand('supplier', { until: 40, companies: ['Harbor Systems'] }), {}, 'Harbor Systems, on which it relies, is down.', '#/play/businesses/partnerships'],
-@@ -173,19 +172,14 @@ describe('a line the bank’s past closes to it', () => {
+@@ -34,6 +33,7 @@ describe('each thing that stands against starting a business again', () => {
+     [stand('review'), {}, 'Its work goes without the review it must have.', null],
+     [stand('unpaid', { owed: 1_250_000 }), {}, 'It has not paid all of its last month’s costs.', '#/play/bank/liquidity'],
+     [stand('failed'), {}, businessesUi.stands.failed.says, null], [stand('missed'), {}, businessesUi.stands.missed.says, null], [stand('gap'), {}, businessesUi.stands.gap.says, null], [stand('arrears'), {}, businessesUi.stands.arrears.says, null],
++    [stand('other', { why: 'Worked through a closed treasury' }), {}, 'It works through treasury management, which the bank has closed. It cannot be started again.', null],
+     [stand('gone'), {}, 'The outside company has left it.', null], [stand('statement'), {}, 'The card processor’s last statement is held.', null],
+   ];
+   it.each(cases)('is named with the way to mend it, case %#: %o', (one, standing, says, to) => {
+@@ -173,19 +173,14 @@ describe('a line the bank’s past closes to it', () => {
      expect(text).toContain('$25,000');
      expect(text).not.toContain('must be mended first');
    });
@@ -616,7 +624,7 @@ index eadcefd9..0f2bfda6 100644
 -    expect(payables).toBe(service);
 +  it('held by a service of one that is over, it leads to that service and says to close it', () => {
 +    const why = 'The business the bank had in this line is over, but a service of it is not. Close or withdraw every service of it first.', one = held('closing', { why, business: 9, line: 'lockbox' });
-+    expect(heldTexts(one, 32)).toEqual({ title: 'Closed to the bank now.', says: ['The business the bank had in this line is over, but a service that worked through it is not.'] });
++    expect(heldTexts(one, 32)).toEqual({ title: 'Closed to the bank now.', says: ['The business the bank had in this line is over, but a service that worked through it is not. Every such service is to be closed first, or withdrawn where it was only proposed.'] });
 +    const text = drawn({ held: one, bars: [why] });
 +    expect(text).toMatch(/Go to Lockbox/);
 +    plain(text);
@@ -625,7 +633,7 @@ index eadcefd9..0f2bfda6 100644
    });
    it('held by another business, it leads there; and what is to be mended beside it stays listed', () => {
      const text = drawn({ held: held('atWork'), bars: ['The bank already has this business.', 'formal'] });
-@@ -198,10 +192,13 @@ describe('a line the bank’s past closes to it', () => {
+@@ -198,10 +193,13 @@ describe('a line the bank’s past closes to it', () => {
  describe('the end of a line', () => {
    const view = (profiles: readonly { readonly id: string; readonly addonOf?: string }[]) => ({ cases: [], profiles }) as unknown as BusinessesView;
    it.each([true, false])('is told before the order is signed, of one at work and of one never set up: set up %s', (opened) => {
@@ -725,10 +733,10 @@ index a2078214..8b1329c9 100644
      ['behind', 'abl', states.stopped],
 diff --git a/denovo/apps/web/test/two-lives.test.ts b/denovo/apps/web/test/two-lives.test.ts
 new file mode 100644
-index 00000000..dd330abf
+index 00000000..34019d78
 --- /dev/null
 +++ b/denovo/apps/web/test/two-lives.test.ts
-@@ -0,0 +1,174 @@
+@@ -0,0 +1,175 @@
 +import { bankConfig, CUSTOMER_KINDS, HOLDINGS, withService, type BusinessTerms } from '@denovo/config';
 +import type { GameState } from '@denovo/sim';
 +import { describe, expect, it } from 'vitest';
@@ -844,7 +852,8 @@ index 00000000..dd330abf
 +      b.sign(s, b.act(s, 'runoff', host));
 +      b.play(s);
 +      for (let k = 0; !discharged(s, b.caseOf(s, host), at(s)); k++) { if (k > 6) throw Error('never over'); engine.submitDecisions(s, { treasury: { action: 'transfer', id: host, month: at(s), counterparty: 'successor 1', cost: 100_000 } }); b.play(s); }
-+      expect(b.allowed(s, b.act(s, 'restart', ach))).toBe(false);
++      expect(engine.submitDecisions({ ...s }, b.act(s, 'restart', ach)).issues[0]?.reason).toBe('Worked through a closed treasury');
++      expect(engine.businesses(s).cases.find((x) => x.id === ach)?.standing).toMatchObject({ bars: ['Worked through a closed treasury'], restart: { open: false, stands: [{ what: 'other', why: 'Worked through a closed treasury' }] } });
 +      const held = () => engine.businessCatalog(s).lines.find((row) => row.id === 'treasury')?.held;
 +      expect(held()).toMatchObject({ what: 'closing', line: 'lockbox', business: boxes });
 +      for (const id of [boxes, ach]) b.sign(s, b.act(s, 'runoff', id));
@@ -977,9 +986,17 @@ index 982f146c..c3188d5b 100644
      { "code": "Lacks unencumbered parent cash", "says": "The holding company has too little cash that is free." },
      { "code": "Restore capital, cash or board confidence before expanding", "says": "The board says no for now: capital, cash or its confidence in you is too low to expand.", "mend": "Raise capital or cash, or win the board’s confidence back, and propose it again.", "to": "/play/corporate/board" },
 diff --git a/denovo/packages/config/data/ui/launch-fields.json b/denovo/packages/config/data/ui/launch-fields.json
-index 1ed5faff..1fec5d26 100644
+index 1ed5faff..4772e28d 100644
 --- a/denovo/packages/config/data/ui/launch-fields.json
 +++ b/denovo/packages/config/data/ui/launch-fields.json
+@@ -1,6 +1,6 @@
+ {
+   "schemaVersion": 1,
+-  "source": "The terms of a launch as the screen shows them (Stage 35, B2): each part of a proposal is a field the player may change, a fact that signing it states, or is left out because another part fixes it. Bounds are those of businesses/authority.json's schema where it has them. Where it has none they are first judgments wide enough for any bank of the game: 500 people, five years to full pace, $100 million of setup, agreements of one to ten years. The owner, 26 December 2026: nobody pays less than is usual or claims more than is usual where the game asks no price for it. `hold` says which side of a field stands at the usual, which the proposal and `ui/launch-terms.json` give for the team chosen: `least` for a cost or a delay, `most` for what others pay the bank, `team` for the smallest team a desk opens with. A fact with `given` is not the player's to decide and always stands at the usual. A team of more than 40 is studied as 40, since the studies reckon each customer by itself. `ending` says what the end of an agreement means for its line, as the game's own rules have it: an order renews it, or the line may be started again once it is wound down, or neither.",
++  "source": "The terms of a launch as the screen shows them (Stage 35, B2): each part of a proposal is a field the player may change, a fact that signing it states, or is left out because another part fixes it. Bounds are those of businesses/authority.json's schema where it has them. Where it has none they are first judgments wide enough for any bank of the game: 500 people, five years to full pace, $100 million of setup, agreements of one to ten years. The owner, 26 December 2026: nobody pays less than is usual or claims more than is usual where the game asks no price for it. `hold` says which side of a field stands at the usual, which the proposal and `ui/launch-terms.json` give for the team chosen: `least` for a cost or a delay, `most` for what others pay the bank, `team` for the smallest team a desk opens with. A fact with `given` is not the player's to decide and always stands at the usual. A team of more than 40 is studied as 40, since the studies reckon each customer by itself. `ending` says what the end of an agreement means for its line, as the game's own rules have it: an order renews it, or the line may be started again once it is wound down.",
+   "companies": 5,
+   "studiedTeam": 40,
+   "studied": "A larger team is reckoned as one of {count}, the most the study reads.",
 @@ -424,7 +424,7 @@
          "How long the business may take new customers"
        ],
@@ -2916,6 +2933,19 @@ index 4693b88b..77640c1a 100644
        const statement=issued?.issuing?.books.find(b=>b.id===p.id);
        const offered = settings.loanOffered[i] === true||(p.id==='ndfi_fund_finance'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.ndfi?.input.eligible))||(p.id==='abl'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.abl?.input.eligible))||(p.id==='ndfi_warehouse'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.warehouse?.input.eligible))||(p.id==='loans_to_depositories'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.interbank?.input.renew))||(p.id==='securities_based'&&brokerAvailable(state,'credit'))||!!(issued?.authority&&statement&&state.businesses.cases.some(b=>b.status==='effective'&&b.terms.issuing&&(p.id==='credit_card_business'?b.terms.issuing.businessShare>0:b.terms.issuing.businessShare<1)));
        const opens = settings.loanOpens[i] as number;
+diff --git a/denovo/packages/sim/test/addon-trees.test.ts b/denovo/packages/sim/test/addon-trees.test.ts
+index f144e81f..a81f1eff 100644
+--- a/denovo/packages/sim/test/addon-trees.test.ts
++++ b/denovo/packages/sim/test/addon-trees.test.ts
+@@ -242,7 +242,7 @@ describe('the trees of add-ons', () => {
+     expect(last()).not.toBe(reason);
+     const none = Object.fromEntries(one.engine.catalog.loans.flatMap((p, i) => (one.s.settings.loanOffered[i] && (name === 'mortgage' ? p.id.startsWith('res_1st') : p.family === 'commercial' && p.id !== 'sba_7a' && p.id !== 'usda_bi') ? [[p.id, false]] : [])));
+     expect(one.engine.submitDecisions(one.s, { loanOffered: none })).toEqual({ ok: true, issues: [] });
+-    expect(stepOf(one, name).on.find((x) => x.step === book)).toEqual({ step: book, asks: 'work', met: false, gone: false });
++    expect(stepOf(one, name).on.find((x) => x.step === book)).toEqual({ step: book, asks: 'work', met: false });
+     play(one);
+     expect(last()).toBe(reason);
+   });
 diff --git a/denovo/packages/sim/test/community-cash.test.ts b/denovo/packages/sim/test/community-cash.test.ts
 index 4b6199a6..877c1c99 100644
 --- a/denovo/packages/sim/test/community-cash.test.ts
@@ -3008,7 +3038,7 @@ index 984f694e..9a4c4c52 100644
    it('are those of Risk, Applications for the same kinds, on every line and way', () => {
      const { kinds } = engine.applications(strong), seen = new Set<string>();
 diff --git a/denovo/packages/sim/test/launch-terms-form.test.ts b/denovo/packages/sim/test/launch-terms-form.test.ts
-index 373f6c4a..3969763f 100644
+index 373f6c4a..3c8ef21d 100644
 --- a/denovo/packages/sim/test/launch-terms-form.test.ts
 +++ b/denovo/packages/sim/test/launch-terms-form.test.ts
 @@ -1,6 +1,5 @@
@@ -3018,6 +3048,15 @@ index 373f6c4a..3969763f 100644
  import { proposedTerms } from '../src/businesses/proposed-terms';
  import { companyBench, need } from '../bin/company-lines';
  import { stormAssets } from '../bin/insurer-market';
+@@ -186,7 +185,7 @@ describe('the form of a launch', () => {
+     expect([least('trust build'), least('ria build'), least('sba build')]).toEqual([1, 2, 1]);
+   });
+ 
+-  it('says of the end of every agreement what the game’s own rules make of it, and proposes the longest where it is the end for good', () => {
++  it('says of the end of every agreement what the game’s own rules make of it, and proposes the usual length on every line', () => {
+     const seen = new Map<string, Set<string>>();
+     for (const [name, terms] of proposals) {
+       // The case as it would stand once signed, read by the view of every agreement and by the rule a second launch meets.
 @@ -205,28 +204,15 @@ describe('the form of a launch', () => {
        }
        const until = termAt(terms, end.path);

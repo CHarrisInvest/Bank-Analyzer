@@ -922,7 +922,7 @@ index 1f6213b2..916c83f3 100644
          h.dealer=dealerFlows(h.wealth);
          if(h.dealer.charged||h.dealer.recovered)s.businesses.events.push({month:h.month,id:d.id,message:'Margin charged '+h.dealer.charged+', recovered '+h.dealer.recovered+' cents'});
 diff --git a/denovo/packages/sim/src/businesses/dealer.ts b/denovo/packages/sim/src/businesses/dealer.ts
-index 82264e62..2c821670 100644
+index 82264e62..7f0a5102 100644
 --- a/denovo/packages/sim/src/businesses/dealer.ts
 +++ b/denovo/packages/sim/src/businesses/dealer.ts
 @@ -1,3 +1,4 @@
@@ -930,15 +930,6 @@ index 82264e62..2c821670 100644
  import { bankingLine, dealerReceipt } from '@denovo/config';
  import type { BankConfig, BrokerageContract, BusinessTerms, Delivery } from '@denovo/config';
  import type { Catalog } from '../bank/catalog';
-@@ -221,7 +222,7 @@ export function transferPositions(s: GameState, book: Services, locked: ReturnTy
-           l.a.staffing &&
-           l.a.funding &&
-           l.b.terms.wealth &&
--          l.b.terms.wealth.expires > month,
-+          (endsIn(l.b) ?? 0) > month,
-       )
-     )
-       return 'No effective two-sided permission';
 diff --git a/denovo/packages/sim/src/businesses/economics.ts b/denovo/packages/sim/src/businesses/economics.ts
 index 3eb6b35a..d7b47fa7 100644
 --- a/denovo/packages/sim/src/businesses/economics.ts
@@ -1377,7 +1368,7 @@ index ece792cf..664b02f1 100644
      handing: handing(s, owner, d, 'trustTransfer', t?.accounts ?? 0, q.referralCost), months: clientMonths(d),
    };
 diff --git a/denovo/packages/sim/src/businesses/validation.ts b/denovo/packages/sim/src/businesses/validation.ts
-index 4b46cec0..7570bde0 100644
+index 4b46cec0..acc82572 100644
 --- a/denovo/packages/sim/src/businesses/validation.ts
 +++ b/denovo/packages/sim/src/businesses/validation.ts
 @@ -1,3 +1,4 @@
@@ -1397,7 +1388,7 @@ index 4b46cec0..7570bde0 100644
        const kind=AGREEMENTS.find(k=>source.terms[k]),from=kind&&source.terms[kind],held=kind&&c.terms[kind],until=agreedUntil(state,source);
        if(from&&(!held||JSON.stringify({...held,expires:0})!==JSON.stringify({...from,expires:0})||
          held.expires<until||c.signed===next&&held.expires!==until))return invalid;
-+      if(source.terms.trust&&JSON.stringify(c.terms.trust)!==JSON.stringify(source.terms.trust))return invalid;
++      if(source.terms.trust&&JSON.stringify(c.terms.trust)!==JSON.stringify(asOf(source.terms.trust,source,c.signed)))return invalid;
      }else if (lines.has(p.id)&&(!(c.terms.community||
        c.terms.titleCompany||
        c.terms.dataServices||
@@ -1562,10 +1553,10 @@ index 27081d91..b39462aa 100644
  export type { LineHeld, RefusedReview, Refusal } from './businesses/line-history';
 diff --git a/denovo/packages/sim/test/agreement-renewals.test.ts b/denovo/packages/sim/test/agreement-renewals.test.ts
 new file mode 100644
-index 00000000..1f63130c
+index 00000000..19eb585e
 --- /dev/null
 +++ b/denovo/packages/sim/test/agreement-renewals.test.ts
-@@ -0,0 +1,337 @@
+@@ -0,0 +1,338 @@
 +import { partnershipsUi, renewAgreement, type BusinessTerms } from '@denovo/config';
 +import { describe, expect, it } from 'vitest';
 +import type { DecisionPatch, GameState } from '../src/index';
@@ -1793,17 +1784,18 @@ index 00000000..1f63130c
 +
 +describe('what stands on it', () => {
 +  it('accounts are still brought from the outside broker to the group’s own once the first end of both is past', () => {
-+    const s = openWealth('brokerDealer', undefined, team, { ...owned, expires: 34 });
-+    openWealth('networking', s, brokerPartner, serviced(34));
-+    until(s, 32);
++    const s = openWealth('brokerDealer', undefined, team, { ...owned, expires: 36 });
++    const { credit: _, ...sweeps } = need(serviced(36).network.brokerage);
++    openWealth('networking', s, brokerPartner, { ...serviced(36), network: { ...serviced(36).network, brokerage: sweeps } });
++    until(s, 34);
 +    const left = copy(s);
 +    sign(s, extend(s, 'Example clearing', 90));
 +    sign(s, extend(s, 'outside', 90, 2));
-+    for (const x of [s, left]) {
-+      until(x, 35);
-+      sign(x, { service: { month: 35, lines: [{ id: 1, policy: { ...deskOf(x).policy, mode: 'manual', growth: 100 }, delivery: { source: 2, provider: 'outside', authorized: true, release: true, consent: 0.5, portable: 0.8, disputed: 0.25, accepted: true } }] } } as DecisionPatch);
-+      play(x);
-+    }
++    const bring = (x: GameState): DecisionPatch => ({ service: { month: 37, lines: [{ id: 1, policy: { ...deskOf(x).policy, mode: 'manual', growth: 100 }, delivery: { source: 2, provider: 'outside', authorized: true, release: true, consent: 0.5, portable: 0.8, disputed: 0.25, accepted: true } }] } });
++    for (const x of [s, left]) until(x, 37);
++    expect(why(left, bring(left))).toContain('both at work');
++    sign(s, bring(s));
++    play(s);
 +    expect(need(deskOf(s).history.at(-1)?.movement).large + need(deskOf(s).history.at(-1)?.movement).small).toBeGreaterThan(0);
 +  });
 +  it('the owner of a renewed company goes on paying into it once its first end is past', () => {
