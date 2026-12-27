@@ -131,6 +131,8 @@ export interface IndustryBusinesses {
   /** Bank × family: income a year over the bank's assets as filed; and the rest. Together they are the yield the bank is carried at. */
   readonly rates: Float64Array;
   readonly rest: Float64Array;
+  /** The share of a contested business's clients who move in a year; null for one nobody is won for. */
+  moves(family: IndustryFamily): number | null;
   /** A state with no business yet. */
   create(): BusinessState;
   /** The opening of one bank: its lines at this size, and their costs out of `costs`, what its built costs but marketing come to a year. */
@@ -864,7 +866,8 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
     }
   }
 
-  return { placed, rates, rest, create, open, settle, compete, follow, problem, earn, spend, review, odds, yearly, assume };
+  const moves = (family: IndustryFamily): number | null => { const arena = arenas[CONTESTED.indexOf(family)]; return arena ? arena.moves * MONTHS_PER_YEAR : null; };
+  return { placed, rates, rest, moves, create, open, settle, compete, follow, problem, earn, spend, review, odds, yearly, assume };
 }
 
 /** By county: home loans lent in a year by every lender, as the pipeline has them; a market's stock times its turnover where it has no such column. */
@@ -913,8 +916,12 @@ export interface IndustryBusinessRow {
   /** Banks growing one they started, and banks winding one down. */
   readonly starting: number;
   readonly closing: number;
+  /** Banks whose business lost money over the last calendar year or more, and is still open. */
+  readonly losing: number;
   /** The banks' share of the business beside outside providers; null where nobody is counted beside them. */
   readonly share: number | null;
+  /** The share of its clients who change provider in a year; null where it follows the bank's own balance sheet and nobody is won for it. */
+  readonly moves: number | null;
 }
 export interface IndustryBusinessesView {
   readonly families: readonly IndustryBusinessRow[];
@@ -949,6 +956,7 @@ export function industryBusinessesView(model: IndustryModel, { config }: Busines
     let banks = 0;
     let starting = 0;
     let closing = 0;
+    let losing = 0;
     let income = 0;
     let stock = 0;
     let paid = 0;
@@ -958,6 +966,7 @@ export function industryBusinessesView(model: IndustryModel, { config }: Busines
       if ((book.income[at] as number) > 0 || (book.team[at] as number) > 0) banks += 1;
       if ((book.ramp[at] as number) > 0) starting += 1;
       if ((book.closing[at] as number) > 0) closing += 1;
+      else if ((book.losing[at] as number) > 0) losing += 1;
       income += book.income[at] as number;
       stock += book.stock[at] as number;
       paid += (book.income[at] as number) * payout * (book.load[at] as number);
@@ -966,7 +975,7 @@ export function industryBusinessesView(model: IndustryModel, { config }: Busines
     const j = CONTESTED.indexOf(family);
     let outside = 0;
     if (j >= 0) for (let place = 0; place < places; place++) outside += book.outside[j * places + place] as number;
-    return { family, banks, income, paid, people, filed: filed[k] as number, starting, closing, share: outside > 0 ? stock / (stock + outside) : null };
+    return { family, banks, income, paid, people, filed: filed[k] as number, starting, closing, losing, share: outside > 0 ? stock / (stock + outside) : null, moves: businesses.moves(family) };
   });
   return { families, rest, restFiled, catalog: config.catalog };
 }

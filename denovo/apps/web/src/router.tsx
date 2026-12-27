@@ -52,6 +52,7 @@ import { PortfolioScreen } from './screens/Portfolio';
 import { LoanPricingScreen } from './screens/LoanPricing';
 import { LoanProductsScreen } from './screens/LoanProducts';
 import { BankRunsScreen, CompetitorsScreen, PeersScreen } from './screens/Industry';
+import { IndustryBusinessesScreen } from './screens/IndustryBusinesses';
 import { MarketsScreen } from './screens/Markets';
 import { MarketsMapScreen } from './screens/MarketsMap';
 import { CrossSellScreen, SatisfactionScreen, SegmentsScreen } from './screens/customers/CustomerViews';
@@ -185,6 +186,7 @@ const routeTree = root.addChildren([
     under('markets/list', MarketsScreen),
     under('industry/competitors', CompetitorsScreen),
     under('industry/peers', PeersScreen),
+    under('industry/businesses', IndustryBusinessesScreen),
     under('industry/runs', BankRunsScreen),
     under('industry/failures', FailuresScreen),
     under('industry/supervision', SupervisionScreen),

@@ -97,6 +97,7 @@ export { businessOrdersUi, businessOrdersUiFrom, businessOrdersUiSchema, type Bu
 export { addOnsUi, addOnsUiFrom, addOnsUiSchema, type AddOnsUi } from './add-ons-ui';
 export { partnershipsUi, partnershipsUiFrom, partnershipsUiSchema, type PartnershipsUi } from './partnerships-ui';
 export { riskLinesUi, riskLinesUiFrom, riskLinesUiSchema, type RiskLinesUi } from './risk-lines-ui';
+export { linesBeyondUi, linesBeyondUiFrom, linesBeyondUiSchema, type LinesBeyondUi } from './lines-beyond-ui';
 export { performanceUi, performanceUiSchema, type PerformanceUi } from './performance-ui';
 export { capitalMarketsUi, capitalMarketsUiFrom, capitalMarketsUiSchema, deskKind, UNDERWRITING_FIGURES, UNDERWRITING_ORDERS, UNDERWRITING_TOPICS, underwritingGuidance, type CapitalMarketsUi } from './families/capital-markets-ui';
 export { TREASURY_FIGURES, treasuryUi, treasuryUiFrom, treasuryUiSchema, type TreasuryUi } from './families/treasury-ui';

@@ -757,6 +757,7 @@ export { statements, type Scope, type ReportRequest } from './corporate/reportin
 export { indications, investmentGrade, gradeAt, notch, scorecard, type Inputs as RatingInputs } from './corporate/scorecard';
 export { industrySummary as industryRatings, publishedRatings } from './industry/ratings';
 export type { BusinessCase, BusinessCommand, BusinessTerms } from '@denovo/config';
+export { closeOf, linesForecast, type LineForecast, type LinesForecast, type LineTurn } from './businesses/forecast-lines';
 export { businessImpact, type BusinessImpact, type LineAhead, type LineEffect } from './businesses/impact';
 export type { CatalogLine, CatalogReview, CatalogWay, LaunchReview, LineCatalog } from './businesses/line-catalog';
 export { MEASURES, type Measure, type Reach, type Volume, type WayStudy } from './businesses/line-studies';

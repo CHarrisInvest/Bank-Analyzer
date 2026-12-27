@@ -1,3 +1,4 @@
+import { businessesUi, linesBeyondUi } from '@denovo/config';
 import type { FanFigure, FanView, ForecastEconomySeries, ForecastView, MonthPoint, ScenarioId } from '@denovo/sim';
 import { Button, DataTable, Field, Panel, SegmentedControl, Select, TimeSeriesChart, formatMoney, formatMoneyFull, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
 import { useMemo, useState } from 'react';
@@ -7,6 +8,7 @@ import { useGame } from '../state/game';
 import { useAsk, useProjection } from '../state/use-ask';
 import styles from './economy/Economy.module.css';
 import { Guidance, note, rate, share } from './economy/shared';
+import { ForecastLines } from './ForecastLines';
 
 const SCENARIOS: readonly { readonly value: ScenarioId; readonly label: string; readonly text: string }[] = [
   { value: 'consensus', label: 'Consensus', text: 'What the consensus survey expects, with no recession it does not already see.' },
@@ -246,6 +248,7 @@ export function ForecastScreen() {
               <p className={styles.muted}>{pending ? 'Calculating.' : active ? 'No months to show.' : 'Nothing to forecast.'}</p>
             </Panel>
           )}
+          {forecast && forecast.months.length > 0 ? <ForecastLines lines={forecast.lines} periods={forecast.periods} now={shell.month} /> : null}
           {forecast?.economy && steps.length > 0 ? (
             <Panel title="The economy this forecast runs on">
               <div className={styles.scroll}>
@@ -293,6 +296,9 @@ export function ForecastScreen() {
           </Guidance>
           <Guidance title="Horizon">
             <p>{note('horizon')}</p>
+          </Guidance>
+          <Guidance title={linesBeyondUi.forecast.left}>
+            <p>{businessesUi.projection}</p>
           </Guidance>
           <Guidance title="Range of outcomes">
             <p>{note('fan')}</p>
