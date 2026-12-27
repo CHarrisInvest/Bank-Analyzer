@@ -1593,7 +1593,7 @@ index 98e85bfc..48a640c3 100644
    });
    it('the owner of a renewed company goes on paying into it once its first end is past', () => {
 diff --git a/denovo/packages/sim/test/exits-all-lines.test.ts b/denovo/packages/sim/test/exits-all-lines.test.ts
-index 4f5733fb..4cdd7e69 100644
+index 4f5733fb..e5ac7411 100644
 --- a/denovo/packages/sim/test/exits-all-lines.test.ts
 +++ b/denovo/packages/sim/test/exits-all-lines.test.ts
 @@ -78,6 +78,8 @@ describe('what is left waits, and the view says why',()=>{
@@ -1601,7 +1601,7 @@ index 4f5733fb..4cdd7e69 100644
    expect(b.entity(s,at)).toMatchObject({distributionCeiling:0,waiting:left,distributionBar:expect.stringContaining('board does not consent') as string});
    expect(b.allowed(s,b.batch(s,[at,'distribute',left]))).toBe(false);
 +  // Under its bar of confidence it lets no sum go, and is not said to find this one too large (item 147).
-+  s.governance.sentiment=engine.catalog.config.governance.concern;expect(b.entity(s,at).distributionBar).toBe('The board does not consent: Board confidence allows no payment.');
++  s.governance.sentiment=engine.catalog.config.governance.concern-1;expect(b.entity(s,at).distributionBar).toBe('The board does not consent: Board confidence allows no payment.');
   });
  });
  describe('a company nobody rescues',()=>{

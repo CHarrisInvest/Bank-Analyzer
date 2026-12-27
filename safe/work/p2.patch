@@ -726,6 +726,19 @@ index 44789f3f..72052a91 100644
        </Panel>
        {place && detail?.view ? <CountyDetail place={place} view={detail.view} /> : null}
      </div>
+diff --git a/denovo/apps/web/src/screens/TradeTicket.tsx b/denovo/apps/web/src/screens/TradeTicket.tsx
+index f133479a..b57237c9 100644
+--- a/denovo/apps/web/src/screens/TradeTicket.tsx
++++ b/denovo/apps/web/src/screens/TradeTicket.tsx
+@@ -187,7 +187,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
+ 
+       <Panel title="Trade ticket">
+         <div className={table.stack} onFocus={() => setTopic(TOPIC_OF[ticket.kind])}>
+-          <SegmentedControl label="Kind of trade" value={ticket.kind} onValueChange={(kind) => (setTopic(TOPIC_OF[kind]), setTicket((t) => ({ ...t, kind, from: null, to: null })))} options={KINDS} />
++          <SegmentedControl label="Kind of trade" value={ticket.kind} onValueChange={(kind) => (setTopic(TOPIC_OF[kind]), setTicket((t) => ({ ...t, kind, from: null, to: null })))} options={KINDS} wraps />
+           {ticket.kind === 'release' ? (
+             <p className={table.muted}>
+               Makes everything the bank holds to maturity available for sale, {formatMoney(view.totals.heldToMaturity.carried)} today, marked to market from then on: the {gainOrLoss(view.totals.heldToMaturity.unrealized)} not yet in any account comes into equity. The bank may
 diff --git a/denovo/apps/web/src/screens/businesses/BusinessPage.tsx b/denovo/apps/web/src/screens/businesses/BusinessPage.tsx
 index 47dc1051..35e9d25d 100644
 --- a/denovo/apps/web/src/screens/businesses/BusinessPage.tsx
@@ -2061,28 +2074,55 @@ index 31424b43..4bda3a29 100644
    );
  }
 diff --git a/denovo/packages/ui/src/components/SegmentedControl.module.css b/denovo/packages/ui/src/components/SegmentedControl.module.css
-index 18aa517d..ae7b6550 100644
+index 18aa517d..e3a1ba27 100644
 --- a/denovo/packages/ui/src/components/SegmentedControl.module.css
 +++ b/denovo/packages/ui/src/components/SegmentedControl.module.css
-@@ -1,6 +1,9 @@
- .group {
-   display: inline-flex;
--  height: var(--control-size, var(--control-height));
-+  /* Choices that do not fit side by side, as with larger text, go on under the first. */
-+  flex-wrap: wrap;
-+  max-width: 100%;
-+  min-height: var(--control-size, var(--control-height));
-   border: 1px solid var(--rule-strong);
+@@ -5,6 +5,17 @@
    border-radius: var(--radius-control);
  }
-@@ -8,6 +11,7 @@
+ 
++/* Choices that do not fit side by side go on under the first. */
++.wraps {
++  flex-wrap: wrap;
++  max-width: 100%;
++  height: auto;
++}
++
++.wraps .option {
++  min-height: calc(var(--control-size, var(--control-height)) - 2px);
++}
++
  .option {
    position: relative;
    display: flex;
-+  min-height: calc(var(--control-size, var(--control-height)) - 2px);
+diff --git a/denovo/packages/ui/src/components/SegmentedControl.tsx b/denovo/packages/ui/src/components/SegmentedControl.tsx
+index 2e56cb64..277bcf4b 100644
+--- a/denovo/packages/ui/src/components/SegmentedControl.tsx
++++ b/denovo/packages/ui/src/components/SegmentedControl.tsx
+@@ -1,4 +1,5 @@
+ import { useId } from 'react';
++import { cx } from './cx';
+ import styles from './SegmentedControl.module.css';
+ 
+ export interface SegmentedControlProps<V extends string> {
+@@ -7,13 +8,15 @@ export interface SegmentedControlProps<V extends string> {
+   readonly value: V;
+   readonly onValueChange: (value: V) => void;
+   readonly options: readonly { readonly value: V; readonly label: string }[];
++  /** For many or long choices, which with larger text do not fit side by side. Not in a table, whose column it would make as narrow as one choice. */
++  readonly wraps?: boolean;
  }
  
- .option + .option {
+ /** A choice among two to four options that are all worth seeing at once. Arrow keys move the selection. */
+-export function SegmentedControl<V extends string>({ label, value, onValueChange, options }: SegmentedControlProps<V>) {
++export function SegmentedControl<V extends string>({ label, value, onValueChange, options, wraps }: SegmentedControlProps<V>) {
+   const name = useId();
+   return (
+-    <div role="radiogroup" aria-label={label} className={styles.group}>
++    <div role="radiogroup" aria-label={label} className={cx(styles.group, wraps && styles.wraps)}>
+       {options.map((option) => (
+         <label key={option.value} className={styles.option}>
+           <input type="radio" className={styles.input} name={name} value={option.value} checked={option.value === value} onChange={() => onValueChange(option.value)} />
 diff --git a/denovo/packages/ui/src/index.ts b/denovo/packages/ui/src/index.ts
 index 778fc92a..2674ba3d 100644
 --- a/denovo/packages/ui/src/index.ts
