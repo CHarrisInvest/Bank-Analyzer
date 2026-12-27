@@ -364,7 +364,8 @@
     "Recheck of round 2 by reviewer 1 on tree 59b11454: FAIL on one place, finding 18, the way told to end a company closing in debt with clients (`pay-in.ts`): 57 of 63 closings as told, but it can call a way hopeless that is not (a), be silent in the month the hand-over is to be signed (b) and never name a held processor's statement (c). Everything else passes; nothing a month runs changed. Report: s35-E-review-1d.md, last part.",
     "Recheck of round 1 of parts F to H, the builder for Home and words (fix-r1b), on tree ba5c3da0: FAIL, 4 blocking, all words, nothing moved: a refused board minute told of the wrong business; a stopped processor's raw words; the owner told to pay in where paying in does not do it; Corporate > Board's minutes without business or sum. Report: s35-FH-recheck-r1b.md.",
     "Recheck of round 1 of parts F to H, the builder for Limits and the figures tests (fix-r1c), on tree ba5c3da0: FAIL, 5 blocking, nothing moved: a test of its own that contradicts Home's mend; the largest sum to one fund house without finance companies (older); 'nothing new until it is inside' untrue of two limits; 21 of 47 further errors no test caught; '$0' told of a desk not a month old. Report: s35-FH-recheck-r1c.md.",
-    "Recheck of round 2 of parts F to H, the words (fix-r2b), on tree 5b11773f: FAIL, 3 blocking, all sentences new in round 2, nothing moved: the pay-in order under low confidence of the board; 'next month' where a group money order is signed; an old first approval told as still holding on Corporate > Board. Report: s35-FH-recheck-r2b.md. No round is left: the owner is asked."
+    "Recheck of round 2 of parts F to H, the words (fix-r2b), on tree 5b11773f: FAIL, 3 blocking, all sentences new in round 2, nothing moved: the pay-in order under low confidence of the board; 'next month' where a group money order is signed; an old first approval told as still holding on Corporate > Board. Report: s35-FH-recheck-r2b.md. No round is left: the owner is asked.",
+    "Recheck of round 1 of parts F to H, the builder for Structure, Ratings, cards and Disasters (fix-r1a, held up five hours at a permission prompt), on tree ace6f4e6: FAIL, 3 blocking, all words, nothing moved: a signed sale of shares told as bringing no cash, or not told at all; Ratings' rule of steps. Report: s35-FH-recheck-r1a.md. Its mend is this part's round 2, as recorded when round 2 began."
   ],
   "openItems": [
     "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
@@ -382,5 +383,5 @@
   "localGatesPass": true,
   "ciRun": "51996083961",
   "ciCheck": null,
-  "nextAction": "fix-r1a joined (tree ace6f4e6, types and lint clean): tests on GitHub and its recheck in side/rev-r1a; recheck of fix-r2c in side/rev-r2c; the small correction (answer 19) in side/fix-r3, base c9c2167e. Then join fix-r3, recheck it, whole chain on GitHub."
+  "nextAction": "Round 2 for fix-r1a's part (three findings) in side/fix-r2a on ace6f4e6; the small correction (answer 19) in side/fix-r3 on c9c2167e; recheck of fix-r2c in side/rev-r2c. Then join, recheck both changes, whole chain on GitHub. If anything serious remains in Structure's part after that, stop and ask."
 }
