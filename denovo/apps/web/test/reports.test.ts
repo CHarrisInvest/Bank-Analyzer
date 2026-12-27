@@ -76,11 +76,27 @@ describe('the statements of each set of books', () => {
   it.each(GAMES)('say everything in words, and nothing in cents: %s', (name) => {
     for (const { r, b, s, companies } of all(name)) {
       const { whole } = r, tables = [...say.balanceTables(r, b), ...say.incomeTables(r, b), ...say.equityTables(r, b), ...say.flowTables(r, b), ...say.returnTables(r, (entity) => say.entityText(entity, companies, nowOf(s)))];
-      if (whole) tables.push(...say.formTables(whole), ...say.commonTables(whole, b?.whole ?? null), ...say.measureTables(whole, b?.whole ?? null), ...(whole.schedules ? say.scheduleTables(whole.schedules) : []));
+      if (whole) tables.push(...say.supervisionTables(whole, () => 'May 2030'), ...say.formTables(whole), ...say.commonTables(whole, b?.whole ?? null), ...say.measureTables(whole, b?.whole ?? null), ...(whole.schedules ? say.scheduleTables(whole.schedules) : []));
       for (const text of [...said(tables), ...(whole ? [say.formSays(whole, () => 'May 2030') ?? ''] : [])]) expect(text).not.toMatch(/[·→_{}]|undefined|null|NaN|\bcents\b|\b[a-z]+[A-Z]\w*|\w\.\w+[A-Za-z]{3}/);
       // Two tables of one name on a page would export over each other.
       expect(new Set(tables.map((one) => one.title)).size).toBe(tables.length);
     }
+  });
+});
+
+describe('the holding company’s record with its supervisor', () => {
+  it('stands beside its schedules in words, for the group and the holding company alone', () => {
+    const month = (at: number | null) => `month ${String(at)}`, stands = (r: say.Report, line: string) => cell(need(say.supervisionTables(r, month)[0]), line, 'How it stands');
+    const { engine, game: s } = need(games.get('group')), to = s.meta.monthIndex - 1, of = (scope: 'company' | 'bank' | 'parent' | 'consolidated') => engine.statements(s, { scope, span: 'month', to, shareDate: to });
+    expect(say.supervisionTables(of('bank'), month)).toEqual([]);
+    const own = of('parent'), review = need(own.supervision), { supervision: words } = reportsUi, table = need(say.supervisionTables(own, month)[0]);
+    expect(say.supervisionTables(of('consolidated'), month)).toEqual([table]);
+    expect(cell(table, words.capacity, 'Amount')).toBe(review.capacity);
+    expect(cell(table, words.single, 'Amount')).toBe(review.affiliate.single);
+    expect([words.payouts, words.growth, words.order, words.debt, words.liquidity, words.bills].map((line) => stands(own, line))).toEqual(['Not held back', 'Not held back', 'None', 'Within the limit', 'Enough', 'Paid on time']);
+    // The same record in trouble says each thing that is wrong.
+    const worse = { supervision: { ...review, payoutRestricted: true, restricted: true, order: true, since: 30, due: 42, liquidityShort: true, input: { ...review.input, overdue: true }, debt: { ...review.debt, excessive: true }, affiliate: { ...review.affiliate, breach: true }, request: { need: 5_000_000, due: 36, status: 'settled' } } } as unknown as say.Report;
+    expect([words.payouts, words.growth, words.order, words.asked, words.used, words.debt, words.liquidity, words.bills].map((line) => stands(worse, line))).toEqual(['Held back', 'Held back', 'In force since month 30, to be met by month 42', 'Paid, due by month 36', 'Over the limit', 'Over the limit', 'Under the floor asked', 'Past due']);
   });
 });
 

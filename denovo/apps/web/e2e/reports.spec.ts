@@ -59,3 +59,30 @@ test('shows returns that add up to income tax, with the cost of a tax credit fun
   await plain(page);
   await walkPage(page, 'Reports', false);
 });
+
+test('shows a year of returns whole above their total, says where columns go on, and has the holding company’s record', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openBusinesses(page, 'group');
+  await rail(page, 'Reports').click();
+  await choose(page, 'Reporting scope', reportsUi.scopes.bank);
+  await choose(page, 'Statement', reportsUi.pages.returns);
+  await choose(page, 'Period', reportsUi.spans.trailing);
+  const table = page.getByRole('grid', { name: reportsUi.pages.returns, exact: true }), rows = table.getByRole('row');
+  // Its heading, twelve months and the total, each whole and none behind another.
+  await expect(rows).toHaveCount(14);
+  const at = async (i: number) => { const box = await rows.nth(i).boundingBox(); if (!box) throw new Error(`row ${String(i)} is not there`); return box; };
+  const last = await at(12), total = await at(13);
+  await expect(rows.nth(13)).toContainText('Total');
+  expect(last.y + last.height).toBeLessThanOrEqual(total.y + 1);
+  await choose(page, 'Statement', reportsUi.pages.lines);
+  const lines = page.getByRole('grid', { name: reportsUi.pages.lines, exact: true }), hint = page.getByText(/^More columns across\./);
+  await expect(lines).toBeVisible();
+  await expect.poll(async () => (await hint.count()) > 0).toBe(await lines.evaluate((grid) => grid.scrollWidth > grid.clientWidth + 1));
+  await expect(hint).toHaveCount(1);
+  await choose(page, 'Reporting scope', reportsUi.scopes.parent);
+  await choose(page, 'Statement', reportsUi.pages.forms);
+  const record = page.getByRole('region', { name: reportsUi.supervision.title, exact: true });
+  await expect(record).toContainText(reportsUi.supervision.capacity);
+  await expect(record).toContainText(reportsUi.supervision.free);
+  await plain(page);
+});

@@ -36,3 +36,9 @@ None weakened; one example added (above).
 - Older marks left: "In force now — " on Delegation, not this unit's sentence.
 - Committed screenshots that will differ: Home and Delegation with businesses, and any with the digest.
 - Left: nothing.
+
+## "G1, look" (a commit of its own)
+- A table of Reports shows up to 24 rows whole, then scrolls (other screens keep ten): no month stands behind the total. "More columns across" stands over each table that is wider than its place.
+- Where a player finds what G1 left out: orders of shares, Corporate > Capital actions ("Common orders"); dividends, Corporate > Dividends ("Distributions"); contracts of debt and preferred stock, Corporate > Debt & preferred ("Contracts", "Financing decisions").
+- **The supervisory record was not in words anywhere**, only in a raw dump on Corporate > Structure: G1's reason was wrong there. It is back, in words, last under Regulatory schedules for the holding company, the group and the whole company: what is held back, an order and its date, money asked for the bank, the limits.
+- `reports.test.ts` (28, a record in good standing and one in trouble), `reports.spec.ts` (3).

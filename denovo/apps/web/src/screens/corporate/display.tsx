@@ -68,6 +68,7 @@ export function Grid({
   select,
   empty,
   selected,
+  most = 10,
 }: {
   title: string;
   rows: Row[];
@@ -76,6 +77,8 @@ export function Grid({
   select?: (i: number) => void;
   selected?: number;
   empty?: string;
+  /** Rows shown before the table scrolls. */
+  most?: number;
 }) {
   const at = useDate();
   const { density } = useUi();
@@ -126,7 +129,7 @@ export function Grid({
       rowId={(r) => String(r._row)}
       label={title}
       exportName={title}
-      height={tableHeight(Math.min(rows.length, 10) + (totals.length ? 1 : 0), density) + 20}
+      height={tableHeight(Math.min(rows.length, most) + (totals.length ? 1 : 0), density) + 20}
       {...(select ? { onSelect: (id: string) => select(Number(id)), selectedId: String(selected) } : {})}
     />
   );

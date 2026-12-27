@@ -2,14 +2,15 @@
 import { reportsUi } from '@denovo/config';
 import type { MonthRef, PerformanceBooks, PerformanceGap, PerformanceView } from '@denovo/sim';
 import { Panel } from '@denovo/ui';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { MORE_ACROSS } from '../../components/TableScroll';
 import { monthNameAt } from '../../figures';
 import { useGame } from '../../state/game';
 import { useAsk } from '../../state/use-ask';
 import { performancePath } from '../businesses/performance-words';
 import { Await, cash, css, Facts, Grid, Pick as Choice, useDate } from './display';
 import {
-  balanceTables, commonTables, companiesOf, entityText, equityTables, flowTables, formSays, formTables, incomeTables, lineTables, measureTables, ofCompany, ofWhole, pagesOf, returnsSay, returnTables, scheduleTables,
+  balanceTables, commonTables, companiesOf, entityText, equityTables, flowTables, formSays, formTables, incomeTables, lineTables, measureTables, ofCompany, ofWhole, pagesOf, returnsSay, returnTables, scheduleTables, supervisionTables,
   type Page, type ReportTable, type Scope, type Span, type Statements,
 } from './report-words';
 
@@ -61,18 +62,36 @@ export function Reports() {
   );
 }
 
+/** Rows a table shows whole: a year's months and some. A longer one scrolls. */
+const WHOLE = 24;
+/** One table, whole where it is short, and with a word for the columns that stand past its edge. */
+function Shown({ title, rows, units, totals = [] }: ReportTable) {
+  const box = useRef<HTMLElement>(null), [wide, setWide] = useState(false);
+  useEffect(() => {
+    const grid = box.current?.querySelector('[role="grid"]');
+    if (!grid) return;
+    const observer = new ResizeObserver(() => setWide(grid.scrollWidth > grid.clientWidth + 1));
+    observer.observe(grid);
+    for (const part of grid.children) observer.observe(part);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <section aria-label={title} className={css.stack} ref={box}>
+      <h3>{title}</h3>
+      {wide ? <p className={css.muted}>{MORE_ACROSS}</p> : null}
+      <Grid title={title} rows={[...rows]} units={{ ...units }} totals={[...totals]} most={WHOLE} />
+    </section>
+  );
+}
 const Tables = ({ tables }: { readonly tables: readonly ReportTable[] }) => (
   <>
     {tables.map((one) => (
-      <section key={one.title} aria-label={one.title} className={css.stack}>
-        <h3>{one.title}</h3>
-        <Grid title={one.title} rows={[...one.rows]} units={{ ...one.units }} totals={[...(one.totals ?? [])]} />
-      </section>
+      <Shown key={`${one.title}${String(one.rows.length > 0)}`} {...one} />
     ))}
   </>
 );
 
-interface Shown {
+interface PageProps {
   readonly r: Statements;
   readonly b: Statements | null;
   readonly view: Page;
@@ -81,7 +100,7 @@ interface Shown {
   readonly all: readonly PerformanceBooks[];
   readonly now: MonthRef;
 }
-function Statement({ r, b, view, scope, span, all, now }: Shown) {
+function Statement({ r, b, view, scope, span, all, now }: PageProps) {
   const at = useDate(), { balance, income, cashFlow, whole } = r;
   return (
     <>
@@ -94,7 +113,7 @@ function Statement({ r, b, view, scope, span, all, now }: Shown) {
   );
 }
 
-function Page({ r, b, view, scope, span, all, now }: Shown) {
+function Page({ r, b, view, scope, span, all, now }: PageProps) {
   const at = useDate(), { whole } = r, { notes } = words;
   switch (view) {
     case 'balance': return <><Tables tables={balanceTables(r, b)} /><p className={css.muted}>{notes.zero}</p></>;
@@ -115,7 +134,7 @@ function Page({ r, b, view, scope, span, all, now }: Shown) {
         <>
           {says ? <p>{says}</p> : null}
           {whole.parent ? <p>{notes.parent}</p> : null}
-          <Tables tables={formTables(whole)} />
+          <Tables tables={[...formTables(whole), ...supervisionTables(whole, at)]} />
         </>
       );
     }
@@ -124,7 +143,7 @@ function Page({ r, b, view, scope, span, all, now }: Shown) {
 }
 
 /** What each line earned by the same books over the same months, down to the net income of the statement above. */
-function Lines({ scope, span, to, net, now }: Pick<Shown, 'scope' | 'span' | 'now'> & { readonly to: number; readonly net: number }) {
+function Lines({ scope, span, to, net, now }: Pick<PageProps, 'scope' | 'span' | 'now'> & { readonly to: number; readonly net: number }) {
   const books = scope === 'consolidated' ? 'company' : scope;
   const answer = useAsk<PerformanceView | PerformanceGap>(async (c) => c.performance({ cut: 'line', span, books, to }), [books, span, to].join('/'), 0);
   return (

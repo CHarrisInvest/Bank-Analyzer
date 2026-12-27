@@ -41,6 +41,8 @@ export const reportsUiSchema = versioned(1, {
   when: keyed('end', 'span'),
   measures: each(sentence, ...REPORT_RATIOS, ...REPORT_AMOUNTS),
   parentLines: keyed(...PARENT_LINES),
+  /** The holding company's record with its supervisor: each line, and how it can stand. */
+  supervision: keyed('title', 'payouts', 'growth', 'order', 'asked', 'settled', 'capacity', 'single', 'aggregate', 'used', 'debt', 'liquidity', 'bills', 'free', 'held', 'none', 'since', 'until', 'within', 'over', 'late', 'enough', 'short', 'paid', 'overdue', 'requested', 'unable', 'pending', 'approved', 'denied', 'lapsed', 'done'),
   capital: keyed(...CAPITAL_LINES),
 });
 export type ReportsUi = z.infer<typeof reportsUiSchema>;

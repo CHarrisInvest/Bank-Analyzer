@@ -196,6 +196,30 @@ export function formTables(r: Report): ReportTable[] {
   });
   return tables;
 }
+/** The holding company's record with the Federal Reserve at the end of the period, in words: what is held back and why, what was asked of it, and the limits it stands within. */
+export function supervisionTables(r: Pick<Report, 'supervision'>, at: (month: number | null) => string): ReportTable[] {
+  const s = r.supervision, say = words.supervision;
+  if (!s) return [];
+  const line = (name: string, amount: number | null, stands: string | null = null) => ({ Line: name, Amount: amount, 'How it stands': stands });
+  const { request, affiliate, debt } = s;
+  return [{
+    title: say.title, units: { Amount: 'money' },
+    rows: [
+      line(say.payouts, null, s.payoutRestricted ? say.held : say.free),
+      line(say.growth, null, s.restricted ? say.held : say.free),
+      line(say.order, null, s.order ? say.since.replace('{month}', at(s.since)).replace('{due}', at(s.due)) : say.none),
+      line(say.asked, request?.need ?? null, request ? say.until.replace('{status}', say[request.status === 'settled' ? 'done' : request.status]).replace('{due}', at(request.due)) : say.none),
+      line(say.settled, s.settled),
+      line(say.capacity, s.capacity),
+      line(say.single, affiliate.single),
+      line(say.aggregate, affiliate.aggregate),
+      line(say.used, affiliate.all, affiliate.breach ? say.over : say.within),
+      line(say.debt, debt.debt, debt.excessive ? say.over : debt.late ? say.late : say.within),
+      line(say.liquidity, null, s.liquidityShort ? say.short : say.enough),
+      line(say.bills, null, s.input.overdue ? say.overdue : say.paid),
+    ],
+  }];
+}
 export function commonTables(r: Report, b: Report | null): ReportTable[] {
   return [{
     title: 'Per share', units: { Through: 'date', 'Net income for common stock': 'money', 'Preferred dividends': 'money', 'Average shares': 'number', 'Earnings per share': 'money', 'Tangible book value per share': 'money', 'Dividends per share': 'money', 'Dividends declared': 'money', 'Dividends paid': 'money', 'Paid out of earnings': 'percent', 'Kept in the company': 'money' },
