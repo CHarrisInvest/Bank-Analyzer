@@ -249,6 +249,13 @@
       "result": "passed",
       "exit": 0,
       "evidence": "s35-round2-examples-2.txt"
+    },
+    {
+      "id": "s35-official-2",
+      "command": "De Novo checks, run 52038836994 on bd74c75c (push to phase-9, commit 2 of 3)",
+      "result": "passed",
+      "exit": 0,
+      "evidence": "s35-official-2.txt"
     }
   ],
   "decisions": [
