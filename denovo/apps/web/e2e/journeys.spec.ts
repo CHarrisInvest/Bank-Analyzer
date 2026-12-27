@@ -24,6 +24,14 @@ async function play(page: Page, times = 1) {
     await expect(monthOf(page)).not.toHaveText(was);
   }
 }
+/** Leaves the page of a business and comes back: a screen keeps what it said until the engine has answered for the new month, so what is read right after a month may be the month before's. */
+async function drawnAnew(page: Page) {
+  const at = await page.evaluate(() => location.hash);
+  await go(page, 'settings');
+  await expect(stands(page)).toHaveCount(0);
+  await page.evaluate((to) => { location.hash = to; }, at);
+  await expect(stands(page)).toBeVisible();
+}
 /** Plays until the page of a business says that its approval is in hand, renewing one that runs out on the way. */
 async function toApproval(page: Page) {
   const opens = region(page, 'What opens it'), renew = region(page, 'Renew its approval').getByRole('button');
@@ -34,7 +42,7 @@ async function toApproval(page: Page) {
       await expect(renew).toHaveCount(0);
     }
     await play(page);
-    await expect(stands(page)).toBeVisible();
+    await drawnAnew(page);
     await expect(stands(page)).not.toContainText('Refused');
   }
 }

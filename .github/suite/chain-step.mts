@@ -4,7 +4,7 @@ const root=process.cwd(),id=process.argv[2] as string,src=readFileSync(resolve(r
 const {inspectRun,outcome}=await import(pathToFileURL(resolve(root,'tools/verification/pins.ts')).href);
 const months=/months:\s*(\d+)/.exec(readFileSync(resolve(root,'tools/verification/pins.ts'),'utf8'))?.[1],seed=/seed:\s*'([^']+)'/.exec(readFileSync(resolve(root,'tools/verification/pins.ts'),'utf8'))?.[1];
 const listed=new Map([...src.matchAll(/step\('([\w-]+)',\s*(?:'(?:[^'\\]|\\.)*'),\s*'(pnpm [^']+)'/g)].map(m=>[m[1],m[2]]));
-const e2e=/^e2e([1-4])(?:of(4))?$/.exec(id),command=id==='run'?`pnpm sim:run --seed ${seed} --months ${months} --industry --checkpoints --profit`:e2e?`pnpm e2e --shard=${e2e[1]}/${e2e[2]??2} --reporter=list,json`:id==='browser-list'?'pnpm --filter @denovo/web exec playwright test --list --reporter=json':listed.get(id);
+const e2e=/^e2e([1-4])(?:of(4))?$/.exec(id),command=id==='repeat'?readFileSync(resolve(root,'../.github/suite/repeat.txt'),'utf8').trim():id==='run'?`pnpm sim:run --seed ${seed} --months ${months} --industry --checkpoints --profit`:e2e?`pnpm e2e --shard=${e2e[1]}/${e2e[2]??2} --reporter=list,json`:id==='browser-list'?'pnpm --filter @denovo/web exec playwright test --list --reporter=json':listed.get(id);
 if(!command)throw Error('no such step in tools/verify.ts: '+id+' of '+[...listed.keys()].join(' '));
 mkdirSync('.verify',{recursive:true});
 const file=resolve(root,'.verify',id==='browser-list'?'browser-list.json':'browser-'+(e2e?.[1]??'x')+'.json'),t=Date.now();
@@ -15,5 +15,5 @@ for(const l of out.split(/\r?\n/))if(/^(PASS|FAIL):|^(State hash|Replay|Default 
 for(const d of judged.diagnostics)console.log('CHAINMARK '+id+' '+String(d).trim().slice(0,200));
 if(replay)console.log('CHAINPINS '+JSON.stringify(replay.checks));
 console.log(`CHAIN ${id} ${ok?'ok':'FAIL'} exit ${x.status} ${Math.round((Date.now()-t)/1000)} s, ${judged.diagnostics.length} marked: ${command}`);
-if(!ok)console.log(out.slice(-3000));
+if(!ok)console.log(out.slice(-14000));
 process.exit(ok?0:1);

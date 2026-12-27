@@ -1,0 +1,1 @@
+pnpm e2e e2e/businesses.spec.ts:240 --repeat-each=24 --retries=0 --reporter=list,json
