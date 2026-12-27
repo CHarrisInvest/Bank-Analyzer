@@ -1,0 +1,34 @@
+diff --git a/denovo/apps/web/h1-probe.mts b/denovo/apps/web/h1-probe.mts
+new file mode 100644
+index 00000000..3f957861
+--- /dev/null
++++ b/denovo/apps/web/h1-probe.mts
+@@ -0,0 +1,28 @@
++import { BUSINESS_GAMES, marketAssets, WITH_CLIENTS } from './test/business-games';
++async function main() {
++  const [name, line, way] = process.argv.slice(2) as [never, string, never];
++  const assets = await marketAssets(WITH_CLIENTS.has(name));
++  let t = Date.now();
++  const { engine, game: s } = (BUSINESS_GAMES as any)[name](assets);
++  console.log('game', Date.now() - t, 'ms, month', s.meta.monthIndex, s.businesses.cases.map((c: any) => `${c.id}:${c.terms.line}:${c.status}`).join(' '));
++  const L = engine.launchProposal(s, line, way);
++  const id = s.businesses.next;
++  const sign = (p: any) => { const r = engine.submitDecisions(s, p); if (!r.ok) console.log('REFUSED', JSON.stringify(r.issues)); return r.ok; };
++  if (!sign({ business: { id, month: s.meta.monthIndex, action: 'launch', terms: L.terms } })) return;
++  t = Date.now();
++  let paid = 0, months = 0, closed = false;
++  const c = () => s.businesses.cases.find((x: any) => x.id === id);
++  for (; months < 60; months++) {
++    engine.advanceMonth(s);
++    const view = engine.businesses(s).cases.find((x: any) => x.id === id);
++    const r = engine.lineResults(s).find((x: any) => x.line === line);
++    console.log(months + 1, s.meta.monthIndex, c().status, view.standing.opened, view.standing.finished, r?.months.at(-1)?.net, JSON.stringify(view.standing.close)?.slice(0, 160));
++    if (c().status === 'expired') sign({ business: { id, month: s.meta.monthIndex, action: 'renew' } });
++    const m = engine.openingMoney(s, id);
++    if (m && !m.why && c().status === 'effective' && !view.standing.opened && !paid) { console.log(JSON.stringify(m)); if (sign({ entityOrders: [{ id, month: s.meta.monthIndex, action: 'commit', amount: m.setup }] })) paid = months; }
++    if (paid && months === paid + 5 && !closed) { closed = sign({ business: { id, month: s.meta.monthIndex, action: 'runoff' } }); }
++    if (view.standing.finished) break;
++  }
++  console.log('ms a month', (Date.now() - t) / months);
++}
++void main();
