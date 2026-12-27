@@ -73,6 +73,42 @@ index 183d0bea..69eec4b0 100644
    ];
  }
  
+diff --git a/denovo/apps/web/src/risk-lines.ts b/denovo/apps/web/src/risk-lines.ts
+index af3fef89..a284ca75 100644
+--- a/denovo/apps/web/src/risk-lines.ts
++++ b/denovo/apps/web/src/risk-lines.ts
+@@ -1,5 +1,5 @@
+ /** What the Risk screens, Bank > Capital and Economy > Disasters say of the lines of business, of storms and of companies that fail (`ui/risk-lines.json`). */
+-import { riskLinesUi, shocksConfig } from '@denovo/config';
++import { businessesUi, riskLinesUi, shocksConfig } from '@denovo/config';
+ import type { LineLicense, LineLimit, MonthRef, PartnershipsView, RiskItemView, ShocksView, StruckView } from '@denovo/sim';
+ import { formatMoney } from '@denovo/ui';
+ import { monthNameAt } from './figures';
+@@ -97,9 +97,9 @@ export function nationText({ nation }: Pick<ShocksView, 'nation'>, now: MonthRef
+ export interface AskRow { readonly id: number; readonly line: string; readonly says: string; readonly now: boolean }
+ /** The businesses the player must start again, or will have to, after a company they rely on failed or a storm shut the head office: each once, by what keeps it longest. `headOffice`: the month its people are back, or null. */
+ export function askRows({ relied, businesses }: Pick<PartnershipsView, 'relied' | 'businesses'>, headOffice: number | null, now: MonthRef): AskRow[] {
+-  return businesses.flatMap(({ id, line }): AskRow[] => {
++  return businesses.flatMap(({ id, line, stopped }): AskRow[] => {
+     const down = relied.filter((row) => row.back !== null && row.restarts.includes(id)).sort((a, b) => Number(b.back) - Number(a.back))[0];
+-    if (headOffice !== null && headOffice >= Number(down?.back ?? 0) && relied.some((row) => row.restarts.includes(id))) return [{ id, line, says: put(words.asks.office, { month: monthNameAt(now, headOffice) }), now: false }];
++    if (headOffice !== null && headOffice >= Number(down?.back ?? 0) && relied.some((row) => row.restarts.includes(id))) return [{ id, line, says: put(stopped ? words.asks.office : businessesUi.headOffice.stops, { month: monthNameAt(now, headOffice) }), now: false }];
+     if (down) return [{ id, line, says: put(down.waiting.includes(id) ? words.asks.later : words.asks.will, { company: companyOf(down.name), month: monthNameAt(now, Number(down.back)) }), now: false }];
+     return relied.some((row) => row.waiting.includes(id)) ? [{ id, line, says: words.asks.now, now: true }] : [];
+   });
+diff --git a/denovo/apps/web/src/screens/businesses/words.ts b/denovo/apps/web/src/screens/businesses/words.ts
+index c626e8c2..1ea02f71 100644
+--- a/denovo/apps/web/src/screens/businesses/words.ts
++++ b/denovo/apps/web/src/screens/businesses/words.ts
+@@ -187,7 +187,7 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
+     if (!opened) return row('Working', 'Not yet', 'It starts once it is set up.');
+     // One sentence for every line: what is left to serve is on the page of its family.
+     if (c.status === 'runoff') return row('Working', false, 'It is winding down.');
+-    if (standing.interrupted) return row('Working', false, standing.down.length ? `${standing.down.join(' and ')}, on which it relies, ${standing.down.length === 1 ? 'is' : 'are'} down.` : 'An incident at the bank interrupted its work.');
++    if (standing.interrupted) return row('Working', false, standing.down.length ? `${standing.down.join(' and ')}, on which it relies, ${standing.down.length === 1 ? 'is' : 'are'} down.` : standing.away ? words.headOffice.still : 'An incident at the bank interrupted its work.');
+     if (standing.seized) return row('Working', false, 'Its state winds it up.');
+     if (!close) return row('Working', 'Not yet', 'Its first month has not been played.');
+     if (joins !== null && c.status === 'effective') return row('Working', 'Not yet', 'It starts work when its first people do.');
 diff --git a/denovo/apps/web/src/screens/corporate/Group.tsx b/denovo/apps/web/src/screens/corporate/Group.tsx
 index e8f895fe..65e4f51d 100644
 --- a/denovo/apps/web/src/screens/corporate/Group.tsx
@@ -211,11 +247,250 @@ index 45fab670..9af85a7a 100644
  ];
  export const coverageTables = (events: Rating['events']): ReportTable[] => [{ title: 'Ratings asked for and paid', units: { Month: 'date', Amount: 'money' }, rows: events.toReversed().map((e) => ({ Month: e.month, What: coded(e.action), Amount: e.cents })) }];
  
+diff --git a/denovo/apps/web/src/screens/economy/Storms.tsx b/denovo/apps/web/src/screens/economy/Storms.tsx
+index 88d37252..11ca169d 100644
+--- a/denovo/apps/web/src/screens/economy/Storms.tsx
++++ b/denovo/apps/web/src/screens/economy/Storms.tsx
+@@ -1,5 +1,5 @@
+ /** What storms and failed companies still do to the bank (04 §5; Stage 33; Stage 35, F2): the counties struck with what is still to come, the offices shut, who is down, and what the player must start again. */
+-import { riskLinesUi } from '@denovo/config';
++import { businessesUi, riskLinesUi } from '@denovo/config';
+ import type { MonthRef, PartnershipsView, ShocksView } from '@denovo/sim';
+ import { Panel, cx, formatMoney } from '@denovo/ui';
+ import type { Place } from '../../data/assets';
+@@ -94,7 +94,7 @@ function Shut({ shocks, offices, now }: { readonly shocks: ShocksView; readonly
+ }
+ 
+ function Asks({ partnerships, headOffice, now }: { readonly headOffice: number | null; readonly partnerships: Pick<PartnershipsView, 'relied' | 'businesses'>; readonly now: MonthRef }) {
+-  const say = words.asks, rows = askRows(partnerships, headOffice, now), down = headOffice !== null || partnerships.relied.some((row) => row.back !== null);
++  const say = words.asks, rows = askRows(partnerships, headOffice, now), down = partnerships.businesses.length > 0 && (headOffice !== null || partnerships.relied.some((row) => row.back !== null && row.stops.length > 0)), others = partnerships.businesses.length > rows.length;
+   return (
+     <Panel title={say.title} flush>
+       {rows.length === 0 ? null : (
+@@ -118,7 +118,7 @@ function Asks({ partnerships, headOffice, now }: { readonly headOffice: number |
+         </TableScroll>
+       )}
+       {rows.length === 0 ? <p className={table.note}>{say.none}</p> : null}
+-      {down ? <p className={table.note}>{say.noteDown}</p> : null}
++      {down && others ? <p className={table.note}>{rows.length === 0 ? businessesUi.headOffice.alone : say.noteDown}</p> : null}
+     </Panel>
+   );
+ }
+diff --git a/denovo/apps/web/test/forecast-paid.test.ts b/denovo/apps/web/test/forecast-paid.test.ts
+new file mode 100644
+index 00000000..3aeb62c9
+--- /dev/null
++++ b/denovo/apps/web/test/forecast-paid.test.ts
+@@ -0,0 +1,39 @@
++import { bankConfig } from '@denovo/config';
++import type { DecisionPatch, EngineAssets, GameState } from '@denovo/sim';
++import { beforeAll, expect, it } from 'vitest';
++import { companyBench, need } from '../../../packages/sim/bin/company-lines';
++import { exposure } from '../../../packages/sim/src/businesses/powers';
++import { marketAssets } from './business-games';
++
++/** The forecast is drawn up in the month a program is paid for, beside a business already at work, as in every other month (Stage 35, corrections of parts F to H). */
++let assets: EngineAssets;
++beforeAll(async () => { assets = await marketAssets(); }, 60_000);
++/** What is paid for in the month: every card program, kind of deposit account and fee business that a pool of the counties' customers goes with. */
++const PAID = ['agentCards', 'ownCards', 'prepaid_payroll', 'baas_sponsor', 'hsa_custodian', 'merchant'];
++it.each(['treasury', 'ria'])('with %s at work, each program and each two of them that may be paid for together', (host) => {
++  const b = companyBench(bankConfig, true, assets), { engine } = b, s = b.opening(), terms = (line: string) => need(engine.launchProposal(s, line, 'partner') ?? engine.launchProposal(s, line, 'build')).terms, at = (id: number, action: 'capitalize' | 'commit', amount: number) => b.batch(s, [id, action, amount]);
++  const [first = 0] = b.authorize(s, { id: host, terms: terms(host), capital: 0 }), cost = exposure(b.caseOf(s, first).terms.route);
++  if (host === 'ria') { b.sign(s, at(first, 'capitalize', 200_000_000)); b.play(s); }
++  b.sign(s, at(first, 'commit', cost));
++  b.play(s, 2);
++  const commit = (id: number) => ({ id, month: s.meta.monthIndex, action: 'commit' as const, amount: exposure(b.caseOf(s, id).terms.route) }), tried: string[] = [];
++  const draws = (patch: DecisionPatch, name: string) => {
++    const copy: GameState = engine.load(engine.save(s));
++    if (!engine.submitDecisions(copy, patch).ok) return;
++    const hash = engine.hash(copy);
++    expect(engine.forecast(copy, { months: 6 }).months, name).toHaveLength(6);
++    expect(engine.hash(copy)).toBe(hash);
++    tried.push(name);
++  };
++  // Two sponsors of the same kind of account cannot stand side by side, so each is proposed in a game with none of the others.
++  const from = engine.save(s), ids = (lines: readonly string[]) => { Object.assign(s, engine.load(from)); return b.authorize(s, ...lines.map((line) => ({ id: line, terms: terms(line), capital: 0 }))); };
++  for (const lines of [['agentCards', 'merchant', 'prepaid_payroll', 'hsa_custodian'], ['ownCards', 'merchant', 'baas_sponsor']]) {
++    const made = ids(lines);
++    made.forEach((id, k) => {
++      draws({ entityOrders: [commit(id)] }, need(lines[k]));
++      made.slice(k + 1).forEach((other, j) => { draws({ entityOrders: [commit(id), commit(other)] }, `${need(lines[k])} and ${need(lines[k + 1 + j])}`); });
++    });
++  }
++  expect(new Set(tried.filter((name) => !name.includes(' and ')))).toEqual(new Set(PAID));
++  expect(tried.length).toBeGreaterThan(12);
++}, 100_000);
+diff --git a/denovo/apps/web/test/owner-debts.test.ts b/denovo/apps/web/test/owner-debts.test.ts
+new file mode 100644
+index 00000000..f4e0b3ff
+--- /dev/null
++++ b/denovo/apps/web/test/owner-debts.test.ts
+@@ -0,0 +1,147 @@
++import { bankConfig, groupMoneyUi } from '@denovo/config';
++import type { Engine, EngineAssets, GameState, MonthRef, OwnerDebts } from '@denovo/sim';
++import { beforeAll, describe, expect, it } from 'vitest';
++import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
++import { capitalShort } from '../../../packages/sim/src/businesses/issue-room';
++import { owedTexts, owesText, ownerOwes, roomTexts, shortText, signedTexts, wayTexts } from '../src/group-words';
++import { BUSINESS_GAMES, marketAssets } from './business-games';
++
++/** Every way out of the holding company's debts, followed as Structure tells it, with the panel read in every month between (Stage 35, corrections of parts F to H). */
++let assets: EngineAssets;
++beforeAll(async () => { assets = await marketAssets(); }, 60_000);
++const nowOf = (s: GameState): MonthRef => ({ period: s.meta.monthIndex, year: 2026 + Math.floor((6 + s.meta.monthIndex) / 12), monthOfYear: ((6 + s.meta.monthIndex) % 12) + 1 });
++const { owed } = groupMoneyUi, { followed } = groupMoneyUi.reckoned.ways;
++const month = (engine: Engine, s: GameState) => engine.advance(s, { target: { months: 1 }, stopOn: [] });
++const free = (owner: OwnerDebts) => owner.unpaid === 0 && owner.missed.length === 0 && !owner.overdue && !owner.restricted;
++/** All the panel says. */
++function panel(engine: Engine, s: GameState) {
++  const { owner: found, companies } = engine.groupMoney(s), owner = need(found), now = nowOf(s), signed = signedTexts(owner, companies, now), ways = owner.ways.map((way) => wayTexts(way, owner.followed, now, owner.signed.length > 0).join(' '));
++  const text = [...owedTexts(owner, now), ...signed, ...ways].join(' ');
++  expect(text).not.toMatch(/[·→_{}]|undefined|null|NaN|close a company/);
++  return { owner, signed, ways, text };
++}
++/** Signs a way and plays on to the month told, holding the page to what it said in every month until then. Returns the game at the start of that month. */
++function follow(engine: Engine, s: GameState, kind: OwnerDebts['ways'][number]['way']) {
++  const way = need(panel(engine, s).owner.ways.find((one) => one.way === kind)), clears = need(way.clears);
++  expect(way.again).toBeNull();
++  expect(engine.submitDecisions(s, need(way.patch)).ok).toBe(true);
++  const told: string[] = [];
++  let comes: number | null = null;
++  while (s.meta.monthIndex < clears) {
++    const { owner, signed, text } = panel(engine, s);
++    // The month first told is the month told each time, and nothing more is asked for.
++    expect(owner.settled).toMatchObject({ clears });
++    expect(owner.ways).toEqual([]);
++    expect(text).not.toContain(owed.none);
++    if (owner.signed.length > 0) {
++      expect(owner.signed).toEqual([expect.objectContaining({ way: kind, amount: way.amount })]);
++      comes ??= need(owner.signed[0]).comes;
++      expect(need(owner.signed[0]).comes).toBe(comes);
++      expect(signed[0]).toMatch(/^Signed: /);
++      expect(signed[1]).toContain('No other order is needed.');
++    } else expect(s.meta.monthIndex).toBeGreaterThan(need(comes));
++    told.push(text);
++    const cash = owner.cash;
++    month(engine, s);
++    if (s.meta.monthIndex - 1 === comes) expect(need(engine.groupMoney(s).owner).cash).toBeGreaterThan(cash);
++  }
++  expect(free(panel(engine, s).owner)).toBe(true);
++  return told;
++}
++/** Every dollar of the holding company's is in its settlement company, and it has just run out of cash. */
++function dry(more?: (b: ReturnType<typeof companyBench>, s: GameState) => void) {
++  const b = companyBench(bankConfig, true, assets), s = b.opening();
++  more?.(b, s);
++  const id = need(b.authorize(s, lineOf('settlement'))[0]), owes = () => { const owner = need(b.engine.groupMoney(s).owner); return owner.unpaid > 0 || owner.missed.length > 0; };
++  b.form(s, id);
++  b.open(s, id);
++  for (let k = 0; !owes(); k++) {
++    if (k > 40) throw new Error('it never ran out of cash');
++    const most = b.engine.groupMoney(s).companies.find((one) => one.id === id)?.orders.capitalize?.most ?? 0;
++    if (most > 0) b.sign(s, b.batch(s, [id, 'capitalize', most]));
++    b.play(s);
++  }
++  return { b, engine: b.engine, s, id };
++}
++
++describe('followed as told, a way has the holding company free in the month told, and the page says so all along', () => {
++  it('new shares, by a holding company that is restricted', () => {
++    const { engine, game } = BUSINESS_GAMES.ownerOwes(assets), before = panel(engine, game);
++    expect(before.owner).toMatchObject({ signed: [], settled: { clears: null }, restricted: true });
++    const told = follow(engine, game, 'stock');
++    expect(told.length).toBeGreaterThan(2);
++    expect(told[0]).toMatch(/Signed: it offers [\d,]+ new shares at \$[\d.]+ each/);
++  }, 60_000);
++  it('money sent home by a company that has closed, and no dividend is offered that would not be paid', () => {
++    const { b, engine, s, id } = dry();
++    b.sign(s, b.act(s, 'runoff', id));
++    for (let k = 0; !panel(engine, s).owner.ways.some((one) => one.way === 'company'); k++) { if (k > 6) throw new Error('nothing to send home'); month(engine, s); }
++    const { owner, ways } = panel(engine, s), dividend = owner.ways.findIndex((one) => one.way === 'dividend');
++    expect([need(owner.ways[dividend]).patch, ways[dividend]]).toEqual([null, owed.ways.dividend.shut]);
++    // Signed by the player all the same, it is told that nothing comes of it, and the ways that work are still told, beside it.
++    const other = engine.load(engine.save(s)), amount = need(owner.ways[dividend]).amount;
++    expect(engine.submitDecisions(other, { dividend: { authorized: true, entity: 1, action: 'special', amount, declare: other.meta.monthIndex, lag: 0, seekExcess: false } }).ok).toBe(true);
++    const beside = panel(engine, other);
++    expect(beside.owner).toMatchObject({ signed: [{ way: 'dividend', comes: null }], settled: { clears: null } });
++    expect(beside.text).toContain('no cash comes of it');
++    expect(beside.text).toContain('With this order beside what is signed, it owes nothing past its date');
++    follow(engine, s, 'company');
++  }, 90_000);
++  it('new shares, with a loan whose payment was missed: what is told covers its interest, and nothing is missed for the year promised', () => {
++    const loan = 200_000_000;
++    const { engine, s } = dry((b, game) => { b.sign(game, { instrument: { action: 'issue', entity: 2, authorized: true, kind: 'term', rate: 'floating', months: 60, amount: loan, callable: false, minimum: 100 } }); });
++    while (need(engine.groupMoney(s).owner).missed.length === 0) month(engine, s);
++    const { owner, text } = panel(engine, s), missed = need(owner.missed[0]), coupon = need(s.bank.finance.issues.find((one) => one.id === missed.id)).coupon;
++    expect(owner.year.interest).toBeCloseTo(loan * coupon, -3);
++    expect(owner.year).toMatchObject({ principal: 0, dividends: 0 });
++    expect(owner.needs).toBe(owner.unpaid + missed.owed + owner.year.bills + owner.year.interest);
++    expect(text).toContain('of interest');
++    // The table of the companies says it too.
++    expect(ownerOwes(owner)).toContain('missed on its bank loan');
++    expect(ownerOwes({ unpaid: 0, missed: [] })).toBe('Nothing');
++    const start = s.meta.monthIndex;
++    follow(engine, s, 'stock');
++    while (s.meta.monthIndex < start + followed) { month(engine, s); expect(free(need(engine.groupMoney(s).owner)), String(s.meta.monthIndex)).toBe(true); }
++  }, 100_000);
++  it('a loan that comes due within the year is counted with its interest up to then, and cash that does not reach is told', () => {
++    const { engine, game } = BUSINESS_GAMES.ownerOwes(assets), at = game.meta.monthIndex, issue = { id: 1, terms: { entity: 2, kind: 'term' }, quote: { subscribed: 12_000_00 }, par: 12_000_00, coupon: 0.1, accrued: 50_00, retired: null, missed: null, maturity: at + 4 };
++    const owner = (more: object) => { const s = { ...game, bank: { ...game.bank, finance: { ...game.bank.finance, issues: [{ ...issue, ...more }] } } } as unknown as GameState; return need(engine.groupMoney({ ...s, organization: { ...s.organization, parent: { ...need(s.organization.parent ?? undefined), unpaidSince: null } } }).owner); };
++    // Read on made figures, so what would be played from them is not asked: only what falls due.
++    try { expect(owner({}).year).toMatchObject({ interest: 50_00 + 500_00, principal: 12_000_00 }); } finally { expect(at).toBe(game.meta.monthIndex); }
++    const clear = { ...need(engine.groupMoney(game).owner), unpaid: 0, overdue: false, restricted: false, needs: 100_00, year: { bills: 60_00, interest: 40_00, principal: 0, dividends: 0 } };
++    expect(owedTexts({ ...clear, cash: 100_00 }, nowOf(game))).toEqual(['The holding company owes nothing past its date. In the year ahead it has to pay about $60 of bills and $40 of interest, out of its own cash of $100.']);
++    expect(owedTexts({ ...clear, cash: 99_00 }, nowOf(game))[0]).toContain(owed.reaches);
++  }, 60_000);
++});
++
++describe('what a company may be lent, and what it is told of itself', () => {
++  it('is found at a rate that makes the cost of the smallest loan nothing: the most is taken, and the least told is the least', () => {
++    const { engine, game } = BUSINESS_GAMES.group(assets), lend = (id: number, amount: number) => engine.submitDecisions({ ...game }, { entityOrders: [{ id, month: game.meta.monthIndex, action: 'advance', amount }] }).ok;
++    const at = (prime: number) => { game.rates = { ...game.rates, prime }; return engine.groupMoney(game).companies.filter((one) => (one.orders.advance?.most ?? 0) > 0); };
++    const dear = at(0.0725), cheap = at(0.0575);
++    expect(dear.length).toBeGreaterThan(1);
++    expect(cheap.map((one) => one.id)).toEqual(dear.map((one) => one.id));
++    for (const one of cheap) {
++      const room = need(one.orders.advance);
++      expect([room.least > 100, lend(one.id, room.least), lend(one.id, room.least - 1), lend(one.id, room.most), lend(one.id, 10_000_000)]).toEqual([true, true, false, true, room.most >= 10_000_000]);
++      expect(lend(one.id, Math.ceil(room.most * 1.01) + 100_000)).toBe(false);
++    }
++  }, 30_000);
++  it('a merchant company that owes nobody a bill is told what keeps the bank from lending to it, and not that it has unpaid bills', async () => {
++    const b = companyBench(bankConfig, true, await marketAssets(true)), s = b.opening(), id = need(b.authorize(s, lineOf('merchantSub'))[0]), here = () => need(b.engine.groupMoney(s).companies.find((one) => one.id === id));
++    b.form(s, id);
++    b.open(s, id);
++    for (let k = 0; here().orders.advance?.why !== 'Outstanding operating arrears'; k++) { if (k > 12) throw new Error('it never held anything back'); b.play(s); }
++    const says = need(roomTexts(here()).find((one) => one.act === 'advance')).says;
++    expect([here().bills, owesText(here())]).toEqual([0, 'Nothing']);
++    expect(says).toContain('what it holds back from its merchants');
++    expect(says).not.toMatch(/past (its|their) date/);
++  }, 60_000);
++  it('a dealer that is stopped is not told what would carry an issue', () => {
++    const { engine, game } = BUSINESS_GAMES.smallDealer(assets), of = (s: GameState) => need(engine.groupMoney(s).companies.find((one) => one.line === 'muniDealerCompany')), b = need(game.businesses.cases.find((one) => one.terms.line === 'muniDealerCompany'));
++    expect(shortText(of(game))).toContain('would carry the smallest');
++    const stopped = { ...game, businesses: { ...game.businesses, cases: game.businesses.cases.map((one) => (one.id === b.id ? { ...one, status: 'suspended' as const } : one)) } };
++    expect(capitalShort(engine.catalog, b.terms, of(stopped).equity)).not.toBeNull();
++    expect(shortText(of(stopped))).toBeNull();
++  }, 30_000);
++});
 diff --git a/denovo/packages/config/data/ui/businesses.json b/denovo/packages/config/data/ui/businesses.json
-index 4296df03..5a64d08a 100644
+index 4296df03..e755405c 100644
 --- a/denovo/packages/config/data/ui/businesses.json
 +++ b/denovo/packages/config/data/ui/businesses.json
-@@ -398,7 +398,7 @@
+@@ -315,6 +315,11 @@
+     { "code": "No recoverable servicing value", "says": "Servicing the loans it was to sell would not pay.", "about": "work" },
+     { "code": "Funded limits", "says": "The sale would have broken the bank’s own limits.", "about": "work" }
+   ],
++  "headOffice": {
++    "still": "A storm shut the head office. Every business of the bank stands still until its people are back.",
++    "stops": "It stops as the month is played, until the head office’s people are back at work in {month}: start it then, on its page",
++    "alone": "The businesses that stand still for it take up their work again by themselves."
++  },
+   "unknownReason": "It took nothing new, and its own records do not say why.",
+   "holds": {
+     "dealer": { "says": "The swap dealer of its agreement has failed, and the agreement can name no other: started again or not, nothing new can be signed under it.", "mend": "Find another dealer for the swaps that stand open, or end them, and close the business." },
+@@ -398,7 +403,7 @@
      { "code": "Unfunded commitment", "says": "The company has too little cash of its own. Its owner is to put more in first." },
      { "code": "Trapped cash or deficit", "says": "The company has not earned that much, or does not have it in cash." },
      { "code": "Over what it may send home", "says": "It is more than the company can send home and still meet the month ahead." },
@@ -348,6 +623,19 @@ index cbacd20f..36eb7f61 100644
    },
    "money": {
      "title": "Money for the businesses",
+diff --git a/denovo/packages/config/src/businesses-ui.ts b/denovo/packages/config/src/businesses-ui.ts
+index 387858c8..2169f3ca 100644
+--- a/denovo/packages/config/src/businesses-ui.ts
++++ b/denovo/packages/config/src/businesses-ui.ts
+@@ -69,6 +69,8 @@ export const businessesUiSchema = versioned(1, {
+    */
+   reasons: z.array(translation.extend({ about: z.enum(['people', 'work', 'room']) })).min(1).refine(once, TWICE),
+   unknownReason: sentence,
++  /** The storm that shut the head office: of a business that stands still for it, of one it will stop as the month is played, and of those that start again by themselves where none asks for a restart. */
++  headOffice: z.strictObject({ still: sentence, stops: sentence, alone: sentence }),
+   /** What keeps an open business from taking on anything new, though nothing is wrong with it, and how it is mended. */
+   holds: z.record(
+     z.enum(['dealer', 'ownCards', 'limit', 'behind', 'draw', 'issue', 'run', 'capital', 'newBank', 'regulator', 'ownerBills', 'ownerRestricted', 'ownerCapital', 'head', 'closed', 'program', 'full']),
 diff --git a/denovo/packages/config/src/corporate-records-ui.ts b/denovo/packages/config/src/corporate-records-ui.ts
 index b4ef5a62..8b00b7d1 100644
 --- a/denovo/packages/config/src/corporate-records-ui.ts
@@ -696,6 +984,58 @@ index dc2c0d9a..78990bb6 100644
    const signed = s.entityBooks?.pending ?? [];
    const draft: Draft = (patch) => { const state = { ...s }; return { result: submit(state, patch), state }; }, take: Take = (patch) => draft(patch).result;
    const open = s.businesses.cases.filter((b) => {
+diff --git a/denovo/packages/sim/src/businesses/partnerships.ts b/denovo/packages/sim/src/businesses/partnerships.ts
+index 6b3ac7e1..ccc387c0 100644
+--- a/denovo/packages/sim/src/businesses/partnerships.ts
++++ b/denovo/packages/sim/src/businesses/partnerships.ts
+@@ -130,7 +130,7 @@ export interface PartnershipsView {
+   readonly offers: readonly OfferRow[];
+   readonly relied: readonly ReliedRow[];
+   /** The businesses set up and at work, stopped ones among them, by number: what `relied` names. */
+-  readonly businesses: readonly { readonly id: number; readonly line: string }[];
++  readonly businesses: readonly { readonly id: number; readonly line: string; /** Stopped already: one that a failure or a storm will stop is so only once the month has been played. */ readonly stopped: boolean }[];
+ }
+ 
+ interface Contract extends Pick<AgreementRow, 'kind' | 'companies' | 'share' | 'until' | 'atEnd'> {
+@@ -314,7 +314,7 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
+ 
+   const working = alive.filter((b) => COUNTED.includes(b.status) && openedIn(s, b.id) !== undefined);
+   return {
+-    month, agreements, offers, businesses: working.map((b) => ({ id: b.id, line: b.terms.line })),
++    month, agreements, offers, businesses: working.map((b) => ({ id: b.id, line: b.terms.line, stopped: b.status === 'suspended' })),
+     relied: suppliers.map(({ name, platform, lines, back, failed }): ReliedRow => {
+       // Every line runs on the bank's core. A service that is part of another business stops with it, and is not named beside it.
+       const stops = working.filter((b) => (platform === 'core' ? !profile(c, b.terms.line).addonOf : lines.includes(b.id))), restarts = stops.filter(startsAgain);
+diff --git a/denovo/packages/sim/src/businesses/standing.ts b/denovo/packages/sim/src/businesses/standing.ts
+index 50287f2c..991ac9d0 100644
+--- a/denovo/packages/sim/src/businesses/standing.ts
++++ b/denovo/packages/sim/src/businesses/standing.ts
+@@ -6,7 +6,7 @@ import type { BusinessCase } from '@denovo/config';
+ import type { Catalog } from '../bank/catalog';
+ import type { GameState } from '../game/state';
+ import type { RegionalModel } from '../regional/model';
+-import { downFor, interrupted } from '../shocks/interrupted';
++import { downFor, interrupted, stopped } from '../shocks/interrupted';
+ import { licenseExpiry } from './agency';
+ import { team } from './capital-markets';
+ import { seizedAt } from './insurer';
+@@ -47,6 +47,8 @@ export interface Standing {
+   readonly host: number | null;
+   /** Nothing new is taken this month, for a failure of the bank's own or of a company it relies on, named in `down`. */
+   readonly interrupted: boolean;
++  /** Among those: nothing it relies on is down, and the head office is shut. */
++  readonly away: boolean;
+   readonly down: readonly string[];
+   readonly next: NextDate | null;
+   readonly close: LastClose | null;
+@@ -196,6 +198,7 @@ export function standing(catalog: Catalog, regional: RegionalModel | null, state
+     finished: done,
+     host: host?.id ?? null,
+     interrupted: c.effective !== null && !done && interrupted(state, c.id),
++    away: !done && !!state.shocks?.headOffice?.length && stopped(state, c.id) && downFor(state, c.id).length === 0,
+     down: done ? [] : downFor(state, c.id),
+     next: done ? null : nextDate(state, c),
+     close: lastClose(catalog, state, host ?? c),
 diff --git a/denovo/packages/sim/src/index.ts b/denovo/packages/sim/src/index.ts
 index e47786ad..27081d91 100644
 --- a/denovo/packages/sim/src/index.ts
