@@ -24,6 +24,6 @@ describe('the words of the orders of a business', () => {
   });
 
   it('are plain sentences: no key, no mark 19 §10 bans', () => {
-    for (const text of texts({ ...businessOrdersUi, acts: Object.values(businessOrdersUi.acts).map(({ name, sign }) => [name, sign]) })) expect(text.replace(/\{(owner|likely|weak|owes|holds|burns|works|amount|payments|signed|clears|after|ends|hands|later)\}/g, ''), text).not.toMatch(/[·→_#{}]|\bcents\b|\b[a-z]+[A-Z]\w*/);
+    for (const text of texts({ ...businessOrdersUi, acts: Object.values(businessOrdersUi.acts).map(({ name, sign }) => [name, sign]) })) expect(text.replace(/\{(owner|likely|weak|owes|holds|burns|works|amount|payments|signed|clears|after|ends|hands|later|short)\}/g, ''), text).not.toMatch(/[·→_#{}]|\bcents\b|\b[a-z]+[A-Z]\w*/);
   });
 });

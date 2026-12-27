@@ -7,6 +7,7 @@ import { NOTED } from '../../components/noted';
 import { monthNameAt } from '../../figures';
 import { useGame } from '../../state/game';
 import { useView } from '../../state/use-view';
+import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 import { aheadShort, costLabel, costText, effectOf, idleText, isAhead, kindText, leadsOf, NO_STEP_FILTERS, recordText, shownTrees, standsShort, standText, stateName, stateText, stopsOfStep, timeText, whatOf, type StepFilters } from './add-on-words';
 import styles from './Businesses.module.css';
@@ -136,7 +137,7 @@ function Trees({ steps, asked, now }: { readonly steps: readonly AddonStep[]; re
             No step fits. <Button onClick={() => setFilters(NO_STEP_FILTERS)}>Show every step</Button>
           </p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll plain label="Trees of add-ons, sideways">
             <table className={cx(table.table, table.wrapHead, styles.catalog, styles.trees)}>
               <thead>
                 <tr>
@@ -162,7 +163,7 @@ function Trees({ steps, asked, now }: { readonly steps: readonly AddonStep[]; re
                 </tbody>
               ))}
             </table>
-          </div>
+          </TableScroll>
         )}
       </Panel>
       {/* Choosing a step moves the reader here; "Back to the list" returns to its row. */}

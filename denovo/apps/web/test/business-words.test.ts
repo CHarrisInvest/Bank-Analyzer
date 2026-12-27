@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { businessChange, eventText, isBusinessChange, plain, refusalReason } from '../src/business-words';
 import { alertText, changeLine, refusalText } from '../src/labels';
 import { CHANGES, SAMPLES } from './business-sentences';
+import { DESK_LINES, DESK_NEWS } from './desk-lines';
+import { faultOf } from './news-faults';
 
 /** Nothing of the engine's in what the player reads: no raw cents, number of a business, key, code, arrow or joined phrase. */
 const readable = (text: string) => {
@@ -106,6 +108,8 @@ describe('what the engine writes of a business', () => {
 
   it('says what happened, with the business by name, money in dollars and months by name', () => {
     expect(eventText('treasury #1 authority effective')).toBe('Treasury management: It is allowed to work. It opens once its owner pays for setting it up.');
+    // Clients' opinion is a score of 100, as its page has it, and no share.
+    expect(eventText('Wealth 80.00 mandates, score 58.67, fees 4500000 cents')).toBe('Wealth management: 80 clients, $45.0K of fees. What clients think of it stands at 58.7 of 100.');
     expect(eventText('swapOffice #3 capitalize 123456789 cents settled')).toBe('Swap company of the bank: $1.23M of capital from its owner: paid.');
     expect(eventText('swapOffice #3 commit 1000000 cents Unfunded commitment')).toBe('Swap company of the bank: $10.0K to set it up: not paid. The company has too little cash of its own. Its owner is to put more in first.');
     expect(eventText('agency #3 suspended. FHC powers require capital, management and CRA clearance, No appointed carrier')).toBe(
@@ -116,6 +120,26 @@ describe('what the engine writes of a business', () => {
     expect(eventText('muniDealer #1 Closed 2 issues for 300000000 cents, fee 2000000, kept 50000000. Trading -100000 cents.')).toBe('Municipal dealer in the bank: 2 issues of $3.00M closed for $20.0K of fees. $500K of bonds kept, −$1.00K from trading.');
     expect(eventText('NDFI new 0, renewals 0, cents called 0, collected 0, failed calls 0, blocked 0, deficient 0, late 0, charged 0, recovered 0, released 1')).toBe('Fund finance: 1 pledge released.');
     expect(eventText('treasury staff and utilization limits → 3 producers, standard, intake room 12.34')).toBe('Treasury management: Room for 12 new customers. It aims at 3 people to bring in business, at the usual price. Its people and your limits set the room.');
+  });
+
+  it('tells a desk that is stopped or winds down as that, with no room, aim or number of a client', () => {
+    const told = (to: string) => businessChange({ control: 'business.underwriting.1', to }).to;
+    expect(told('suspended. Signed . Left 32003: Over the largest commitment, 32004: Over the largest commitment')).toBe('It is stopped. It signed nothing new.');
+    expect(told('Inside the player’s bounds. Signed nothing. Left 32003: Over the largest commitment, 32004: Over the largest commitment')).toMatch(/^It works inside your bounds\. It signed nothing new\. Left 2 others: it is larger /);
+    expect(told('suspended. FHC powers require capital, management and CRA clearance')).toMatch(/^It is stopped and takes nothing new\. It needs a financial holding company/);
+    expect(eventText('agency intake stopped → 2 producers, standard, intake room 0.00')).toBe('Insurance agency: It takes nothing new.');
+    expect(eventText('ria cash short → 2 producers, standard, intake room 0.00')).toMatch(/: It takes nobody new: it is short of cash\.$/);
+    expect(eventText('treasury service backlog → 2 producers, standard, intake room 0.00')).toMatch(/: It takes nobody new: work waiting comes first\.$/);
+    // At work it goes on telling what it aims at.
+    expect(eventText('ria hiring → 2 producers, standard, intake room 0.00')).toMatch(/It aims at 2 people .* It is hiring\.$/);
+    expect(eventText('runoff 8 prior files 4 slots 0 sale share 0.0125 fee ')).toMatch(/: It is winding down\.$/);
+    expect(businessChange({ control: 'business.swaps.1', to: 'runoff capacity 0 cents, review true' }).to).toBe('It is winding down.');
+    expect(businessChange({ control: 'business.trust.2', to: 'suspended capacity 0 cents' }).to).toBe('It is stopped.');
+  });
+  it('says what each sum of a processor’s client banks was paid for', () => {
+    expect(eventText('processing #1 Client bank 3 was given notice as the business closes 4302756 cents. Client bank 1 was given notice as the business closes. Client bank 2 gave notice in the downturn 100000 cents. Client bank 4 failed, bills lost. Client bank 5 failed, bills lost 200000 cents. Client bank 6 conversion slipped a month 300000 cents')).toBe(
+      'Processing for other banks: Client bank 3 was given notice as the business closes, and its deposit of $43.0K went back. Client bank 1 was given notice as the business closes. Client bank 2 gave notice in the downturn and has left, owing $1.00K for the months it had signed for. Client bank 4 failed. Client bank 5 failed, bills lost $2.00K. Client bank 6 conversion slipped a month, at a cost of $3.00K.',
+    );
   });
 
   it('shows a sentence it does not know with its figures and names put right, and leaves the bank’s own news as it is', () => {
@@ -155,6 +179,31 @@ describe('the month’s change list', () => {
 
   it('tells an alert of a business the same way', () => {
     expect(alertText({ month: 3, kind: 'organization', severity: 'amber', policy: 'treasury #1 sale proposed at 1250000000 cents, no buyer. Book and obligations retained.' } as Alert)).toBe('Treasury management: It was offered for $12.5M. Nobody bought it, and it goes on as before.');
+  });
+});
+
+describe('a desk in every state its month can open in', () => {
+  it('has a line for every reason in the engine’s code', () => {
+    const reasons = sources.flatMap((source) => [...source.text.matchAll(/\breason\s*=(?!=)([^;]*);/g)].flatMap(([, given = '']) => [...given.matchAll(/'([A-Z][a-z][^']+)'/g)].map(([, reason = '']) => reason)));
+    expect(new Set(reasons).size).toBeGreaterThan(50);
+    const all = [...DESK_LINES.map(([, to]) => to), ...DESK_NEWS, ...SAMPLES].join('\n');
+    expect([...new Set(reasons)].filter((reason) => !all.includes(reason))).toEqual([]);
+  });
+  it('is told with no word of the engine’s own, no number of a client and no broken sentence', () => {
+    const told = [...DESK_LINES.flatMap(([control, to]) => { const { what, to: says } = businessChange({ control, to }); return [[to, what], [to, says]] as const; }), ...DESK_NEWS.map((sentence) => [sentence, eventText(sentence)] as const)];
+    expect(told.flatMap(([from, says]) => { const fault = faultOf(says); return fault === null ? [] : [`${fault}: ${from} => ${says}`]; })).toEqual([]);
+    for (const [, says] of told) expect(says).toMatch(/^[A-Z0-9$−]/);
+  });
+  it('tells a stopped processor and what was ordered of it', () => {
+    const told = (to: string) => businessChange({ control: 'business.processing.1', to }).to;
+    expect(told('suspended')).toBe('It is stopped and takes nothing new.');
+    expect(told('suspended. Notice to clients 1')).toBe('It is stopped and takes nothing new. Notice is given to 1 client bank.');
+    expect(told('suspended. Contracts sent for clients 3, 5. Notice to clients 1, 2')).toBe('It is stopped and takes nothing new. Contracts are sent to 2 client banks. Notice is given to 2 client banks.');
+    expect(told('runoff. Notice to clients 1, 2')).toBe('It is winding down. Notice is given to 2 client banks.');
+    expect(eventText('processing #1 Client bank 5 refused: suspended. Client bank 2 is live, conversion cost 4300000 cents. Outage of 1 hours, credits 0 cents, repair 2000000. 1 accounts waited for platform')).toBe(
+      'Processing for other banks: Client bank 5 was not taken on. It is stopped. Client bank 2 is served from the month after. Bringing its accounts over cost $43.0K. Its platform was down for 1 hour, $20.0K spent on repair. 1 account waited: its platform had no room for more.',
+    );
+    expect(businessChange({ control: 'business.lease.6', to: 'Equipment 6 Prior losses Outside servicer 2' }).to).toBe('No new leases this month. Its losses of the month before outran its income. Outside servicer 2 serves those it has.');
   });
 });
 

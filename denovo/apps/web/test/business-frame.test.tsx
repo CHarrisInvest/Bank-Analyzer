@@ -1,4 +1,4 @@
-import { businessesUi } from '@denovo/config';
+import { businessesUi, businessOrdersUi } from '@denovo/config';
 import type { Engine, GameState, PayIn } from '@denovo/sim';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -250,7 +250,7 @@ describe('a word for each figure beside it', () => {
 });
 
 describe('a company that winds down and owes, or is over and holds (findings R3-1, R3-18)', () => {
-  const pay: PayIn = { winding: true, later: [], hands: null, tied: false, serves: false, ends: 50, owes: 49_278_950, holds: 0, burns: 0, signed: 0, busy: false, amount: 49_278_950, proposed: 49_278_950, payments: 1, held: null, works: 43, clears: 44, restarts: false };
+  const pay: PayIn = { winding: true, later: [], hands: null, way: null, tied: false, serves: false, ends: 50, owes: 49_278_950, holds: 0, burns: 0, signed: 0, busy: false, amount: 49_278_950, proposed: 49_278_950, payments: 1, held: null, works: 43, clears: 44, restarts: false, owner: 'parent', shut: null, closes: null, next: null, nextMonth: false };
   it('is told what stands, the payment that ends it to the cent, and when nothing is left', () => {
     const text = payTexts(pay, false).join(' ');
     plain(text);
@@ -272,8 +272,58 @@ describe('a company that winds down and owes, or is over and holds (findings R3-
     expect(says({})).toContain('leave by themselves');
     expect(says({ tied: true, clears: null, ends: null, payments: null })).toContain('no month can be told for its end');
     expect(says({ amount: 0, later })).toContain('Pay in nothing this month.');
-    expect(says({ clears: null, payments: null, ends: null, later })).toContain('Even so it is not over within two years: it still serves people then');
-    expect(says({ clears: null, payments: null, ends: null, later, serves: false })).toContain('does not keep up with them');
+    // Where no end was reached, that is said, and never how long it would go on (Stage 35, F1a).
+    const way = { settle: null, hand: null, lacks: null, waits: false, untold: null } as const, none = { ends: null, payments: null, later };
+    for (const serves of [true, false]) expect(says({ ...none, serves, way: { ...way, untold: 'far' } })).toMatch(/No end can be told yet\..*do each month what this page says\.$/);
+    expect(says({ ...none, amount: 0, later: [], way: { ...way, waits: true, untold: 'incident' } })).toMatch(/interrupts its work\. Nothing can be told of its end while that lasts\. Pay in nothing until that has passed\./);
+    expect(says({ ...none, amount: 0, later: [], way: { ...way, waits: true, untold: 'run' } })).toContain('Depositors are leaving the bank.');
+  });
+  it('is told what comes first, and an order that is signed as signed (Stage 35, F1a)', () => {
+    const way = { settle: null, hand: null, lacks: null, waits: false, untold: null } as const;
+    const says = (more: Partial<PayIn>) => { const text = howPaid({ ...pay, serves: true, burns: 500, ...more }, false).join(' '); plain(text); return text; };
+    expect(says({ way: { ...way, settle: 'now' }, hands: 45 })).toMatch(/^First settle the processor’s statement, .* Pay in|^First settle the processor’s statement, .*\$492,789\.50 pays it/);
+    expect(says({ way: { ...way, settle: 'signed' } })).toMatch(/^The order that settles the processor’s statement is signed/);
+    const signed = says({ amount: 0, owes: 0, way: { ...way, hand: 'signed' }, later: [{ month: 46, amount: 5_000_000 }] });
+    expect(signed).toMatch(/^The order that hands those it serves to a successor is signed, .* It will need more: about \$50,000 in/);
+    expect(signed).not.toContain('leave by themselves');
+    expect(says({ amount: 0, owes: 0, way: { ...way, lacks: 'people' }, hands: 45 })).toMatch(/too few people work there.* In .* can be handed to a successor/);
+    // More than is lacking is asked for: both sums are told.
+    expect(says({ amount: 40_000_000, holds: 29_278_950, hands: 45 })).toContain('That is the $200,000 it lacks now, and bills of the months to come.');
+    expect(says({ amount: 40_000_000, holds: 49_278_950, hands: 45 })).toContain('What it holds pays what it owes now: this is for bills of the months to come.');
+  });
+  it('names no month for those it serves while customers wait to be served, and does not say that what it holds will do where no end is told (review of F1a)', () => {
+    const way = { settle: null, hand: null, lacks: null, waits: false, untold: null } as const;
+    const says = (more: Partial<PayIn>) => { const text = howPaid({ ...pay, serves: true, burns: 500, ...more }, false).join(' '); plain(text); return text; };
+    const waiting = { hands: 45, way: { ...way, lacks: 'service' as const } };
+    expect(says({ ...waiting, owes: 0, amount: 0 })).toMatch(/^Customers still wait to be served, and they come first: nobody can be handed to a successor before\. It owes nothing past its date, so nothing is to be paid in this month\. It has then wound down in/);
+    expect(says(waiting)).toMatch(/^Customers still wait .* \$492,789\.50 pays it/);
+    for (const text of [says(waiting), says({ ...waiting, owes: 0, amount: 0 })]) expect(text).not.toMatch(/can be handed to a successor, by|leave by themselves/);
+    const untold = { ends: null, payments: null, way: { ...way, untold: 'far' as const } };
+    expect(says({ ...untold, amount: 0, holds: 49_278_950 })).toMatch(/^What it holds pays what it owes now, so nothing is to be paid in this month\. No end can be told yet/);
+    expect(says(untold)).toMatch(/^Pay in \$492,789\.50 now\..* No end can be told yet/);
+  });
+  it('says under what waits that it owes, and why nothing is to be done this month, with the form’s own reason (review of F1a)', () => {
+    const way = { settle: null, hand: null, lacks: null, waits: false, untold: null } as const, c = some({ status: 'runoff', entity: { support: { lacks: 49_278_950, holds: 0 } } });
+    const panel = (more: Partial<PayIn> | null, one = c) => textOf(renderToStaticMarkup(<Waits view={none} business={one} now={now} pay={more && { ...pay, ends: null, payments: null, amount: 0, ...more }} />));
+    const owes = 'It owes $492,789.50 past its date, and holds $0 of its own. ', text = businessOrdersUi.payIn;
+    expect(panel({ held: 'board', way: { ...way, untold: 'owner' } })).toContain(owes + text.none);
+    expect(panel({ way: { ...way, waits: true, untold: 'far' } })).toContain(owes + text.wait);
+    expect(panel({ way: { ...way, waits: true, untold: 'incident' } })).toContain(`${owes}${text.incident} ${text.waitDown}`);
+    expect(panel({ busy: true })).toContain(owes + text.busy);
+    expect(panel({ holds: 60_000_000, way: { ...way, untold: 'far' } })).toContain(text.coversNow);
+    const holds = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 49_278_900 } } });
+    // Until the form has reckoned the month, what it owes is told all the same.
+    expect(panel(null, holds)).toContain('It has not paid $492,789 that is past its date, and holds enough to pay it.');
+    for (const said of [panel({}), panel(null, holds)]) expect(said).not.toContain('Nothing has a date');
+    expect(panel(null, some({ status: 'runoff', entity: { support: { lacks: 0, holds: 0 } } }))).toContain('Nothing has a date or waits for a decision.');
+  });
+  it('is never told of a successor where nobody can take over those it serves, whatever its month is like', () => {
+    const c = some({ status: 'runoff', entity: { support: { lacks: 49_278_950, holds: 0 } } }), text = businessOrdersUi.payIn, seen = new Set<string>();
+    for (const untold of ['incident', 'run', 'owner', 'far', null] as const) for (const waits of [true, false]) for (const amount of [0, 49_278_950]) for (const holds of [0, 60_000_000]) for (const owes of [0, 49_278_950]) for (const held of ['board', 'cash', null] as const) for (const busy of [true, false]) for (const later of [[], [{ month: 46, amount: 5_000_000 }]]) {
+      const one: PayIn = { ...pay, tied: true, serves: true, ends: null, payments: null, amount, holds, owes, held, busy, later, way: { settle: null, hand: null, lacks: null, waits, untold } };
+      for (const said of [howPaid(one, false).join(' '), textOf(renderToStaticMarkup(<Waits view={{ ...none, month: 42 as BusinessesView['month'] }} business={c} now={now} pay={one} />))]) { seen.add(said); expect(said).not.toMatch(/successor|hand(?:ed|s)? (?:on|to)|hands/i); }
+    }
+    for (const said of [text.waitTied, text.waitDownTied, text.runTied, text.tied]) expect([...seen].some((all) => all.includes(said))).toBe(true);
   });
   it('is not asked again for a payment that waits in it', () => {
     const c = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 49_278_900 } } }), part = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 9_278_900 } } });

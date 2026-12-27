@@ -332,7 +332,7 @@ function read(id) {
         m.progress.stageBase === prev.base && tree(m.base) === prev.candidate &&
         same(parents(m.base),[prev.base]), 'Invalid publication');
     } else if (m.event === 'reconcile') {
-      check(prev.progress.stage !== null && !postPush(prev.progress.status) && m.progress.status === 'DONE' &&
+      check(prev.progress.stage !== null && prev.progress.status !== 'DONE' && run('merge-base',prev.base,m.base) === prev.base && m.progress.status === 'DONE' &&
         m.progress.stage === prev.progress.stage && m.progress.stageBase === prev.progress.stageBase &&
         m.lock === null && !m.files.length && tree(m.base) === m.candidate, 'Invalid reconciliation');
       history(prev.progress, m.progress);

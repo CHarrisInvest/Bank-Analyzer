@@ -42,6 +42,17 @@
   background: var(--selection);
 }
 
+/* On that wash brass and muted ink are both under 4.5:1: what is written there is in ink, and a link keeps its brass line. */
+.asked {
+  --ink-muted: var(--ink);
+}
+
+.asked .link,
+.asked .choose {
+  color: var(--ink);
+  text-decoration-color: var(--brass);
+}
+
 .what {
   display: block;
   max-width: 68ch;
@@ -63,6 +74,13 @@
 
 .head > :last-child {
   margin-top: var(--space-4);
+}
+
+/* On the ground of the page brass is under 4.5:1 in the light theme: the line under the link carries it. */
+.head .link,
+.links .link {
+  color: var(--ink);
+  text-decoration-color: var(--brass);
 }
 
 .head h2 {
@@ -99,6 +117,11 @@
   grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
   gap: var(--space-6);
   align-items: start;
+}
+
+/* The ways into a line stand side by side, up to four of them: they need half the page. */
+.beside:has(.ways) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 /* It keeps its place while the list runs on, and scrolls by itself where it is longer than the window. */
@@ -151,7 +174,7 @@
 }
 
 .catalog .open {
-  width: 5.5em;
+  width: 5.8em;
 }
 
 .block {
@@ -179,6 +202,16 @@
 /* The ways side by side: a column for each, its figures one under the other. */
 .ways {
   table-layout: fixed;
+  /* Room for "$3,200,000" and "September" in each of five columns. */
+  min-width: 32.5em;
+}
+
+.ways :is(th, td):not([colspan]) {
+  padding-inline: var(--space-2);
+}
+
+.ways thead > tr > :first-child {
+  width: 5.4em;
 }
 
 .ways thead th,
@@ -230,7 +263,8 @@
 
 /* On a narrow screen, or with large text, the line chosen stands over the list. */
 @container (max-width: 60em) {
-  .beside {
+  .beside,
+  .beside:has(.ways) {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -390,11 +424,17 @@
 }
 
 /* A long choice stays within its column, on a second line if need be. */
+.family [role='combobox'],
 .terms [role='combobox'] {
   max-width: 100%;
   height: auto;
   min-height: var(--control-height);
   text-align: left;
+  white-space: normal;
+}
+
+.family [role='combobox'] > span:first-child,
+.terms [role='combobox'] > span:first-child {
   white-space: normal;
 }
 
@@ -490,6 +530,7 @@
 
 .act:hover {
   background: var(--surface-2);
+  color: var(--ink);
 }
 
 .act:focus-visible {
@@ -673,6 +714,11 @@
   width: 27%;
 }
 
+/* Words in place of a figure may take a second line. */
+.health.health td.wordy {
+  white-space: normal;
+}
+
 /* Its edges are the panel's, and words beside a figure stand clear of it. */
 .health.health.health tr > :first-child {
   padding-left: var(--pad-x);
@@ -778,4 +824,24 @@
 .questions dd {
   margin: var(--space-2) 0 0;
   color: var(--ink-muted);
+}
+
+/* With large text the columns beside the names want room for "department" and "management". */
+@container (max-width: 36em) {
+  .catalog .name {
+    width: 40%;
+  }
+}
+
+/* Where the reader's own colors stand washes are gone: a line says what is chosen. */
+@media (forced-colors: active) {
+  .step:not(.stepCurrent) {
+    border-bottom-color: Canvas;
+  }
+
+  .asked,
+  .choiceCurrent {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }

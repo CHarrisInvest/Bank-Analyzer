@@ -7,6 +7,7 @@ import { grantedText, reachedText, type Launch } from '../screens/businesses/lau
 import { lineName } from '../screens/businesses/words';
 import { useGame } from '../state/game';
 import styles from './DecisionPage.module.css';
+import { Whole } from './Whole';
 
 /** What must still go well for a business to open, and what the projection leaves out of it. */
 export function aheadText({ line, reviews, allowed, ends, paid, opens, purchase }: LineAhead): string {
@@ -75,7 +76,9 @@ export function BusinessEffect({ impact, launch = null }: { readonly impact: Bus
           </dl>
           {lines.length > most ? <p className={styles.muted}>{`${lines.length - most} more move less.`}</p> : null}
           {besideText(impact, shown).map((says) => (
-            <p key={says}>{says}</p>
+            <p key={says}>
+              <Whole>{says}</Whole>
+            </p>
           ))}
         </>
       ) : null}

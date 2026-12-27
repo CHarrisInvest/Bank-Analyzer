@@ -13,6 +13,7 @@ import { attach, openTrust } from '../../../packages/sim/bin/trust';
 import { openBroker } from '../../../packages/sim/bin/brokerage';
 import { openWealth, partner } from '../../../packages/sim/bin/wealth';
 import { mandate } from '../../../packages/sim/bin/agency';
+import { endedIn } from '../../../packages/sim/src/businesses/companies';
 import { unpack } from '../../../packages/sim/src/businesses/profit';
 import { classTotal } from '../../../packages/sim/src/bank/measures';
 import { businessPeople, headOfficePeople } from '../../../packages/sim/src/game/operations';
@@ -112,7 +113,11 @@ describe('what a page has left before tax', () => {
       check();
     }
     if (['trust', 'privateBanking', 'agency', 'outside'].includes(name)) expect(handed).toBe(true);
-    expect(need(shown(view()).results.at(-1)).month).toBeGreaterThanOrEqual(at + 6);
+    // Up to the month last closed, or to its own last one where it is over by then; and the books have nothing of it after that.
+    const ended = endedIn(s, { id });
+    expect(s.meta.monthIndex).toBeGreaterThan(at + 6);
+    expect(need(shown(view()).results.at(-1)).month).toBe(ended ?? s.meta.monthIndex - 1);
+    for (let month = (ended ?? s.meta.monthIndex) + 1; month < s.meta.monthIndex; month++) expect([month, books(month)]).toEqual([month, 0]);
   }, 60_000);
 });
 

@@ -43,6 +43,15 @@ export function useProjection<T>(ask: (revision: number) => Promise<T>, key: str
     : { value: null, pending: Boolean(key), retry, failed: false };
 }
 
+/** The same answer with the last one kept in its place while the next is on its way: a panel taken away between the two would lose what it has just said, and the focus with it. */
+export function useKept<T>(answer: Answer<T>): Answer<T> {
+  const [last, keep] = useState<T | null>(null);
+  useEffect(() => {
+    if (answer.value !== null) keep(() => answer.value);
+  }, [answer.value]);
+  return { ...answer, value: answer.value ?? last };
+}
+
 export function useAsk<T>(ask: (client: EngineClient) => Promise<T>, key: string, delay = 200): Answer<T> {
   return useProjection(() => ask(engine()), key, delay);
 }

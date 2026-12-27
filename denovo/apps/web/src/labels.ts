@@ -2,8 +2,8 @@
 import type { ApplicationKind, CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, DepositType, EconomicVolatility, FundingStep, HedgedItem, HedgeInstrument, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, PcaCategory, SecuritySector, SpareCashUse } from '@denovo/config';
 import { applicationsConfig, depositBehaviorConfig, enforcementConfig, feesConfig, officesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, technologyConfig, tiersConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition, ValidationResult } from '@denovo/sim';
-import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
-import { businessChange, eventText, isBusinessChange, refusalReason } from './business-words';
+import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui/format';
+import { businessChange, eventText, isBusinessChange, refusalReason, type LineOf } from './business-words';
 import type { LoadFailure } from './engine/api';
 
 export const monthName = (m: MonthRef) => formatMonth({ year: m.year, month: m.monthOfYear });
@@ -225,7 +225,7 @@ export function alertText(alert: Alert): string {
     case 'lendersAtCapacity':
       return `Borrowers approved for ${money(alert.amount)} went to other lenders: the bank’s lenders could not close their loans in time.`;
     case 'overLendingLimit':
-      return `Borrowers asking for ${money(alert.amount)} were turned away: their loans were over the bank’s limit on one loan, and it sells no part of a loan to other banks.`;
+      return `Borrowers asking for ${money(alert.amount)} were turned away: their loans were over the bank’s limit on one borrower, and it sells no part of a loan to other banks.`;
     case 'largeLoanDowngraded':
       return `A review graded loans kept one by one owing ${money(alert.amount)} special mention or worse. They are under Material loans.`;
     case 'largeLoanLeft':
@@ -550,6 +550,7 @@ export const STOP_TEXT: Record<StopCondition | 'removal' | 'failure', string> = 
   removal: 'The board removed the CEO.',
   redAlert: 'Stopped for a serious alert.',
   anyAlert: 'Stopped for an alert.',
+  businessAnswer: 'Stopped because a business needs your answer.',
   quarterEnd: 'Stopped at the quarter end.',
   failure: 'The bank was closed.',
   borrowedFunds: 'Stopped because the bank borrowed overnight.',
@@ -557,7 +558,7 @@ export const STOP_TEXT: Record<StopCondition | 'removal' | 'failure', string> = 
   cashBelowMinimum: 'Stopped because cash fell below the minimum.',
   loansTurnedAway: 'Stopped because the bank turned loans away for want of funding.',
   lendersAtCapacity: 'Stopped because approved borrowers left: the bank’s lenders could not close their loans in time.',
-  overLendingLimit: 'Stopped because borrowers were turned away for the bank’s limit on one loan.',
+  overLendingLimit: 'Stopped because borrowers were turned away for the bank’s limit on one borrower.',
   largeLoanDowngraded: 'Stopped because a review graded a large loan special mention or worse.',
   largeLoanLeft: 'Stopped because a large borrower took its loan to another lender.',
   largeLoanBehind: 'Stopped because a large loan went 90 days late.',
@@ -723,7 +724,7 @@ const SETTING_NAMES: Record<string, string> = {
   'capitalTarget.total': 'Capital target: total capital ratio',
   'growthGate.concentrationCap': 'Most of the supervisors’ guidance on commercial real estate new loans may take the bank to',
   'material.program': 'Loan review program',
-  'material.houseLimitShare': 'The bank’s own limit on one loan, of the legal limit',
+  'material.houseLimitShare': 'The bank’s own limit on one borrower, of the legal limit',
   'material.participate': 'Selling what is over the limit to other banks',
   'loan.review': 'Reviewed the loan to',
   'loan.watch': 'Put on watch the loan to',
@@ -992,9 +993,12 @@ function effectText(change: ChangeEntry): string | null {
   return `About ${share(Math.abs(effect.amount))} ${effect.amount > 0 ? 'more' : 'fewer'} new loans.`;
 }
 
+/** A number of months in words: one is not many. */
+export const monthsText = (count: number): string => `${String(count)} ${count === 1 ? 'month' : 'months'}`;
+
 /** A change-list entry in words. `nameOf` turns a product or security id into its name. */
-export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, levelName: (control: string, level: number) => string): ChangeLine {
-  if (isBusinessChange(change)) return { ...businessChange(change), why: null, takeOver: null };
+export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, levelName: (control: string, level: number) => string, lineOf?: LineOf): ChangeLine {
+  if (isBusinessChange(change)) return { ...businessChange(change, lineOf), why: null, takeOver: null };
   const [head = '', ...rest] = change.control.split('.');
   const id = rest.join('.');
   let what: string;
@@ -1058,10 +1062,10 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
       case 'cents':
         return formatMoney(value as number);
       case 'days':
-        return `${String(value)} days`;
+        return `${String(value)} ${value === 1 ? 'day' : 'days'}`;
       case 'months':
         // A product being added says when it will be offered.
-        return head === 'product' ? `Offered in ${String(value)} months` : head === 'approval' || head === 'application' ? `Decided in ${String(value)} months` : `${String(value)} months`;
+        return head === 'product' ? `Offered in ${monthsText(Number(value))}` : head === 'approval' || head === 'application' ? `Decided in ${monthsText(Number(value))}` : monthsText(Number(value));
       case 'level':
         // A daily cap on overdrafts counts them; at its most there is none.
         if (head === 'fee') return (value as number) >= feesConfig.limits.dailyCap.highest ? 'No cap' : `${String(value)} a day`;

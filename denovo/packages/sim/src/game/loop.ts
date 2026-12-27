@@ -23,6 +23,7 @@ import {profitability,type ProfitRequest} from '../businesses/health';
 import {submitAllocation, allocate, type Close as ProfitClose} from '../businesses/profit';
 import {countyPools,type CountyPool} from '../businesses/demand';
 import { payIn, type PayIn } from '../businesses/pay-in';
+import { groupMoney, type GroupMoney } from '../businesses/group-money';
 import { launchAhead, openingMoney, type LaunchAhead, type OpeningMoney } from '../businesses/launch-ahead';
 import {editServices} from "../businesses/service";
 import { entityStatements } from '../corporate/reporting';
@@ -50,6 +51,7 @@ import { familyTeam, familyView, type FamilyTeam, type FamilyView } from '../bus
 import { barOf, changeTerms, termsAfter, deskTerms, lineResults, ordersOpen, type DeskTerms, type LineResult, type OrdersOpen, type TermsChange, type TermsPlan } from '../businesses/desk-terms';
 import { launchReview, lineCatalog, type LaunchReview, type LineCatalog } from '../businesses/line-catalog';
 import { lineStudies, type WayStudy } from '../businesses/line-studies';
+import { lineRules, type LineRules } from '../businesses/line-rules';
 import { launchProposal, type LaunchProposal } from '../businesses/proposed-terms';
 import { investorView, compactTrading, projectedTrading } from '../corporate/trading';
 import { disclose } from '../corporate/expectations';
@@ -125,7 +127,7 @@ import { createTickRunner, type PhaseTiming, type TickMode } from '../core/tick'
 import type { SaveIdentity } from '@denovo/data-schema';
 import { saveIdentity } from '../save/identity';
 import { decodeSave, encodeSave, gameProblem, stateHash } from '../save/save';
-import { autoAdvance, type AdvanceRequest, type MonthOutcome, type StopCondition } from './advance';
+import { autoAdvance, comesToWait, type AdvanceRequest, type MonthOutcome, type StopCondition } from './advance';
 import { applyPatch, startFromLastDecided, type DecisionPatch, type ValidationResult } from './decisions';
 import { type MacroPath } from '../macro/path';
 import { fanPath, scenarioPath, type Scenario } from '../macro/scenarios';
@@ -281,7 +283,8 @@ export interface Engine {
   /** Takes back one of them: the game is then as if it had never been signed. Refused, with the order to withdraw first where one stands on it, and nothing changes. */
   withdraw(state: GameState, order: OrderRef): WithdrawResult;
   advanceMonth(state: GameState): TurnResult;
-  advance(state: GameState, request: AdvanceRequest): AdvanceRecap;
+  /** `waits` names what waits for the player's answer as a game stands, for the stop `businessAnswer`; it is read only where that stop is chosen, and changes nothing of the game. */
+  advance(state: GameState, request: AdvanceRequest, waits?: (state: GameState) => readonly string[]): AdvanceRecap;
   /** The consensus forecast's months: `forecast` with the consensus, for callers that want only the bank's figures. */
   project(state: GameState, months: number): readonly MonthSummary[];
   /** Runs a copy of the game forward on a scenario's economy with today's settings; the game itself is untouched. */
@@ -431,13 +434,19 @@ export interface Engine {
   previewAllocation(state:GameState,allocation:NonNullable<DecisionPatch["allocation"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   businesses(state: GameState): ReturnType<typeof businessView>;
   /** What a company short of money lacks, found by playing it forward: the least its owner may pay in now that has it owe nothing as soon as any sum could. Null for one that is not short, or is no company. */
-  payIn(state: GameState, id: number): PayIn | null;
+  payIn(state: GameState, id: number, brief?: boolean): PayIn | null;
+  /** Of these companies whose bills wait (`asked` of the view of the businesses), the ones that will not pay them by themselves, each with what its owner can do: the judgment its page and its order tell. `brief`: only which they are. */
+  owing(state: GameState, ids: readonly number[], brief?: boolean): readonly { readonly id: number; readonly pay: PayIn | null }[];
+  /** The group's companies with what each may be given, lent or send home now, and what the holding company owes past its date with the orders that would pay it. */
+  groupMoney(state: GameState): GroupMoney;
   /** Every line of business: whether the bank could sign for it now and why not, and what each way into it costs and takes. */
   businessCatalog(state: GameState): LineCatalog;
   /** The trees of add-ons: every step the game has, what it stands on, whether the bank has it or could take it up now and what stops it. Orders are tried on a copy. */
   addonTrees(state: GameState): AddonTrees;
   /** Every agreement with an outside company in one shape, the offers that wait for an answer, and the companies the bank relies on with what a failure stops. Renewals and answers are tried on a copy. */
   partnerships(state: GameState): PartnershipsView;
+  /** What the law holds the businesses to beside what each has, and when each license runs out. */
+  lineRules(state: GameState): LineRules;
   /** What each way into a line must reach to cover its costs, on the terms the game proposes for it; with `terms`, the way they name alone, on them. */
   businessStudies(state: GameState, line: string, terms?: BusinessTerms, capital?: number): WayStudy[];
   /** The terms the game proposes for a launch of a line in this way, and the capital its company would be formed on; null where the line has no such way. */
@@ -1116,11 +1125,22 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
     },
     businesses: state => businessView(catalog, regional, state,markets),
-    payIn(state, id) {
-      return state.status !== 'active' ? null : payIn(catalog, regional, state, id, (from, months, follow) => {
+    owing(state, ids, brief = false) {
+      return ids.flatMap((id) => { const pay = this.payIn(state, id, brief); return pay === null || pay.payments === 0 ? [] : [{ id, pay: brief ? null : pay }]; });
+    },
+    payIn(state, id, brief = false) {
+      return state.status !== 'active' ? null : payIn(catalog, regional, state, id, (from, months, follow, daily) => {
       const economy = from.macro ? scenarioPath(catalog.macro, from.macro, startOf(from), pathMonths(from, months, 'consensus'), 'consensus') : null;
-      along(from, economy, months, follow, undefined, purseOf(catalog, from));
-      }, (copy, patch) => this.submitDecisions(copy, patch).ok);
+      // The purse of the last close is the first month's: where asked, an order of a later one settles on the books of its day, as it will in the game. Set after `follow`, which may ask of an order by a play of its own.
+      along(from, economy, months, (copy) => { const enough = follow(copy); if (daily) projector.drive(economy); return enough; }, undefined, purseOf(catalog, from));
+      }, (copy, patch) => this.submitDecisions(copy, patch).ok, (patch) => { const { ok, issues } = this.submitDecisions({ ...state }, patch); return ok ? null : (issues[0]?.reason ?? 'Authority unavailable'); }, brief);
+    },
+    groupMoney(state) {
+      const facts = this.businesses(state).cases.map((one) => ({ id: one.id, finished: one.standing.finished, entity: one.entity }));
+      return groupMoney(catalog, state, facts, (copy, patch) => this.submitDecisions(copy, patch), (from, months, follow) => {
+        const economy = from.macro ? scenarioPath(catalog.macro, from.macro, startOf(from), pathMonths(from, months, 'consensus'), 'consensus') : null;
+        along(from, economy, months, follow, undefined, purseOf(catalog, from));
+      });
     },
     businessCatalog: state => lineCatalog(catalog, regional, state),
     addonTrees(state) { return addonTrees(catalog, regional, state, (patch) => this.submitDecisions({ ...state }, patch)); },
@@ -1137,6 +1157,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     termsAfter(state, id, patch) {
       return termsAfter(catalog, id, patch, () => runsLean(state), (order) => { const copy = { ...state }; return { result: this.submitDecisions(copy, order), copy }; });
     },
+    lineRules: (state) => lineRules(catalog, state, markets, regional),
     familyView: (state, id) => familyView(catalog, state, id, markets, regional),
     boxOffices,
     familyTeam: (state, terms) => familyTeam(catalog, terms, state, markets),
@@ -1325,12 +1346,13 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     loanMarket: (state) => loanMarketView(catalog, industry, state),
     participations: (state) => participationsView(catalog, sellersFor(state.setup.homeState), state),
     advanceMonth: (state) => turn(runner, state),
-    advance(state, request) {
+    advance(state, request, waits) {
+      const come = waits && request.stopOn.includes('businessAnswer') ? comesToWait(() => waits(state)) : null;
       const start = state.summaries[state.summaries.length - 1] ?? null;
       const { outcomes, stoppedBy } = autoAdvance(() => {
         const result = turn(runner, state);
         // The state's lists are replaced next month, so each turn keeps its own copy.
-        return { ...result, alerts: [...result.alerts], changes: [...result.changes] };
+        return { ...result, alerts: [...result.alerts], changes: [...result.changes], ...(come && !result.failed && !result.removed ? { answers: come() } : {}) };
       }, request);
       return {
         turns: outcomes,

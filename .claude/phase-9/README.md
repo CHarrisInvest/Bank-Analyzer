@@ -66,6 +66,8 @@ Only with the owner's written approval, when a stage was finished and published 
 node "$R" reconcile "$DIR" "$TIP" --takeover "$LOCK_ID"
 ```
 
+Since Stage 35 (the owner, 26 December 2026) the same command also serves a stage whose first commit this utility published itself (PENDING_CI) and which has had corrections since: the published commit must lie under them, and the `ciRun` and `ciCheck` already recorded for it stay as they are, so the run of each correction goes in its own check and evidence.
+
 Leave out `--takeover` if no lease is held. A live lease is refused. The command moves `phase-9-checkpoints` alone, by one ordinary commit, applies every requirement of DONE and leaves no lease. The next stage then starts from the correction, with no pending receipt to carry.
 
 ## Long-running verification

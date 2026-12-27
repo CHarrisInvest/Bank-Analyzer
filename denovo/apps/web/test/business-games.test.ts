@@ -25,6 +25,7 @@ describe('the games the browser tests open with businesses in them', () => {
   const where = (s: GameState) => s.businesses.cases.map((c) => `${c.terms.line} ${c.status}`);
   it.each<[BusinessGame, string[]]>([
     ['atWork', ['muniDealer effective', 'communityDesk building']],
+    ['answering', ['trust review', 'equipment review', 'agentCards review', 'securitization review', 'ria review']],
     ['group', ['swapOffice effective', 'settlement effective', 'cdcCompany effective']],
     ['desks', ['ria effective', 'settlement effective', 'treasury effective', 'abl effective', 'swapOffice effective']],
     ['referring', ['merchant effective']],

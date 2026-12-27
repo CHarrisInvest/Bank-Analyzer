@@ -15,6 +15,7 @@ import { useGame } from '../../state/game';
 import { useAsk } from '../../state/use-ask';
 import { useLaunchImpact, type Impact } from '../../state/use-impact';
 import { useView } from '../../state/use-view';
+import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { NEVER, keepsText, measureText, monthsText, standingIn, stopsOf, teamText, volumeText, type Route } from './catalog-words';
@@ -105,7 +106,7 @@ export function Approvals({ review, terms, now }: { readonly review: LaunchRevie
         {reviews.length === 0 ? (
           <p className={table.note}>Nobody outside the bank has to approve it, so there are no odds to weigh.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll plain label="Regulators and others, sideways">
             <table className={table.table}>
               <thead>
                 <tr>
@@ -135,7 +136,7 @@ export function Approvals({ review, terms, now }: { readonly review: LaunchRevie
             <p className={table.note}>
               {`These are the odds as the bank stands today. Each review is decided by itself in the month its answer is due, on the bank as it stands then, and one refused ends the ${review.proposal ? 'proposal' : 'launch'}. The board has no odds: it answers as you sign.${review.proposal ? ' Nor has completing the purchase: no purchase is completed in this game.' : ''}`}
             </p>
-          </div>
+          </TableScroll>
         )}
       </Panel>
       <Panel title="Dates and cost">

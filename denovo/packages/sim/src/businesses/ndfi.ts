@@ -137,6 +137,12 @@ function investors(q: Rules, id: number, fund: string, face: number): Investor[]
   });
 }
 
+/** What is promised to each house, its funds and its finance companies together and a line that failed until it is settled, cents: what one house is held to as a line is opened or renewed. */
+export function promisedByHouse(lines: readonly Pick<Facility, 'sponsor' | 'limit'>[]): Map<number, number> {
+  const houses = new Map<number, number>();
+  for (const f of lines) houses.set(f.sponsor, (houses.get(f.sponsor) ?? 0) + f.limit);
+  return houses;
+}
 export function clearNdfi(c: Catalog, b: BusinessCase, a: Plan, old: Book, input: NdfiInput) {
   const t = b.terms.ndfi, q = c.config.ndfi, p = c.loans[product(c)];
   if (!t || !p) throw Error('Missing NDFI terms');
@@ -152,11 +158,8 @@ export function clearNdfi(c: Catalog, b: BusinessCase, a: Plan, old: Book, input
   const failedSponsors = [...new Set([...(old.failedSponsors??[]), ...(orders.sponsors??[])])];
   const commonDefault = old.commonDefault || orders.defaults?.includes(1);
   const commonExcluded = old.commonExcluded || orders.excluded?.includes(1);
-  const groups = new Map<number,number>();
-  for (const f of old.lines) {
-    remaining[f.specialty ? 'specialty' : 'fund'] -= f.limit;
-    groups.set(f.sponsor, (groups.get(f.sponsor) ?? 0) + f.limit);
-  }
+  const groups = promisedByHouse(old.lines);
+  for (const f of old.lines) remaining[f.specialty ? 'specialty' : 'fund'] -= f.limit;
   const pace = Math.floor(q.contacts * input.demand / (1 + c.config.service.outsideWeight * factor));
   const asked = input.eligible && input.flow ? Math.min(Math.max(0,q.maximum-old.lines.length), pace + Math.floor(a.portable)) : 0;
   const additions: Facility[] = [];

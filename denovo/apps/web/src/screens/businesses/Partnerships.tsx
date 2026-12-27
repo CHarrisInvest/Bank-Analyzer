@@ -9,6 +9,7 @@ import { termText } from '../../figures';
 import { monthName } from '../../labels';
 import { useGame } from '../../state/game';
 import { useView } from '../../state/use-view';
+import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { SignOrder, TopicWords } from './Orders';
@@ -252,7 +253,7 @@ export function Relied({ view, now }: { readonly view: Pick<PartnershipsView, 'r
       <p className={table.note}>
         {`About ${percentText(suppliers.annual)} of these companies fail in a year. The work of one that does stops from the month after for ${String(suppliers.months[0])} to ${termText(suppliers.months[1])}, and another company takes over its agreement on the same terms.`}
       </p>
-      <div className={table.scroll}>
+      <TableScroll plain label="Companies the bank relies on, sideways">
         <table className={cx(table.table, table.wrapHead)}>
           <thead>
             <tr>
@@ -291,7 +292,7 @@ export function Relied({ view, now }: { readonly view: Pick<PartnershipsView, 'r
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p className={table.note}>What a failure costs is paid once, for working round it and moving the work. Where only companies of the group rely on a company, the bank pays nothing.</p>
     </Panel>
   );
@@ -318,7 +319,7 @@ function Agreements({ view, asked, now }: { readonly view: PartnershipsView; rea
       <div className={styles.column}>
         {view.offers.length > 0 ? (
           <Panel title="Offers waiting for an answer" flush>
-            <div className={table.scroll}>
+            <TableScroll plain label="Offers waiting for an answer, sideways">
               <table className={cx(table.table, table.wrapHead, styles.catalog, styles.partners)}>
                 <thead>
                   <tr>
@@ -338,7 +339,7 @@ function Agreements({ view, asked, now }: { readonly view: PartnershipsView; rea
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </Panel>
         ) : null}
         <Panel title="Agreements" flush>
@@ -350,7 +351,7 @@ function Agreements({ view, asked, now }: { readonly view: PartnershipsView; rea
               </a>
             </p>
           ) : (
-            <div className={table.scroll}>
+            <TableScroll plain label="Agreements, sideways">
               <table className={cx(table.table, table.wrapHead, styles.catalog, styles.partners)}>
                 <thead>
                   <tr>
@@ -379,7 +380,7 @@ function Agreements({ view, asked, now }: { readonly view: PartnershipsView; rea
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           )}
         </Panel>
       </div>

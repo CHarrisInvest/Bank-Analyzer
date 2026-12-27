@@ -36,7 +36,7 @@ export function readable({ kind, choices, decimals = 0, elects }: LaunchField, v
     case 'percent': return formatPercent(figure, { kind: 'ratio', decimals: Number.isInteger(Math.round(figure * 1e6) / 1e4) ? decimals : Math.max(1, decimals) });
     case 'bps': return `${digits(figure)} bps`;
     case 'months': return months(figure);
-    case 'multiple': return `${digits(figure)} times`;
+    case 'multiple': return figure === 1 ? 'The same' : `${digits(figure)} times`;
     case 'until': return `Until ${monthNameAt(now, figure)}`;
     default: return figure.toLocaleString('en-US');
   }

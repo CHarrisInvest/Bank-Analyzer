@@ -1,15 +1,16 @@
 import { Button, Panel, formatMoneyFull } from '@denovo/ui';
 import { governanceConfig, ratings } from '@denovo/config';
-import { useContext, useState, type ReactNode } from 'react';
-import { useAsk } from '../../state/use-ask';
+import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { useAsk, useKept } from '../../state/use-ask';
 import { useGame } from '../../state/game';
+import { awardTables, ballotTables, coded, coverageTables, methodTables, notes, noticeTables, planTables, pointsOf, quarterTables, ratingSays, scoreTables } from './record-tables';
+import { Records } from './Records';
 import {
   Await,
   cash,
   count,
   counterText,
   css,
-  Detail,
   entityName,
   Facts,
   Grid,
@@ -25,6 +26,9 @@ import { Ticket } from './Ticket';
 import { CapitalActions, Stock, Analysts } from './Equity';
 import { Debt, Dividends } from './Income';
 import { EntityChoice } from './EntityChoice';
+import { filings, filingTexts } from '../../group-words';
+import { minuteRow } from '../../home-words';
+import { Chart, Group } from './Group';
 import { tabs } from './tabs';
 export type Org = View<'organization'>;
 export type Context = {
@@ -52,7 +56,9 @@ export function Workspace({ tab }: { tab: Tab }) {
   const revision = useGame((x) => x.revision);
   const [bank, setBank] = useContext(EntityChoice);
   const [draft, clear] = useState(0);
-  const answer = useAsk((c) => c.organization(), 'org', 0);
+  const fresh = useAsk((c) => c.organization(), 'org', 0), last = useKept(fresh);
+  // Structure says what was signed or taken back on it, so it stays as the game changes and puts away its own forms. The other pages begin anew.
+  const stays = tab === 'structure', answer = stays ? last : fresh;
   const at = useDate();
   const Page = pages[tab];
   if (!s) return null;
@@ -68,7 +74,7 @@ export function Workspace({ tab }: { tab: Tab }) {
               <div>
                 <h2>{tabs[tab]}</h2>
                 <p className={css.muted}>
-                  {org.bankName} ({words(org.structure)}). {entityName(issuer)} common stock ({words(org.listing)}). Through{' '}
+                  {org.bankName}, {filings.structures[org.structure as keyof typeof filings.structures]}. {entityName(issuer)} common stock ({words(org.listing)}). Through{' '}
                   {at(s.month.period - 1)}
                 </p>
               </div>
@@ -92,7 +98,7 @@ export function Workspace({ tab }: { tab: Tab }) {
               </p>
             ) : null}
             <Page
-              key={[revision, tab, entity, draft].join('-')}
+              key={[stays ? 'stays' : revision, tab, entity, draft].join('-')}
               org={org}
               entity={entity}
               active={s.status === 'active'}
@@ -112,7 +118,8 @@ export function Start({ active, children }: { active: boolean; children: ReactNo
 }
 
 function Structure({ org, active, reset }: Context) {
-  const [action, set] = useState<'bhc' | 'fhc' | 'support' | 'withdraw' | null>(null);
+  const [action, set] = useState<'bhc' | 'fhc' | 'support' | 'withdraw' | null>(null), revision = useGame((x) => x.revision);
+  useEffect(() => { set(null); }, [revision]);
   const queued = useAsk((c) => c.decisions().then((x) => x.filings), 'filings', 0);
   const at = useDate();
   const amount = useFields().dollars('Support authorized', 0);
@@ -126,19 +133,7 @@ function Structure({ org, active, reset }: Context) {
     <>
       <Panel title="Ownership and control">
         <div className={css.stack}>
-          <div className={css.chart} aria-label="Organization chart">
-            <strong>Common shareholders</strong>
-            <span>→</span>
-            {hasParent ? (
-              <>
-                <strong>{words(org.structure)} · Parent</strong>
-                <span>100% →</span>
-              </>
-            ) : null}
-            <strong>
-              {org.bankName} · #{org.charterNumber}
-            </strong>
-          </div>
+          <Chart org={org} />
           <Facts
             items={{
               Charter: words(org.charter),
@@ -151,7 +146,7 @@ function Structure({ org, active, reset }: Context) {
           />
           <p>
             {hasParent
-              ? 'Parent cash and obligations stay separate. Contribute funds under Debt & preferred or answer a dated support request here.'
+              ? 'The holding company’s cash and debts are its own, apart from the bank’s. It gives the bank capital under Debt & preferred, or by answering a dated request for support here.'
               : 'The bank issues common directly. A holding company exchanges one parent share for each bank share.'}
           </p>
           {support ? (
@@ -159,60 +154,30 @@ function Structure({ org, active, reset }: Context) {
               Support {support.status}. Requested {cash(support.need)} by {at(support.due)}. Settled {cash(group?.settled)}
             </p>
           ) : null}
-          <Detail title="Legal entities and voting blocks" data={org.entities} />
-          {group ? (
-            <Detail
-              title="Parent supervision, affiliate limits and debt"
-              data={{ group, liquidity: org.liquidity, books: org.books }}
-            />
-          ) : null}
         </div>
       </Panel>
+      <Group org={org} active={active} reset={reset} />
       <Panel title="Federal Reserve applications">
         <div className={css.stack}>
-          <Facts
-            items={{
-              'BHC filing': formatMoneyFull(org.bhc.application),
-              'Formation cost': formatMoneyFull(org.bhc.formation),
-              Review: org.bhc.months + ' months',
-              'Estimated odds': pct(org.bhc.odds),
-              'FHC notice': org.fhc.days + ' days',
-              'Cure due': at(org.cureDue),
-            }}
-          />
-          <p>
-            {org.bhc.canFile
-              ? 'Formation is open.'
-              : hasParent
-                ? 'Parent established.'
-                : 'Formation unavailable during review, restriction or the reapplication period.'}{' '}
-            {org.fhc.canFile
-              ? 'Eligible for financial election.'
-              : org.since !== null
-                ? 'Election effective ' + at(org.since)
-                : 'Election requires an eligible parent and satisfactory bank capital, management and CRA.'}
-          </p>
-          <Detail
-            title="FHC tests and deficiencies"
-            data={{ banks: org.banks, tests: org.eligibility, restricted: org.restrictedSince }}
-          />
+          {filingTexts(org, at).map((says) => (
+            <p key={says}>{says}</p>
+          ))}
           <Await answer={queued}>
             {(f) => (
               <>
-                <p>
-                  Queued · {org.queued?.toUpperCase() ?? 'No election'}{' '}
-                  {f.support !== undefined ? '. Support ' + cash(f.support) : ''}
-                </p>
+                {/* Once the standing is given there is no application left to make. */}
+                {org.since === null ? <p>{filings.queued[org.queued === 'bhc' || org.queued === 'fhc' ? org.queued : 'none']}</p> : null}
+                {f.support !== undefined ? <p>Support of {cash(f.support)} for the bank is signed.</p> : null}
                 <Start active={active}>
                   {!hasParent ? (
                     <Button disabled={!org.bhc.canFile || !!org.queued} onClick={() => set('bhc')}>
                       Form BHC
                     </Button>
-                  ) : (
+                  ) : org.since === null ? (
                     <Button disabled={!org.fhc.canFile || !!org.queued} onClick={() => set('fhc')}>
-                      Elect FHC
+                      Become a financial holding company
                     </Button>
-                  )}
+                  ) : null}
                   {limit !== null && limit !== undefined && f.support === undefined ? (
                     <Button onClick={() => set('support')}>Respond to request</Button>
                   ) : null}
@@ -232,7 +197,7 @@ function Structure({ org, active, reset }: Context) {
               ? 'Withdraw corporate filings'
               : action === 'support'
                 ? 'Answer support request'
-                : 'File ' + action.toUpperCase()
+                : filings.kinds[action]
           }
           topic={action === 'support' ? 'Support' : 'Structure'}
           reset={reset}
@@ -255,7 +220,7 @@ function Structure({ org, active, reset }: Context) {
             },
           }}
           terms={{
-            Decision: words(action),
+            Decision: action === 'bhc' || action === 'fhc' ? filings.kinds[action] : words(action),
             Bank: org.bankName,
             ...(action === 'bhc'
               ? { 'Total if effective': fees }
@@ -272,22 +237,23 @@ function Structure({ org, active, reset }: Context) {
         <Grid
           title="Federal Reserve cases"
           rows={org.history.map((h) => ({
-            Application: h.kind.toUpperCase(),
-            Filed: h.filed,
-            Decision: h.decides,
-            Status: h.status,
-            'Effective if cleared': h.effective,
-            Day: h.day,
-            Filing: h.filingCents,
-            Closing: h.closingCents,
+            Application: filings.kinds[h.kind],
+            'Asked for': h.filed,
+            Decided: h.decides,
+            Status: filings.cases[h.status],
+            'In force from': h.effective,
+            'To file': h.filingCents,
+            'To form it': h.closingCents,
           }))}
-          units={{ Filed: 'date', Decision: 'date', 'Effective if cleared': 'date', Filing: 'money', Closing: 'money' }}
+          units={{ 'Asked for': 'date', Decided: 'date', 'In force from': 'date', 'To file': 'money', 'To form it': 'money' }}
+          wide={{ Application: 320 }}
         />
       </Panel>
     </>
   );
 }
 
+const yesNo = (value: boolean) => (value ? 'Yes' : 'No');
 function Ratings({ entity, active, reset, month }: Context) {
   const data = useAsk((c) => c.ratings(), 'ratings', 0);
   const [edit, set] = useState(false);
@@ -301,15 +267,15 @@ function Ratings({ entity, active, reset, month }: Context) {
         const blocked = r.withdrawal !== null || r.events.at(-1)?.month === month;
         return (
           <>
-            <Panel title={entityName(entity) + ' · ' + v.agency}>
+            <Panel title={`${v.agency} on the ${entity === 1 ? 'bank' : 'holding company'}`}>
               <div className={css.stack}>
                 <Facts
                   items={{
                     Published: r.pricing.issuer,
                     'Private comparison': r.privateComparison?.grade,
                     Through: at(r.current?.through ?? r.privateComparison?.through),
-                    Outlook: r.current?.outlook,
-                    Watch: String(r.current?.watch ?? '—'),
+                    Outlook: r.current ? words(r.current.outlook) : null,
+                    Watch: r.current ? yesNo(r.current.watch) : null,
                     'Annual fee': cash(v.annualFee),
                     Since: at(r.since),
                     'Review through': at(r.pending),
@@ -360,19 +326,16 @@ function Ratings({ entity, active, reset, month }: Context) {
                     Published: x.month,
                     Through: x.through,
                     Rating: ratings.scale[x.grade]?.[0],
-                    Outlook: x.outlook,
-                    Watch: String(x.watch),
-                    Score: x.card.score,
+                    Outlook: words(x.outlook),
+                    Watch: yesNo(x.watch),
+                    Score: pointsOf(x.card.score),
                     Drivers: x.card.reasons.join(', '),
                   }))}
                   units={{ Published: 'date', Through: 'date' }}
                 />
-                <Detail
-                  title="Scorecard inputs, factors and movements"
-                  data={{ current: r.current, movement: r.movement }}
-                />
-                <Detail title="Methodology and rating scale" data={ratings} basis={ratings.source} />
-                <Detail title="Coverage and fees" data={r.events} />
+                <Records title="Points, figures read and what changed" tables={() => scoreTables(r)} />
+                <Records title="How the agency rates" note={ratingSays()} tables={methodTables} />
+                <Records title="Ratings asked for and paid" tables={() => coverageTables(r.events)} />
               </div>
             </Panel>
           </>
@@ -433,13 +396,10 @@ function Board({ active, reset, mo, year }: Context) {
                           .join(', '),
                       }))}
                     />
-                    <p>Full board · {b.fullBoard.join(', ') || 'All committees constituted'}</p>
+                    <p>Full board: {b.fullBoard.join(', ') || 'All committees constituted'}</p>
                   </details>
                 ))}
-                <Detail
-                  title="Risk appetite and strategic targets"
-                  data={{ limits: g.limits, plans: g.plans, proposal: g.proposal }}
-                />
+                <Records title="Plans and targets" note={notes.appetite} tables={() => planTables(g)} />
                 <p>
                   Budget proposals open in December. <a href="#/play/risk/limits">Other risk limits</a>
                 </p>
@@ -481,24 +441,24 @@ function Board({ active, reset, mo, year }: Context) {
                   select={select}
                   selected={minute}
                   rows={minutes.map((x) => ({
-                    Proposal: words(x.proposal.kind),
+                    'What was asked': minuteRow(x).asked,
                     Month: x.month,
                     Entity: entityName(x.entity),
-                    Decision: x.withdrawn ? 'Withdrawn' : x.decision,
-                    Accepted: x.accepted ? 'Yes' : 'No',
+                    'What came of it': minuteRow(x).outcome,
                     For: x.vote?.yes,
                     Eligible: x.vote?.eligible,
                     Expires: x.expires,
                     Effective: x.effective,
                   }))}
                   units={{ Month: 'date', Expires: 'date', Effective: 'date' }}
+                  wide={{ 'What was asked': 560, 'What came of it': 260 }}
                 />
                 {m ? (
                   <>
                     <p>
-                      {m.reason}. {counterText(m.counter) ?? m.condition}
+                      {[minuteRow(m).says, m.counter === null ? null : `${counterText(m.counter) ?? ''}.`, minuteRow(m).again].filter(Boolean).join(' ')}
                     </p>
-                    <Detail title="Selected terms and ballots" data={m} />
+                    <Records title="What the board weighed, and the votes" tables={() => ballotTables(m)} />
                   </>
                 ) : null}
               </div>
@@ -513,15 +473,15 @@ function Board({ active, reset, mo, year }: Context) {
                     Target: x.target.income,
                     Recurring: x.recurring,
                     Return: x.shareholderReturn,
-                    Basis: x.returnBasis,
-                    Sentiment: x.sentiment,
-                    Breaches: x.breaches.join(', '),
+                    Basis: x.returnBasis === undefined ? null : coded(x.returnBasis + ' value'),
+                    Sentiment: Math.round(x.sentiment * 10) / 10,
+                    Breaches: x.breaches.map(coded).join(', '),
                   }))}
                   units={{ Quarter: 'date', Income: 'money', Target: 'money', Recurring: 'money', Return: 'percent' }}
                 />
-                <Detail title="Peer evidence and performance contributions" data={g.quarters} />
-                <Detail title="CEO awards and payments" data={g.evaluations} />
-                <Detail title="Escalations and events" data={g.events} />
+                <Records title="What the board’s confidence is made of" tables={() => quarterTables(g.quarters)} />
+                <Records title="Your awards" tables={() => awardTables(g.evaluations)} />
+                <Records title="What the board raised" tables={() => noticeTables(g.events)} />
               </div>
             </Panel>
           </>

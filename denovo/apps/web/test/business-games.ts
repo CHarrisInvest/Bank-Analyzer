@@ -46,7 +46,7 @@ export const BUSINESS_GAMES = {
     return { engine: b.engine, game: s };
   },
   /** A bank whose loan syndication, built from nothing, waited longer for its opening than the board's approval lasts: it is to be renewed. */
-  expired: (assets) => {
+  expired: (assets, before = false) => {
     const b = bench(bankConfig, true, assets);
     const s = b.opening();
     const terms = b.engine.launchProposal(s, 'syndications', 'build')?.terms;
@@ -54,6 +54,9 @@ export const BUSINESS_GAMES = {
     b.sign(s, { business: { id: s.businesses.next, month: s.meta.monthIndex, action: 'launch', terms } });
     for (let month = 0; s.businesses.cases.at(-1)?.status !== 'expired'; month++) {
       if (month > 12) throw new Error('its approval never ran out');
+      const mine = s.businesses.cases.at(-1);
+      // `before`: as the month opens in which it runs out, unless it is renewed.
+      if (before && mine?.status === 'building' && mine.earliest === s.meta.monthIndex) break;
       b.play(s);
     }
     return { engine: b.engine, game: s };
@@ -191,6 +194,22 @@ export const BUSINESS_GAMES = {
     b.play(s);
     return { engine: b.engine, game: s };
   },
+  /**
+   * A holding company that has put all it had into its settlement company, a payment a month as large as the board lets go, and has had no
+   * cash for its own bills since: they are past their date and its supervisor restricts it for them.
+   */
+  ownerOwes: (assets) => {
+    const b = companyBench(bankConfig, true, assets), s = b.opening(), id = need(b.authorize(s, lineOf('settlement'))[0]);
+    b.form(s, id);
+    b.open(s, id);
+    for (let month = 0; !s.organization.parent?.review?.restricted; month++) {
+      if (month > 40) throw new Error('its supervisor never restricted it');
+      const most = b.engine.groupMoney(s).companies.find((one) => one.id === id)?.orders.capitalize?.most ?? 0;
+      if (most > 0) b.sign(s, b.batch(s, [id, 'capitalize', most]));
+      b.play(s);
+    }
+    return { engine: b.engine, game: s };
+  },
   /** A bank that has closed its treasury management for good, with nothing of that desk left, and was then refused a trust department by its regulator. */
   refused: (assets) => {
     const b = companyBench(bankConfig, true, assets);
@@ -211,6 +230,14 @@ export const BUSINESS_GAMES = {
       s.supervision.ratings.fill(5);
       b.play(s);
     }
+    return { engine: b.engine, game: s };
+  },
+  /** A bank that has proposed five lines at once, a month before their answers fall due: this seed has the first of them, on the card program, refused. */
+  answering: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening('REVIEW-8'), lines = [['trust', 'build'], ['equipment', 'build'], ['agentCards', 'partner'], ['securitization', 'build'], ['ria', 'build']] as const;
+    for (const [line, way] of lines) b.sign(s, { business: { id: s.businesses.next, month: s.meta.monthIndex, action: 'launch', terms: need(b.engine.launchProposal(s, line, way)).terms } });
+    b.play(s, 2);
     return { engine: b.engine, game: s };
   },
   /** The group again, its settlement company stopped: its terms were changed to go without a review. */
@@ -241,6 +268,11 @@ export const BUSINESS_GAMES = {
   dealerCompany: (assets) => {
     const b = bench(bankConfig, true, assets);
     return { engine: b.engine, game: b.working(muniDealerCompany) };
+  },
+  /** The same company formed on so little that it can sign no issue its clients bring. */
+  smallDealer: (assets) => {
+    const b = bench(bankConfig, true, assets);
+    return { engine: b.engine, game: b.working(muniDealerCompany, 100_000_000) };
   },
   /** An investment bank of a financial holding company, with every bound still at zero, a company to sell in hand and more work on offer. */
   bankers: (assets) => {
@@ -439,7 +471,7 @@ function atWorkBesides(engine: Engine, play: (s: GameState) => void, s: GameStat
   return s;
 }
 /** Enters these lines on the terms the game proposes, each in the way named, and pays for them. */
-function enter(b: ReturnType<typeof companyBench>, s: GameState, ...lines: readonly (readonly [string, 'partner' | 'build'])[]) {
+export function enter(b: ReturnType<typeof companyBench>, s: GameState, ...lines: readonly (readonly [string, 'partner' | 'build'])[]) {
   const ids = b.authorize(s, ...lines.map(([id, way]) => ({ id, terms: need(b.engine.launchProposal(s, id, way)).terms, capital: 0 })));
   b.sign(s, b.batch(s, ...ids.map((id): [number, 'commit', number] => [id, 'commit', exposure(b.caseOf(s, id).terms.route)])));
   b.play(s);

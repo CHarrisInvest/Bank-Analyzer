@@ -219,6 +219,8 @@
 }
 
 .content {
+  /* Holds what is there for screen readers alone: outside of it, bringing something into view would scroll the bar away. */
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -277,6 +279,7 @@
 }
 
 .recapTable th:first-child {
+  white-space: normal;
   padding-left: 0;
   color: var(--ink-muted);
   text-align: left;
@@ -305,10 +308,8 @@
 .recapAlerts {
   display: grid;
   gap: var(--space-3);
-  max-height: 11.5em;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   list-style: none;
 }
 
@@ -395,4 +396,48 @@
 .tab { white-space: nowrap; }
 @media (max-height: 900px) {
   .railLink {padding-inline:var(--space-4)}
+}
+
+.stop {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 34ch;
+  padding: var(--space-3) 0;
+}
+
+.stopSays {
+  color: var(--ink-muted);
+  font-size: var(--text-legend);
+  line-height: 1.4;
+}
+
+.recapAnswers {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recapAnswers li {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.recapAnswers a {
+  justify-self: start;
+  color: var(--brass);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Where the reader's own colors stand a transparent line is drawn: only the page that is open keeps its own. */
+@media (forced-colors: active) {
+  .tab:not(.tabCurrent) {
+    border-bottom-color: Canvas;
+  }
+
+  .railLink:not(.railCurrent) {
+    border-color: Canvas;
+  }
 }

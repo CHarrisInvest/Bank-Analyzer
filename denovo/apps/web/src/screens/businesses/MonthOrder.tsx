@@ -60,7 +60,7 @@ export function MonthOrder<K extends string>({ now, closed, kinds, kind, onKind,
   const { line, say, done } = useSaid(now, closed !== null), name = kinds.find((one) => one.id === kind)?.name ?? apply;
   const title = `Its order for ${monthName(now)}`;
   return (
-    <section className={table.stack} aria-label={title}>
+    <section className={table.stack} aria-label={`${title}, with what it comes to`}>
       {line}
       {closed !== null ? (
         done === null ? (

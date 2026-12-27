@@ -12,6 +12,18 @@ const desksOf=(e:EntityBooks):Desk[]=>[...(e.services?.desks??[]),...(e.communit
 export const deskAt=(e:EntityBooks|undefined,id:number)=>e&&desksOf(e).find(d=>d.id===id);
 const childOf=(e:EntityBooks|undefined,id:number):Subsidiary|undefined=>e?.children.find(x=>x.scope===id);
 
+/**
+ * The last month a desk had anything of its own in, once it is over; null while it is not, or where it keeps no months. Many a desk goes on being closed
+ * each month after that, with nothing in it. A mortgage, servicing or guaranteed lending office keeps no date: its end is read from its closes.
+ */
+export function endedIn(s:Pick<GameState,'entityBooks'|'mortgages'|'meta'>,b:Pick<BusinessCase,'id'>):number|null{
+ const month=s.meta.monthIndex,d=deskAt(s.entityBooks,b.id);
+ if(!deskDone(s,b,month))return null;
+ if(d?.completed!==undefined)return d.completed;
+ const rows=s.mortgages?.find(x=>x.id===b.id)?.history??d?.history??[],open=rows.findLastIndex(h=>!deskDone(s,b,h.month+1));
+ return rows[open+1]?.month??null;
+}
+
 /** What the last month cost a company's office, cents: its people, systems and work. */
 export function costAt(e:EntityBooks|undefined,id:number){
  const h=deskAt(e,id)?.history.at(-1) as (Row&Partial<Record<(typeof PARTS)[number]|'cost',number>>)|undefined;

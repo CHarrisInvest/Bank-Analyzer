@@ -5,6 +5,7 @@ import { Button, Checkbox, Field, Panel, Select, cx } from '@denovo/ui';
 import { useState } from 'react';
 import { useGame } from '../../state/game';
 import { useView } from '../../state/use-view';
+import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { ALL, NO_FILTERS, ownerText, shownLines, standingIn, type Filters } from './catalog-words';
@@ -89,7 +90,7 @@ function Lines({ view, catalog, asked, now }: { readonly view: BusinessesView; r
             </Button>
           </p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll plain label="Lines of business, sideways">
             <table className={cx(table.table, table.wrapHead, styles.catalog)}>
               <thead>
                 <tr>
@@ -117,7 +118,7 @@ function Lines({ view, catalog, asked, now }: { readonly view: BusinessesView; r
                 </tbody>
               ))}
             </table>
-          </div>
+          </TableScroll>
         )}
       </Panel>
       {/* Choosing a line moves the reader here; "Back to the list" returns to its row. */}

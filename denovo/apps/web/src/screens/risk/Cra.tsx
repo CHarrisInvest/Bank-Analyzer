@@ -14,6 +14,7 @@ import { useDecision, useDraft, useTopics } from '../../state/use-decision';
 import { useView } from '../../state/use-view';
 import lines from '../businesses/Businesses.module.css';
 import { catalogLink, lineName } from '../businesses/words';
+import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 
 const TOPICS = {
@@ -46,7 +47,9 @@ export function Development({ programs }: { readonly programs: CraView['programs
         <caption className={lines.caption}>Community development: what is set beside what is on the books</caption>
         <thead>
           <tr>
-            <td />
+            <th scope="col">
+              <span className="sr-only">What is measured</span>
+            </th>
             <th scope="col" className={table.num}>
               Of what is expected
             </th>
@@ -139,7 +142,7 @@ function Editor({ view, decisions }: { readonly view: CraView; readonly decision
 
       <Panel title={`An evaluation today, on the record of ${String(view.months)} ${view.months === 1 ? 'month' : 'months'}`} flush>
         {result ? (
-          <div className={table.scroll}>
+          <TableScroll plain label="An evaluation today, sideways">
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -176,7 +179,7 @@ function Editor({ view, decisions }: { readonly view: CraView; readonly decision
                 ])}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
         <p className={table.note}>
           {result
@@ -186,7 +189,7 @@ function Editor({ view, decisions }: { readonly view: CraView; readonly decision
       </Panel>
 
       <Panel title="The assessment area" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="The assessment area, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -224,7 +227,7 @@ function Editor({ view, decisions }: { readonly view: CraView; readonly decision
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>{`The area is the bank’s home county and every county where it has a branch. Its households in low- and moderate-income geographies come to ${share(view.areaLowModerate)}: lending there and to such borrowers is set against that.`}</p>
       </Panel>
 

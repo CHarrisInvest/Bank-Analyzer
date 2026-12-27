@@ -1,13 +1,15 @@
 import type { LiquidityLimit, SecuritySector } from '@denovo/config';
-import type { CapitalView, DecisionsView, FundingView, RateRiskView, SecuritiesView } from '@denovo/sim';
+import type { CapitalView, DecisionsView, FundingView, LineRules, RateRiskView, SecuritiesView } from '@denovo/sim';
 import { Panel, cx, formatMultiple } from '@denovo/ui';
 import type { ReactNode } from 'react';
 import { limitMeasureOf, share } from '../../figures';
 import { SECURITY_SECTOR_NAMES } from '../../labels';
 import { TARGET_NAMES, capitalRatioText } from '../../regulation';
 import { useView } from '../../state/use-view';
+import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 import styles from '../Markets.module.css';
+import { LineLimitsPanel } from './LineRules';
 
 /** The board's limits on liquidity, as a row names each. */
 const LIQUIDITY: Record<LiquidityLimit, { readonly name: string; readonly asks: string }> = {
@@ -31,7 +33,7 @@ interface Row {
 function Group({ title, href, where, rows, children }: { readonly title: string; readonly href: string; readonly where: string; readonly rows: readonly Row[]; readonly children?: ReactNode }) {
   return (
     <Panel title={title} flush>
-      <div className={table.scroll}>
+      <TableScroll plain label={`${title}, sideways`}>
         <table className={cx(table.table, table.wrapHead)}>
           <thead>
             <tr>
@@ -59,7 +61,7 @@ function Group({ title, href, where, rows, children }: { readonly title: string;
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p className={table.note}>
         {children} Set under <a href={href}>{where}</a>.
       </p>
@@ -73,9 +75,10 @@ interface Views {
   readonly rateRisk: RateRiskView;
   readonly securities: SecuritiesView;
   readonly decisions: DecisionsView;
+  readonly rules: LineRules;
 }
 
-function Limits({ capital, funding, rateRisk, securities, decisions }: Views) {
+function Limits({ capital, funding, rateRisk, securities, decisions, rules }: Views) {
   const lending = decisions.policies.lending;
   const appetite = lending.appetites.find((entry) => entry.id === (decisions.modes.loanPricing === 'delegated' ? lending.house.appetite : lending.appetite));
   const capitalRows: Row[] = capital.targets.byTarget.map((target) => ({ name: TARGET_NAMES[target.id], set: `At least ${share(target.target, 1)}`, stands: capital.period === null ? 'Not measured yet' : capitalRatioText(target.ratio), inside: capital.period === null ? null : !capital.targets.missed.includes(target.id) }));
@@ -85,7 +88,7 @@ function Limits({ capital, funding, rateRisk, securities, decisions }: Views) {
     return { name: LIQUIDITY[limit.id].name, set: `${LIQUIDITY[limit.id].asks} ${days ? `${String(Math.round(limit.limit))} days` : share(limit.limit)}`, stands: value === null ? 'Nothing to measure yet' : days ? `${String(Math.round(value))} days` : share(value), inside: limit.value === null ? null : !limit.breached };
   });
   const rateRows: Row[] = rateRisk.limits.map((limit) => ({
-    name: `${limit.measure === 'economicValue' ? 'Economic value of equity' : `Net interest income over ${String(rateRisk.limitMonths)} months`}, a move of ${String(limit.shock / 100)} ${limit.shock === 100 ? 'point' : 'points'}`,
+    name: `${limit.measure === 'economicValue' ? 'Economic value of equity' : `Net interest income over ${String(rateRisk.limitMonths)} months`}, a move of ${String(Math.round(limit.shock * 100))} ${Math.round(limit.shock * 100) === 1 ? 'point' : 'points'}`,
     set: `Falls no more than ${share(limit.limit)}`,
     stands: limit.worst === null ? 'Nothing to measure yet' : limit.worst < 0 ? `Falls ${share(-limit.worst)}` : `Rises ${share(limit.worst)}`,
     inside: rateRisk.judged ? !limit.outside : null,
@@ -130,6 +133,7 @@ function Limits({ capital, funding, rateRisk, securities, decisions }: Views) {
       <Group title="Lending" href="#/play/lending/pricing" where="Lending, Pricing and standards" rows={lendingRows}>
         The cap on property lending is the lending policy’s, as a multiple of the guidance on the bank’s total capital.
       </Group>
+      <LineLimitsPanel rules={rules} />
     </div>
   );
 }
@@ -140,5 +144,6 @@ export function LimitsScreen() {
   const rateRisk = useView((engine) => engine.rateRisk(), []);
   const securities = useView((engine) => engine.securities(), []);
   const decisions = useView((engine) => engine.decisions(), []);
-  return capital && funding && rateRisk && securities && decisions ? <Limits capital={capital} funding={funding} rateRisk={rateRisk} securities={securities} decisions={decisions} /> : null;
+  const rules = useView((engine) => engine.lineRules(), []);
+  return capital && funding && rateRisk && securities && decisions && rules ? <Limits rules={rules} capital={capital} funding={funding} rateRisk={rateRisk} securities={securities} decisions={decisions} /> : null;
 }

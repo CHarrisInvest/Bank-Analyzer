@@ -4,13 +4,14 @@ import { Panel, Select, cx, formatMoney, formatMoneyFull, formatPercent } from '
 import { SetAll } from '../components/SetAll';
 import { monthNameAt, share, termText } from '../figures';
 import { capital, resultText } from './businesses/family/syndications-words';
+import { TableScroll } from '../components/TableScroll';
 import table from './decision-table.module.css';
 
 
 export function OrderResults({ results, month, now }: { readonly results: LoanMarketView['results']; readonly month: number; readonly now: MonthRef }) {
   return (
     <Panel title={`What became of your orders in ${monthNameAt(now, month)}`} flush>
-      <div className={table.scroll}>
+      <TableScroll plain label={`What became of your orders in ${monthNameAt(now, month)}, sideways`}>
         <table className={cx(table.table, table.wrapHead)}>
           <thead>
             <tr>
@@ -46,7 +47,7 @@ export function OrderResults({ results, month, now }: { readonly results: LoanMa
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </Panel>
   );
 }
@@ -65,7 +66,7 @@ export function BoughtLoans({ loans, now, sells, onSell, onFocus }: { readonly l
         ) : undefined
       }
     >
-      <div className={table.scroll}>
+      <TableScroll plain label="Loans bought from other banks, sideways">
         <table className={cx(table.table, table.wrapHead)}>
           <thead>
             <tr>
@@ -108,7 +109,7 @@ export function BoughtLoans({ loans, now, sells, onSell, onFocus }: { readonly l
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p className={table.note}>The bank that sold a loan goes on collecting it. What the bank holds is sold whole. The projection holds no other banks: in it, a loan you sell goes to investors, and one that is behind stays.</p>
     </Panel>
   );

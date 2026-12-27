@@ -98,7 +98,8 @@ export const RISK_GROUP_NAMES: Record<RiskGroup, string> = {
   securities: 'Securities',
   otherOnBalance: 'Everything else on the balance sheet',
   commitments: 'Unused commitments to lend',
-  hedgeAddOn: 'What the bank’s hedges might come to be worth',
+  hedgeAddOn: 'What hedges and customers’ swaps might come to be worth',
+  otherOffBalance: 'Everything else off the balance sheet',
 };
 
 /** Ratings under the Community Reinvestment Act. */

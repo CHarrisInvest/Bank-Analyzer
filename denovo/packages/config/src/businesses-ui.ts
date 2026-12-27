@@ -50,6 +50,8 @@ export const businessesUiSchema = versioned(1, {
   orders: z.strictObject({
     says: z.record(z.string().regex(/^[A-Za-z]+(\.[a-z]+)?$/), sentence),
     parts: z.record(line, sentence),
+    /** Who decides on it from then on, where the order changes that. */
+    decides: z.strictObject({ manual: sentence, policy: sentence, delegated: sentence }),
     goes: z.record(z.string().regex(/^[A-Za-z]+(\.[a-z]+)?$/), sentence),
     rest: sentence,
   }),
@@ -69,6 +71,8 @@ export const businessesUiSchema = versioned(1, {
    */
   reasons: z.array(translation.extend({ about: z.enum(['people', 'work', 'room']) })).min(1).refine(once, TWICE),
   unknownReason: sentence,
+  /** The storm that shut the head office: of a business that stands still for it, of one it will stop as the month is played, and of those that start again by themselves where none asks for a restart. */
+  headOffice: z.strictObject({ still: sentence, stops: sentence, alone: sentence }),
   /** What keeps an open business from taking on anything new, though nothing is wrong with it, and how it is mended. */
   holds: z.record(
     z.enum(['dealer', 'ownCards', 'limit', 'behind', 'draw', 'issue', 'run', 'capital', 'newBank', 'regulator', 'ownerBills', 'ownerRestricted', 'ownerCapital', 'head', 'closed', 'program', 'full']),

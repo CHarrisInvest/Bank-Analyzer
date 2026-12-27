@@ -52,7 +52,7 @@ export function counterText(v: string | null) {
     const changes: Record<string, unknown> = JSON.parse(v);
     return Object.entries(changes)
       .map(([k, value]) => words(k) + ' ' + (typeof value === 'number' ? pct(value) : String(value)))
-      .join(' · ');
+      .join('; ');
   } catch {
     return v;
   }
@@ -68,6 +68,8 @@ export function Grid({
   select,
   empty,
   selected,
+  most = 10,
+  wide = {},
 }: {
   title: string;
   rows: Row[];
@@ -76,6 +78,10 @@ export function Grid({
   select?: (i: number) => void;
   selected?: number;
   empty?: string;
+  /** Rows shown before the table scrolls. */
+  most?: number;
+  /** Room for a column of words that are longer than most, in px. */
+  wide?: Readonly<Record<string, number>>;
 }) {
   const at = useDate();
   const { density } = useUi();
@@ -91,7 +97,7 @@ export function Grid({
           : key === 'Value' || key === 'Line'
             ? 330
             : kind === 'text'
-              ? 208
+              ? Math.max(208, wide[key] ?? 0)
               : kind === 'money'
                 ? 175
                 : 128,
@@ -126,56 +132,12 @@ export function Grid({
       rowId={(r) => String(r._row)}
       label={title}
       exportName={title}
-      height={tableHeight(Math.min(rows.length, 10) + (totals.length ? 1 : 0), density) + 20}
+      height={tableHeight(Math.min(rows.length, most) + (totals.length ? 1 : 0), density) + 20}
       {...(select ? { onSelect: (id: string) => select(Number(id)), selectedId: String(selected) } : {})}
     />
   );
 }
 
-// The detailed audit trail preserves source precision. Build it only on demand.
-function lines(data: unknown, path = '', out: Row[] = []) {
-  if (typeof data === 'string' && (data.startsWith('{') || data.startsWith('['))) {
-    try {
-      data = JSON.parse(data);
-    } catch {
-      /* Preserve the original free text. */
-    }
-  }
-  if (data !== null && typeof data === 'object') {
-    for (const [k, v] of Object.entries(data)) lines(v, path ? path + ' / ' + words(k) : words(k), out);
-  } else if (data !== undefined && data !== null)
-    out.push({ Field: path, Value: typeof data === 'number' ? data : String(data) });
-  return out;
-}
-export function Detail({
-  title,
-  data,
-  basis = 'Source units · money in cents, rates as fractions, dates as month numbers from opening.',
-}: {
-  title: string;
-  data: unknown;
-  basis?: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const [index, select] = useState(0);
-  const rows = open ? lines(data) : [];
-  return (
-    <details onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>{title}</summary>
-      {open ? (
-        <div className={css.stack}>
-          <p className={css.muted}>{basis}</p>
-          <Grid title={title} rows={rows} units={{ Value: 'text' }} select={select} selected={index} />
-          {rows[index] ? (
-            <p>
-              {rows[index].Field} · {rows[index].Value}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-    </details>
-  );
-}
 export function Pick<T extends string>({
   label,
   value,

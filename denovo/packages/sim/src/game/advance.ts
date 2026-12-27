@@ -4,7 +4,7 @@
  */
 import { ALERT_KINDS, type AlertKind } from './state';
 
-export const STOP_CONDITIONS = ['redAlert', 'anyAlert', 'quarterEnd', ...ALERT_KINDS] as const;
+export const STOP_CONDITIONS = ['redAlert', 'businessAnswer', 'anyAlert', 'quarterEnd', ...ALERT_KINDS] as const;
 export type StopCondition = (typeof STOP_CONDITIONS)[number];
 
 export interface MonthOutcome {
@@ -14,6 +14,8 @@ export interface MonthOutcome {
   readonly yearEnd: boolean;
   readonly failed: boolean;
   readonly removed?: boolean;
+  /** What came to need the player's answer in the month, by whatever name its reader gives it; left out where nobody asked. */
+  readonly answers?: readonly string[];
 }
 
 export interface AdvanceRequest {
@@ -36,6 +38,8 @@ export function stopReason(outcome: MonthOutcome, stopOn: readonly StopCondition
     if (!stopOn.includes(condition)) continue;
     if (condition === 'redAlert') {
       if (outcome.alerts.some((a) => a.severity === 'red')) return condition;
+    } else if (condition === 'businessAnswer') {
+      if (outcome.answers?.length) return condition;
     } else if (condition === 'anyAlert') {
       if (outcome.alerts.length > 0) return condition;
     } else if (condition === 'quarterEnd') {
@@ -45,6 +49,19 @@ export function stopReason(outcome: MonthOutcome, stopOn: readonly StopCondition
     }
   }
   return null;
+}
+
+/**
+ * What waits after a month and did not before it. `waits` names all that waits as the game stands; each month is set beside the one
+ * before, so what goes on waiting is told once, and what is answered and comes back is told again. Nothing of it is kept in the game.
+ */
+export function comesToWait(waits: () => readonly string[]): () => string[] {
+  let before = new Set(waits());
+  return () => {
+    const now = waits(), come = now.filter((one) => !before.has(one));
+    before = new Set(now);
+    return come;
+  };
 }
 
 export function autoAdvance<O extends MonthOutcome>(step: () => O, request: AdvanceRequest): AdvanceResult<O> {

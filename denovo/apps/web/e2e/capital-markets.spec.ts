@@ -69,6 +69,7 @@ test('takes on work, by the keyboard: what the month would make of it, over its 
   await page.getByRole('banner').getByRole('button', { name: /^Changes/ }).click();
   await expect(page.getByRole('dialog')).toContainText(`municipal issuer ${client}`);
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('banner').getByRole('button', { name: /^Changes/ })).toBeFocused();
   await expect(page.getByRole('region', { name: 'Its figures' }).first()).toContainText('1 of ');
 
   // It is closed from the same page, with what follows told first; from then on it takes no order.

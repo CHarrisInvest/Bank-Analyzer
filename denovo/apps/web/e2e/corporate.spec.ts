@@ -24,10 +24,10 @@ test('explicit bank instructions, refusal, cancellation and continuing authority
   await page.keyboard.press('Escape');
   await expect(review).toBeFocused();
   await submit(page);
-  await expect(page.getByText(/Queued · BHC/)).toBeVisible();
+  await expect(page.getByText(/^The application for a bank holding company is signed/)).toBeVisible();
   await page.getByRole('button', { name: 'Withdraw queued corporate filings' }).click();
   await submit(page);
-  await expect(page.getByText(/Queued · No election/)).toBeVisible();
+  await expect(page.getByText(/^No application is signed/)).toBeVisible();
   await tab(page, 'Board');
   await page.getByText('Change credit ceiling').click();
   await page.getByLabel('Nonperforming loans (%)').fill('25');
@@ -36,7 +36,8 @@ test('explicit bank instructions, refusal, cancellation and continuing authority
   await page.getByText('Submit for the record').click();
   await expect(page.getByRole('dialog', { name: 'Decision declined' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByText(/Excessive delinquency/).first()).toBeVisible();
+  // The board's record tells it by Home's words, with the terms it would take.
+  await expect(page.getByRole('region', { name: 'Consent and shareholder votes' })).toContainText(/The board asked for other terms for new limits on risk\. It would let too many loans fall behind\. Credit Limit [\d.]+%\./);
   await tab(page, 'Capital actions');
   const action = page.getByLabel('Capital instruction');
   await action.selectOption('ipo');
@@ -136,7 +137,7 @@ for (const kind of ['group', 'otc', 'national', 'premier'] as const)
       await page.getByLabel('Reporting scope').selectOption('parent');
       await expect(page.getByText('Double leverage')).toBeVisible();
       await page.getByLabel('Reporting scope').selectOption('consolidated');
-      await expect(page.getByText(/Y-9C ·/)).toBeVisible();
+      await expect(page.getByText(/^FR Y-9C\. /)).toBeVisible();
       await page.getByLabel('Through', { exact: true }).selectOption('5');
       await expect(page.getByText(/No parent for this close/)).toBeVisible();
     }
@@ -150,7 +151,7 @@ for (const kind of ['group', 'otc', 'national', 'premier'] as const)
     if (kind === 'group') {
       await tab(page, 'Ratings');
       await page.getByLabel('Legal entity').selectOption('1');
-      await expect(page.getByText(/Bank · /).first()).toBeVisible();
+      await expect(page.getByRole('heading', { name: / on the bank$/ }).first()).toBeVisible();
       await tab(page, 'Dividends');
       await expect(page.getByLabel('Legal entity')).toHaveValue('1');
       await expect(page.getByText('Upstream to parent')).toBeVisible();

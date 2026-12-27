@@ -1,4 +1,5 @@
-import type { briefing, review } from './corporate';
+import type { boardOf, briefing, review } from './corporate';
+import type { Waiting } from '../home-words';
 /**
  * The engine as the UI sees it (01_architecture.md §5). The game state lives on the other side
  * of this interface, in a worker; the UI sends decisions and asks for read models. Money crosses
@@ -177,6 +178,8 @@ export interface RecapView {
   /** Every alert of the run, oldest first, each with the month it was raised in. */
   readonly alerts: readonly (Alert & { readonly when: MonthRef })[];
   readonly automatedChanges: number;
+  /** What came to need the player's answer in the last month of the run, where that stop was chosen. */
+  readonly answers: readonly Waiting[];
 }
 
 /** One county's deposits and loans by who holds them, for the Markets screens. Dollars and shares. */
@@ -373,7 +376,7 @@ export interface EngineApi {
   organization():ReturnType<Engine['organization']>;
   instruments():ReturnType<Engine['instruments']>;
   distributions():ReturnType<Engine['distributions']>;
-  governance():ReturnType<Engine['governance']>;
+  governance():ReturnType<typeof boardOf>;
   ratings():ReturnType<Engine['ratings']>;
   noteDraft(patch:DecisionPatch,revision:number):Uint8Array|null;
   notes():NonNullable<ReturnType<Engine['bankNote']>>[];
@@ -405,6 +408,8 @@ export interface EngineApi {
   changeTerms(ids: readonly number[], change: TermsChange): ReturnType<Engine['changeTerms']>;
   /** What a company short of money lacks, and what paying it in does, found by playing it forward; null for one that is not short. */
   payIn(id: number): ReturnType<Engine['payIn']>;
+  /** The companies whose bills wait for their owner, each with what can be done about them, as its page and its order to pay in tell it. Found by playing each forward: slow while there is one, and kept until anything changes. */
+  owing(): ReturnType<Engine['owing']>;
   /** The terms of one business once a patch is signed, as set and as the coming month would run on them; null where the game would not take it. */
   termsAfter(id: number, patch: DecisionPatch): ReturnType<Engine['termsAfter']>;
   /** What a family of businesses shows of its own; null where its line has nothing of the kind, or it is not set up. Money in cents. */
@@ -429,6 +434,8 @@ export interface EngineApi {
   entityStatements(id: number, span?: Parameters<Engine['entityStatements']>[2], to?: number): ReturnType<Engine['entityStatements']>;
   /** What has struck the bank from outside: a storm, a supplier down, the head office shut. */
   shocks(): ReturnType<Engine['shocks']>;
+  lineRules(): ReturnType<Engine['lineRules']>;
+  groupMoney(): ReturnType<Engine['groupMoney']>;
   /** The businesses of the other banks; null in a game without them. */
   industryBusinesses(): ReturnType<Engine['industryBusinesses']>;
   /** The market in whole loans among the banks; null in a game without it. */

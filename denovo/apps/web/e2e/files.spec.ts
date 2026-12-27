@@ -35,7 +35,7 @@ test('gives orders for its borrowers together, sees them withdrawn and played, a
   await expect(page.locator(':focus')).toHaveText(/: Give orders for its borrowers\./);
   await expect(mine).toContainText('Orders for its borrowers are signed this month already.');
   const signed = page.getByRole('region', { name: /^Signed for / });
-  await expect(signed).toContainText('give orders for its files');
+  await expect(signed).toContainText('Give orders for its files.');
   await signed.getByRole('button', { name: /^Withdraw/ }).press('Enter');
   await page.getByRole('button', { name: 'Withdraw the order', exact: true }).press('Enter');
   await mine.getByRole('button', { name: words.orders.files.name }).press('Enter');

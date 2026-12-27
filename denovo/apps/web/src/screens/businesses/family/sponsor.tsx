@@ -7,6 +7,7 @@ import { NOTED } from '../../../components/noted';
 import { NumberField } from '../../../components/NumberField';
 import { TableScroll } from '../../../components/TableScroll';
 import { monthNameAt, rate, share } from '../../../figures';
+import { limitName, limitText, unmeasured } from '../../../risk-lines';
 import type { UndatedOrders } from '../../../state/signed';
 import { useView } from '../../../state/use-view';
 import table from '../../decision-table.module.css';
@@ -269,15 +270,19 @@ export function ClientBanks({ banks, now }: { readonly banks: readonly ClientBan
   );
 }
 /** What the bank may have at risk with client banks, and what it has. */
-export function BankLimits({ view, now }: { readonly view: Pick<CorrespondentView, 'limit' | 'placement' | 'expires' | 'single' | 'aggregate' | 'largest' | 'exposed' | 'rates' | 'recalled'>; readonly now: MonthRef }) {
-  const { rates } = view;
+export function BankLimits({ view, now }: { readonly view: Pick<CorrespondentView, 'limit' | 'placement' | 'expires' | 'single' | 'aggregate' | 'largest' | 'exposed' | 'rates' | 'recalled' | 'months'>; readonly now: MonthRef }) {
+  const { rates } = view, measured = view.months.length > 0;
+  const limit = (kind: 'clientOne' | 'clientAll', has: number, most: number) => {
+    const one = { kind, line: '' };
+    return <Figure label={limitName(one)} value={measured ? short(has) : unmeasured}>{measured ? limitText(one, short(most)) : ''}</Figure>;
+  };
   return (
     <Panel title="Its agreement and limits">
       <Figures className={NOTED}>
         <Figure label="Lent to each bank" value={`Up to ${short(view.limit)}`} />
         <Figure label="Placed with each bank" value={`Up to ${short(view.placement)}`}>{view.recalled > 0 ? `${short(view.recalled)} is called back and not returned yet.` : ''}</Figure>
-        <Figure label="Most at risk with one bank" value={short(view.largest)}>{`The bank’s capital allows ${short(view.single)}.`}</Figure>
-        <Figure label="At risk with all of them" value={short(view.exposed)}>{`The bank’s capital allows ${short(view.aggregate)}. Credit promised and not drawn counts.`}</Figure>
+        {limit('clientOne', view.largest, view.single)}
+        {limit('clientAll', view.exposed, view.aggregate)}
         {rates ? <Figure label="Paid on what they keep here" value={rate(rates.paid)} /> : null}
         {rates ? <Figure label="Earned on loans to them" value={rate(rates.lent)} /> : null}
         {rates ? <Figure label="Earned on what is placed" value={rate(rates.placed)} /> : null}

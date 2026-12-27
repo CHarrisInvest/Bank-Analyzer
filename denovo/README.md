@@ -9177,3 +9177,23 @@ pnpm --filter @denovo/web exec playwright test e2e/capital-markets.spec.ts e2e/t
 | Runs before it | One for each joined version: 51996397052, 51998065421, 51999121829, 52005973674, 52008939156, 52010229784, 52011551534, 52022616097 and 52025185477 passed; 52001027033, 52002387513, 52003583360 and 52004799063 found two tests the join had made untrue, one that pressed a key too soon, a cell of a table out of view as the text grows (an older fault, mended) and a new figure in an example |
 | Looked at | Every family's page in one theme at least, most in both, at 1280 and 1440 wide and at 200% text; two pages of each half by keyboard alone |
 | Known and not mended here | The way told to end a company closing in debt with clients: 57 of 63 closings as told. By the owner's decision it is mended in part F (9.35.56) |
+
+### Stage 35, parts F to H verification
+
+Phase 9 Stage 35, parts F to H, 27 December 2026. No command is new. The browser holds one test for each kind of thing and one journey for each part of the families: `e2e/journeys.spec.ts`, `e2e/interrupted.spec.ts` (the engine stopped in the middle of a signing, a save that fails, a late answer), and `e2e/looks.spec.ts`, which measures every new or changed screen: no page wider than the window, no broken word, no figure cut off, at 1280 and 1440, at 200% text, in three densities and forced colors.
+
+```sh
+pnpm exec vitest run apps/web/test/closing-clients.test.ts apps/web/test/business-frame.test.tsx apps/web/test/group-money.test.tsx
+pnpm exec vitest run packages/sim/test/over-in-views.test.ts packages/sim/test/answer-stop.test.ts apps/web/test/risk-lines.test.tsx apps/web/test/lines-beyond.test.tsx apps/web/test/reports.test.ts apps/web/test/home-words.test.tsx apps/web/test/family-news.test.ts
+pnpm exec vitest run apps/web/test/figures- apps/web/test/record-figures apps/web/test/limits-held.test.tsx apps/web/test/board-words.test.ts apps/web/test/owner-asks.test.tsx apps/web/test/owner-debts.test.ts apps/web/test/forecast-paid.test.ts apps/web/test/storm-truth.test.tsx
+pnpm --filter @denovo/web exec playwright test e2e/journeys.spec.ts e2e/interrupted.spec.ts e2e/looks.spec.ts e2e/group-money.spec.ts e2e/risk-lines.spec.ts e2e/lines-beyond.spec.ts e2e/reports.spec.ts e2e/home-delegation.spec.ts e2e/answer-stop.spec.ts
+```
+
+| Check | Result |
+|---|---|
+| The whole chain, on GitHub | Run 52141707679, tree cf26db13: 10,750 unit tests in 502 files, 353 browser tests, each once, all fourteen steps, 45 examples; both pins of the standard game |
+| Runs before it | 52069347252 (before the corrections) and 52139034757 (tree fa13d5ec) passed all but two browser tests each; 52126226427 passed whole; 52124107888, 52112225717, 52101411435 and 52096529425 ran the tests of the joined versions between. Causes found and mended: tests that pressed a key or read the page before it had moved (`journeys.spec.ts`, `performance.spec.ts`, `trust-wealth.spec.ts`: repeated on GitHub, 2 of 40 failed as the last two were, and 80 of 80 passed as they are), and a closed window that took the focus back late, a fault of the screen (`Dialog.tsx`) |
+| W13, machine idle, three runs each in turn, against Stage 34 | Mean month 796 → 806 ms; slowest quarter-end 1,152 → 1,175; forecast 153.5 → 153.7; preview 169.4 → 169.1. The save of the standard game 27.3 MB |
+| With F and G joined | Run 52050073304: 10,370 unit tests of 481 files and 239 browser tests, each once. Its comparison of the recorded examples named two figures as unknown to it, both added here; set beside Stage 34 by hand: nothing changed or lost |
+| Looked at | 72 screens outside Businesses and 90 pages of businesses in 38 games, both themes; Windows Edge is the owner's |
+| Reviews | The closing form by itself; three fresh reviewers over F to H; rechecks of each correction by fresh reviewers; a last one over the joined whole, PASS. Reports in the evidence of `phase-9-checkpoints` |

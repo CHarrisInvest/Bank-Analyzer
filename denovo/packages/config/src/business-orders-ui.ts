@@ -37,14 +37,18 @@ export const businessOrdersUiSchema = versioned(1, {
   }),
   /** Of a company short of money: what it lacks, when money works, and what follows. `cushion`: what is proposed over the least that does it, as a share of a month's cost, and the step it is rounded up to, cents. */
   payIn: z.strictObject({
-    source: sentence, cushion: z.strictObject({ over: z.number().min(0).max(1), unit: z.int().positive() }), name: sentence, sign: sentence,
+    source: sentence, cushion: z.strictObject({ over: z.number().min(0).max(1), unit: z.int().positive() }), closing: z.strictObject({ followed: z.int().positive(), ahead: z.int().positive() }), name: sentence, sign: sentence,
     owes: sentence.includes('{owes}').includes('{holds}'), under: sentence.includes('{holds}'), burns: sentence.includes('{burns}'), works: sentence.includes('{works}'), enough: sentence,
     one: sentence.includes('{amount}'), over: sentence, after: sentence.includes('{burns}'), board: sentence.includes('{amount}').includes('{payments}'), cash: sentence.includes('{amount}').includes('{payments}'),
-    never: sentence.includes('{amount}'), none: sentence, signed: sentence.includes('{signed}'), signedShort: sentence.includes('{signed}'), busy: sentence,
+    never: sentence.includes('{amount}'), none: sentence, /** Bills its own income pays, or a payment that is not taken now, after which stands why. */ earns: sentence, shut: sentence, signedNever: sentence.includes('{signed}'), busyNever: sentence,
+    /** Where no payment does it: what does. By what keeps its owner from paying enough, and by whose money it is. */
+    ways: z.strictObject({ soon: sentence, close: sentence, parent: sentence, bank: sentence, board: sentence, closing: sentence, shut: sentence }), signed: sentence.includes('{signed}'), /** The month's orders are signed: what of it is for this company, and what for others. `signedShort` and `busyNext` name the next month, and stand only where a payment then is found to do it. */ signedPart: sentence.includes('{signed}'), signedShort: sentence.includes('{signed}'), busy: sentence, busyNext: sentence,
     again: sentence.includes('{clears}'), stopsFirst: sentence.includes('{clears}'), clear: sentence.includes('{clears}'), others: sentence.includes('{clears}'),
-    /** Of one that winds down: what stands, the payment that ends it, and when nothing is left of it. */
-    winding: sentence, closes: sentence.includes('{amount}'), goesOn: sentence.includes('{amount}'), mostBoard: sentence.includes('{amount}'), mostCash: sentence.includes('{amount}'), covered: sentence, wait: sentence, tied: sentence, more: sentence.includes('{later}'), handsNow: sentence, hands: sentence.includes('{hands}'), leave: sentence,
-    ends: sentence.includes('{ends}'), slow: sentence, endless: sentence, endlessShort: sentence, tooMuch: sentence.includes('{owes}'),
+    /** Of one that winds down: what to do this month (settle, hand on, pay), what comes after, and when nothing is left of it, or why that cannot be told. */
+    /** The same where nobody can take over those it serves: `waitTied`, `waitDownTied` and `runTied`. */
+    waitTied: sentence, waitDownTied: sentence, runTied: sentence,
+    way: sentence, winding: sentence, settle: sentence, settleSigned: sentence, settleLater: sentence, closes: sentence.includes('{amount}'), goesOn: sentence.includes('{amount}'), ahead: sentence.includes('{short}'), aheadAll: sentence, mostBoard: sentence.includes('{amount}'), mostCash: sentence.includes('{amount}'), covered: sentence, coversNow: sentence, wait: sentence, waitDown: sentence, nothing: sentence, tied: sentence, incident: sentence, run: sentence, owner: sentence, far: sentence, more: sentence.includes('{later}'), handsNow: sentence, handsSigned: sentence, queued: sentence, tooFew: sentence, tooDear: sentence, hands: sentence.includes('{hands}'), leave: sentence,
+    ends: sentence.includes('{ends}'), tooMuch: sentence.includes('{owes}'),
   }),
   /** `{likely}` and `{weak}` are what it is indicated to be worth. */
   sale: z.strictObject({ buyer: sentence, worth: sentence.includes('{likely}').includes('{weak}'), unknown: sentence }),

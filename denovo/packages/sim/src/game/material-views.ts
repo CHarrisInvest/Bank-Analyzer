@@ -3,6 +3,7 @@
  * the loans kept one by one as their files show them, the bank's limits on a loan, its review
  * program, and what is queued to be done about this loan or that.
  */
+import { decideMaterial } from '../agents/assemble';
 import { committedOf } from '../bank/commitments';
 import type { LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
@@ -77,6 +78,7 @@ export interface MaterialLoansView {
   readonly loans: readonly MaterialLoanView[];
   /** Dollars: the least a loan must be to be kept one by one, the most the law lets the bank lend one borrower, and the bank's own limit. */
   readonly threshold: number;
+  /** Dollars: the law's limit on one borrower, and the bank's own as it is in force, whoever sets it. */
   readonly legalLimit: number;
   readonly houseLimit: number;
   readonly settings: { readonly program: string; readonly houseLimitShare: number; readonly participate: boolean };
@@ -120,7 +122,7 @@ export function materialLoansView(catalog: Catalog, calendar: Calendar, markets:
   const book = state.bank.loans.material;
   const { grid } = state.bank.loans;
   const capital = state.bank.capital?.totalCapital ?? Math.max(0, netAssets(catalog, state.bank.ledger.balances));
-  const { legal, house } = lendingLimits(config, capital, state.settings.material);
+  const { legal, house } = lendingLimits(config, capital, decideMaterial(catalog, state.settings.modes.materialLoans, state.settings));
   const tierNames = catalog.config.tiers.commercial.names;
   const consumerNames = catalog.config.tiers.consumer.names;
   const gradeName = (loan: MaterialLoan, grade: number) => (grade < catalog.tiers ? ((catalog.loans[loan.product]?.credit.tiers === 'consumer' ? consumerNames : tierNames)[grade] ?? '') : (config.rating.criticized[grade - catalog.tiers] ?? ''));

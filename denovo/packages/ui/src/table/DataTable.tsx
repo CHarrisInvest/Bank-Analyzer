@@ -226,7 +226,9 @@ export function DataTable<T>({
     return order.map(i => filtered[i] as typeof filtered[number]);
   }, [filtered, sorting, byId]);
   const shown = table.getVisibleLeafColumns().map((c) => byId.get(c.id) as DataColumn<T>);
-  const widths = shown.map((c) => Math.ceil(widthOf(c, columns.indexOf(c)) * scale));
+  // The widths are given for the comfortable size: larger type and wider cells want more, or a figure would lose its end.
+  const { basePx, padX } = DENSITY[density], usual = DENSITY.comfortable, grown = Math.max(1, basePx / usual.basePx), padded = Math.max(0, 2 * (padX - usual.padX));
+  const widths = shown.map((c) => Math.ceil(widthOf(c, columns.indexOf(c)) * grown * scale + padded * scale));
   const tableWidth = widths.reduce((a, b) => a + b, 0);
   const hasTotals = columns.some((c) => c.total !== undefined);
 

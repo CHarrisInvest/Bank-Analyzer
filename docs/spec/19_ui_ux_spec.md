@@ -135,7 +135,7 @@ Elsewhere motion only responds to actions (expanding rows, opening panels, confi
 | Corporate | Structure (org chart), Capital actions, Shareholders & stock, Dividends, Debt & preferred, Ratings, Board, Guidance & analysts |
 | Deals | Marketplace (map/list), My pipeline, Integration tracker, Divestitures, FDIC invitations |
 | Economy | National dashboard, Rates & curve, Consensus outlook, Fed, Regional, Disasters |
-| Industry | Competitors (all banks list), Peer group, League tables, Deals & failures, Credit unions |
+| Industry | Competitors (all banks list), Peer group, League tables, Deals & failures, Credit unions, Businesses (what the other banks earn by family, 9.35.68) |
 | Reports | Monthly, Quarterly (statements, call report/Y-9C views), Annual report, NI/EPS walk, Profitability (segment/product/branch/business), Forecast vs actual, Exports |
 | Plan | Forecast (scenarios, fan chart), Budget, Multi-period plan, Stress test |
 | History | Log timeline, Milestones, Charts of the bank's life |

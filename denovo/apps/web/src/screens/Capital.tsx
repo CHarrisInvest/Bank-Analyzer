@@ -7,10 +7,12 @@ import { NOTED } from '../components/noted';
 import { asPercent, readPercent } from '../components/NumberField';
 import { SetAll } from '../components/SetAll';
 import { share } from '../figures';
-import { nameOf } from '../names';
+import { monthsText } from '../labels';
+import { itemsByName } from '../risk-lines';
 import { CBLR_STATUS, RATIO_NAMES, RISK_GROUP_NAMES, TARGET_NAMES, capitalRatioText, categoryText } from '../regulation';
 import { useDecision, useDraft, useTopics } from '../state/use-decision';
 import { useView } from '../state/use-view';
+import { TableScroll } from '../components/TableScroll';
 import table from './decision-table.module.css';
 
 const TOPICS = {
@@ -18,19 +20,7 @@ const TOPICS = {
   cblrElected: 'Community bank leverage ratio',
 } as const;
 
-/** Items that are not a product or a class of security, by id. */
-const ITEM_NAMES: Record<string, string> = {
-  cash: 'Cash and balances at the Federal Reserve',
-  fedFundsSold: 'Federal funds sold',
-  homeLoanBankStock: 'Federal Home Loan Bank stock',
-  reserveBankStock: 'Federal Reserve Bank stock',
-  hedges: 'What dealers owe on hedges',
-  deferredTaxAssets: 'Deferred tax assets kept in capital',
-  hedgeAddOn: 'What the hedges might come to be worth',
-  otherAssets: 'Premises and other assets',
-};
-const itemName = (id: string) => ITEM_NAMES[id] ?? nameOf(id.slice(id.indexOf(':') + 1));
-const GROUPS: readonly RiskGroup[] = ['cash', 'loans', 'pastDue', 'heldForSale', 'securities', 'otherOnBalance', 'commitments', 'hedgeAddOn'];
+const GROUPS: readonly RiskGroup[] = ['cash', 'loans', 'pastDue', 'heldForSale', 'securities', 'otherOnBalance', 'commitments', 'hedgeAddOn', 'otherOffBalance'];
 
 /** The framework's standing as last measured, or what an election made since does at the next month end. */
 function frameworkText(elected: boolean, status: CapitalView['cblr']['status']): string {
@@ -71,7 +61,7 @@ function Editor({ view, elected }: { readonly view: CapitalView; readonly electe
   const measured = view.period !== null;
   const byGroup = GROUPS.map((group) => {
     const items = riskWeighted.items.filter((item) => item.group === group && (item.exposure > 0.5 || item.weighted > 0.5));
-    return { group, items, exposure: items.reduce((total, item) => total + item.exposure, 0), weighted: items.reduce((total, item) => total + item.weighted, 0) };
+    return { group, items: itemsByName(items), exposure: items.reduce((total, item) => total + item.exposure, 0), weighted: items.reduce((total, item) => total + item.weighted, 0) };
   }).filter((row) => row.items.length > 0);
 
   return (
@@ -100,7 +90,7 @@ function Editor({ view, elected }: { readonly view: CapitalView; readonly electe
           </div>
         }
       >
-        <div className={table.scroll}>
+        <TableScroll plain label="Ratios against the regulators’ lines and the bank’s own targets, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -156,7 +146,7 @@ function Editor({ view, elected }: { readonly view: CapitalView; readonly electe
               </tr>
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           {`The targets are the board’s, and yours to set in every control mode: the bank is told when it falls under one, and while lending runs by policy or by a department head no new loan takes it under its risk-based targets. Room is the assets the bank could add at its present mix before each target binds; the least is ${formatMoney(view.targets.assetsRoom)}.`}
         </p>
@@ -169,7 +159,7 @@ function Editor({ view, elected }: { readonly view: CapitalView; readonly electe
             <Figure label="Conservation buffer" value={view.buffer.value === null ? 'Not held to it' : share(view.buffer.value, 1)}>
               <span>{view.buffer.value === null ? 'A bank under the community bank leverage ratio keeps no buffer' : `${share(view.buffer.required, 1)} keeps every payout open; it may pay out ${share(view.buffer.maxPayoutShare)} of its earnings now`}</span>
             </Figure>
-            <Figure label="New-bank condition" value={view.deNovo.monthsLeft > 0 ? `${String(view.deNovo.monthsLeft)} months left` : 'Over'}>
+            <Figure label="New-bank condition" value={view.deNovo.monthsLeft > 0 ? `${monthsText(view.deNovo.monthsLeft)} left` : 'Over'}>
               <span className={view.deNovo.shortfall ? table.outside : undefined}>{view.deNovo.monthsLeft > 0 ? `Tier 1 leverage of ${share(view.deNovo.minLeverage)} or more${view.deNovo.shortfall ? ': the bank is short of it' : ''}` : ''}</span>
             </Figure>
           </Figures>
@@ -182,7 +172,7 @@ function Editor({ view, elected }: { readonly view: CapitalView; readonly electe
           <Checkbox checked={cblr} onCheckedChange={(checked) => setDraft((d) => ({ ...d, cblr: checked }))} label="Elect the community bank leverage ratio framework" />
           <p className={table.muted}>{`${frameworkText(elected, framework.status)}. The election is yours to make in every control mode.`}</p>
         </div>
-        <div className={table.scroll}>
+        <TableScroll plain label="The community bank leverage ratio, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -220,14 +210,14 @@ function Editor({ view, elected }: { readonly view: CapitalView; readonly electe
               </tr>
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           {`A bank that meets the tests is well capitalized on its leverage ratio alone and saves the risk-based schedule of its reports. One that slips with its leverage over ${share(framework.tests.leverage.grace)} keeps the framework for up to ${String(framework.graceQuartersInRowAllowed)} quarters in a row (used: ${String(framework.graceQuartersInRow)}) and ${String(framework.graceQuartersInWindowAllowed)} in any ${String(framework.windowQuarters)} (used: ${String(framework.graceQuartersInWindow)}).`}
         </p>
       </Panel>
 
       <Panel title="Risk-weighted assets" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="Risk-weighted assets, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -251,11 +241,11 @@ function Editor({ view, elected }: { readonly view: CapitalView; readonly electe
                   <td />
                   <td className={table.num}>{formatMoney(row.weighted)}</td>
                 </tr>,
-                ...(row.items.length > 1 || itemName(row.items[0]?.id ?? '') !== RISK_GROUP_NAMES[row.group]
+                ...(row.items.length > 1 || row.items[0]?.name !== RISK_GROUP_NAMES[row.group]
                   ? row.items.map((item) => (
-                      <tr key={item.id}>
+                      <tr key={item.name}>
                         <th scope="row" className={table.lead}>
-                          {itemName(item.id)}
+                          {item.name}
                         </th>
                         <td className={table.num}>{formatMoney(item.exposure)}</td>
                         <td className={table.num}>{share(item.weight)}</td>
@@ -266,7 +256,7 @@ function Editor({ view, elected }: { readonly view: CapitalView; readonly electe
               ])}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           {`On the balance sheet ${formatMoney(riskWeighted.onBalance)}, off it ${formatMoney(riskWeighted.offBalance)}: ${formatMoney(riskWeighted.total)} in all, ${share(riskWeighted.totalAssets > 0 ? riskWeighted.total / riskWeighted.totalAssets : 0)} of assets. Commitments are weighted at their conversion factors, a hedge at what it might come to be worth.`}
         </p>

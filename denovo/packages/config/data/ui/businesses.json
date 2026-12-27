@@ -175,6 +175,11 @@
       "transfer": "Hand its customers to {counterparty}.",
       "allocation.order": "Change the way they are shared among the lines."
     },
+    "decides": {
+      "manual": "decide on it yourself, by hand",
+      "policy": "let a policy decide on it",
+      "delegated": "let a department head decide on it"
+    },
     "parts": {
       "policy": "set its terms",
       "renew": "renew its agreement",
@@ -315,6 +320,11 @@
     { "code": "No recoverable servicing value", "says": "Servicing the loans it was to sell would not pay.", "about": "work" },
     { "code": "Funded limits", "says": "The sale would have broken the bank’s own limits.", "about": "work" }
   ],
+  "headOffice": {
+    "still": "A storm shut the head office. Every business of the bank stands still until its people are back.",
+    "stops": "It stops as the month is played, until the head office’s people are back at work in {month}: start it then, on its page",
+    "alone": "The businesses that stand still for it take up their work again by themselves."
+  },
   "unknownReason": "It took nothing new, and its own records do not say why.",
   "holds": {
     "dealer": { "says": "The swap dealer of its agreement has failed, and the agreement can name no other: started again or not, nothing new can be signed under it.", "mend": "Find another dealer for the swaps that stand open, or end them, and close the business." },
@@ -322,7 +332,7 @@
     "limit": { "says": "The bank’s capital, or its own limit on one borrower, is too small for a line as large as its agreement has it.", "mend": "Raise the bank’s capital, or its limit on one borrower.", "to": "/play/bank/capital" },
     "behind": { "says": "A borrower is behind, has failed or has drawn more than its collateral carries, and while that lasts its rule opens no line.", "mend": "Set by hand among its terms, it may." },
     "draw": { "says": "A draw waits to be paid, and while it does its rule opens no line.", "mend": "Set by hand among its terms, it may." },
-    "issue": { "says": "One issue may take only a part of the capital of whoever signs it, and that is less than the smallest issue clients bring: it can sign for none.", "mend": "Closing it ends what it costs." },
+    "issue": { "says": "One issue may take only a part of the capital of whoever signs it, and that is less than the smallest issue clients bring: it can sign for none.", "mend": "More capital for whoever signs mends it: a company is paid under Corporate, and the bank raises its own there. Closing it ends what it costs.", "to": "/play/corporate/structure" },
     "run": { "says": "The bank’s depositors are leaving.", "mend": "It takes on new business again once they have stopped.", "to": "/play/bank/liquidity" },
     "capital": { "says": "The bank is not well capitalized.", "mend": "Bring the bank’s capital back over that line.", "to": "/play/bank/capital" },
     "newBank": { "says": "The bank is under the capital that is asked of a new bank.", "mend": "Bring the bank’s leverage ratio back over that line.", "to": "/play/bank/capital" },
@@ -383,6 +393,7 @@
     { "code": "Lacks unencumbered parent cash", "says": "The holding company has too little cash that is free." },
     { "code": "Restore capital, cash or board confidence before expanding", "says": "The board says no for now: capital, cash or its confidence in you is too low to expand.", "mend": "Raise capital or cash, or win the board’s confidence back, and propose it again.", "to": "/play/corporate/board" },
     { "code": "Risk exceeds mandate", "says": "The board says it is too large for the bank. Ask for a smaller sum, or for one that pays back sooner.", "mend": "Choose a way that costs less, or raise the owner’s equity.", "to": "/play/corporate/board" },
+    { "code": "Board confidence allows no payment", "says": "The board’s confidence in you is too low: it agrees to no sum, however small." },
     { "code": "No majority of outstanding common", "says": "The shareholders voted it down.", "mend": "Win the shareholders over, or choose a way that needs no vote of theirs.", "to": "/play/corporate/stock" },
     { "code": "Within mandate", "says": "The board has not approved it." },
     { "code": "Public welfare limit", "says": "It would take the bank’s community development holdings over what the law allows of its capital." },
@@ -398,7 +409,7 @@
     { "code": "Unfunded commitment", "says": "The company has too little cash of its own. Its owner is to put more in first." },
     { "code": "Trapped cash or deficit", "says": "The company has not earned that much, or does not have it in cash." },
     { "code": "Over what it may send home", "says": "It is more than the company can send home and still meet the month ahead." },
-    { "code": "Outstanding operating arrears", "says": "The company has bills past their date. They are paid before anything is lent to it." },
+    { "code": "Outstanding operating arrears", "says": "In the month the loan is for, the company would still owe others money: bills its cash does not reach, or what it holds back from its merchants out of their card sales. The bank lends to a company only where it owes nobody else." },
     { "code": "No market quote or fee cover", "says": "The company cannot cover what the loan would cost for the month." },
     { "code": "Reg W collateral or limit", "says": "The bank may lend its own companies only so much, and only against cash they already hold." },
     { "code": "Statutory capital", "says": "It would leave the insurer with less capital than its state requires." },
@@ -434,6 +445,7 @@
     { "code": "Share issues left out", "says": "Your bounds leave out issues of shares." },
     { "code": "Stressed market", "says": "The market is too unsettled for more." },
     { "code": "House pace", "says": "It has taken as many as it does in a month." },
+    { "code": "Nothing may be written", "says": "Your bound lets it write nothing." },
     { "code": "Platform capacity", "says": "The platform has no room for its accounts." },
     { "code": "Cash for the conversion", "says": "There is too little cash to bring its accounts over." },
     { "code": "Grade", "says": "Its credit is weaker than your rule takes." },

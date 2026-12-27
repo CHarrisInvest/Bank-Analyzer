@@ -19,7 +19,7 @@ import {underwritingValuation} from './capital-markets-economics';
 import {communityView} from './community-view';
 import {dividendRoom,earmarked,wanting} from './community';
 import {costAt,deskAt,owedBefore,woundDown} from './companies';
-import {homeBar,mostAtOnce} from './settle';
+import {homeBar,mostAtOnce,submitEntities} from './settle';
 import {closersOf,dividendCeiling,dueOf,owedAt,titleCompanyBars,type Desk as TitleCompanyDesk} from './title-company';
 import {openFiles,sum as total} from './title-company-book';
 import {studyTitleCompany,titleValuation} from './title-company-economics';
@@ -53,7 +53,7 @@ import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
 import { exposure, liquidity, powers, profile, readiness } from './powers';
 import { moneyOf } from './restart';
-import { standing } from './standing';
+import { finished, hostOf, standing } from './standing';
 
 import { leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { periodRecord, type Ledger } from '../accounting/ledger';
@@ -99,7 +99,22 @@ function supportFor(c: Catalog, s: GameState, b: BusinessCase, lacks: number) {
     (b.status === 'suspended' ? 'Nobody closes it for you: until it is given capital or closed, its unpaid bills grow with each month’s costs, all of it the group’s loss.' : '') };
 }
 
-function subsidiary(c: Catalog, s: GameState, id: number, markets?: MarketModel | null) {
+/** What waits in a company until its owner decides: bills past their date that a company at work has not the cash for, or what is left in one that is over, to be sent home. What its owner can do about the bills is `payIn`'s to say, and no other's. */
+export interface OwnerAsked {
+  readonly what: 'pay' | 'send';
+  /** Orders for the group's money are signed this month already, for others: this one goes with them only if they are withdrawn, or next month. */
+  readonly busy: boolean;
+}
+/** Null where nothing waits: an order for it is signed, or what is left in it may not go home now. */
+function ownerAsked(c: Catalog, regional: RegionalModel | null, s: GameState, b: BusinessCase, over: boolean, home: number): OwnerAsked | null {
+  const { id } = b, month = s.meta.monthIndex, books = s.entityBooks, pending = books?.pending ?? [];
+  if (!books || pending.some((o) => o.id === id)) return null;
+  const busy = pending.length > 0, goes = () => submitEntities(c, regional, { ...s, entityBooks: { ...books, pending: [] } }, [{ id, month, action: 'distribute', amount: home }]) === null;
+  if (over) return home > 0 && goes() ? { what: 'send', busy } : null;
+  return b.status === 'effective' && !b.pending && owedBefore(s, id, month) > moneyOf(c, s, id) ? { what: 'pay', busy } : null;
+}
+
+function subsidiary(c: Catalog, s: GameState, id: number, markets?: MarketModel | null, regional: RegionalModel | null = null) {
   const x = s.entityBooks?.children.find((x) => x.scope === id);
   if (!x) return null;
   const row = x.history.at(-1);
@@ -139,6 +154,7 @@ function subsidiary(c: Catalog, s: GameState, id: number, markets?: MarketModel 
     distributionBar: spareNow ? homeBound : why,
     waiting: homeBound ? spareNow : 0,
     support,
+    asked: b ? ownerAsked(c, regional, s, b, wound, homeBound ? 0 : spareNow) : null,
     id: x.id,
     owner: x.owner,
     since: x.since,
@@ -292,6 +308,8 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
       id: c.id,
       line: c.terms.line,
       status: c.status,
+      /** There once nothing of it is left: many a desk is closed each month after that too, with nothing in it. */
+      ...(c.status === 'runoff' && finished(s, c, hostOf(catalog, s, c)) ? { over: true as const } : {}),
       earliest: c.earliest,
       effective: c.effective,
       ...(c.relicensing?{relicensing:c.relicensing}:{}),
@@ -385,7 +403,7 @@ export function businessView(
       const bars = powers(catalog, regional, state, p, c.terms.route.mode);
       bars.push(...agencyBars(state,c),...insurerBars(catalog,state,c),...wealthBars(catalog,state,c));
       if (providerDue(state,c)) bars.push('Outside provider will terminate at the next lock');
-      const entity = subsidiary(catalog, state, c.id, markets);
+      const entity = subsidiary(catalog, state, c.id, markets, regional);
 
       const constraints = readiness(c, cash);
       if((c.terms.merchant||c.terms.platform||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.correspondent)&&!state.entityBooks?.services?.desks.some(d=>d.id===c.id))constraints.funding=false;

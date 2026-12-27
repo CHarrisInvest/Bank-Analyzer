@@ -1,15 +1,19 @@
 import { Briefing } from './corporate/Briefing';
 import { TableScroll } from '../components/TableScroll';
-import { DECISION_AREAS, MANAGEMENT_STYLES, playerDefaults, type ControlMode, type DecisionArea, type ManagementStyle } from '@denovo/config';
-import type { DecisionPatch, DecisionsView } from '@denovo/sim';
+import { DECISION_AREAS, homeUi, MANAGEMENT_STYLES, playerDefaults, type ControlMode, type DecisionArea, type ManagementStyle } from '@denovo/config';
+import type { DecisionPatch, DecisionsView, DeskTerms } from '@denovo/sim';
 import { Button, Panel, SegmentedControl, Select, cx } from '@denovo/ui';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
+import { joinPlans, MODE_LABELS, modeRows, modesAsked, type BusinessModes } from '../home-words';
 import { ChangeList } from '../components/ChangeList';
 import { DecisionPage } from '../components/DecisionPage';
 import { AREA_NAMES, monthName, STYLE_NAMES, STYLE_NOTES } from '../labels';
 import { useGame } from '../state/game';
+import { useAsk } from '../state/use-ask';
 import { useDecision, useDraft } from '../state/use-decision';
 import { useView } from '../state/use-view';
+import business from './businesses/Businesses.module.css';
+import type { BusinessesView } from './businesses/words';
 import table from './decision-table.module.css';
 
 const MODES = [
@@ -46,17 +50,28 @@ function styleOf(modes: Readonly<Record<DecisionArea, ControlMode>>): Management
 /** By area: who is to decide it, where that has been chosen here and not yet applied. */
 const EMPTY: Partial<Record<DecisionArea, ControlMode>> = {};
 
-function Editor({ view }: { readonly view: DecisionsView }) {
+const NONE: BusinessModes = {};
+const STAFFING_FOLLOWS: Readonly<Record<'loanPricing' | 'mortgageSales', string>> = { loanPricing: AREA_PAGES.loanPricing.href, mortgageSales: AREA_PAGES.mortgageSales.href };
+
+function Editor({ view, businesses, terms }: { readonly view: DecisionsView; readonly businesses: BusinessesView; readonly terms: readonly DeskTerms[] }) {
   const shell = useGame((s) => s.shell);
-  const [draft, setDraft, reset] = useDraft(EMPTY);
+  const [draft, setDraft, resetAreas] = useDraft(EMPTY), [own, setOwn, resetOwn] = useDraft(NONE);
+  const reset = useCallback(() => { resetAreas(); resetOwn(); }, [resetAreas, resetOwn]);
   const modes = { ...view.modes, ...draft };
   const style = styleOf(modes);
   const applied = styleOf(view.modes);
-  const patch = useMemo<DecisionPatch | null>(() => {
+  const areas = useMemo<DecisionPatch | null>(() => {
     const changed = Object.fromEntries(DECISION_AREAS.filter((area) => draft[area] !== undefined && draft[area] !== view.modes[area]).map((area) => [area, draft[area] as ControlMode]));
     return Object.keys(changed).length > 0 ? { modes: changed } : null;
   }, [draft, view.modes]);
-  const decision = useDecision(patch, reset);
+  // A business that follows staffing as it changes hands is not set by itself in the same step.
+  const rows = modeRows(businesses, terms, own, view.modes, modes.staffing), asked = modesAsked(rows), key = asked.length > 0 ? JSON.stringify(asked) : '';
+  const plan = useAsk(async (engine) => joinPlans(await Promise.all(asked.map(({ ids, mode }) => engine.changeTerms(ids, { mode })))), key, 0);
+  const refused = key === '' ? [] : (plan.value?.refused ?? []), signed = key === '' ? null : (plan.value?.patch ?? null);
+  const patch = useMemo<DecisionPatch | null>(() => (areas || signed ? { ...areas, ...signed } : null), [areas, signed]);
+  const toldOf = ({ id, why }: { readonly id: number; readonly why: string }) => `${rows.find((row) => row.id === id)?.name ?? 'One business'}: ${why}`;
+  const first = refused[0], wrong = key === '' ? null : plan.failed ? 'What would change could not be read. Choose again.' : plan.value === null ? homeUi.delegation.asking : signed === null && first ? toldOf(first) : null;
+  const decision = useDecision(wrong ? null : patch, reset, { problem: wrong, dirty: patch !== null || key !== '' });
   if (!shell) return null;
   const automated = shell.changes.filter((c) => c.mode !== 'manual');
 
@@ -66,7 +81,7 @@ function Editor({ view }: { readonly view: DecisionsView }) {
         <div className={table.stack}>
           <p>A style sets all areas at once. Hands-on uses Manual throughout, Balanced combines policies and managers, and Chair delegates every area. You can change individual rows before applying.</p>
           <p>These modes apply only to the recurring areas below. Keep signed dividend terms or change them in <a href="#/play/corporate/dividends">Dividends</a>. Strategic instructions always require a separate decision.</p>
-          <div role="group" aria-label="Set all recurring areas">
+          <div role="group" aria-label="Set all recurring areas" className={table.moves}>
             {MODES.map(mode => <Button key={mode.value} onClick={() => setDraft(Object.fromEntries(DECISION_AREAS.map(area => [area, mode.value])))}>Set all to {mode.label}</Button>)}
           </div>
           <Select
@@ -76,7 +91,7 @@ function Editor({ view }: { readonly view: DecisionsView }) {
             onValueChange={(next) => (next === CUSTOM ? undefined : setDraft({ ...playerDefaults.styles[next] }))}
             options={[...MANAGEMENT_STYLES.map((s) => ({ value: s, label: STYLE_NAMES[s] })), ...(style ? [] : [{ value: CUSTOM as ManagementStyle, label: 'Your own mix' }])] as { value: ManagementStyle; label: string }[]}
           />
-          <p>In force now — {applied ? STYLE_NAMES[applied] : 'Your own mix'}. {patch ? 'The selections below are proposed.' : ''}</p>
+          <p>In force now: {applied ? STYLE_NAMES[applied] : 'Your own mix'}. {patch ? 'The selections below are proposed.' : ''}</p>
           <p className={table.muted}>{style ? STYLE_NOTES[style] : 'A mix of modes you have chosen area by area.'}</p>
         </div>
       </Panel>
@@ -98,8 +113,8 @@ function Editor({ view }: { readonly view: DecisionsView }) {
                     <a href={AREA_PAGES[area].href}>{AREA_NAMES[area]}</a>
                   </th>
                   <td className={table.prose}>{AREA_PAGES[area].covers}</td>
-                  <td>
-                    {modes[area] !== view.modes[area] ? <p>In force — {MODES.find(option => option.value === view.modes[area])?.label}</p> : null}
+                  <td className={table.prose}>
+                    {modes[area] !== view.modes[area] ? <p>{`${MODE_LABELS[view.modes[area]]} is in force until you apply this.`}</p> : null}
                     <SegmentedControl label={`Who decides ${AREA_NAMES[area].toLowerCase()}`} value={modes[area]} onValueChange={(mode) => setDraft((d) => ({ ...d, [area]: mode }))} options={MODES} />
                   </td>
                 </tr>
@@ -107,6 +122,70 @@ function Editor({ view }: { readonly view: DecisionsView }) {
             </tbody>
           </table>
         </TableScroll>
+      </Panel>
+      <Panel title={homeUi.delegation.title} flush>
+        {rows.length === 0 ? (
+          <p className={table.note}>{homeUi.delegation.none}</p>
+        ) : (
+          <>
+            <div className={table.noteBlock}>
+              <p>{homeUi.delegation.says}</p>
+              <div role="group" aria-label="Set every business" className={table.moves}>
+                {MODES.map((mode) => (
+                  <Button key={mode.value} disabled={!rows.some((row) => row.why === null)} onClick={() => setOwn(Object.fromEntries(rows.filter((row) => row.why === null).map((row) => [row.id, mode.value])))}>
+                    {homeUi.delegation.all.replace('{mode}', mode.label)}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            {signed !== null && refused.length > 0 ? (
+              <div className={table.noteBlock} role="status">
+                <p>{homeUi.delegation.left}</p>
+                {refused.map((one) => (
+                  <p key={one.id} className={table.outside}>
+                    {toldOf(one)}
+                  </p>
+                ))}
+              </div>
+            ) : null}
+            <TableScroll label={homeUi.delegation.title}>
+              <table className={table.table}>
+                <thead>
+                  <tr>
+                    <th scope="col">Business</th>
+                    <th scope="col">Decided by</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      <th scope="row" className={table.lead}>
+                        <a className={business.link} href={row.link}>
+                          {row.name}
+                        </a>
+                      </th>
+                      <td className={table.prose}>
+                        {row.why === null && row.mode !== null ? (
+                          <>
+                            {row.mode !== row.saved && row.saved !== null ? <p>{`${MODE_LABELS[row.saved]} is in force until you apply this.`}</p> : null}
+                            <SegmentedControl label={`Who decides on ${row.name}`} value={row.mode} onValueChange={(mode) => setOwn((all) => ({ ...all, [row.id]: mode }))} options={MODES} />
+                          </>
+                        ) : (
+                          <>
+                            {row.mode !== null ? <p>{MODE_LABELS[row.mode]}</p> : null}
+                            <p className={table.muted}>
+                              {row.why} {row.area ? <a className={business.link} href={STAFFING_FOLLOWS[row.area]}>{`Go to ${AREA_NAMES[row.area].toLowerCase()}`}</a> : null}
+                            </p>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableScroll>
+          </>
+        )}
       </Panel>
       <Panel title={shell.lastMonth ? `Done for you in ${monthName(shell.lastMonth.month)}` : 'Done for you'}>
         <Briefing />
@@ -118,5 +197,6 @@ function Editor({ view }: { readonly view: DecisionsView }) {
 
 export function DelegationScreen() {
   const view = useView((engine) => engine.decisions(), []);
-  return view ? <Editor view={view} /> : null;
+  const businesses = useView((engine) => engine.businesses(), []), terms = useView((engine) => engine.deskTerms(), []);
+  return view && businesses && terms ? <Editor view={view} businesses={businesses} terms={terms} /> : null;
 }

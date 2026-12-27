@@ -40,7 +40,7 @@ test('bids for a program within what its company takes, spends on finding custom
   await mine.getByRole('button', { name: /^Bid for the program in / }).press('Enter');
   await expect(page.locator(':focus')).toHaveText(/: Bid for the program that asks\./);
   await expect(mine).toContainText('An order for one of its programs is signed this month already.');
-  await expect(signed(page)).toContainText('give an order for one of its programs');
+  await expect(signed(page)).toContainText('Give an order for one of its programs.');
   await signed(page).getByRole('button', { name: /^Withdraw/ }).press('Enter');
   await page.getByRole('button', { name: 'Withdraw the order', exact: true }).press('Enter');
 
@@ -88,7 +88,7 @@ test('calls back what is placed with client banks, and hands them over once it c
   await expect(mine.getByText(/^Over the next 12 months/)).toBeVisible();
   await mine.getByRole('button', { name: /^Call it back in / }).press('Enter');
   await expect(page.locator(':focus')).toHaveText(/: Call back what is placed with client banks\./);
-  await expect(signed(page)).toContainText('give orders for its client banks');
+  await expect(signed(page)).toContainText('Give orders for its client banks.');
   await play(page);
   await expect(mine).toContainText('Nothing is placed with client banks now.');
   await close(page);

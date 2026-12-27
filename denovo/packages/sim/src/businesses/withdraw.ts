@@ -9,7 +9,7 @@
  * back is taking it out, with the board's minute of it. A few replace what stands as they are signed: that is kept until
  * the lock (`game/kept.ts`) and put back. An order of a game saved by a build that kept nothing stands, and `why` says so.
  */
-import type { AllocationOrder, BusinessCase, BusinessCommand, EntityOrder, ServiceEdits } from '@denovo/config';
+import type { AllocationOrder, BusinessCase, BusinessCommand, ControlMode, EntityOrder, ServiceEdits } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { DecisionPatch } from '../game/decisions';
 import { boxesWithout, dropKept, keptOf, SERVICE_FIELDS } from '../game/kept';
@@ -19,6 +19,7 @@ import { terms as licenseTerms } from './agency-license';
 import { proposal } from './lifecycle';
 import type { Desk } from './service';
 import { fundingProposal } from './settle';
+import { handed, LINES, serviceHanded } from './who-decides';
 
 /** The desks that keep a month's order whole, in `pending`, until the month is locked: by the order's key, where they are. */
 const BOOKS = {
@@ -41,6 +42,8 @@ export interface SignedOrder extends OrderRef {
   readonly patch: DecisionPatch;
   /** Why it cannot be withdrawn, whatever stands beside it; null where it can. */
   readonly why: string | null;
+  /** For a desk with a mode of its own: who decides on it with the order, where that changes, and whether any other of its terms does. */
+  readonly terms?: { readonly mode: ControlMode | null; readonly changed: boolean };
 }
 type Entry = SignedOrder & { /** Takes the order out of a copy of the game. */ readonly undo: ((s: GameState) => void) | null };
 
@@ -143,7 +146,19 @@ function entityOrders(c: Catalog, s: GameState): Entry[] {
   });
 }
 
-function deskOrders(s: GameState): Entry[] {
+/** The same of a company's desk, whose order may name a policy or not. */
+function ownTerms(c: Catalog, s: GameState, book: string, d: object): Pick<SignedOrder, 'terms'> {
+  const kind = LINES.find((line) => line === book), desk = d as Parameters<typeof handed>[3], asked = desk.pending?.policy;
+  return kind && asked ? { terms: termsAsked(desk.policy, asked, (mode) => handed(c, s, kind, desk, mode)) } : {};
+}
+type Policy = { readonly mode: ControlMode };
+const plainOf = (policy: object) => JSON.stringify(Object.fromEntries(Object.entries(policy).filter(([, value]) => value !== undefined).sort(([a], [b]) => (a < b ? -1 : 1))));
+/** What an order changes in a desk's terms. Given to another to decide, it goes on with what is in force (26 §1): that is no other change. */
+function termsAsked(prior: Policy, asked: Policy, handedOver: (mode: ControlMode) => Policy): NonNullable<SignedOrder['terms']> {
+  const mode = asked.mode === prior.mode ? null : asked.mode, now = plainOf(asked);
+  return { mode, changed: mode === null ? now !== plainOf(prior) : now !== plainOf({ ...prior, mode }) && now !== plainOf(handedOver(mode)) };
+}
+function deskOrders(c: Catalog, s: GameState): Entry[] {
   const month = s.meta.monthIndex, line = (id: number) => s.businesses.cases.find((b) => b.id === id)?.terms.line ?? null;
   type Row = { id: number; pending?: { month: number } | undefined };
   const drop = <T extends Row>(rows: readonly T[], id: number) => rows.map((d) => (d.id === id ? without(d, 'pending') : d));
@@ -155,7 +170,7 @@ function deskOrders(s: GameState): Entry[] {
     })),
     ...(Object.keys(BOOKS) as DeskKey[]).flatMap((key) =>
       found(s.entityBooks?.[BOOKS[key]]).map((d): Entry => ({
-        key, action: 'order', id: d.id, line: line(d.id), patch: { [key]: d.pending }, why: null,
+        key, action: 'order', id: d.id, line: line(d.id), patch: { [key]: d.pending }, why: null, ...ownTerms(c, s, BOOKS[key], d),
         undo: (x) => { const at = BOOKS[key], rows = x.entityBooks?.[at]; if (x.entityBooks && rows) x.entityBooks = { ...x.entityBooks, [at]: drop(rows as readonly Row[], d.id) }; },
       })),
     ),
@@ -179,6 +194,7 @@ function serviceOrders(s: GameState): Entry[] {
     } as ServiceEdits['lines'][number];
     return [{
       key: 'service', action: 'order', id: d.id, line: s.businesses.cases.find((b) => b.id === d.id)?.terms.line ?? null, patch: { service: { month: s.meta.monthIndex, lines: [row] } }, why: kept ? null : LOST_RECORD,
+      ...(kept ? { terms: termsAsked(kept.policy, policy, (mode) => serviceHanded(s, { ...d, policy: kept.policy }, mode)) } : {}),
       undo: kept ? (x) => {
         editDesk(x, d.id, (y) => put(y, kept, SERVICE_FIELDS));
         dropKept(x, 'service', d.id);
@@ -220,7 +236,7 @@ function treasuryOrders(s: GameState): Entry[] {
 
 /** Every order signed for the month about to be played, by the desk, the business or the company it is for. The state does not hold the order they were signed in. */
 function entries(c: Catalog, s: GameState): Entry[] {
-  return [...deskOrders(s), ...serviceOrders(s), ...treasuryOrders(s), ...businessOrders(c, s), ...entityOrders(c, s)];
+  return [...deskOrders(c, s), ...serviceOrders(s), ...treasuryOrders(s), ...businessOrders(c, s), ...entityOrders(c, s)];
 }
 const proposes = (e: OrderRef) => e.key === 'business' && (e.action === 'launch' || e.action === 'convert');
 const isRef = (a: OrderRef) => (b: OrderRef) => a.key === b.key && a.action === b.action && a.id === b.id;

@@ -67,6 +67,13 @@ export function issueRoom(c: Catalog, t: Signed, capital: number, company: boole
   };
 }
 
+/** What more capital a company that buys whole issues needs before it can sign the smallest its clients bring, and the usual one; null for one that can, and for any other company. */
+export function capitalShort(c: Catalog, t: BusinessTerms, equity: number): { readonly least: number; readonly usual: number } | null {
+  if (!t.underwriter) return null;
+  const least = carrying(c, t, leastOf(c, t.line)) - equity;
+  return least > 0 ? { least, usual: carrying(c, t, usualOf(c, t.line)) - equity } : null;
+}
+
 export interface FirstCapital {
   /** Cents. */
   readonly amount: number;

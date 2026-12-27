@@ -11,6 +11,7 @@ import * as homes from '../../../packages/sim/bin/servicing';
 import { engine, play, sign } from '../../../packages/sim/bin/treasury';
 import { openTrust } from '../../../packages/sim/bin/trust';
 import { advice, network, openWealth, partner, team } from '../../../packages/sim/bin/wealth';
+import { endedIn } from '../../../packages/sim/src/businesses/companies';
 import { Policies } from '../src/screens/businesses/family/agency';
 import { noneText } from '../src/screens/businesses/family/agency-words';
 import { monthRows, short } from '../src/screens/businesses/family/clients-words';
@@ -140,8 +141,9 @@ describe('mortgage banking and servicing', () => {
     expect([rowsOf(s).lost, /\$\d/.test(need(rowsOf(s).away)) && rowsOf(s).away !== '$0']).toEqual(['$0', true]);
     homes.sign(s, close(s));
     homes.play(s, 14);
-    // A year on nothing of it was for want of room, and the bank makes no such loan: its closing says that.
-    expect([rowsOf(s).lost, rowsOf(s).away !== '$0', need(m(s).months.at(-1)).record.locked]).toEqual([undefined, true, 0]);
+    // In its last month nothing of it was for want of room, and the bank makes no such loan: its closing says that. The page tells its last year, and no month after its end.
+    expect([rowsOf(s).lost, rowsOf(s).away !== '$0', need(m(s).months.at(-1)).record.locked]).toEqual(['$0', true, 0]);
+    expect(need(m(s).months.at(-1)).record.month).toBe(endedIn(s, { id: 1 }));
     expect(need(lendingUi.mortgage.how.find((one) => one.title === 'Closing it')).says).toMatch(/makes no more loans of this kind/);
   });
   it('counts all it turned away while it buys, and nothing less for what it bought', () => {

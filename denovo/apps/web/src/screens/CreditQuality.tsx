@@ -8,6 +8,7 @@ import { NumberField, asPercent, readPercent } from '../components/NumberField';
 import { CREDIT_DRIVER_NAMES, LOAN_FAMILY_NAMES } from '../labels';
 import { useDecision, useDraft, useTopics, useWhoDecides, type ModePatch } from '../state/use-decision';
 import { useView } from '../state/use-view';
+import { TableScroll } from '../components/TableScroll';
 import table from './decision-table.module.css';
 
 type Driver = NonNullable<CreditQualityView['drivers']>[number];
@@ -72,7 +73,7 @@ function Drivers({ view }: { readonly view: CreditQualityView }) {
   const { concentration: c } = view;
   return (
     <Panel title="What is moving losses" flush>
-      <div className={table.scroll}>
+      <TableScroll plain label="What is moving losses, sideways">
         <table className={table.table}>
           <thead>
             <tr>
@@ -103,7 +104,7 @@ function Drivers({ view }: { readonly view: CreditQualityView }) {
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p className={table.note}>
         Commercial real estate lending is {multiple(c.commercialRealEstate)} total capital (supervisors’ guidance: {multiple(c.commercialRealEstateGuidance)}), and construction and land lending {multiple(c.construction)} (guidance:{' '}
         {multiple(c.constructionGuidance)}). {c.multiple > 1 ? `The bank is past the guidance, so its property loans answer ${multiple(c.multiple)} as sharply to the economy.` : 'Past either, the bank’s property loans answer more sharply to the economy.'}

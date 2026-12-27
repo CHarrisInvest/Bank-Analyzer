@@ -1,3 +1,4 @@
+import { linesForecast, type LinesForecast } from '../businesses/forecast-lines';
 import { heldApart } from '../businesses/held-apart';
 import {brokerAvailable} from '../businesses/brokerage-books';
 /**
@@ -1162,6 +1163,8 @@ export interface ForecastView {
   readonly failure: { readonly month: MonthRef; readonly reason: 'liquidity' | 'capital' } | null;
   /** The economy the forecast ran on, month by month; null in a game whose rates are frozen. */
   readonly economy: Readonly<Record<ForecastEconomySeries, readonly number[]>> | null;
+  /** The lines of business on the same path, by the same periods. */
+  readonly lines: LinesForecast;
   /** For each of the bank's own capital targets (10 §4.5), the first month of the forecast its ratio falls under it; null where it never does. */
   readonly capitalTargets: readonly { readonly id: CapitalTarget; readonly target: number; readonly missedFrom: MonthRef | null }[];
 }
@@ -1171,7 +1174,8 @@ export function forecastView(catalog: Catalog, calendar: Calendar, state: GameSt
   const months = forecast.reports.map(s => point(calendar, s));
   const byYear = forecast.requestedMonths > 24;
   const first = forecast.months[0]?.month ?? 0;
-  const periods = calendarSpans(calendar, first, first + months.length - 1, byYear ? 'year' : 'quarter').map(span => {
+  const spans = calendarSpans(calendar, first, first + months.length - 1, byYear ? 'year' : 'quarter');
+  const periods = spans.map(span => {
     const end = months[span.to - first] as MonthPoint;
     const period = financialPeriod(forecast.reports.slice(span.from - first, span.to - first + 1));
     const label = byYear ? String(end.month.year) : calendar.quarterLabel(monthIndex(span.to));
@@ -1211,6 +1215,7 @@ export function forecastView(catalog: Catalog, calendar: Calendar, state: GameSt
     common:forecast.common??[],
     valuation:forecast.valuation??[],
     start: last ? point(calendar, reportingMonth(catalog, state.bank.ledger, last)) : null,
+    lines: linesForecast(catalog, state, forecast, spans.map((span) => ({ from: span.from - first, to: span.to - first })), periods.map((period) => period.net)),
     periods,
     months,
     failure: forecast.failure ? { month: monthRef(calendar, forecast.failure.month), reason: forecast.failure.reason } : null,

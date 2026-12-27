@@ -1,0 +1,182 @@
+{
+  "schemaVersion": 1,
+  "waits": {
+    "title": "Waits for you",
+    "says": "Nothing here goes on until you decide. Signing is on the page of each business.",
+    "go": "Go to {name}",
+    "owes": "It is winding down and owes {amount}. Its page says what to do this month",
+    "clear": "It is winding down and owes nothing now. Its page says what to do this month",
+    "nothing": "Nothing waits for you now.",
+    "dates": "Dates ahead",
+    "none": "No business waits for you, and none has a date ahead.",
+    "renewal": "Its approval runs out unless you renew it in that month",
+    "unpaid": "It has bills past their date and too little of its own to pay them. Its owner can pay in what it lacks, by an order on its page",
+    "unpaidHere": "It has bills past their date and too little of its own to pay them. Its owner can pay in what it lacks, by the order for that on this page",
+    "unpaidLater": "It has bills past their date and too little of its own to pay them. As things stand its owner can pay in what it lacks next month: this month’s orders for the group’s money are signed",
+    "bills": "It has bills past their date and too little of its own to pay them. What can be done about it is told {by}",
+    "months": "It has bills past their date and too little of its own to pay them. One payment of its owner does not do it: it takes one a month for some months, by the order for that {by}",
+    "soon": "It has bills past their date and too little of its own to pay them. Nothing can be paid in now, but as things stand its owner can pay in what it lacks in the months to come. The order for that says more {by}",
+    "close": "It has bills past their date and too little of its own to pay them. What its owner can pay in does not do it. It is to be closed, by the order for that {by}",
+    "owner": "It has bills past their date and too little of its own to pay them. What its owner can pay in does not do it, nor does it carry its closing to the end: its owner needs more money first, as the order to pay in says {by}",
+    "shut": "It has bills past their date and too little of its own to pay them. Nothing can be paid in now: the order for that says why {by}",
+    "by": { "page": "on its page", "here": "on this page" },
+    "left": "It is over, and what is left in it can be sent home, by an order on its page",
+    "leftLater": "It is over, and what is left in it can be sent home next month: this month’s orders for the group’s money are signed"
+  },
+  "businesses": {
+    "title": "Your businesses",
+    "all": "See all of them"
+  },
+  "stop": {
+    "setting": "Stop when a business needs your answer",
+    "says": "Playing several months also stops in the month something new comes to wait for you, as Home lists it. What goes on waiting does not stop it again.",
+    "title": "Needs your answer"
+  },
+  "alerts": {
+    "serious": "Serious",
+    "answer": "Needs an answer",
+    "notice": "Notice",
+    "news": "News"
+  },
+  "board": {
+    "agreed": "The board agreed to {what}.",
+    "refused": "The board refused {what}.",
+    "counter": "The board asked for other terms for {what}.",
+    "lost": "The shareholders did not agree to {what}.",
+    "withdrawn": "You took back {what}, to which the board had agreed.",
+    "blocked": "The board agreed to {what}. Nothing came of it as the month was played.",
+    "again": "It holds on the same terms alone, and is weighed again as it is carried out.",
+    "outcomes": {
+      "agreed": "The board agreed",
+      "refused": "The board refused",
+      "counter": "The board asked for other terms",
+      "lost": "The shareholders did not agree",
+      "withdrawn": "Agreed, and you took it back",
+      "blocked": "Agreed, and nothing came of it"
+    },
+    "what": {
+      "bhc": "forming a holding company",
+      "listing": "listing the stock",
+      "fhc": "becoming a financial holding company",
+      "charter": "another charter",
+      "stateEntry": "opening in another state",
+      "appetite": "new limits on risk",
+      "budget": "the budget",
+      "disclosure": "what the company tells its investors",
+      "engagement": "talks with its shareholders",
+      "acquisition": "an acquisition",
+      "repurchase": "buying back shares",
+      "raise": "raising money",
+      "dividendPolicy": "the dividend",
+      "fhcActivity": "a financial activity of the holding company",
+      "business": "a new line of business",
+      "support": "money for one of its companies"
+    },
+    "orders": {
+      "launch": { "one": "{names} as a new line of business", "more": "{names} as new lines of business" },
+      "buy": { "one": "the proposal to buy {names}", "more": "the proposals to buy {names}" },
+      "renew": { "one": "another approval for {names}", "more": "another approval each for {names}" },
+      "restart": { "one": "starting {names} again", "more": "starting {names} again" },
+      "convert": { "one": "handing {names} to an outside company", "more": "handing {names} to outside companies" },
+      "raise": { "one": "the next step with the card processor for {names}", "more": "the next step with the card processor for {names}" },
+      "relicense": { "one": "filing for a new license for {names}", "more": "filing for new licenses for {names}" },
+      "capitalize": { "one": "{amount} of capital for {names}", "more": "{amount} of capital in all for {names}" },
+      "commit": { "one": "setting up {names} for {amount}", "more": "setting up {names} for {amount} in all" },
+      "advance": { "one": "a loan of {amount} from the bank to {names}", "more": "loans of {amount} in all from the bank to {names}" },
+      "distribute": { "one": "sending {amount} home from {names}", "more": "sending {amount} in all home from {names}" }
+    },
+    "reasons": [
+      {
+        "code": "Within mandate",
+        "says": ""
+      },
+      {
+        "code": "No valid player mandate or positive capital",
+        "says": "The company has no capital above nothing, or nobody may sign for it now."
+      },
+      {
+        "code": "Lacks unencumbered parent cash",
+        "says": "The holding company has too little free cash."
+      },
+      {
+        "code": "Restore capital, cash or board confidence before expanding",
+        "says": "It wants more capital, more cash or better results first."
+      },
+      {
+        "code": "Risk exceeds mandate",
+        "says": "It is too large for the bank, or pays back too late."
+      },
+      {
+        "code": "No majority of outstanding common",
+        "says": "It needs more than half of all shares."
+      },
+      {
+        "code": "Retain current limits during remediation or meet capital minima",
+        "says": "The limits stay as they are until capital is back over what is asked."
+      },
+      {
+        "code": "Excessive delinquency tolerance",
+        "says": "It would let too many loans fall behind."
+      },
+      {
+        "code": "Unrealistic budget or capital shortfall",
+        "says": "The budget cannot be met, or would leave too little capital."
+      }
+    ]
+  },
+  "company": {
+    "sentiment": "The board’s confidence stands at {score} of 100.",
+    "stock": "The {issuer}’s stock {listing}.",
+    "listings": {
+      "private": "is not traded",
+      "otc": "trades over the counter",
+      "national": "trades on a national exchange",
+      "premier": "trades on the top market of a national exchange",
+      "takenPrivate": "is no longer traded: its owners took it off the market",
+      "unlisted": "is no longer listed"
+    },
+    "keeps": "A new style, and one change of all areas, leave signed dividends and contracts as they are. Shares, debt and what the company answers its owners are always yours to sign.",
+    "dividend": "{entity} dividend: {mode} ({kind}), at most {most}.",
+    "special": "{entity} dividend: one special payment.",
+    "event": "{month}: a dividend of {amount} by the {entity} {status}.",
+    "order": "{month}: {what} {status}.",
+    "net": "It brought {net}.",
+    "pending": "{what} is signed and waits until {month}.",
+    "financing": "{what} of {amount} is signed and waits.",
+    "status": {
+      "settled": "is settled",
+      "paid": "is paid",
+      "approved": "is approved",
+      "declared": "is declared",
+      "denied": "was denied",
+      "cancelled": "was taken back",
+      "failed": "came to nothing",
+      "lapsed": "has lapsed",
+      "unable": "could not be paid",
+      "scheduled": "is planned",
+      "requested": "is asked for",
+      "pending": "waits",
+      "effective": "is in force",
+      "arrears": "is in arrears",
+      "other": "has changed"
+    },
+    "rating": {
+      "request": "{month}: the {entity} asked for a rating.",
+      "withdraw": "{month}: the {entity} gave up its rating.",
+      "fee": "{month}: the {entity} paid {amount} for its rating."
+    },
+    "support": "The Federal Reserve asks the holding company for {amount} by {month}, for one of its companies."
+  },
+  "delegation": {
+    "title": "Each business, under staffing",
+    "says": "A business has a mode of its own beside that of staffing. When staffing changes hands it follows, and may then be set by itself again. A few follow another area instead, which stands beside them.",
+    "seized": "Its state has taken it over, and nobody here decides on it any more.",
+    "following": "Staffing is to change hands, and this business follows it. Set it by itself after that is in force.",
+    "none": "The bank has no business yet. Each one you open stands here with its own mode.",
+    "area": "{area} decides on it: {mode}.",
+    "all": "Set every business to {mode}",
+    "kind": "One change can hold the order of one business of this kind. Change this one after the other is in force.",
+    "left": "These stay as they are:",
+    "asking": "Asking each business what it can take."
+  }
+}

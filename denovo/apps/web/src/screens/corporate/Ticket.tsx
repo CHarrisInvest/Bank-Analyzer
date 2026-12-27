@@ -7,7 +7,9 @@ import type { ForecastApi } from '../../engine/api';
 import { askForecaster } from '../../engine/forecast-client';
 import { useAsk, useProjection } from '../../state/use-ask';
 import { useGame } from '../../state/game';
-import { cash, count, counterText, pct, css, Detail, Facts, Grid, useDate, words } from './display';
+import { limitTables, notes } from './record-tables';
+import { Records } from './Records';
+import { cash, count, counterText, pct, css, Facts, Grid, useDate, words } from './display';
 
 type Review = ReturnType<ForecastApi['review']>;
 function Effects({ v }: { v: Review }) {
@@ -55,7 +57,7 @@ function Effects({ v }: { v: Review }) {
             Non-objection {trial.nonObjection ? 'required' : 'not indicated'} ·{' '}
             {trial.reasons.join(', ') || 'No current block in the amount test'}
           </p>
-          <Detail title="Dividend test" data={trial} />
+          <Records title="How the limit is reached" note={notes.limits} tables={() => limitTables([trial])} />
         </>
       ) : null}
       {v.minutes.map((m, i) => (
@@ -66,7 +68,7 @@ function Effects({ v }: { v: Review }) {
               count(m.vote.yes) +
               ' of ' +
               count(m.vote.eligible) +
-              (m.vote.passed ? ' in favor · passed' : ' in favor · failed')
+              (m.vote.passed ? ' in favor: passed' : ' in favor: failed')
             : ''}
         </p>
       ))}
@@ -78,7 +80,7 @@ function Effects({ v }: { v: Review }) {
           </p>
           {p.impact.changed.failure || p.impact.baseline.failure ? (
             <p className={css.warn}>
-              Bank closure · applied {at(p.impact.baseline.failure?.month)}, proposed {at(p.impact.changed.failure?.month)}.
+              Bank closure: applied {at(p.impact.baseline.failure?.month)}, proposed {at(p.impact.changed.failure?.month)}.
               Endpoints may differ.
             </p>
           ) : null}
@@ -166,10 +168,7 @@ function Effects({ v }: { v: Review }) {
               />
             </>
           ) : null}
-          <Detail
-            title="Applied and proposed paths · supporting evidence"
-            data={{ applied: p.applied, proposed: p.proposed, transactions: p.transactions, disclosure: p.disclosure }}
-          />
+          <p className={css.muted}>{notes.ticket}</p>
         </>
       ) : (
         <p role="alert">
