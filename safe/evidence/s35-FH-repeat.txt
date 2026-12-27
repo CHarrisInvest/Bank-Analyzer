@@ -1,0 +1,14 @@
+run 52143290594	completed	success
+plan=success:5s chain (repeat)=success:523s examples=skipped:0s static=skipped:0s play=skipped:0s errors=skipped:0s unit=skipped:0s summary=success:22s
+wall 565 s
+JOB plan success
+JOB static skipped
+JOB unit skipped
+JOB examples skipped
+JOB play skipped
+JOB errors skipped
+JOB chain success
+RESULT PASS, games alone: no test was asked for
+CHAINLINE repeat 80 passed (8.3m)
+CHAIN repeat ok exit 0 499 s, 0 marked: pnpm e2e e2e/trust-wealth.spec.ts e2e/performance.spec.ts -g "closes the trust department and hands|the parts add up to the income statement" --repeat-each=40 --retries=0 --reporter=list,json
+gh: HTTP 404
