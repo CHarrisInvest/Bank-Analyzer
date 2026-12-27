@@ -48,7 +48,7 @@ describe('community development in words', () => {
       const now = nowOf(s), v = deskOf(engine, s, id), chosen = month < 9 ? v.offers.filter((one) => one.part <= v.limit.room).slice(0, 1) : [];
       const patch: DecisionPatch = chosen.length > 0 ? { community: { id, month: now.period, takes: chosen.map(dev.takeOf) } } : {}, told = engine.monthAhead(s, id, patch), ahead = dev.closeOf(told);
       plain(textOf(renderToStaticMarkup(<><Offers view={v} now={now} chosen={chosen.map((one) => one.offer)} ahead={ahead} onChoose={null} /><Holdings view={v} now={now} /><CreditsAhead ahead={v.ahead} now={now} /></>)));
-      for (const text of [dev.evenText(v.breakEven), dev.teamText(v.team), ...dev.noteTexts(v), ...dev.limitRows(v, 100).map((row) => `${row.name} ${row.how} ${row.amount}`)]) plain(text);
+      for (const text of [dev.evenText(v) ?? '', dev.teamText(v.team), ...dev.noteTexts(v), ...dev.limitRows(v, 100).map((row) => `${row.name} ${row.how} ${row.amount}`)]) plain(text);
       rowsPlain([...dev.figureRows(v.months), ...dev.moveRows(v.months)]);
       if (chosen.length > 0) expect(communityOrder.safeParse({ id, month: 1, takes: chosen.map(dev.takeOf) }).success).toBe(true);
       sign(engine, s, patch);

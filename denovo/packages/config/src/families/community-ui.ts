@@ -35,7 +35,7 @@ export const communityUiSchema = versioned(1, {
   ahead: keyed('title', 'says', 'year', 'credits', 'losses'),
   /** Credits earned that have paid no tax yet: `{carried}`, and what of it the books count on already, `{counted}`. */
   carried: keyed('waits', 'none', 'counted'),
-  people: keyed('team', 'hiring', 'leaving', 'gone'),
+  people: keyed('team', 'early', 'hiring', 'leaving', 'gone'),
   development: sentence,
   even: keyed('never', 'at'),
   topics: topics(...COMMUNITY_TOPICS),

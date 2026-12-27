@@ -39,7 +39,8 @@ function MoneyForm({ business, action, most, start, lead, onSigned }: { readonly
 export function payable({ board, cash, lacks, winding, busy, why }: OwnerMoney): { readonly most: number; readonly bar: string | null } {
   const { money } = words, most = Math.max(0, Math.min(board, cash, winding ? lacks : Infinity));
   if (busy) return { most, bar: money.busy };
-  if (winding) return { most, bar: lacks === 0 ? money.sound : (why ?? (most < 1 ? money.none : null)) };
+  // Of one that winds down what is still lacking, and what sees it to its end, is told there too.
+  if (winding) return { most, bar: lacks === 0 ? money.sound : money.short };
   return { most, bar: lacks > 0 ? money.short : (why ?? (most < 100 ? money.none : null)) };
 }
 export function companyOrders(business: Business, license: CompanyLicense, owner: OwnerMoney, home: string, now: MonthRef): DeskOrder[] {

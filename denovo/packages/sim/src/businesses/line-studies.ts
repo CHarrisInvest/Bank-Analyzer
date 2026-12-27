@@ -11,6 +11,7 @@ import type { MarketModel } from '../markets/model';
 import { MONTHS_PER_YEAR as YEAR } from '../core/time';
 import { economics as studyPool } from './abs-economics';
 import { studyIssues, studyMandates } from './capital-markets-economics';
+import { holderOf } from './community';
 import { studyCommunity } from './community-economics';
 import { ownerFree } from './data-services';
 import { servicesQuote } from './data-services-economics';
@@ -173,7 +174,15 @@ function studyWay(c: Catalog, s: GameState, markets: MarketModel | null, p: Auth
     }));
   }
   if (t.community) {
-    const { study } = q.community;
+    const { study, loan, team } = q.community;
+    // A corporation may hold no share of a fund (`community.ts`): its size is counted in loans, as many of the usual size as its people look after.
+    if (holderOf(line) !== 'bank') {
+      const most = Math.floor(producers * team.span * (loan.sizes.reduce((n, size) => n + size, 0) / loan.sizes.length));
+      return way('communityLoans', (stress) => kept(q, 'community.loans', [bank.assets, share ?? 1, most, stress, rates], () => {
+        const { breakEven } = studyCommunity(c, { assets: bank.assets, shared: 0, setup, rates }, { price: middle(study.prices), volume: middle(study.volumes), partner: share !== undefined, stress }).loans;
+        return { breakEven: breakEven === null || breakEven > most ? null : { count: null, cents: breakEven }, most: { count: null, cents: most }, here: null };
+      }));
+    }
     return way('communityFunds', (stress) => kept(q, 'community', [bank.assets, setup, share ?? 1, stress, rates], () => {
       const x = studyCommunity(c, { assets: bank.assets, shared: 0, setup, rates }, { price: middle(study.prices), volume: middle(study.volumes), partner: share !== undefined, stress }), money = (cents: number): Volume => ({ count: null, cents });
       return { breakEven: x.breakEven === null || x.breakEven > x.bounds.team ? null : money(x.breakEven), most: money(Math.floor(x.bounds.team)), here: money(x.available) };

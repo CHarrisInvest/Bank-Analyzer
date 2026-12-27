@@ -7,9 +7,13 @@
  */
 import { businessesUi, type BusinessCase } from '@denovo/config';
 import type { GameState } from '../game/state';
+import type { Catalog } from '../bank/catalog';
+import { stepRun } from '../bank/runs';
+import { capitalOf } from './capital-markets';
+import { smallestTake } from './capital-markets-book';
 import { isStressed } from './service';
 
-export const HOLDS = ['dealer', 'ownCards', 'run', 'capital', 'newBank', 'regulator', 'ownerBills', 'ownerRestricted', 'ownerCapital', 'head', 'closed', 'program', 'limit', 'behind', 'draw', 'nobody', 'cleared', 'full'] as const;
+export const HOLDS = ['dealer', 'ownCards', 'run', 'capital', 'newBank', 'regulator', 'ownerBills', 'ownerRestricted', 'ownerCapital', 'head', 'closed', 'program', 'limit', 'behind', 'draw', 'issue', 'nobody', 'cleared', 'full'] as const;
 export type Hold = (typeof HOLDS)[number];
 /** The questions of the bank a lock asks: `owner` is the holding company's standing at its last review. */
 type Question = 'run' | 'capital' | 'newBank' | 'regulator' | 'owner';
@@ -17,7 +21,7 @@ const LENDS = ['run', 'capital', 'newBank', 'regulator', 'owner'] as const, SERV
 const ASKED: readonly (readonly [keyof BusinessCase['terms'], readonly Question[]])[] = [
   ['ndfi', LENDS], ['abl', LENDS], ['warehouse', LENDS], ['correspondent', LENDS], ['lease', SERVES], ['servicing', SERVES],
   ['syndication', ['run', 'capital']], ['swap', ['run', 'capital']], ['arranger', ['run', 'capital']],
-  ['underwriter', ['run', 'regulator']], ['community', ['run', 'regulator']], ['dataServices', ['regulator']], ['merchant', ['run']],
+  ['underwriter', ['run', 'regulator']], ['community', ['run', 'regulator']], ['dataServices', ['regulator']],
 ];
 
 function ownerHolds(s: GameState): Hold[] {
@@ -44,13 +48,23 @@ export function holdText(hold: Exclude<Hold, 'nobody' | 'cleared'>): string {
   return `${says} ${mend}`;
 }
 /** The first thing that holds it, in words; null where nothing does. */
-export function heldBecause(s: GameState, b: BusinessCase, only?: ReadonlySet<Hold>): string | null {
-  const first = holdsOf(s, b).find((hold): hold is Exclude<Hold, 'nobody' | 'cleared'> => hold !== 'nobody' && hold !== 'cleared' && (!only || only.has(hold)));
+export function heldBecause(s: GameState, b: BusinessCase, c: Catalog, only?: ReadonlySet<Hold>): string | null {
+  const first = holdsOf(s, b, c).find((hold): hold is Exclude<Hold, 'nobody' | 'cleared'> => hold !== 'nobody' && hold !== 'cleared' && (!only || only.has(hold)));
   return first ? holdText(first) : null;
 }
 
-/** Everything of the kind that holds it for the coming month, the cause that lies deepest first; nothing for one that is not open. */
-export function holdsOf(s: GameState, b: BusinessCase): Hold[] {
+/** Whether depositors still leave in the coming month: a run is over as it opens where its score says so already. */
+function runGoesOn(s: GameState, c: Catalog | undefined): boolean {
+  const { months, score, severity } = s.runs.player;
+  return months > 0 && !(c && stepRun(c.config.runs, score, months, severity, null).ended);
+}
+/** Whether the part of its capital a municipal dealer may put into one issue is less than the smallest its clients bring: it then signs none, whatever is asked. */
+function signsNone(c: Catalog, s: GameState, b: BusinessCase): boolean {
+  const { underwriter, line, route } = b.terms, least = underwriter ? smallestTake(c, line, route.mode === 'partner' ? route.bankShare : 1) : null;
+  return least !== null && least > capitalOf(c, s, b.id) * c.config.capitalMarkets.limits.issue;
+}
+/** Everything of the kind that holds it for the coming month, the cause that lies deepest first; nothing for one that is not open. `c`: for what only the config tells, whether a run ends as the month opens and what a municipal dealer's capital carries. */
+export function holdsOf(s: GameState, b: BusinessCase, c?: Catalog): Hold[] {
   if (b.pending) return [];
   // Two hold it for good. A stopped business is told of the one before it is started again for nothing.
   if (['effective', 'suspended'].includes(b.status) && dealerGone(s, b)) return ['dealer'];
@@ -61,8 +75,10 @@ export function holdsOf(s: GameState, b: BusinessCase): Hold[] {
   const asked = new Set<Question>(t.line === 'sba' ? SERVES : mortgage ? (s.settings.modes.mortgageSales === 'manual' ? [] : ['run', 'capital']) : (ASKED.find(([part]) => t[part])?.[1] ?? []));
   const policy = desk?.policy, led = policy?.mode === 'delegated';
   if (led) for (const one of ['capital', 'regulator'] as const) asked.add(one);
+  // Merchants are taken through a run by hand or by a rule; a head takes none.
+  if (led && t.merchant) asked.add('run');
   const found: Hold[] = [
-    ...(asked.has('run') && s.runs.player.months > 0 ? ['run' as const] : []),
+    ...(asked.has('run') && runGoesOn(s, c) ? ['run' as const] : []),
     ...(asked.has('capital') && capital && !capital.wellCapitalized ? ['capital' as const] : []),
     ...(asked.has('newBank') && capital?.deNovoLeverageShortfall ? ['newBank' as const] : []),
     ...(asked.has('regulator') && s.enforcement.held ? ['regulator' as const] : []),
@@ -70,6 +86,7 @@ export function holdsOf(s: GameState, b: BusinessCase): Hold[] {
   ];
   if (policy && policy.growth === 0) found.push('closed');
   else if (led && !found.length && desk && isStressed(s, b, desk.history.at(-1))) found.push('head');
+  if (c && signsNone(c, s, b)) found.push('issue');
   const last = desk?.history.at(-1);
   if (found.length || !last) return found;
   // Nothing of the bank's holds it: what its own last month lacked, where the desk's record says. With room and nobody asking it is open as it should be, and that alone is told.

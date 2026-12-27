@@ -158,9 +158,13 @@ describe('what stands in the way, by its true name', () => {
     s.organization.parent = { ...parent, review: { input: { overdue: true }, restricted: true, plan: { deficient: false }, size: { small: true }, capital: { minimumMet: true } } } as unknown as typeof parent;
     expect(cause()).toBe(holdText('ownerBills'));
     s.organization.parent = parent;
-    s.runs.player.months = 2;
+    // A run that goes on, and one that is over as the coming month opens.
+    const { player } = s.runs;
+    s.runs.player = { ...player, months: 2, score: 100, severity: 0.2 };
     expect(cause()).toBe(holdText('run'));
-    s.runs.player.months = 0;
+    s.runs.player = { ...player, months: 2, score: 0, severity: 0.2 };
+    expect(cause()).toBeNull();
+    s.runs.player = player;
     own.policy = { ...own.policy, mode: 'policy' }; need(last(s).ndfi).deficiency = 500;
     expect(cause()).toMatch(/its rule opens no line/);
   });

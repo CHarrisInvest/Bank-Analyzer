@@ -33,26 +33,45 @@ export function filled(text: string, pay: PayIn): string {
     .replace('{payments}', count === 1 ? '1 payment' : `${String(count ?? 0)} payments`)
     .replace('{works}', monthOfGame(pay.works))
     .replace('{clears}', monthOfGame(pay.clears ?? pay.works))
-    .replace('{ends}', monthOfGame(pay.ends ?? pay.works));
+    .replace('{ends}', monthOfGame(pay.ends ?? pay.works))
+    .replace('{hands}', monthOfGame(pay.hands ?? pay.works))
+    .replace('{later}', laterText(pay));
+}
+/** The payments still to come, each with its month: the next two by themselves, and the rest counted. */
+function laterText({ later }: Pick<PayIn, 'later'>): string {
+  const said = later.slice(0, 2).map(({ month, amount }) => `about ${dollars(amount)} in ${monthOfGame(month)}`), last = later.at(-1);
+  return later.length <= 2 || !last ? said.join(', and ') : `${said.join(', ')}, and ${String(later.length - 2)} more, the last in ${monthOfGame(last.month)}`;
+}
+/** The way that ends a closing, in the order it is gone: what to pay now and after, when those it serves are handed on, and when it is over. */
+function windingTexts(pay: PayIn): string[] {
+  const { clears, later, amount, hands, ends, held, works, signed, serves } = pay, needs = later.length > 0;
+  const now = signed > 0 ? [pays.signed]
+    : pay.busy ? [pays.busy]
+      : amount > 0 ? (held !== null ? [held === 'board' ? pays.mostBoard : pays.mostCash] : [needs || pay.tied ? pays.goesOn : pays.closes])
+        : needs || (pay.tied && pay.holds >= pay.owes) ? [pay.holds >= pay.owes ? pays.covered : held !== null ? pays.none : pays.wait] : [clears === null ? pays.none : pays.enough];
+  const goes = hands !== null ? [hands < works ? pays.handsNow : pays.hands] : serves && ends !== null ? [pays.leave] : [];
+  const over = pay.tied ? [pays.tied] : ends !== null ? [...(hands === null && clears !== null && pay.owes > 0 ? [pays.clear] : []), pays.ends] : clears !== null ? [pays.clear, pays.slow] : amount > 0 || needs ? [serves && hands === null ? pays.endless : pays.endlessShort] : [];
+  return [...now, ...(needs ? [pays.more] : []), ...goes, ...over].map((text) => filled(text, pay));
 }
 /** When the money has done its work, and whether the business may then start again. `stopped`: whether it is stopped now. */
 const thenText = (pay: PayIn, stopped: boolean): string | null =>
-  pay.clears === null ? null : pay.winding ? [filled(pays.clear, pay), pay.ends === null ? pays.slow : filled(pays.ends, pay)].join(' ') : filled(stopped ? (pay.restarts ? pays.again : pays.others) : pay.restarts ? pays.stopsFirst : pays.clear, pay);
+  pay.clears === null ? null : filled(stopped ? (pay.restarts ? pays.again : pays.others) : pay.restarts ? pays.stopsFirst : pays.clear, pay);
 /** How what it lacks may be paid in, and what follows: the least that does it, or why one payment, or any, cannot. */
 export function howPaid(pay: PayIn, stopped: boolean): string[] {
+  if (pay.winding) return windingTexts(pay);
   const { payments, held, clears } = pay;
   const how = pay.signed > 0 ? [clears === null ? pays.signedShort : pays.signed]
     : payments === 0 ? [pays.enough]
       : pay.busy ? [pays.busy]
         : pay.amount === 0 ? [pays.none]
           : clears === null ? [pays.never]
-            : [pay.winding && held === null ? (payments === 1 ? pays.closes : pays.goesOn) : payments === 1 ? pays.one : held === 'cash' ? pays.cash : pays.board];
+            : [payments === 1 ? pays.one : held === 'cash' ? pays.cash : pays.board];
   const then = thenText(pay, stopped);
   return [...how.map((text) => filled(text, pay)), ...(then ? [then] : [])];
 }
 /** What stands on the order to pay a company's lack in: what it owes, holds and costs, when money works, the sum and what follows. */
 export function payTexts(pay: PayIn, stopped: boolean): string[] {
-  const facts = [filled(pay.owes > 0 ? pays.owes : pays.under, pay), ...(pay.winding ? [pays.winding] : []), ...(pay.burns > 0 ? [filled(pays.burns, pay)] : []), ...(pay.owes > 0 && !pay.busy ? [filled(pays.works, pay)] : [])];
+  const facts = [...(pay.winding && pay.owes === 0 ? [] : [filled(pay.owes > 0 ? pays.owes : pays.under, pay)]), ...(pay.winding && pay.owes > 0 ? [pays.winding] : []), ...(pay.burns > 0 ? [filled(pays.burns, pay)] : []), ...(pay.owes > 0 && !pay.busy ? [filled(pays.works, pay)] : [])];
   return [...facts, ...howPaid(pay, stopped), ...(pay.payments === 1 && !pay.busy && !pay.winding ? [...(pay.burns > 0 ? [filled(pays.after, pay)] : []), ...(pay.proposed > pay.amount ? [pays.over] : [])] : [])];
 }
 

@@ -1116,10 +1116,12 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
     },
     businesses: state => businessView(catalog, regional, state,markets),
-    payIn: (state, id) => state.status !== 'active' ? null : payIn(catalog, regional, state, id, (from, months, follow) => {
+    payIn(state, id) {
+      return state.status !== 'active' ? null : payIn(catalog, regional, state, id, (from, months, follow) => {
       const economy = from.macro ? scenarioPath(catalog.macro, from.macro, startOf(from), pathMonths(from, months, 'consensus'), 'consensus') : null;
       along(from, economy, months, follow, undefined, purseOf(catalog, from));
-    }),
+      }, (copy, patch) => this.submitDecisions(copy, patch).ok);
+    },
     businessCatalog: state => lineCatalog(catalog, regional, state),
     addonTrees(state) { return addonTrees(catalog, regional, state, (patch) => this.submitDecisions({ ...state }, patch)); },
     partnerships(state) { return partnerships(parts, state, this.shocks(state).suppliers, (patch) => this.submitDecisions({ ...state }, patch)); },

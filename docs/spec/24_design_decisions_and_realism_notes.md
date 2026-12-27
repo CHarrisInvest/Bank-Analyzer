@@ -14168,3 +14168,98 @@ the first year to $181B in the tenth, are Phase 12's (item 27).
 | Older tests set again, on the owner's word (9.34.33) | 89 figures and one list in 12 files, and two scenes of asset-based lending. Then, run 51888722974: all 5,523 tests of 385 files, types and lint, and 349 of 349 deliberate errors, before round 2's mends |
 | W13 against part 1, measured twice; the timed game | Mean month 938 → 945 ms (+0.8%), then on the finished code 856 → 900 (+5.1%); slowest quarter-end 1,355 → 1,370 (+1.1%), then 1,223 → 1,329 (+8.7%); forecast 209 → 187, then 184 → 186; preview 219 → 218, then 209 → 207. Timed last: forecast 205 ms, preview 229, within the stage's 225 and 450. The strict 150 ms is still missed |
 | The final version on GitHub, run 51895423132, tree d405d7dc; CI | All 5,585 tests and 88 browser tests, 129 runs of long play, none bad, 359 deliberate errors, all fourteen steps. This commit's own six checks run after it is written: their run stands in the recovery record |
+
+### 2026-12-26 — Phase 9 Stage 35, parts A to D — Dedicated screens: the Businesses section
+
+Row 35 of 9.P1, the first of three commits (9.35.7), in the [Phase 9 run](STATUS.md#phase-9-run-stages-2636). Built in ten units, one after another, by the
+[frozen inventory](STAGE_35_INVENTORY.md). [Decisions 9.35.1–34](OWNER_DECISIONS.md#phase-9-stage-35--dedicated-screens).
+[Evidence](../../denovo/README.md#dedicated-screens). Texts, proposed terms and the figures of the screens are in `config/data/ui/`, which no save digests.
+
+**Built.** A section Businesses with six tabs, and a page for each business.
+- **Catalog.** All 60 lines: open or closed with each reason and the way to mend it, who approves, months, costs, ways to start, and the size at which each covers its
+  costs, by the families' own studies.
+- **Launch in five steps**, on terms the game proposes. The projection signs what is still to be signed on its own copy, shows the line's own result over one or five
+  years, and lists all it takes for granted. The form takes nothing better than usual.
+- **Withdrawal.** Any order for a business, the group's money or the sharing of overhead signed this month is taken back until Continue, and the game is as if it had
+  never been signed. What an order replaces is kept as a row of `state.changes` until the lock.
+- **Active businesses**, with one change for several; each business's page with its orders, first payments, terms set beside terms in force, and what became of it.
+- **Add-ons** (57 steps in seven trees), **Partnerships** (every agreement in one shape, offers, companies relied on), **Performance** (six cuts, five periods, any
+  company's books, equal to the income statement or not shown) and **Business health** (volume, price, distance to break-even, both ways of sharing overhead).
+- **Shared pieces.** Guidance filled from config; one describer of business news; a reason for every refusal but the families' own orders; browser games with
+  businesses at work, made once by the engine.
+
+**In the engine**, read models but for four things. The withdrawal and its kept rows. A refusal's reason; what is refused is the same. What is taken out within the group
+stands in a row of its own in every cut of the management accounts. A forecast may be followed month by month by a caller. No month, forecast, pin, saved field or
+`SAVE_VERSION` moved.
+
+**What stays out.** The families' own forms, KPIs and orders (part E); Corporate, Risk, Plan (F); Reports, Home, Delegation (G); whole journeys and the last look (H).
+Between this stage and Stage 36: renewals and second starts for lines that have neither (9.35.10).
+
+**Said plainly.**
+- Cards, trust, wealth and the broker-dealer can neither renew their agreement nor start again: each has one life of at most 120 months. The screens say so.
+- Many lines cover their costs at no size their proposed team can carry. That is the studies' answer.
+- Four lines follow loan pricing or mortgage sales and have no mode of their own (item 128).
+
+**Reviews.** The withdrawal was reviewed early and failed on two: an earlier proposal taken back while a later one stood left a game that could not be played or
+opened, and the page of a business went with its proposal. Mended with the kept rows and passed. The full review by two fresh reviewers, on tree 704e5bcb, failed on nine
+findings, eight of them apart: what stopped a business was called cleared when it was not; closing for good was not told, and was then explained by a false reason; a
+refused proposal was a dead end; a payment warned of a deadline the game has not; a price named while taking a business by hand was dropped; who decides, signed in
+the month staffing is taken by hand, was told and lost; two card terms far over the usual were taken; three rules had no test. Round 1 mended all; its
+recheck passed the figures and orders, and failed on the form it had added for a company that owes money, which asked for too little each month. A fresh last
+reviewer failed that form too, and two false sentences: an approved purchase told as something of the bank's that is for sale, and a projection that said it
+counts no unsigned order under the ones it counts. Round 2 mended them. Rechecked by the reviewers who had
+found them: one payment of the sum proposed did it in 35 of 35 cases. **Final verdict: PASS by the fresh reviewer on tree cfdcf86a, whose whole chain has passed.**
+
+| Measure | Result |
+|---|---|
+| Against the base commit | Reviewer 1: 43 games of 13 months, 151 launches of 20 months and 59 saves opened both ways, identical; 3,240 random orders, and 14,534 of the builder's, answered alike. 42 launch projections equal to the game then played, to the cent. Some 110,000 figures equal to the income statements |
+| Withdrawal | 2,347 asked in random play over 16 openings: 2,068 exact by hash and field by field, 279 refused for cause |
+| `engine.businesses`, median | 88 → 38 ms with no business, 87 → 37 ms with one insurer, 104 → 53 ms with nine lines (item 46) |
+| W13, alone on the machine | Mean month 1,171 → 1,054 ms, slowest quarter-end 1,802 → 1,632, forecast 214 → 195, preview 272 → 226: no slower. The forecast is over the strict 150 ms on both |
+| Standard game | `a6683bd91722f854` / `51a5881f26086403` at 24 and 120 months, as before |
+| On GitHub | Run 51994371721, tree cfdcf86a: all 9,190 unit tests of 433 files and 148 browser tests, each once, all fourteen steps, 45 examples; both pins of the standard game. This commit's own six checks run after it is written: their run stands in the recovery record |
+
+### 2026-12-26 — Phase 9 Stage 35, part E — Each business on a page of its own
+
+The second of three commits (9.35.7). Thirteen units, built in three places at once by the owner's word (9.35.35): seven and four in two extra sessions, two on the
+coordinator's machine, joined there after each. [Decisions 9.35.35–56](OWNER_DECISIONS.md#phase-9-stage-35--dedicated-screens).
+[Evidence](../../denovo/README.md#stage-35-part-e-verification).
+
+**Built.** For each family of lines: its launch terms, its orders with what they would do, why each is closed, its figures by month and year with how each is reckoned,
+break-even with what it counts, its agreements and limits, and its end.
+- **Capital markets** (E10): offers taken against the capital that carries them. **Treasury management** (E1) with nine services, and Network > Safe boxes.
+  **Cards and merchants** (E2). **Sponsor programs and client banks** (E3). **Funds, asset-based lending, warehouse** (E5): one table of orders, one for each borrower.
+  **Leasing and securitization** (E6): an issue drawn lot by lot, with rating, price and cost before it is signed. **Swaps, syndications, the loan market** (E9).
+- **Trust and wealth** (E7) with eight services chosen at the launch. **Broker-dealer and agencies** (E8). **Mortgages, servicing, guaranteed lending** (E4), the
+  rights shown at rates one and two points away. **Community development and processing** (E12).
+- **Insurer and title** (E11). **Existing screens** (E13): products and accounts name the line they come with; credit quality adds up to its total; the level of
+  community development set beside what is booked; the people of the lines at the head office; what a business is, explained once.
+
+**In the engine**, reads and reasons only: a view for each family behind one method, what the coming month would make of an order, and a reason for every refusal.
+What is refused, every month, forecast, saved field, pin and `SAVE_VERSION` are as they were.
+
+**Said plainly.** Services of treasury have no price each (9.35.42). A bought loan is almost never had on the shipped data: 0 of 56 orders in 36 months, all outbid.
+Many desks cover their costs at no size their team can carry. Community lending never does. These are figures of the game, for Phase 12.
+
+**Reviews.** One full review by three fresh reviewers, on trees 6f9154cd to 220f97a0: 28,652 and 4,956 random orders answered as before, every figure of every page set
+against the books, most foretold results met to the dollar; and 43 findings. A company closing with bills unpaid could never finish; a closed one kept money the page
+called nothing; own cards ended the agent program's new customers without a word; two pages left out a cost; two fees could be set to twice the usual for nothing; and
+some thirty sentences were not true of a business that is stopped, closing or over. Round 1 mended all, by the builders of each. Its rechecks and a fresh last
+reviewer passed it but for six: a closing company that still has clients was told a sum a month that never ended it (what round 1 had added); a municipal dealer
+formed on the capital proposed could take none of 152 offers; a sponsor bank and prepaid cards signed in one month shut each other out without a word; three small
+ones. Round 2 mended them. **Verdict on tree 59b11454, whose whole chain has passed: PASS by the two
+reviewers who played it and by the fresh one. FAIL by the reviewer of figures on one place alone:** the way told to end a company that closes in debt and still
+serves clients. Of 63 such closings followed to the letter 57 came true; it can call hopeless what four payments end, is silent in the month a handover is to be
+signed, and never names a processor's statement that has to be settled first. **The owner decided to commit part E with that form as it is and to mend it first of
+all in part F** (9.35.56; item 137). What does not block is in items 130 to 136 and in the assignment of part F.
+
+| Measure | Result |
+|---|---|
+| Against the base commit | 32,888 random orders of every family on invented data, 720 on the supplied data and 18,916 for the group's money: same answers, codes and hashes, and now a reason for every refusal |
+| Pages against the books | Every family's result by the reviewer's own sums, to the cent, at work and to its end; held since by tests for 35 businesses, over months of work and of closing |
+| Closings in debt | With nobody left to serve 24, each over in the month foretold. With clients 63, of which 57 as told, and item 137 for the rest |
+| Deliberate errors | 60 by the reviewers, 40 of them uncaught at first; each figure so found has a test now. In round 1 the builders made 42 more: all caught in the end but one, which changes nothing |
+| Time | A family's view 0 to 1.2 ms on the supplied data, a month foretold 17 to 30 ms, the way to end a closing company 0.5 to 2 seconds, asked for by its panel alone |
+| Speed of a month | Not measured: no month, forecast or save changed. Once at the end of the stage |
+| Standard game | `a6683bd91722f854` / `51a5881f26086403` at 24 and 120 months, as before |
+| On GitHub | Run 52033637515, tree 59b11454: all 10,127 unit tests of 474 files and 224 browser tests, each once, all fourteen steps, 45 examples. This commit's own six checks run after it is written: their run stands in the recovery record |

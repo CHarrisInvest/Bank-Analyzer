@@ -139,13 +139,14 @@ export function carriedText({ carried: row }: Pick<CommunityDeskView, 'carried'>
   if (row.carried <= 0) return words.carried.none;
   return `${fill(words.carried.waits, { carried: dollars(row.carried) })}${row.counted > 0 ? ` ${fill(words.carried.counted, { counted: dollars(row.counted) })}` : ''}`;
 }
-export const evenText = ({ monthly, balance }: CommunityDeskView['breakEven']): string => fill(words.even[balance === null ? 'never' : 'at'], { monthly: short(monthly), balance: short(balance ?? 0) });
+/** How much of loans would cover its costs; of a business that closes nothing would, and its costs are no more those of a desk at work. */
+export const evenText = ({ breakEven: { monthly, balance }, winding }: Pick<CommunityDeskView, 'breakEven' | 'winding'>): string | null => (winding ? null : fill(words.even[balance === null ? 'never' : 'at'], { monthly: short(monthly), balance: short(balance ?? 0) }));
 export const teamText = ({ officers, analysts }: CommunityDeskView['team']): string => [officers ? headsText(officers, 'officer') : '', analysts ? headsText(analysts, 'analyst') : ''].filter(Boolean).join(' and ') || 'Nobody';
-/** Of its people: when they start, what they can still take on, and, as it winds down, that they leave or have left. */
-export function peopleText({ team: { officers }, joins, places, winding }: Pick<CommunityDeskView, 'team' | 'joins' | 'places' | 'winding'>, now: MonthRef): string {
+/** Of its people: when they start, that the coming month has room where the last had none (the answers at the head of the page are the last month's), what they can still take on, and, as it winds down, that they leave or have left. */
+export function peopleText({ team: { officers }, joins, places, winding, months }: Pick<CommunityDeskView, 'team' | 'joins' | 'places' | 'winding' | 'months'>, now: MonthRef): string {
   const { people } = words;
   if (winding) return officers > 0 ? people.leaving : people.gone;
-  return joins !== null ? fill(people.hiring, { month: monthNameAt(now, Math.max(joins, now.period)) }) : fill(people.team, { places: String(places) });
+  return joins !== null ? fill(people.hiring, { month: monthNameAt(now, Math.max(joins, now.period)) }) : fill(places > 0 && months.at(-1)?.record.evidence.slots === 0 ? people.early : people.team, { places: String(places) });
 }
 /** The tax credits still to come, by calendar year: as many years as are asked for, and the rest in one line. */
 export function aheadRows(ahead: CommunityDeskView['ahead'], now: MonthRef, most = 12): { readonly year: string; readonly credits: string; readonly losses: string }[] {

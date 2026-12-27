@@ -70,7 +70,7 @@ export function leasesDetail(c: Catalog, s: GameState, b: BusinessCase): LeasesV
     years.set(year, { leases: row.leases + x.units, invested: row.invested + x.investment, residual: row.residual + x.residual });
   }
   return {
-    family: 'leases', id: b.id, winding: d.exit !== undefined || b.status === 'runoff', contract: t, policy: { ...(d.pending?.policy ?? d.policy) }, room: last?.capacity ?? 0, reason: heldBecause(s, b, STOPS) ?? last?.reason ?? '', seats: d.seats, support: last?.support ?? 0, successor: d.transfer?.successor?.name ?? null,
+    family: 'leases', id: b.id, winding: d.exit !== undefined || b.status === 'runoff', contract: t, policy: { ...(d.pending?.policy ?? d.policy) }, room: last?.capacity ?? 0, reason: heldBecause(s, b, c, STOPS) ?? last?.reason ?? '', seats: d.seats, support: last?.support ?? 0, successor: d.transfer?.successor?.name ?? null,
     ends: [...years].sort(([a], [z]) => a - z).map(([year, row]) => ({ from: month + year * MONTHS_PER_YEAR, ...row })), waiting: last?.returned ?? 0, behind: last?.late ?? 0,
     termsClosed: leaseBar(s, d, { policy: d.policy }), handoverClosed: leaseBar(s, d, { successor: { name: 'another', approved: true, acceptsArrears: true } }),
     months: d.history.slice(-KEPT_MONTHS).map((h): LeaseMonth => {

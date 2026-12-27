@@ -209,10 +209,7 @@ export function NotOpen({ open, stands = [] }: { readonly open: OrdersOpen; /** 
   );
 }
 
-/** Whether the page of its family has a form of its own by which what it owes in its closing is paid in (`family/company-orders.tsx`): it is not shown twice. */
-const paysOwn = ({ terms, status }: Business): boolean => status === 'runoff' && Boolean(terms.insurer ?? terms.titleCompany);
-
-export function BusinessOrders({ view, business, pay: lack }: { readonly view: BusinessesView; readonly business: Business; /** What a company short of money lacks. */ readonly pay: PayIn | null }) {
+export function BusinessOrders({ view, business, pay }: { readonly view: BusinessesView; readonly business: Business; /** What a company short of money lacks. */ readonly pay: PayIn | null }) {
   const open = useView((engine) => engine.ordersOpen(business.id), [business.id]);
   const month = useGame((s) => s.shell?.month);
   const [chosen, setChosen] = useState<BusinessAct | 'payIn' | null>(null);
@@ -221,7 +218,7 @@ export function BusinessOrders({ view, business, pay: lack }: { readonly view: B
   if (!open || !month || business.standing.finished) return null;
   // An approval to be renewed has a panel of its own over this one.
   const offered = acts.filter((action) => action !== 'renew' && open.acts.some((act) => act.action === action && act.why === null));
-  const pay = paysOwn(business) ? null : lack, payable = pay !== null && !pay.busy && pay.amount > 0;
+  const payable = pay !== null && !pay.busy && pay.amount > 0;
   const onSigned = (name: string) => () => {
     setChosen(null);
     say(`${name}.`);

@@ -127,7 +127,7 @@ describe('every line of business, in one shape', () => {
     for (const why of ['early', 'empty', 'idle', 'never']) expect(rows.some((row) => row.why === why), why).toBe(true);
     // Every measure a family counts in was met, but those of what these examples do not hold.
     const kinds = new Set(rows.map((row) => row.measure));
-    expect(MEASURES.filter((measure) => !kinds.has(measure))).toEqual(['communityLoans', 'communityDeposits']);
+    expect(MEASURES.filter((measure) => !kinds.has(measure))).toEqual(['communityDeposits']);
   });
 });
 
