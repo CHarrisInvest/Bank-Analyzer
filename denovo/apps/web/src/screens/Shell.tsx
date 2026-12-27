@@ -2,8 +2,9 @@ import { Introduction, IntroductionButton } from './businesses/Introduction';
 import { IssuerSelection } from './corporate/EntityChoice';
 import { Briefing, Related } from './corporate/Briefing';
 import { saveMonth } from '../figures';
+import { homeUi } from '@denovo/config';
 import type { AdvanceRequest } from '@denovo/sim';
-import { Button, ChevronDownIcon, CountBadge, Delta, Dialog, Menu, MenuItem, ModeBadge, Seal, cx, formatMoney, formatPercent } from '@denovo/ui';
+import { Button, ChevronDownIcon, CountBadge, Delta, Dialog, Menu, MenuCheckboxItem, MenuItem, MenuSeparator, ModeBadge, Seal, cx, formatMoney, formatPercent } from '@denovo/ui';
 import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ChangeList } from '../components/ChangeList';
@@ -13,6 +14,7 @@ import { AREA_NAMES, alertText, monthName, monthShort, STOP_TEXT } from '../labe
 import { SECTIONS, isUnder, sectionOf } from '../sections';
 import { useGame } from '../state/game';
 import { useIntroduction } from '../state/introduction';
+import { usePrefs } from '../state/prefs';
 import styles from './Shell.module.css';
 
 const AUTOSAVE_TEXT = { idle: '', saving: 'Saving', saved: 'Saved' } as const;
@@ -44,6 +46,7 @@ export function Shell() {
   const advance = useGame((s) => s.advance);
   const dismissFounding = useGame((s) => s.dismissFounding);
   const dismissRecap = useGame((s) => s.dismissRecap);
+  const answerStop = usePrefs((s) => s.answerStop), setAnswerStop = usePrefs((s) => s.setAnswerStop), stops: AdvanceRequest['stopOn'] = answerStop ? ['redAlert', 'businessAnswer'] : ['redAlert'];
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const [changesOpen, setChangesOpen] = useState(false);
@@ -161,8 +164,15 @@ export function Shell() {
               align="end"
               trigger={<Button variant="primary" disabled={!active || advancing || switching} aria-label="More ways to continue" icon={<ChevronDownIcon size={14} />} className={styles.continueMore} />}
             >
-              <MenuItem onSelect={() => requestAdvance({ target: { until: 'quarterEnd' }, stopOn: ['redAlert'] })}>Play to the quarter end</MenuItem>
-              <MenuItem onSelect={() => requestAdvance({ target: { months: 12 }, stopOn: ['redAlert'] })}>Play 12 months</MenuItem>
+              <MenuItem onSelect={() => requestAdvance({ target: { until: 'quarterEnd' }, stopOn: stops })}>Play to the quarter end</MenuItem>
+              <MenuItem onSelect={() => requestAdvance({ target: { months: 12 }, stopOn: stops })}>Play 12 months</MenuItem>
+              <MenuSeparator />
+              <MenuCheckboxItem checked={answerStop} onCheckedChange={setAnswerStop}>
+                <span className={styles.stop}>
+                  {homeUi.stop.setting}
+                  <span className={styles.stopSays}>{homeUi.stop.says}</span>
+                </span>
+              </MenuCheckboxItem>
             </Menu>
           </div>
         </div>
@@ -251,8 +261,8 @@ export function Shell() {
       <Dialog
         open={recapUnread && recap !== null}
         onOpenChange={(open) => (open ? undefined : dismissRecap())}
-        title={recap ? `${recap.months} months played` : ''}
-        description={recap ? `${monthName(recap.from)} to ${monthName(recap.to)}. ${recap.stoppedBy ? STOP_TEXT[recap.stoppedBy] : ''}`.trim() : ''}
+        title={recap ? `${counted(recap.months, 'month', 'months')} played` : ''}
+        description={recap ? `${recap.months > 1 ? `${monthName(recap.from)} to ` : ''}${monthName(recap.to)}. ${recap.stoppedBy ? STOP_TEXT[recap.stoppedBy] : ''}`.trim() : ''}
         footer={
           <Button variant="primary" onClick={dismissRecap}>
             Close
@@ -261,6 +271,23 @@ export function Shell() {
       >
         {recap ? (
           <div className={styles.recap}>
+            {recap.answers.length > 0 ? (
+              <div>
+                <h3>{homeUi.stop.title}</h3>
+                <ul className={styles.recapAnswers}>
+                  {recap.answers.map((one) => (
+                    <li key={`${String(one.id)}${one.what}`}>
+                      <span>
+                        <strong>{one.name}.</strong> {one.what}.
+                      </span>
+                      <a href={one.link} onClick={dismissRecap}>
+                        {homeUi.waits.go.replace('{name}', one.name)}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             <table className={styles.recapTable}>
               <thead>
                 <tr>

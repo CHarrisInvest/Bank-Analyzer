@@ -396,3 +396,36 @@
 @media (max-height: 900px) {
   .railLink {padding-inline:var(--space-4)}
 }
+
+.stop {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 34ch;
+  padding: var(--space-3) 0;
+}
+
+.stopSays {
+  color: var(--ink-muted);
+  font-size: var(--text-legend);
+  line-height: 1.4;
+}
+
+.recapAnswers {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recapAnswers li {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.recapAnswers a {
+  justify-self: start;
+  color: var(--brass);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

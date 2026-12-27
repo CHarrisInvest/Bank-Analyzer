@@ -353,7 +353,7 @@ export {
   type ValidationResult,
 } from './game/decisions';
 export { ALERT_KINDS, CHANGE_REASONS, newGameState, type Alert, type AlertKind, type ChangeEffect, type ChangeEntry, type ChangeReason, type GameState, type MonthSummary, type NewGameSetup } from './game/state';
-export { autoAdvance, STOP_CONDITIONS, stopReason, type AdvanceRequest, type AdvanceResult, type MonthOutcome, type StopCondition } from './game/advance';
+export { autoAdvance, comesToWait, STOP_CONDITIONS, stopReason, type AdvanceRequest, type AdvanceResult, type MonthOutcome, type StopCondition } from './game/advance';
 export { createEngine, type AdvanceRecap, type Engine, type EngineOptions, type MonthAhead, type TurnResult, type WithdrawResult } from './game/loop';
 export type { OrderRef, SignedOrder } from './businesses/withdraw';
 export { delegationDigest, monthAlerts, monthChangeList, monthSummaries } from './game/selectors';

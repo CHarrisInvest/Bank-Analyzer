@@ -1,4 +1,5 @@
 import type { briefing, review } from './corporate';
+import type { Waiting } from '../home-words';
 /**
  * The engine as the UI sees it (01_architecture.md §5). The game state lives on the other side
  * of this interface, in a worker; the UI sends decisions and asks for read models. Money crosses
@@ -177,6 +178,8 @@ export interface RecapView {
   /** Every alert of the run, oldest first, each with the month it was raised in. */
   readonly alerts: readonly (Alert & { readonly when: MonthRef })[];
   readonly automatedChanges: number;
+  /** What came to need the player's answer in the last month of the run, where that stop was chosen. */
+  readonly answers: readonly Waiting[];
 }
 
 /** One county's deposits and loans by who holds them, for the Markets screens. Dollars and shares. */

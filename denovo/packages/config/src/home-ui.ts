@@ -8,6 +8,8 @@ const holding = (...figures: readonly string[]) => sentence.refine((text) => fig
 export const homeUiSchema = versioned(1, {
   waits: z.strictObject({ title: sentence, says: sentence, go: holding('name'), nothing: sentence, dates: sentence, none: sentence }),
   businesses: keyed('title', 'all'),
+  /** The stop a player may choose for playing several months: its name, what it does, and the heading of what it stopped for. */
+  stop: keyed('setting', 'says', 'title'),
   /** What an alert asks of the player: an answer, a look, or nothing. */
   alerts: keyed('serious', 'answer', 'notice', 'news'),
   /** The board's minutes: what was put to it, what came of it, and why, by the engine's own words. */

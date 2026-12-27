@@ -1,6 +1,6 @@
 /** How the Deposits, Treasury and Liquidity screens write their figures: one way for each kind, so that a figure reads the same on every screen. */
 import type { FundingView, MonthRef } from '@denovo/sim';
-import { formatMoney, formatPercent } from '@denovo/ui';
+import { formatMoney, formatPercent } from '@denovo/ui/format';
 import { monthName, monthShort } from './labels';
 
 /** A share of something, to the whole percent unless more is asked for. */

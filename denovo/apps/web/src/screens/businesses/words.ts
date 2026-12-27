@@ -5,7 +5,7 @@
  */
 import { addOnsUi, agencyUi, businessCatalogUi, businessesUi } from '@denovo/config';
 import type { PayIn } from '@denovo/sim';
-import { formatMoneyFull } from '@denovo/ui';
+import { formatMoneyFull } from '@denovo/ui/format';
 import type { EngineApi } from '../../engine/api';
 import { sectionOf } from '../../sections';
 import { monthOfGame } from '../../game-months';

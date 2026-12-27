@@ -10,7 +10,7 @@
  */
 import { businessesUi, programsConfig, syndicationsUi, tiersConfig } from '@denovo/config';
 import type { ChangeEntry, ValidationResult } from '@denovo/sim';
-import { formatMoney, formatPercent } from '@denovo/ui';
+import { formatMoney, formatPercent } from '@denovo/ui/format';
 import { monthOfGame } from './game-months';
 import { barKnown, barText, catalogLink, lineGone, lineName, lineNeeded, reasonText } from './screens/businesses/words';
 

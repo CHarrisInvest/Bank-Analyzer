@@ -1,4 +1,5 @@
 import {review,briefing} from './corporate';
+import { answerKey, waitingOf } from '../home-words';
 /**
  * The engine behind `EngineApi`: holds the game and answers the UI. It runs in a worker in the
  * app and directly in tests.
@@ -315,7 +316,8 @@ export function createHost(options: HostOptions): EngineApi & {
       const first = current.meta.monthIndex;
       let recap: ReturnType<typeof engine.advance>;
       try {
-        recap = engine.advance(current, request);
+        // The rule is Home's own: what it lists under "Waits for you", and nothing else.
+        recap = engine.advance(current, request, (state) => (state.businesses.cases.length > 0 ? waitingOf(engine.businesses(state)).answers.map(answerKey) : []));
       } catch (error) {
         // The engine changes the state in place, so a month that throws leaves it half played.
         halted = true;
@@ -324,6 +326,7 @@ export function createHost(options: HostOptions): EngineApi & {
       }
       const cents = 100;
       const point = (s: MonthSummary): RecapPoint => ({ totalAssets: s.totalAssets / cents, loans: s.loans / cents, deposits: s.deposits / cents, equity: s.equity / cents, leverageRatio: s.leverageRatio });
+      const come = recap.turns.at(-1)?.answers ?? [];
       const result: RecapView = {
         months: recap.turns.length,
         from: monthOf(first),
@@ -334,6 +337,7 @@ export function createHost(options: HostOptions): EngineApi & {
         end: point(recap.end),
         alerts: recap.turns.flatMap((turn) => turn.alerts.map((a) => ({ ...a, ...(a.amount === undefined ? {} : { amount: a.amount / cents }), when: monthOf(a.month) }))),
         automatedChanges: recap.automatedChanges,
+        answers: come.length > 0 ? waitingOf(engine.businesses(current)).answers.filter((one) => come.includes(answerKey(one))) : [],
       };
       return { recap: result, snapshot: changed() };
     },

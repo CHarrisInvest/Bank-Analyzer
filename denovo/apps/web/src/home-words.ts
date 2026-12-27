@@ -5,7 +5,7 @@
  */
 import { homeUi, type ControlMode, type DecisionArea } from '@denovo/config';
 import type { Alert, DecisionPatch, DeskTerms, MonthRef, TermsPlan } from '@denovo/sim';
-import { formatMoneyFull } from '@denovo/ui';
+import { formatMoneyFull } from '@denovo/ui/format';
 import { plain, tell } from './business-words';
 import { monthNameAt } from './figures';
 import type { EngineApi } from './engine/api';
@@ -43,6 +43,9 @@ export function waitingOf(view: BusinessesView): { readonly answers: Waiting[]; 
   }
   return { answers, dates: dates.sort((a, b) => a.month - b.month || a.id - b.id) };
 }
+
+/** An answer by the business and by what is asked of it, whatever the sum: money owed that grows from month to month is one thing. */
+export const answerKey = ({ id, what }: Pick<Waiting, 'id' | 'what'>): string => `${String(id)} ${what.replace(/(?:the )?\$[\d,]+(?: it owes)?/g, '$')}`;
 
 export type AlertKindOfNews = keyof typeof words.alerts;
 export interface AlertLine {

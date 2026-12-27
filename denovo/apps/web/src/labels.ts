@@ -2,7 +2,7 @@
 import type { ApplicationKind, CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, DepositType, EconomicVolatility, FundingStep, HedgedItem, HedgeInstrument, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, PcaCategory, SecuritySector, SpareCashUse } from '@denovo/config';
 import { applicationsConfig, depositBehaviorConfig, enforcementConfig, feesConfig, officesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, technologyConfig, tiersConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition, ValidationResult } from '@denovo/sim';
-import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
+import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui/format';
 import { businessChange, eventText, isBusinessChange, refusalReason } from './business-words';
 import type { LoadFailure } from './engine/api';
 
@@ -550,6 +550,7 @@ export const STOP_TEXT: Record<StopCondition | 'removal' | 'failure', string> = 
   removal: 'The board removed the CEO.',
   redAlert: 'Stopped for a serious alert.',
   anyAlert: 'Stopped for an alert.',
+  businessAnswer: 'Stopped because a business needs your answer.',
   quarterEnd: 'Stopped at the quarter end.',
   failure: 'The bank was closed.',
   borrowedFunds: 'Stopped because the bank borrowed overnight.',

@@ -273,7 +273,7 @@ export const useGame = create<GameStore>((set, get) => {
           if (get().revision === decisionRevision && get().savedId === null) await checkpoint();
           const { recap, snapshot } = await engine().advance(request);
           changed(snapshot);
-          set({ recap, recapUnread: recap.months > 1, founding: false });
+          set({ recap, recapUnread: recap.months > 1 || recap.answers.length > 0, founding: false });
         } catch (error) {
           // A terminated worker cannot load a recovery point. Keep the committed slot.
           if (stopped) return;
