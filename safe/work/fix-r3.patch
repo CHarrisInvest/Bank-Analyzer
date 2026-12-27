@@ -1,3 +1,22 @@
+diff --git a/denovo/apps/web/e2e/journeys.spec.ts b/denovo/apps/web/e2e/journeys.spec.ts
+index 37d3a02b..17902f58 100644
+--- a/denovo/apps/web/e2e/journeys.spec.ts
++++ b/denovo/apps/web/e2e/journeys.spec.ts
+@@ -330,8 +330,12 @@ test('takes back a change made to several businesses at once: each has the terms
+     await asks.getByRole('button', { name: 'Withdraw the order' }).press('Enter');
+     await expect(changes.getByRole('status').filter({ hasText: `Withdrawn. ${nameOf(line)}` })).toBeVisible();
+   }
+-  await page.keyboard.press('Escape');
+-  await expect(changes).toHaveCount(0);
++  // For a few milliseconds after the inner window has gone the outer one does not hear Escape yet, and a second press closes it. It
++  // is pressed only while the window is there, and one that no press closes fails here.
++  await expect(async () => {
++    if ((await changes.count()) > 0) await page.keyboard.press('Escape');
++    await expect(changes).toHaveCount(0, { timeout: 500 });
++  }).toPass({ timeout: 5_000 });
+   expect(await Promise.all(both.map((line) => row(line).innerText()))).toEqual(before);
+ });
+ 
 diff --git a/denovo/apps/web/src/engine/corporate.ts b/denovo/apps/web/src/engine/corporate.ts
 index 36833d7d..72d51992 100644
 --- a/denovo/apps/web/src/engine/corporate.ts
@@ -124,6 +143,63 @@ index 47c09f6a..d3c2589c 100644
  export const ballotTables = (m: Minute): ReportTable[] => [
    lines('What the board weighed', 'money', 'Amount', [['What it costs', m.proposal.cost], ...(m.proposal.amount ? [['What it raises or pays in', m.proposal.amount] as const] : []), ['Equity then', m.equity], ['Cash then', m.cash]]),
    { title: 'How shareholders voted', units: {}, rows: (m.vote?.ballots ?? []).map((b) => ({ Owners: blockName(b.holder), Shares: b.shares, Vote: b.yes ? 'For' : 'Against' })) },
+diff --git a/denovo/apps/web/test/board-words.test.ts b/denovo/apps/web/test/board-words.test.ts
+index f2dae81c..e82c97c3 100644
+--- a/denovo/apps/web/test/board-words.test.ts
++++ b/denovo/apps/web/test/board-words.test.ts
+@@ -168,7 +168,7 @@ describe('what the board was asked of a business', () => {
+     alike(s);
+   });
+   const games = new Map<string, Played>();
+-  beforeAll(async () => { for (const clients of [true, false]) { const assets = await marketAssets(clients); for (const name of ['proposing', 'handingOver', 'restarting', 'expired', 'licensed'] as const) if (WITH_CLIENTS.has(name) === clients) games.set(name, BUSINESS_GAMES[name](assets)); } }, 115_000);
++  beforeAll(async () => { for (const clients of [true, false]) { const assets = await marketAssets(clients); for (const name of ['proposing', 'handingOver', 'restarting', 'expired', 'licensed', 'refused'] as const) if (WITH_CLIENTS.has(name) === clients) games.set(name, BUSINESS_GAMES[name](assets)); } }, 115_000);
+   const game = (name: BusinessGame) => { const { engine, game } = need(games.get(name)); return { engine, s: engine.load(engine.save(game)) }; };
+   it.each([
+     ['proposing', 'the board agreed to Community development desk and Municipal dealer in the bank as new lines of business.'],
+@@ -203,6 +203,43 @@ describe('what the board was asked of a business', () => {
+     expect(engine.submitDecisions(s, { business: { action: 'relicense', id: 1, month: s.meta.monthIndex, evidence: evidence as never } })).toMatchObject({ ok: true });
+     expect(said(s)).toEqual(['the board agreed to filing for a new license for Full insurance agency.']);
+   });
++  /** The minutes of which the board's page says that they hold, of the whole record. */
++  const holding = (s: GameState, engine = b.engine) => boardOf(engine, s).minutes.map((one) => minuteRow(one)).filter(({ again }) => again !== null).map(({ asked }) => asked);
++  it('says that an approval holds only while its time is not up and its business waits for it', () => {
++    const play = (engine: Played['engine'], s: GameState, months = 1) => { engine.advance(s, { target: { months }, stopOn: [] }); };
++    // Two of the month, on their way, and for as long as they are.
++    const asked = ['Community development desk as a new line of business', 'Municipal dealer in the bank as a new line of business'], on = game('proposing');
++    expect(holding(on.s, on.engine)).toEqual(asked);
++    for (let k = 0; k < 12; k++) {
++      play(on.engine, on.s);
++      const waits = on.s.businesses.cases.filter((one) => ['review', 'building'].includes(one.status) && on.s.meta.monthIndex < one.consent + bankConfig.governance.expires).map((one) => asked[one.id - 1]);
++      expect(holding(on.s, on.engine)).toEqual(waits);
++    }
++    expect(holding(on.s, on.engine)).toEqual([]);
++    // Run out; then renewed, which holds in its place until it is carried out, and neither after it.
++    const lapsed = game('expired'), late = need(lapsed.s.businesses.cases.at(-1)).id;
++    expect(holding(lapsed.s, lapsed.engine)).toEqual([]);
++    expect(lapsed.engine.submitDecisions(lapsed.s, { business: { action: 'renew', id: late, month: lapsed.s.meta.monthIndex } })).toMatchObject({ ok: true });
++    expect(holding(lapsed.s, lapsed.engine)).toEqual(['Another approval for Syndications']);
++    play(lapsed.engine, lapsed.s);
++    expect(holding(lapsed.s, lapsed.engine)).toEqual([]);
++    // A restart signed holds until it is played, and what its business was first approved by no longer does.
++    const again = game('restarting');
++    expect(holding(again.s, again.engine)).toEqual(['Starting Settlement company again']);
++    play(again.engine, again.s);
++    expect(holding(again.s, again.engine)).toEqual([]);
++    // Refused by its regulator, or taken back, with the approval's time not up.
++    const { engine, s } = game('refused'), trust = need(s.businesses.cases.find((one) => one.status === 'refused')), minute = need(boardOf(engine, s).minutes.find((one) => one.month === trust.consent));
++    expect([minute.accepted, minute.withdrawn, minute.effective, minute.expires > s.meta.monthIndex]).toEqual([true, false, null, true]);
++    expect(holding(s, engine)).toEqual([]);
++    const back = b.opening();
++    b.sign(back, b.launch(back, lineOf('swapOffice').terms));
++    b.play(back);
++    expect(holding(back)).toEqual(['Swap company of the bank as a new line of business']);
++    b.sign(back, b.act(back, 'cancel', 1));
++    b.play(back);
++    expect(holding(back)).toEqual([]);
++  }, 60_000);
+   it('has words for one and for several of every order, with every sum in it', () => {
+     for (const [order, words] of Object.entries(homeUi.board.orders)) for (const text of Object.values(words)) expect([order, text.includes('{amount}')]).toEqual([order, ['capitalize', 'commit', 'advance', 'distribute'].includes(order)]);
+     for (const [, { game: s }] of games) for (const minute of minutesOf(briefing(s).decisions as never)) readable(minuteText(minute));
 diff --git a/denovo/apps/web/test/business-frame.test.tsx b/denovo/apps/web/test/business-frame.test.tsx
 index 99313296..76d44f50 100644
 --- a/denovo/apps/web/test/business-frame.test.tsx
@@ -137,6 +213,62 @@ index 99313296..76d44f50 100644
    it('is told what stands, the payment that ends it to the cent, and when nothing is left', () => {
      const text = payTexts(pay, false).join(' ');
      plain(text);
+diff --git a/denovo/apps/web/test/owner-asks.test.tsx b/denovo/apps/web/test/owner-asks.test.tsx
+index 5e7890cc..4ec0f86d 100644
+--- a/denovo/apps/web/test/owner-asks.test.tsx
++++ b/denovo/apps/web/test/owner-asks.test.tsx
+@@ -74,6 +74,26 @@ describe('bills of a company at work past their date', () => {
+     expect(answerKey(now)).toBe(answerKey(before));
+     expect(payTexts(need(b.engine.payIn(s, id)), false).join(' ')).toContain('What it lacks can be paid in next month.');
+   });
++  it('are paid by what the next month’s page proposes, where next month is named', () => {
++    const s = b.engine.load(dry.bytes), { id, other } = dry;
++    b.sign(s, b.batch(s, [other, 'capitalize', 1_000_000]));
++    expect(need(b.engine.payIn(s, id)).nextMonth).toBe(true);
++    month(s);
++    const pay = need(b.engine.payIn(s, id));
++    expect([pay.payments, asked(s, id)[0]?.what]).toEqual([1, homeUi.waits.unpaid]);
++    b.sign(s, b.batch(s, [id, 'capitalize', pay.proposed]));
++    while (s.meta.monthIndex < need(pay.clears)) month(s);
++    expect([viewOf(s).cases.find((one) => one.id === id)?.standing.close?.unpaid, asked(s, id)]).toEqual([0, []]);
++  });
++  it.each([false, true])('are put to the board’s confidence where it lets no sum in, however small (an order for another signed: %s)', (busy) => {
++    const s = b.engine.load(dry.bytes), { id, other } = dry, { concern } = bankConfig.governance;
++    if (busy) b.sign(s, b.batch(s, [other, 'capitalize', 100_000]));
++    s.governance = { ...s.governance, sentiment: concern - 1 };
++    if (!busy) expect(b.engine.submitDecisions({ ...s }, b.batch(s, [id, 'capitalize', 100]))).toMatchObject({ ok: false, issues: [{ reason: 'Risk exceeds mandate' }] });
++    const form = payTexts(need(b.engine.payIn(s, id)), false).join(' '), home = need(asked(s, id)[0]).what;
++    expect(form).toContain('The board’s confidence in you is too low: it agrees to no sum, however small.');
++    expect(`${form} ${home}`).not.toMatch(/smaller sum|too large|next month/);
++  });
+   // One without any cash for good is played below, by orders alone: books altered by hand cannot be played forward.
+   it('are not said to be payable now by an owner who can pay nothing this month, restricted or with nothing free, nor passed over in silence; with its closing signed they are asked of nobody', () => {
+     const open = () => b.engine.load(dry.bytes), { id } = dry, held = open(), poor = open(), closes = open();
+@@ -150,6 +170,24 @@ describe('bills an owner has not the money for', () => {
+     month(s);
+     expect([viewOf(s).cases.find((one) => one.id === id)?.standing.close?.unpaid, asked(s, id)]).toEqual([0, []]);
+   }, 60_000);
++  it.each(['for another company', 'for itself'] as const)('name no month where shares are sold and the month’s order is signed %s: the next brings no money yet, and the months after it do', (whose) => {
++    const s = open();
++    sell(s, 150_000_000);
++    b.sign(s, whose === 'for itself' ? b.batch(s, [id, 'capitalize', need(b.engine.payIn(s, id)).proposed]) : b.batch(s, [other, 'capitalize', 100_000]));
++    const pay = need(b.engine.payIn(s, id)), form = payTexts(pay, false).join(' ');
++    expect([pay.busy, pay.next, pay.nextMonth, verdictOf(pay)]).toEqual([true, true, false, 'soon']);
++    if (whose !== 'for itself') expect(told(s, id).home).toBe(homeUi.waits.soon.replace('{by}', homeUi.waits.by.page));
++    expect(form).toContain(businessOrdersUi.payIn.ways.soon);
++    expect(form).not.toContain('next month');
++    month(s);
++    expect(need(b.engine.payIn(s, id)).amount).toBe(0);
++    for (let k = 0; asked(s, id).length > 0; k++) {
++      expect(k).toBeLessThan(8);
++      const { proposed } = need(b.engine.payIn(s, id));
++      if (proposed > 0) b.sign(s, b.batch(s, [id, 'capitalize', proposed]));
++      month(s);
++    }
++  }, 60_000);
+   /** Closed now, and each month done what its page says: whether it is over after so many. */
+   const closed = (s: GameState, months: number) => {
+     b.sign(s, b.act(s, 'runoff', id));
 diff --git a/denovo/apps/web/test/restart-words.test.tsx b/denovo/apps/web/test/restart-words.test.tsx
 index b002136d..eadcefd9 100644
 --- a/denovo/apps/web/test/restart-words.test.tsx
