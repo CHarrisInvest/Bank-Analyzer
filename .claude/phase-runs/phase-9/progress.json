@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1387,
+  "sequence": 1388,
   "lock": {
     "id": "fe649dcf57b4bc27404454a4e6f6179bcbbfdfb369af4055f48ab1950c68d931",
     "started": "2026-12-27T19:03:32.629Z",
-    "heartbeat": "2026-12-27T19:03:35.835Z"
+    "heartbeat": "2026-12-27T19:03:54.678Z"
   },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
@@ -8406,6 +8406,13 @@
       "sha256": "fea8cf4aa643d296975d3f18c1db76266285064875b71066c1e442f96be82af8"
     },
     {
+      "path": "s36-checklist.md",
+      "mode": "100644",
+      "blob": "01e3b6011a7a04f6a6ad65164962b84b9c061a09",
+      "bytes": 6136,
+      "sha256": "4ab8487a9b7d59131b5139d5f9171785845eea6d51bdb1b97dda931f814e5faf"
+    },
+    {
       "path": "tool-clock.sh.txt",
       "mode": "100644",
       "blob": "3038d3fa6a94ae5305db9424b40b90fe919e0333",
@@ -8505,479 +8512,39 @@
     }
   ],
   "progress": {
-    "stage": 35,
-    "stageBase": "a6495dfd7da819d6c1111b7294f601475a7d0639",
+    "stage": 36,
+    "stageBase": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
     "lastApprovedStage": 35,
-    "status": "DONE",
-    "unit": "parts F to H",
+    "status": "PLANNED",
+    "unit": "before the acceptance: piece 1",
     "role": "coordinator",
-    "completedUnits": [
-      "A1: section, names, read models, page frame",
-      "A1",
-      "A2",
-      "B1",
-      "B2",
-      "B3",
-      "C1",
-      "C2",
-      "D1",
-      "D2",
-      "E: a page for each business, thirteen units",
-      "F1",
-      "F2",
-      "F3",
-      "G1",
-      "G2",
-      "H1",
-      "H2",
-      "Corrections of parts F to H"
-    ],
-    "fixAttemptsUsed": 2,
-    "checks": [
-      {
-        "id": "s35-suite-A1",
-        "command": "The suite on GitHub, run 51912224250, unit A1",
-        "result": "failed",
-        "exit": 1,
-        "evidence": "s35-A1-suite.txt"
-      },
-      {
-        "id": "s35-suite-A2",
-        "command": "The suite on GitHub, run 51921165946, unit A2",
-        "result": "failed",
-        "exit": 1,
-        "evidence": "s35-A2-suite.txt"
-      },
-      {
-        "id": "s35-suite-B1",
-        "command": "The suite on GitHub, run 51930401232, units A1, A2 and B1",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-B1-suite.txt"
-      },
-      {
-        "id": "s35-suite-B2a",
-        "command": "The suite on GitHub, run 51936988248, units A1, A2, B1 and B2a",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-B2a-suite.txt"
-      },
-      {
-        "id": "s35-suite-B2b",
-        "command": "The suite on GitHub, run 51943154003, units A1 to B2b (the withdrawal before its mending)",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-B2b-suite.txt"
-      },
-      {
-        "id": "s35-suite-B3",
-        "command": "The suite on GitHub, run 51949120621, units A1 to B3",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-B3-suite.txt"
-      },
-      {
-        "id": "s35-suite-bounds",
-        "command": "The suite on GitHub, run 51950701388, B3 with the bounds of the launch form (tree b3951260)",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-bounds-suite.txt"
-      },
-      {
-        "id": "s35-suite-withdraw",
-        "command": "The suite on GitHub, run 51952815918, B3 with the bounds and the withdrawal mended (tree d3ffa1f7)",
-        "result": "failed",
-        "exit": 1,
-        "evidence": "s35-withdraw-suite.txt"
-      },
-      {
-        "id": "s35-suite-withdraw-2",
-        "command": "The browser tests on GitHub, run 51953812957, the same version with the test's button named exactly (tree 4b1e6cf2)",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-withdraw-suite-2.txt"
-      },
-      {
-        "id": "s35-suite-C2",
-        "command": "The suite on GitHub, run 51957640789, units A1 to C2 with the bounds and the withdrawal (tree 3ce1f5db)",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-C2-suite.txt"
-      },
-      {
-        "id": "s35-suite-D1",
-        "command": "The suite on GitHub, run 51963998693, units A1 to D1 (tree c05ac6f5)",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-D1-suite.txt"
-      },
-      {
-        "id": "s35-chain-AD-1",
-        "command": "The whole chain on GitHub, run 51969267897, parts A to D as built (tree 704e5bcb)",
-        "result": "failed",
-        "exit": 1,
-        "evidence": "s35-D2-suite.txt"
-      },
-      {
-        "id": "s35-browser-AD-2",
-        "command": "The browser tests on GitHub, run 51970559319, parts A to D with the test's wait",
-        "result": "failed",
-        "exit": 1,
-        "evidence": "s35-D2b-suite.txt"
-      },
-      {
-        "id": "s35-browser-AD-3",
-        "command": "Every browser test twice on GitHub, run 51971527351, on six machines, parts A to D with the button mended",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-D2c-suite.txt"
-      },
-      {
-        "id": "s35-chain-AD-2",
-        "command": "The whole chain on GitHub, run 51984156389, parts A to D after correction round 1, before the last two edits of the launch page (tree d91553d7)",
-        "result": "failed",
-        "exit": 1,
-        "evidence": "s35-AD2-suite.txt"
-      },
-      {
-        "id": "s35-w13-AD",
-        "command": "W13: three ten-year games of the base and three of parts A to D, turn about, alone on the machine",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-w13-AD.txt"
-      },
-      {
-        "id": "s35-chain-AD-3",
-        "command": "The whole chain on GitHub, run 51986651922, parts A to D for the last review (tree abe31b3b): 8,798 unit tests in 431 files, 146 browser tests, each once, all fourteen steps, 45 examples",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-AD3-suite.txt"
-      },
-      {
-        "id": "s35-chain-AD-4",
-        "command": "The whole chain on GitHub, run 51994371721, parts A to D after correction round 2 (tree cfdcf86a): 9,190 unit tests in 433 files, 148 browser tests, each once, all fourteen steps, 45 examples, both pins of the standard game",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-AD4-suite.txt"
-      },
-      {
-        "id": "s35-official-1",
-        "command": "De Novo checks, run 51996083961 on ee5d2130 (push to phase-9, attempt 1): build, unit1, unit2, browser1, browser2 and check (job 160775561791); 9,190 Vitest and 148 Playwright, all exactly once",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-official-1.txt"
-      },
-      {
-        "id": "s35-joinE-1",
-        "command": "Suite on GitHub, run 51996397052, E10, E1, E2 and E7 joined (tree 7d85f9bb): 9,330 unit, 165 browser, 45 examples",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-joinE1-suite.txt"
-      },
-      {
-        "id": "s35-joinE-2",
-        "command": "Suite on GitHub, run 51998065421, with E8 (tree fd86a275): 9,355 unit, 169 browser, 45 examples",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-joinE2-suite.txt"
-      },
-      {
-        "id": "s35-joinE-3",
-        "command": "Suite on GitHub, run 51999121829, with E3 (tree b14bcff5): 9,377 unit, 171 browser, 45 examples",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-joinE3-suite.txt"
-      },
-      {
-        "id": "s35-joinE-4",
-        "command": "Suite on GitHub, run 52001027033, with E4 and E5 (tree 94152454): 9,423 of 9,425 unit (two tests out of date by the join), 180 of 181 browser (one race in a test, mended)",
-        "result": "failed",
-        "exit": 1,
-        "evidence": "s35-joinE4-suite.txt"
-      },
-      {
-        "id": "s35-joinE-5",
-        "command": "Suite on GitHub, run 52002387513, with E13 (tree c1ce7568): the same two; 186 browser; one new figure in the community example",
-        "result": "failed",
-        "exit": 1,
-        "evidence": "s35-joinE5-suite.txt"
-      },
-      {
-        "id": "s35-joinE-7",
-        "command": "Suite on GitHub, run 52003583360, with E6 (tree 325ecda3): 9,470 unit, 188 browser; the new figure alone",
-        "result": "failed",
-        "exit": 1,
-        "evidence": "s35-joinE7-suite.txt"
-      },
-      {
-        "id": "s35-joinE-8",
-        "command": "Suite on GitHub, run 52004799063, with E12 (tree 2e6bb611): 9,487 unit, 192 of 193 browser (a cell out of view as the text grows: an older fault of the table, mended), examples as they were but for the two figures named",
-        "result": "failed",
-        "exit": 1,
-        "evidence": "s35-joinE8-suite.txt"
-      },
-      {
-        "id": "s35-joinE-9",
-        "command": "Suite on GitHub, run 52005973674, with swaps and the mends of E7, E8, E12 (tree 79397cc9): 9,507 unit, 194 browser, 45 examples",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-joinE9-suite.txt"
-      },
-      {
-        "id": "s35-joinE-12",
-        "command": "Suite on GitHub, run 52008939156, with E11 and the table's mend (tree 673a6b97): 9,537 unit, 199 browser, 45 examples",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-joinE12-suite.txt"
-      },
-      {
-        "id": "s35-joinE-13",
-        "command": "Suite on GitHub, run 52010229784, the whole of part E (tree 507e693d): 9,551 unit, 204 browser, 45 examples",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-joinE13-suite.txt"
-      },
-      {
-        "id": "s35-round1-E",
-        "command": "Suite on GitHub, run 52022616097, part E after correction round 1 joined (tree 79d6a575): 9,867 unit, 220 browser, 45 examples",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-round1-suite.txt"
-      },
-      {
-        "id": "s35-chain-E-1",
-        "command": "The whole chain on GitHub, run 52025185477, part E after round 1 (tree 302d8215): 9,913 unit tests in 471 files, 220 browser tests, each once, fourteen steps, 45 examples, both pins of the standard game",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-round1-final-chain.txt"
-      },
-      {
-        "id": "s35-chain-E-2",
-        "command": "The whole chain on GitHub, run 52033637515, part E after round 2 (tree 59b11454): 10,127 unit in 474 files, 224 browser, each once, fourteen steps, both pins; its comparison of the examples did not know one figure this part adds (entity.support.holds)",
-        "result": "failed",
-        "exit": 1,
-        "evidence": "s35-round2-chain.txt"
-      },
-      {
-        "id": "s35-chain-E-2b",
-        "command": "Unit tests, types, lint and all 45 examples again on GitHub, run 52034965253, same tree, with that figure named: 10,127 unit, nothing in the examples changed or lost. Run 52034868351 before it skipped them and is not counted",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-round2-examples-2.txt"
-      },
-      {
-        "id": "s35-official-2",
-        "command": "De Novo checks, run 52038836994 on bd74c75c (push to phase-9, commit 2 of 3)",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-official-2.txt"
-      },
-      {
-        "id": "s35-joinF-5",
-        "command": "The run in between on GitHub, run 52050073304, parts F and G joined (tree 83a56539): 10,370 unit in 481 files, 239 browser, each once; one example shows two figures F3 adds (moves, losing), nothing else moved (compared by hand)",
-        "result": "failed",
-        "exit": 1,
-        "evidence": "s35-joinF5-suite.txt"
-      },
-      {
-        "id": "s35-F1a-review",
-        "command": "Independent review of the closing form by itself: 124 closings followed to the letter, 122 of 124 over; findings 18a, b, c gone; one blocking point (payments named where no end is reached)",
-        "result": "failed",
-        "exit": 1,
-        "evidence": "s35-F1a-review.md"
-      },
-      {
-        "id": "s35-F1a-review-2",
-        "command": "Recheck of the closing form's mend by its reviewer: 328 closings followed by the page's sentences; findings 1 to 4 gone; pins 34 of 34, 490 of 490 neighbours",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-F1a-review-2.md"
-      },
-      {
-        "id": "s35-FH-suite-0",
-        "command": "Whole chain, GitHub run 52069347252 on tree a4d8ffc7 (F to H before their full review): 10,461 unit all passed, 349 of 351 browser, 13 of 14 steps",
-        "result": "failed",
-        "exit": 1,
-        "evidence": "s35-FH-suite-0.txt"
-      },
-      {
-        "id": "s35-FH-suite-1",
-        "command": "GitHub run 52096529425 on tree 5b11773f (round 2, words joined): 10,619 of 10,620 unit in 494 files (the one is figures-over.test.tsx:29, being mended by fix-r2c), 353 of 353 browser, examples pass, types and lint pass.",
-        "result": "failed",
-        "exit": 1,
-        "evidence": "s35-FH-suite-1.txt"
-      },
-      {
-        "id": "s35-FH-suite-2",
-        "command": "GitHub run 52101411435 on tree c9c2167e (round 2 whole but for fix-r1a): 10,671 of 10,672 unit in 497 files, 352 of 353 browser, examples, types and lint pass. Failures: family-files.test.ts:28 (fix-r2c gave `promised` another meaning than this official test holds: the count belongs in a field of its own) and journeys.spec.ts:306 (Escape pressed in the instant after the window above closed is not heard; reproduced here 1 in 16 under load; a second press works; the library's, no harm to a player; the test must press again).",
-        "result": "failed",
-        "exit": 1,
-        "evidence": "s35-FH-suite-2.txt"
-      },
-      {
-        "id": "s35-FH-suite-3",
-        "command": "GitHub run 52112225717 on tree ace6f4e6 (all builders of rounds 1 and 2 joined): 10,684 of 10,685 unit in 500 files (family-files.test.ts:28, being mended in fix-r3), 353 of 353 browser, examples, types and lint pass.",
-        "result": "failed",
-        "exit": 1,
-        "evidence": "s35-FH-suite-3.txt"
-      },
-      {
-        "id": "s35-FH-suite-4",
-        "command": "GitHub run 52124107888 on tree f2f5ea21 (rounds 1 and 2 and the small correction, without fix-r3b): PASS. 10,701 of 10,701 unit in 500 files, 353 of 353 browser, each once; examples, types and lint pass.",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-FH-suite-4.txt"
-      },
-      {
-        "id": "s35-FH-suite-5",
-        "command": "Whole chain, GitHub run 52126226427 on tree 3e804761 (all of F-H joined): PASS. 14 of 14 steps, 10,748 of 10,748 unit in 502 files, 353 of 353 browser, each once; pins a6683bd91722f854 and 51a5881f26086403; both backtests and all calibrations pass.",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-FH-suite-5.txt"
-      },
-      {
-        "id": "s35-FH-suite-6",
-        "command": "Whole chain, GitHub run 52139034757 on tree fa13d5ec (final candidate): 10,750 of 10,750 unit in 502 files, 351 of 353 browser, 13 of 14 steps; pins hold. The two failures are races of the tests with the list component's own delayed focus (performance.spec.ts typed faster than the list moves; trust-wealth.spec.ts pressed before the list gave the focus back). One waiting line added to each; nothing else changed: tree cf26db1333c2e584cb94301cc08ea3f748913602.",
-        "result": "failed",
-        "exit": 1,
-        "evidence": "s35-FH-suite-6.txt"
-      },
-      {
-        "id": "s35-FH-w13",
-        "command": "W13, machine idle, three runs each in turn, Stage 34's commit against the final tree f8450abb's: forecast 153.5 -> 153.7 ms (+0.1%), preview 169.4 -> 169.1 (-0.1%), mean month 796 -> 806 (+1.3%), slowest quarter-end 1,152 -> 1,175 (+2.0%), save 27.3 MB, state hash 51a5881f26086403 in all six. Over the strict 150 ms forecast budget on both sides, within the stage's allowance.",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-FH-w13.txt"
-      },
-      {
-        "id": "s35-FH-suite-7",
-        "command": "Whole chain, GitHub run 52141707679 on tree cf26db13 (final code of parts F to H): PASS. 14 of 14 steps, 10,750 of 10,750 unit in 502 files, 353 of 353 browser, each once, 45 examples; pins hold. Run 52143290594: the two mended browser tests 40 times each, 80 of 80.",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-FH-suite-7.txt"
-      },
-      {
-        "id": "s35-official-3",
-        "command": "Official checks of the third commit 2434a8d95b07021cdeadbc9d2740a0e00f34f4ec, https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52144531407, attempt 1, check 161254936058: 6/6, 10,750 Vitest and 353 Playwright, all exactly once",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s35-official-3.txt"
-      }
-    ],
+    "completedUnits": [],
+    "fixAttemptsUsed": 0,
+    "checks": [],
     "decisions": [
-      "Owner, 26 December 2026: Run Stage 35 only, then stop. One unit at a time, in order, by the methods of RUNNING_A_PHASE.md. Push to phase-9, phase-9-checkpoints and the session's own temporary branch claude/funny-einstein-vbkfg4. No pull request, merge or deployment. The inventory's seven questions as recommended (s35-checklist.md, foot).",
-      "26 December 2026, coordinator: in run 51912224250 all 5,624 unit and 92 browser tests passed; three examples (wealth, trust, dealer) print the whole business view and so show its new part 'standing', and nothing else differs. From now on the comparison passes a new key only if it is named by hand in the suite's newkeys.txt; anything changed or lost still fails.",
-      "26 December 2026, coordinator: in run 51921165946 (unit A2) all 5,950 unit tests, 94 browser tests and 45 examples passed; the one mark was two tests of business-words.test.ts sharing a name. A2's builder gave the second its own name, both examples and every assertion kept (263 of 263, no name repeated); the run of unit B1 proves it.",
-      "26 December 2026, coordinator: unit B2 is built in two halves by two fresh builders, for its size: B2a the withdrawal of an order signed this month (engine, change list, business page) with an early review of its own, then B2b the launch in steps with the proposed terms. Checklist rows B2.1 and B2.2 are unchanged.",
-      "26 December 2026, coordinator: B2a handed in at CHECKPOINT. A signed order is withdrawn exactly wherever the saved state proves what stood before; five kinds (treasury client terms and a transfer after them, boxes of an office that had some, a price asked over an older one, some service-desk terms) are refused with the reason. Question put to the owner without holding up the work: keep the old value as a row of state.changes until the month locks (recommended), keep it in the save's header, or leave the refusals. To be settled before the commit of parts A to D.",
-      "26 December 2026, coordinator: second question to the owner: should the launch form refuse less than the usual cost and show what the player cannot decide (customers who follow, lost or in dispute) as facts (recommended; the form alone, no rule of the game), or keep the schema's wide bounds. To be settled before the commit of parts A to D.",
-      "26 December 2026, the owner, in their own words: \"Handle as recommended\", to both questions put by the coordinator. (1) The five kinds of signed order that could not be withdrawn become so: on signing, the old value is kept as a row of state.changes until the month locks; no new saved field, no SAVE_VERSION, no month changed. (2) The launch form takes no less than the usual cost and shows as facts what the player cannot decide (customers who follow, are lost or in dispute); the form alone, no rule of the game or bound of the schema.",
-      "26 December 2026, coordinator, defaults taken with the owner's bounds of the launch form (to be listed in OWNER_DECISIONS): the bank's share, a shorter ramp, card and merchant income above the usual are held as well, since the game asks no price for them; the size of a lease is held at the usual; each further person of a treasury service costs $5,000 more to set up. The form alone; the table of every field is in s35-B2b-handoff-2.md.",
-      "26 December 2026, coordinator: in run 51952815918 all 7,242 unit tests and 115 of 116 browser tests passed. The one that failed (active-businesses, who decides on one business alone) looked for a button whose name contains 'Set its terms' and met two, since a change of terms is now listed as an order with a button to withdraw it. The test names its button exactly; nothing it checks changed. The browser tests run again on that version.",
-      "26 December 2026, the owner: \"Handle as recommended\", to the question on lines that have one life. Cards, trust and wealth get an order that renews their agreement, and closed lines a way to be started again, as a small piece of its own after Stage 35 and before the acceptance of Stage 36, since it changes the game's rules. Not part of Stage 35: nothing of it is built in this run, which stops after Stage 35 for the owner's word. Until then the screens tell the limits as they are.",
-      "26 December 2026, the owner: \"Yes, use two extra sessions for part E\", to the coordinator's proposal: after D2, the review of parts A to D and the first commit, one small family is built alone to test the frame; then the other twelve units of part E in three lanes, this session and two extra ones, each on a machine of its own. Each extra session pushes only to one temporary branch of its own, never to phase-9, phase-9-checkpoints, de-novo or main; no pull request, no merge, no deployment. The coordinator joins, checks and commits. This replaces 'one unit at a time' for part E alone; parts F to H stay one at a time.",
-      "26 December 2026, coordinator: in run 51969267897 all 8,021 unit tests, 45 examples, 135 of 136 browser tests and the thirteen other steps of the chain passed, both pins of the standard game unmoved. The one browser test (businesses, finds a line by family) typed a word and pressed Enter in the same instant, before the list had moved to the option it typed; it now waits for that option, as the test of Performance does. It asks more than before, not less.",
-      "26 December 2026, coordinator: in run 51970559319 the test mended before passed and another failed (launch, starts a business by its steps): the button to the next step is switched off while the terms of a way just chosen are drawn up, and a press then is lost. A fault of the screen: at the first step the button now stays on, since the next step says that the terms are being drawn up. Every browser test is then run twice on GitHub, to find any other that hangs on the pace of the machine.",
-      "26 December 2026, coordinator, default within the owner's rule on the launch form (9): the yearly fee and the interest margin of the bank's own cards are held at the usual at the launch, since customers hardly answer to them. The weak answer of customers is a rule of the game, for Phase 12; part E2 keeps to the same rule on a running desk or says why not.",
-      "26 December 2026, the owner asked whether the way to the first commit can be made more efficient without impact on quality. The coordinator overlaps what does not depend on one another and drops no check: once correction round 1 is in, speed is measured first on the idle machine; then both rechecks, the fresh last word and the whole chain run at once on the same version, and part E10 is begun in a copy of its own; the records are written meanwhile. Whatever a recheck still changes is seen again by whoever it concerns, and the chain runs again on the final version.",
-      "26 December 2026, the owner asked whether the machine is stretched too thinly. Measured: yes, in processors (about ten runnable processes on four cores, some 60% of the time waiting), not in memory or disk. Two of the three builders are held to one process, the third to two; long measuring goes to GitHub's machines. While the rechecks run no builder works here: E10 is built in the first of the two extra sessions the owner allowed for part E, on its own machine, once the corrections are in.",
-      "26 December 2026, the owner: \"proceed as recommended\", to the coordinator's plan for the machine: the first extra session for part E begins with E10, the family that tests the frame, once the corrections are in and before the first commit, on its own machine and its own temporary branch.",
-      "26 December 2026, coordinator, defaults in correction round 1: of the launch form's free fields, measured at both ends over 54 months, three more are held at the usual (interest and share of business cards of the bank's own cards, interest on brokerage clients' idle cash) and the yearly card fee is a fact; no card rewards, all advisory assets in own funds and all assets in shares stay free, since each has a cost or a risk. The team proposed for a service of a treasury desk at work follows the desk's customers.",
-      "26 December 2026, coordinator: in run 51984156389 all 8,737 unit tests, 144 of 145 browser tests, the examples and the other thirteen steps passed, both pins unmoved. Two causes of the mark: six tests of restart-words shared names, now numbered; and a browser test of the launch page, taken between two edits of its builder (the panel's title and its test), whole in the version after.",
-      "26 December 2026, coordinator: the first extra session for part E (lane A, session_01LWh2jNENPYBQXxu7S7Joat) is started on its temporary branch claude/s35-lane-a, whose first commit d7250c44 is the version under last review (tree abe31b3b) and whose second d8c32597 adds its papers. It builds E10 alone and then waits.",
-      "26 December 2026, the owner: \"proceed as recommended\", after the pass of reviewer 1 and with round 2 under way: the course as told is kept (repair of the pay-in form, last word, recheck of the last fixes, one more chain, commit). It is no leave for a third round.",
-      "26 December 2026, coordinator: E10 (capital markets) handed in by lane A at 5d79b947 on claude/s35-lane-a, read and accepted with the frame and its pattern (s35-family-pattern.md). Lane A goes on with E1, E2, E3, E5. Lane B is started on claude/s35-lane-b (base 9b984fd4 = the version under last review with E10; papers 50053f3d) with E7, E8, E4, E12. Neither is in the main tree before the first commit.",
-      "26 December 2026, coordinator: round 2 is in (tree cfdcf86a). The pay-in form stays: the sum is found by playing the company forward on a copy, with a twentieth of a month's cost over it; the first capital is proposed at the most the board takes now; a company still open that cannot pay its bills has the same form. An approved purchase is told as what it is. W13 stands from tree abe31b3b: since then the engine's one change outside read models lets a forecast stop once its asker has seen enough, which no month or existing forecast uses.",
-      "26 December 2026, coordinator: parts A to D of Stage 35 (units A1 to D2) pass as a whole: both reviews, two correction rounds, the last word, the whole chain on the reviewed code, W13. Only the records in docs/spec and denovo/README.md are added to the reviewed tree. Commit 1 of 3 (9.35.7).",
-      "26 December 2026, coordinator: a gap found in the plan of three commits (9.35.7). `publish` was used for the first; from then on the tool saves the record and evidence but no source except a receipt in STATUS, and `reconcile` refuses a record that is past its publication. So: the main tree stays clean at ee5d2130; parts E to H are joined in a copy (side/join-E), each joined version pushed to the temporary checks branch as its safe copy; work between joins goes into evidence as text (gzip, base64). The tool is not changed without the owner's word, which is asked for.",
-      "26 December 2026, owner (\"proceed as recommended\"): one condition of `reconcile` in the recovery tool may be changed, with its test, in the stage's last commit, so that the record can take in the second and third commits. Nothing else in the tool changes; until then it stays as it is.",
-      "26 December 2026, owner asked whether more of part E could go to the first extra session: E6 (leasing, securitization) and E9 (swaps, syndications, loan market) move from the coordinator's own list to lane A (session_01LWh2jNENPYBQXxu7S7Joat), after E5. Here: E13, then E11. Lane B: E12.",
-      "26 December 2026, coordinator: at 20:29:50 UTC a careless command of mine deleted /dev/null on this machine; restored as a device at about 20:30:30. The repository, its copies, the record and the checkpoints were untouched; the tests run in that half minute (81 of the join) are run again by the suite on GitHub.",
-      "26 December 2026, coordinator: all thirteen units of part E are built and joined (tree 507e693d): lane A E10, E1, E2, E3, E5, E6, E9; lane B E7, E8, E4, E12; here E13, E11. Each was read and looked at by the coordinator, and what was seen wrong went back before the review.",
-      "26 December 2026, owner (\"Proceed as recommended\"): part E, and later parts F to H, have two correction rounds of their own after their full review; if anything serious remains after them, stop and ask. The record's counter stays at 2.",
-      "26 December 2026, coordinator: part E, correction round 1 of 2 begins on tree 220f97a0: 43 blocking findings in one batch (s35-E-findings-4.md); lane A, lane B, and here two builders in copies of their own (frame; insurer and title).",
-      "26 December 2026, owner (\"proceed as recommended\"): checks are overlapped and none is dropped: one suite after all corrections of a round are joined; rechecks, last word and chain at once on one version; part F may begin while the official checks of commit 2 run; W13 once at the end of the stage unless a mend touches a month. The recheck of the fixes and the whole chain on the final version before each commit are never put off.",
-      "26 December 2026, coordinator: round 1 of part E is in and joined (tree 302d8215): lane A 52289626, lane B 63825498, E11 and the frame here, and three joints between the frame and the families closed afterwards. Rechecks by the three reviewers, a fresh last word and the whole chain run at once on it (answer 14).",
-      "26 December 2026, coordinator: from 22:37 to 23:42 UTC no save of the record succeeded: two evidence copies of a builder's work had taken in 40 MB of a test's build output, which the tool refuses, and the failures of the background job were not looked at. The lease ran out at 23:31 and was taken up again by the documented takeover of this session's own expired lease. No source was lost: round 1 stood on the lanes' branches and on the temporary checks branch. The job now leaves build output out, holds a copy to 5 MB, and ends with an error after two rounds without a save.",
-      "26 December 2026, coordinator: part E, correction round 2 of 2 begins, on tree 302d8215, with the recheck's one open finding (the payment of a closing company that still has clients); what the other rechecks and the last word find joins the same round.",
-      "27 December 2026, coordinator: part E, correction round 2 of 2 is in (tree 59b11454): the frame here, lane A 8de4d41d, a5213aa4 and ab9da1b6, lane B ee2f37d0 and 3edc46a8. Rechecks limited to the round, the last word again and the whole chain run at once. If anything serious remains, the run stops and the owner is asked (answer 13).",
-      "27 December 2026, owner (\"Proceed with option B\"): part E is committed now with the one blocking finding left after its two rounds (18, the way told to end a company closing in debt with clients), and that form is mended in part F, first of all. The coordinator had recommended a third round before the commit.",
-      "27 December 2026, owner (\"proceed as recommended\"): F2 and F3 go to lane A, G1 and G2 to lane B, F1, H1 and H2 stay here (it replaces \"F to H one at a time\"); no full chain before the end, one suite when F and G are joined, one full review over F to H, the chain on the final version (again if the review leads to mends), W13 and the six official checks at the end; F1a is reviewed by itself at once.",
-      "27 December 2026, coordinator: G1, G2 (lane B) and F2, F3 (lane A) are built, read, looked at and joined (tree a472f7d0, side/join-F). Left: F1a (at work), F1b (offered to lane A, the owner is asked), H1, H2. For the owner at the end: auto-advance has no stop for a business that needs an answer; it would be a new rule.",
-      "27 December 2026, owner (\"Handle as recommended\"): F1b (Corporate) goes to lane A while F1a is finished here.",
-      "27 December 2026, coordinator: F1a (the closing form, one rule a month, 109 of 109 closings end) and F1b (Corporate) are built and joined (tree in s35/joinF-5-tree). F1a is reviewed by itself (side/rev-f1a). H1 is at work on what does not need Corporate (side/h1).",
-      "27 December 2026: the owner told lane B in its own session (as lane B reports it): \"yes, add the optional auto-advance stop\", a choice by which auto-advance also stops when a business comes to need the player's answer. Nobody else builds it; lane B does, on the joined version of F and G.",
-      "27 December 2026, coordinator: the optional auto-advance stop (lane B, 988bacfc) is read, looked at and joined with F, G, F1b's look and H1's first part: tree 7bf133e26fb2ccd1c84aef4a4ae21e0d6b4a49a3 (s35/joinF-7-tree), types of sim and web clean; no suite on this tree yet.",
-      "27 December 2026, coordinator: F1a goes to a fresh builder for one mend (s35/fix-F1a.md): findings 1, 3 and 4, and 2 only if it takes no case of its own. This is before the full review of F to H, whose two rounds are untouched.",
-      "27 December 2026, coordinator: H1 is complete (12 + 3 browser journeys, read models of businesses that are over, three existing test files made stricter where pages now stop at a desk's last month) and joined: tree a360dbe93b0aeb8d6ca8d051ac9cd0cc27cced56 (s35/joinF-8-tree), types of config, sim and web clean; no suite on this tree yet.",
-      "27 December 2026, coordinator: the closing form's mend is joined (tree 0463074deb30da00855094ec6e352cfdbe10fd08, s35/joinF-9-tree, types clean) and is rechecked by its reviewer in side/rev-f1a2. H2 is at work in side/h2.",
-      "27 December 2026, coordinator: F1a passes its recheck. Its two notes (Home and the page name two sums for a company closing in debt; What waits can be empty while it owes) are mended at once in side/fix-home, before the full review.",
-      "27 December 2026, coordinator: H2's first part (all screens outside Businesses) is joined: tree b508fee437453ccc1ce847ad9137f7de4cdfaf03 (s35/joinF-10-tree), types clean. The banned marks in three texts of Corporate that corporate.spec.ts reads are put in words, the test asking for the new text as strictly; to be named to the reviewers. H2 goes on with Businesses in side/h2b.",
-      "27 December 2026, coordinator: the one approved condition of reconcile (answer 12) is prepared with its test and a README line in scratch (toolfix/, evidence s35-reconcile-prepared.md): 15 of 15 tests of the tool, the new one fails on the old rule. It enters the repository only with the stage's last commit. The assignment of the full review of F to H is written (s35/review-FH.md).",
-      "27 December 2026, coordinator: Home names no sum to pay for a company that winds down, only what it owes, and leads to its page, which alone plays the closing forward; joined by hand in two lines with H2's renewal date: tree a38c04dd0eb31c7002dd799fbd4da1facfeab166 (s35/joinF-11-tree), types clean, 250 of 250 tests around it. H2's second part goes on in side/h2b on that base.",
-      "Parts F to H, full review on tree a4d8ffc7: reviewer 2 FAIL (4 blocking), reviewer 3 FAIL (4 blocking, words), reviewer 1 at work. Correction round 1 of 2 for F to H (owner answer 13) starts with two fresh builders on separate files.",
-      "Reviewer 1 of F to H: FAIL (5 blocking: 3 on Structure, 1 on Limits, 1 of tests); no result of a game moved, pins 34/34, 35 games of 18 months same hashes, saves and forecasts as bd74c75c. A third fresh builder joins round 1 (side/fix-r1c: Limits and the missing tests).",
-      "Owner, 27 December 2026 (answer 19): one further small correction of parts F to H after round 2, limited to the three sentences of s35-FH-recheck-r2b.md and the two failures of run 52101411435, each with a test, rechecked by a fresh reviewer on that change alone.",
-      "Owner, 27 December 2026 (answer 20): the small correction also takes the dividend sentence and the tests of Corporate's record tables (recheck-r2c, 2 and 3).",
-      "Owner, 27 December 2026 (answer 21): one last small set of corrections of parts F to H (Structure's warning; whatever serious rev-r3 and rev-r3b find), begun once both reviews are in, one fresh reviewer, whole chain again; what serious is left after it is listed and the owner asked, not mended.",
-      "Owner, 27 December 2026 (answer 22): tables' height at 200% text and the cut headings of the table of peers are a small piece of their own after Stage 35 and before Stage 36's check of accessibility, on the owner's word; not in the last set of corrections."
+      "Owner, 27 December 2026 ('proceed as recommended'): open items 139, 122 and 147 join the piece of 9.35.10 (item 123), and 142, 140 in part, 145 and 149 join item 141, before Stage 36's acceptance.",
+      "Owner, 27 December 2026 ('Can you fix/implement those items before stage 36 now? Then after I'll start stage 36 in a new session'): both pieces are built in the session that closed Stage 35. They are recorded as the first part of Stage 36; its acceptance (units A to F) is begun by the owner in a new session."
     ],
     "assumptions": [],
-    "reviewFindings": [
-      "Early review of B2a (withdrawal), fresh reviewer: FAIL. (1) blocking: with an add-on and another line proposed and the host closed, a withdrawal answered ok and left a game that could not be played or opened; the same cause refused a closing wrongly. (2) blocking: withdrawing a launch on its own page loses the page, the message and the focus. Five smaller. Everything else exact: 5,457 withdrawals the same by hash and by field. First correction round of this early review given to its builder in the side copy review-b2a. Report: s35-B2a-review.md.",
-      "Early review of B2a, second reading by the same reviewer after the first correction round, with course A: PASS, nothing blocking. 450 withdrawals on the bank that broke before, no broken game; 2,347 over 16 openings, 2,068 exact and 279 rightly refused; 730 months played alike with and without the kept rows; two saves of the base commit open and play to the base's hashes. Four small notes that do not block. Report: s35-B2a-review-2.md.",
-      "Full review of parts A to D, reviewer 2 (the use of it), tree 704e5bcb: FAIL on four, all of words. (B1) a stopped business's page says that what stopped it is cleared when it is not, and points to itself; (B2) that closing some lines is for good is not told, and the catalog and add-ons then give a false reason; (B3) a proposal the regulator refused says neither who, what was spent, nor when it may be asked again; (B4) the first payment warns of a deadline that does not exist. Twelve that do not block. Figures, orders, withdrawal, projections, partnerships, performance and health played without a fault. Report: s35-AD-review-2-report.md. Correction round 1 begun; reviewer 1's findings join it.",
-      "Full review of parts A to D, reviewer 1 (figures and orders), tree 704e5bcb: FAIL on five; no game moves (43 games, 151 launches, 59 saves both ways, 3,240 random orders) and about 110,000 figures tie to the statements. (1) a term named while a business is taken by hand is dropped without a word; (2) who decides, signed in the month staffing is taken by hand, is told and then lost; (3) a line closed for good is told by a false reason and the closing does not warn; (4) the launch form takes a yearly card fee and an interest margin far over the usual at no price; (5) three rules without a unit test. Report: s35-AD-review-1-report.md. All in correction round 1.",
-      "Recheck by reviewer 2 (the use of it) after round 1, tree abe31b3b: all of its findings gone, one new and blocking (R1): the form by which a stopped company is paid what it lacks, added in round 1, leaves out the cash it holds and does not say when the money works, so that a debt of $16,580 is paid four times over, $88,180. Five small ones. Report: s35-AD-recheck-2-report.md. Round 2 begun with B3's builder; the findings of reviewer 1 and of the last word join it.",
-      "Recheck by reviewer 1 (figures and orders) after round 1, tree abe31b3b: PASS. All findings gone; 43 games, 151 launches and 3,240 random orders as the base commit; 412 bulk changes told as they then stand. New and not blocking: the team proposed for a payment service is one too many at exact hundreds of customers; one error without a test. Report: s35-AD-recheck-1-report.md. Given to B2b's builder in round 2.",
-      "The last word by a fresh reviewer, tree abe31b3b: FAIL on three small faults, two of them new, both false words: (L1) an approved purchase is told as something of the bank's that is for sale; (L2) a launch's projection says that no order still to be signed is counted, under the ones it counts; and R1 of recheck 2 confirmed. No game moves (1,304 random orders, 216 months, 80 forecasts beside the base commit); 163 withdrawals exact; 17 lines open in the month told in catalog, projection and game. Four small ones. Report: s35-AD-lastword-report.md. In round 2.",
-      "Recheck of round 2 by reviewer 2 (the use of it), tree cfdcf86a: PASS. The pay-in form does it with one payment in 35 of 35 cases by the engine and in play; a few small wordings do not block. Report: s35-AD-recheck-2b-report.md.",
-      "The last word again by the fresh reviewer on round 2, tree cfdcf86a: PASS. L1 to L6 and R1 gone; 738 random orders, 111 months and 41 forecasts as the base commit; seven deliberate errors caught; parts A to D may be committed as they stand once the chain has passed for that tree, which it has (run 51994371721). Report: s35-AD-lastword-2-report.md.",
-      "Full review of part E, reviewer 3 (use, second half; tree 6f9154cd, insurer and title not yet in it): FAIL so far, 14 blocking findings. The gravest: a company that winds down and owes money can never finish and no page says so or offers the payment the engine takes; the rest are sentences or counts that are not true in some state. Report: s35-E-review-3a.md.",
-      "Reviewer 3, second part (insurer, title, and what was left; tree 673a6b97): FAIL, 8 more blocking findings (15 to 22): words of a seized or stopped insurer that are not so, money left in a closed company that the page calls nothing, a refused order that reads as being worked out. Report: s35-E-review-3b.md.",
-      "Reviewer 2 of part E (use, first half; tree 673a6b97, without syndications): FAIL so far, ten blocking findings (B1 to B10), wrong words or small screen faults; one of them (B3) a business approved that can never be set up. Report: s35-E-review-2a.md.",
-      "Reviewer 1 of part E (figures and orders; tree 673a6b97, without syndications): FAIL so far on five mends: two families' results leave out a cost, a swap's fee may be set far over the usual, figures typed in words, and 28 of 42 deliberate errors passed the families' unit tests. Nothing in part E can move a game: 28,652 orders as at HEAD. Report: s35-E-review-1a.md.",
-      "Reviewer 2, second part (syndications, participations, swap pages, the companies' pages; tree 220f97a0): FAIL, four more blocking findings (B11 to B14), all of them words. Report: s35-E-review-2b.md.",
-      "Reviewer 1, second part (syndications, loan market, swaps; tree 220f97a0): FAIL on two points: the fee for leading may be set over the house's usual for nothing ($478,017 more equity in 24 months), and 10 of 15 deliberate errors passed the unit tests. Nothing in it can move a game: 4,956 orders as at HEAD. Report: s35-E-review-1b.md. The full review of part E is complete: 43 blocking findings, sorted by builder in s35-E-findings-4.md.",
-      "Recheck by reviewer 3 on tree 302d8215: 21 of 22 findings gone; FAIL on finding 1: a closing company that owes and still has clients is told a sum a month that never ends it, and that nothing does, where a second payment of all that is owed lets it hand its clients over and close. Report: s35-E-review-3c.md, last part.",
-      "Recheck by reviewer 2 on tree 302d8215: FAIL on three small things (N1: prepaid and sponsor bank proposed in one month; N2: a leasing desk winding down told as short of people; N3: Partnerships says of a failed dealer that it works); all else gone. Report: s35-E-review-2c.md, last part.",
-      "Fresh last word on part E, tree 302d8215: FAIL on three: a municipal dealer of the holding company formed on the capital proposed can take none of the issues the game draws (new); the closing company that still has clients (reviewer 3's); sponsor bank and prepaid cards in one month (reviewer 2's N1). Engine difference passes. Report: s35-E-lastword-1.md.",
-      "Recheck by reviewer 1 on tree 302d8215: FAIL on one point, two figures without a test (17); a run's last month in holds.ts not blocking (16). Engine and new payments pass: 32,888 orders as at HEAD, 18,916 money orders, 24 closings in the month foretold. Report: s35-E-review-1c.md, last part.",
-      "Recheck of round 2 by reviewer 3 on tree 59b11454: PASS. Finding 1 gone: a dealer and an adviser closed in the month told with the payments told. One note for F1: more capital for a dealer company too small to sign any issue. Report: s35-E-review-3d.md, last part.",
-      "The last word again on part E, tree 59b11454: PASS. W1 to W3 mended, both uncaught errors caught, row E.1 met; may be committed once the rechecks and the chain agree. Two sentences false in a rare month, not blocking, carried to F1. Report: s35-E-lastword-2.md.",
-      "Recheck of round 2 by reviewer 2 on tree 59b11454: PASS. N1 to N3 and the notes gone; the payment form and Funded may name two sums in one month (for F1). Report: s35-E-review-2d.md, last part.",
-      "Recheck of round 2 by reviewer 1 on tree 59b11454: FAIL on one place, finding 18, the way told to end a company closing in debt with clients (`pay-in.ts`): 57 of 63 closings as told, but it can call a way hopeless that is not (a), be silent in the month the hand-over is to be signed (b) and never name a held processor's statement (c). Everything else passes; nothing a month runs changed. Report: s35-E-review-1d.md, last part.",
-      "Recheck of round 1 of parts F to H, the builder for Home and words (fix-r1b), on tree ba5c3da0: FAIL, 4 blocking, all words, nothing moved: a refused board minute told of the wrong business; a stopped processor's raw words; the owner told to pay in where paying in does not do it; Corporate > Board's minutes without business or sum. Report: s35-FH-recheck-r1b.md.",
-      "Recheck of round 1 of parts F to H, the builder for Limits and the figures tests (fix-r1c), on tree ba5c3da0: FAIL, 5 blocking, nothing moved: a test of its own that contradicts Home's mend; the largest sum to one fund house without finance companies (older); 'nothing new until it is inside' untrue of two limits; 21 of 47 further errors no test caught; '$0' told of a desk not a month old. Report: s35-FH-recheck-r1c.md.",
-      "Recheck of round 2 of parts F to H, the words (fix-r2b), on tree 5b11773f: FAIL, 3 blocking, all sentences new in round 2, nothing moved: the pay-in order under low confidence of the board; 'next month' where a group money order is signed; an old first approval told as still holding on Corporate > Board. Report: s35-FH-recheck-r2b.md. No round is left: the owner is asked.",
-      "Recheck of round 1 of parts F to H, the builder for Structure, Ratings, cards and Disasters (fix-r1a, held up five hours at a permission prompt), on tree ace6f4e6: FAIL, 3 blocking, all words, nothing moved: a signed sale of shares told as bringing no cash, or not told at all; Ratings' rule of steps. Report: s35-FH-recheck-r1a.md. Its mend is this part's round 2, as recorded when round 2 began.",
-      "Recheck of round 2 of parts F to H, Limits and the figures tests (fix-r2c), on tree c9c2167e: FAIL, 3 blocking, nothing moved: Risk > Concentrations shows the limit's count as what is at risk (same cause as the approved point 4 of the small correction, given to it); 'The least of these is the most it may pay' on Corporate > Dividends is untrue (older); no test holds four rows of 'What limits it' or other cells of record-tables.ts. Report: s35-FH-recheck-r2c.md. No round is left for this part: the owner is asked about the last two.",
-      "Recheck of round 2 of Structure's part (fix-r2a), on tree 94c20d9d: FAIL, 1 blocking, a sentence, nothing moved: with anything signed the page no longer warns that the holding company's cash runs out before the signed money comes, and says that it pays its own debts. Report: s35-FH-recheck-r2a.md. No round is left for this part: the owner is asked.",
-      "Recheck of the record tables and the dividend sentence (fix-r3b), on tree 3e804761: PASS. Non-blocking: the two long peer names are cut in their headings; a one-row table of Corporate at 200% text shows its heading alone until scrolled (older than parts F to H); no test holds a column's unit. Report: s35-FH-recheck-r3b.md.",
-      "Recheck of the small correction (fix-r3), on tree f2f5ea21: FAIL, 1 blocking, a sentence, nothing moved: Corporate > Structure says 'Ask for a smaller sum' where the board lets nothing in (older). The five points themselves are gone. Report: s35-FH-recheck-r3.md.",
-      "The last review of parts F to H, on tree fa13d5ec: PASS, no blocking finding; the joins undo nothing, no official test weaker. Non-blocking, older: 'no cash comes of it' for a sale months off is wrong in 14 of 293 pages, prices having come back. Report: s35-FH-recheck-last.md."
-    ],
+    "reviewFindings": [],
     "openItems": [
       "Every open item of STATUS with the destination written there, 138 to 149 added by parts F to H; before Stage 36 on the owner’s word: 123 (9.35.10) and 141 (9.35.78); Stage 36: 120, 142, 145, 146, 149.",
       "Source checks with the owner: those carried from Stages 28 to 30, and the loan loss allowance over 1.25% of risk-weighted assets (Phase 12).",
-      "Closed: Stage 35, from the last review of Stage 33: test on the screens what the player is shown while a company is down (views and restart checks that ask interrupted). Held by the storm and seizure tests of parts F to H.",
       "The owner's, later: items 117 and 121 of STATUS.",
-      "Closed: The seven questions of docs/spec/STAGE_35_INVENTORY.md, settled by the message that starts Stage 35.",
       "Stage 35, withdrawal: a kept row altered by hand in a save file is held to its shape and not to its value (note 2 of s35-B2a-review-2.md); to be looked at with the other checks of saves before the beta.",
       "Stage 35, found by C2, inherited: cards, trust and wealth have no order that renews their agreement (at most 120 months) and cannot be started again once closed, so each has one life; other lines lack one of the two. The screens say so. New engine orders would be a decision of the owner's. Decided 26 December 2026: to be built as a piece of its own between Stage 35 and Stage 36 (see decisions).",
       "Stage 35, review of A to D: customers of the bank's own cards hardly answer to a yearly fee or a dearer rate (a $1,000 fee loses 2 of 711 customers over 54 months). A rule of the game, inherited. Phase 12 balance; E2 for the running desk's screen.",
-      "Closed: To mend in the next correction of F to H, if the owner allows one: family-files.test.ts:28 (`promised` back to the record's commitment, the limit's count in a field of its own, test unchanged) and the Escape in journeys.spec.ts:334. Both mended in 2434a8d9.",
       "After Stage 35, before Stage 36 C, on the owner's word: tables keep their height at 200% text while rows double (`height.ts`), so a table of one row shows its heading alone until scrolled; six headings of the table of peers are cut. Closed by a browser test at 200% and a look at every screen with a table."
     ],
     "blockers": [],
-    "wholeStagePass": true,
-    "localGatesPass": true,
-    "ciRun": "51996083961",
-    "ciCheck": "160775561791",
-    "nextAction": "Stage 35 is DONE in three commits (ee5d2130, bd74c75c, 2434a8d9). Stop. On the owner's word alone, before Stage 36: the small piece 9.35.10 (STATUS item 123) and item 141 (9.35.78). Then Stage 36. Never Phase 10."
+    "wholeStagePass": false,
+    "localGatesPass": false,
+    "ciRun": null,
+    "ciCheck": null,
+    "nextAction": "Piece 1 built in two copies, side/p1-renew (rows 1-6) and side/p1-again (rows 7-12) of s36-checklist.md; joined; one fresh review; then piece 2 (rows 16-20). Never begin the acceptance."
   },
-  "parent": "00544b69160d09e293c2513106bf97656f370a6a",
-  "event": "acquire",
-  "nonce": "bac72d5a-9dae-407c-82fb-50d5ee0f51d4",
-  "recordedAt": "2026-12-27T19:03:35.835Z"
+  "parent": "66f909bd9d1f77247a3ef1b72a01243ebe32d9cf",
+  "event": "save",
+  "nonce": "9ce4f700-6943-4e9d-a11e-2aa1a9a6e9e3",
+  "recordedAt": "2026-12-27T19:03:54.678Z"
 }
