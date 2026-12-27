@@ -18,7 +18,6 @@ import {
   cash,
   count,
   css,
-  
   entityName,
   Facts,
   Grid,
@@ -185,7 +184,7 @@ export function CapitalActions(ctx: Context) {
                     options={
                       pending
                         ? [
-                            ['', 'Pending · ' + names[pending.terms.action]],
+                            ['', 'Pending: ' + names[pending.terms.action].toLowerCase()],
                             ['cancel', 'Cancel remaining shares'],
                           ]
                         : [['', 'Choose an action'], ...Object.entries(names).map(([k, n]) => [k as Action, n] as const)]
@@ -273,7 +272,7 @@ export function Stock() {
                   items={{
                     Fundamental: cash(t.fundamental),
                     'Private appraisal': cash(f.last?.price),
-                    Appraised: at(f.last?.month) + (f.stale ? ' · dated' : ''),
+                    Appraised: at(f.last?.month) + (f.stale ? ', dated' : ''),
                     Traded: cash(x?.price),
                     'Trailing EPS': cash(v.current?.eps),
                     'Tangible book': cash(v.current?.tbvps),
@@ -284,7 +283,7 @@ export function Stock() {
                   }}
                 />
                 <p>
-                  {r?.reason ?? 'Values become available after the first close.'} {x?.stale ? 'Stale observation. ' : ''}
+                  {r ? (r.reason ? `${words(r.reason)}. ` : '') : 'Values become available after the first close. '} {x?.stale ? 'Stale observation. ' : ''}
                   {!x?.price ? 'No independent market print. ' : ''}Annual appraisals and modeled values are not trades.
                 </p>
                 <Records title="How the value is reached" note={notes.value} tables={() => valueTables(f.current)} />
@@ -328,7 +327,7 @@ export function Stock() {
               <div className={css.stack}>
                 <Facts
                   items={{
-                    'Total return · latest year': pct(t.year.total),
+                    'Total return, latest year': pct(t.year.total),
                     'Since listing': pct(t.sinceListing.total),
                     Sector: pct(t.year.sector),
                     Volatility: pct(t.year.volatility),

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { riskLinesUi } from '@denovo/config';
 import { openBusinesses } from './business-saves';
 import { openOn } from './loan-saves';
+import { looksRight } from './looks';
 import { stormAssets, stormFiles, stormGame } from '../test/storm-games';
 
 /** Risk, Capital and Disasters with the lines of business in (Stage 35, F2). */
@@ -62,6 +63,7 @@ test('Disasters tells what struck, which offices are shut, who is down and what 
   await expect(shut.getByRole('row', { name: /The main office/ })).toContainText('Opens again in');
   await expect(page.getByText('The storm shut the main office too. The head office’s people are back at work in January 2030')).toBeVisible();
   await plain(page);
+  await looksRight(page, 'economy/disasters');
   await look(page, 'storm');
 });
 

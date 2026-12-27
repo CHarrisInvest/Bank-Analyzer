@@ -6,8 +6,10 @@ import { parseConfig, versioned } from './parse';
 const holding = (...figures: readonly string[]) => sentence.refine((text) => figures.every((figure) => text.includes(`{${figure}}`)), `It must hold ${figures.join(' and ')}`);
 /** What Home and Delegation say of the businesses, of what waits for the player, and of the board and the company's stock and debt (19 §3.1, 26 §§1, 2 and 5; Stage 35, G2). What stands in braces the screen fills. No save digests this file. */
 export const homeUiSchema = versioned(1, {
-  waits: z.strictObject({ title: sentence, says: sentence, go: holding('name'), nothing: sentence, dates: sentence, none: sentence }),
+  waits: z.strictObject({ title: sentence, says: sentence, go: holding('name'), /** Of a company that winds down: with something past its date, and with nothing. */ owes: holding('amount'), clear: sentence, nothing: sentence, dates: sentence, none: sentence, renewal: sentence }),
   businesses: keyed('title', 'all'),
+  /** The stop a player may choose for playing several months: its name, what it does, and the heading of what it stopped for. */
+  stop: keyed('setting', 'says', 'title'),
   /** What an alert asks of the player: an answer, a look, or nothing. */
   alerts: keyed('serious', 'answer', 'notice', 'news'),
   /** The board's minutes: what was put to it, what came of it, and why, by the engine's own words. */
@@ -22,7 +24,7 @@ export const homeUiSchema = versioned(1, {
     status: z.record(z.string(), sentence).refine((all) => all.other, 'It must have a word for the rest'), rating: keyed('request', 'withdraw', 'fee'), support: holding('amount', 'month'),
   }),
   /** Each business under Staffing, with a mode of its own (the owner's answer 5). */
-  delegation: keyed('title', 'says', 'following', 'none', 'area', 'all', 'kind', 'left', 'asking'),
+  delegation: keyed('title', 'says', 'seized', 'following', 'none', 'area', 'all', 'kind', 'left', 'asking'),
 });
 export type HomeUi = z.infer<typeof homeUiSchema>;
 export const homeUi: HomeUi = parseConfig('ui/home.json', homeUiSchema, raw);

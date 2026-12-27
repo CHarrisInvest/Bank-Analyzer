@@ -1,6 +1,8 @@
 .table {
   width: 100%;
   border-collapse: collapse;
+  /* No word of a heading is broken, on a page that breaks its words anywhere either: a table that is too wide scrolls. */
+  overflow-wrap: normal;
 }
 
 .table th,
@@ -23,6 +25,11 @@
 
 .table tbody tr:last-child > * {
   border-bottom: 0;
+}
+
+/* A corner with nothing in it keeps the line under the headings whole. */
+.table thead td {
+  border-bottom-color: var(--rule-strong);
 }
 
 .table tbody th {
@@ -179,6 +186,7 @@
 /* A row of a list the player puts in order: its place, what it is, and the buttons that move it. */
 .moves {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
@@ -205,6 +213,8 @@
 
 /* A table wider than its panel scrolls inside it. */
 .scroll {
+  /* Holds what is there for screen readers alone, which would otherwise widen the page. */
+  position: relative;
   overflow-x: auto;
 }
 
@@ -318,6 +328,40 @@ dl.noted dd:last-child {
   box-shadow: 1px 0 var(--rule-strong);
 }
 
-.scroll[role='region']:focus-visible {
+.scroll[tabindex]:focus-visible {
   outline-offset: -2px;
+}
+
+/* A name on two lines keeps clear of the rows above and under it. */
+.scroll[data-ledger] .table tbody tr > th:first-child {
+  padding-block: var(--space-2);
+}
+
+/* Text at double size leaves half the room: what stood side by side goes one under the other, and sentences keep a width to be read at. */
+@container (max-width: 36em) {
+  .triple,
+  .pair,
+  .fields,
+  .orderForm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 33em) {
+  /* The sentence stands under its label and figure there, and begins where the label does. */
+  dl.noted {
+    grid-template-columns: minmax(0, 1fr) fit-content(60%);
+  }
+
+  dl.noted dd:last-child:not(:nth-child(2)) {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
+
+@container (max-width: 33.5em) {
+  .scroll .table td.prose {
+    min-width: 10em;
+  }
 }

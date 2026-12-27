@@ -70,7 +70,7 @@ export function Plan() {
                         Applied orders only. Select a month to inspect constraints and sources. Exposure room assumes a fixed
                         capital mix and grants no permission to grow.
                       </p>
-                      {series.failure !== null ? <p className={css.warn}>Bank closure · {at(series.failure)}</p> : null}
+                      {series.failure !== null ? <p className={css.warn}>Bank closure: {at(series.failure)}</p> : null}
                       <Grid
                         title="Capital path"
                         rows={series.months.map((m) => ({
@@ -100,7 +100,7 @@ export function Plan() {
                         <>
                           <div className={css.line}>
                             <h3>
-                              {selected || !v.current ? 'Projected' : 'Current'} · {at(row.month)}
+                              {selected || !v.current ? 'Projected' : 'Current'}, {at(row.month)}
                             </h3>
                             {v.current ? <Button onClick={() => select(-1)}>Show current</Button> : null}
                           </div>
@@ -190,7 +190,7 @@ export function Plan() {
                           />
                           {row.scopes.map((s) => (
                             <p key={s.entity}>
-                              {entityName(s.entity)} · {s.restrictions.join(', ') || 'Amount test still required'}{' '}
+                              {entityName(s.entity)}: {s.restrictions.join(', ') || 'Amount test still required'}
                               {s.nonObjection ? '. Non-objection required' : ''}
                             </p>
                           ))}
@@ -215,7 +215,7 @@ export function Plan() {
                     </>
                   )}
                   <Records title="Orders waiting" tables={() => pendingTables(v.options)} />
-                  <h3>Hypothetical financing · excluded from paths</h3>
+                  <h3>Hypothetical financing, excluded from paths</h3>
                   <Grid
                     title="Financing alternatives"
                     rows={v.options.issues.map((o) => ({

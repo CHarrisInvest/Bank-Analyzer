@@ -112,9 +112,9 @@ function Typed({ label, value, onChange, hint, error, suffix }: { readonly label
   return (
     <>
       <TextField numeric inputMode={suffix ? 'decimal' : 'numeric'} aria-label={label} aria-describedby={hint || error ? id : undefined} aria-invalid={error ? true : undefined} value={value} onChange={(event) => onChange(event.target.value)} {...(suffix ? { suffix } : {})} />
-      <span id={id} role={error ? 'alert' : undefined} className={error ? table.error : table.under}>
+      <div id={id} role={error ? 'alert' : undefined} className={error ? table.error : table.under}>
         {error ?? hint}
-      </span>
+      </div>
     </>
   );
 }

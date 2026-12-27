@@ -47,3 +47,12 @@
   outline: 2px solid var(--brass);
   outline-offset: 2px;
 }
+
+/* Where the reader's own colors stand, washes and shadows are gone: what is chosen takes the color of a selection. */
+@media (forced-colors: active) {
+  .input:checked + .face {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

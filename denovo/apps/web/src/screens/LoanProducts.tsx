@@ -7,6 +7,7 @@ import { useDecision, useDraft } from '../state/use-decision';
 import { useView } from '../state/use-view';
 import { ComesWith } from './businesses/ComesWith';
 import { lineOfProduct, type BusinessesView } from './businesses/words';
+import { TableScroll } from '../components/TableScroll';
 import table from './decision-table.module.css';
 import styles from './LoanProducts.module.css';
 
@@ -74,7 +75,7 @@ function Products({ title, products, businesses, draft, onToggle, onFocus }: { r
   const choosable = !lines && products.some((p) => p.status === 'offered' || p.status === 'opening' || p.status === 'available');
   return (
     <Panel title={title} flush>
-      <div className={table.scroll}>
+      <TableScroll plain label={`${title}, sideways`}>
         <table className={`${table.table} ${styles.products}`}>
           <colgroup>
             <col className={lines ? styles.brief : styles.name} />
@@ -122,7 +123,7 @@ function Products({ title, products, businesses, draft, onToggle, onFocus }: { r
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </Panel>
   );
 }

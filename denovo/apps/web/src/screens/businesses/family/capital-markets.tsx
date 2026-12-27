@@ -370,6 +370,7 @@ export function UnderwritingPanels({ business, now }: FamilyProps) {
             </Figure>
             <Figure label="One issue" value={short(view.limits.issue)}>
               {view.limits.capital > 0 ? `At most, on ${short(view.limits.capital)} of ${view.limits.company ? 'the company’s own equity' : 'the bank’s total capital'}.` : `${view.limits.company ? 'The company’s own equity' : 'The bank’s total capital'} is used up.`}
+              {view.limits.company && !view.winding && view.limits.least > view.limits.issue ? <>{' '}<a className={styles.link} href={`#/play/corporate/structure?with=${String(view.id)}`}>Pay in more capital</a></> : null}
             </Figure>
             <Figure label="All it may hold" value={short(view.limits.total)}>
               {`It holds ${short(view.limits.held)}.`}

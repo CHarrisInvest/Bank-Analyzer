@@ -32,6 +32,16 @@ import { asDollars, fill } from './lending-words';
 const words = communityUi;
 type Topic = (typeof COMMUNITY_TOPICS)[number];
 
+/** A name that may take a second line, its number never by itself on it. */
+const named = (name: string) => {
+  const at = name.indexOf(' ');
+  return (
+    <span>
+      {name.slice(0, at + 1)}
+      <span className={styles.whole}>{name.slice(at + 1)}</span>
+    </span>
+  );
+};
 /** What is asked for, and what the coming month would make of each. Without `onChoose` nothing can be picked. */
 export function Offers({ view, now, chosen, ahead, refused = false, onChoose }: { readonly view: Pick<CommunityDeskView, 'offers' | 'partner'>; /** The order as it is drafted would not be taken. */ readonly refused?: boolean; readonly now: MonthRef; readonly chosen: readonly number[]; readonly ahead: Ahead | null; readonly onChoose: ((offer: number, on: boolean) => void) | null }) {
   return (
@@ -53,7 +63,7 @@ export function Offers({ view, now, chosen, ahead, refused = false, onChoose }: 
             return (
               <tr key={one.offer}>
                 <th scope="row" className={table.lead}>
-                  {onChoose ? <Checkbox checked={picked} onCheckedChange={(on) => onChoose(one.offer, on)} label={<span className={styles.whole}>{offerName(one)}</span>} /> : <span className={styles.whole}>{offerName(one)}</span>}
+                  {onChoose ? <Checkbox checked={picked} onCheckedChange={(on) => onChoose(one.offer, on)} label={named(offerName(one))} /> : <span className={styles.whole}>{offerName(one)}</span>}
                   <span className={styles.what}>{words.kinds[one.kind]}</span>
                 </th>
                 <td className={table.num}>{short(one.part)}</td>

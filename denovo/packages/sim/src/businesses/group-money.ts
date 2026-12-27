@@ -13,7 +13,7 @@ import type { DecisionPatch, ValidationResult } from '../game/decisions';
 import type { GameState } from '../game/state';
 import { openingPaid, owedBefore } from './companies';
 import { ownerBills, ownerFree } from './data-services';
-import { firstCapital } from './issue-room';
+import { capitalShort, firstCapital } from './issue-room';
 import type { PlayOn } from './pay-in';
 import { exposure, isParent, profile } from './powers';
 import { leastCapital } from './proposed-terms';
@@ -49,6 +49,8 @@ export interface GroupCompany {
   /** Its net income: the last month's, and over the last twelve it has closed. Null before its first close. */
   readonly last: number | null;
   readonly year: number | null;
+  /** For a dealer whose capital carries no issue its clients bring: what more would carry the smallest, cents. Null for any other. */
+  readonly shortOfIssue: number | null;
   readonly orders: Readonly<Partial<Record<MoneyAct, MoneyRoom>>>;
   /** What it could spare that waits in it, and why. */
   readonly waiting: number;
@@ -120,7 +122,8 @@ function companyOf(c: Catalog, s: GameState, b: BusinessCase, facts: EntityFacts
     // The reason is the one just past the most, not that of a sum far beyond it.
     return { most: low, exact: false, least: 0, proposed: proposed === null ? null : Math.min(low, proposed), why: order(action, high) };
   };
-  const cost = exposure(b.terms.route), orders: Partial<Record<MoneyAct, MoneyRoom>> = {}, set = openingPaid(s, b), winding = b.status === 'runoff';
+  const winding = b.status === 'runoff', equity = x ? classTotal(c, x.ledger.balances, 'equity') : 0, short = x && !winding ? capitalShort(c, b.terms, equity) : null;
+  const cost = exposure(b.terms.route), orders: Partial<Record<MoneyAct, MoneyRoom>> = {}, set = openingPaid(s, b);
   const commit = () => { const why = order('commit', cost); return { most: why === null ? cost : 0, exact: true, least: cost, proposed: cost, why }; };
   if (desk) orders.commit = commit();
   else {
@@ -130,7 +133,7 @@ function companyOf(c: Catalog, s: GameState, b: BusinessCase, facts: EntityFacts
     const most = winding ? Math.min(limit, lacks) : limit;
     orders.capitalize = !x && limit < least
       ? { most: 0, exact: false, least: 0, proposed: null, why: bar || order('capitalize', least) || 'Its owner cannot pay in at once what the company must be formed on.' }
-      : { ...room('capitalize', most, bar || null, x ? null : Math.max(least, firstCapital(c, s, profile(c, b.terms.line), b.terms).amount), Math.max(LEAST, least)), least };
+      : { ...room('capitalize', most, bar || null, x ? short && Math.ceil(short.usual / 100) * 100 : Math.max(least, firstCapital(c, s, profile(c, b.terms.line), b.terms).amount), Math.max(LEAST, least)), least };
     if (x && !set && !winding) orders.commit = commit();
     if (x) {
       const { cash: free, liquid } = purseOf(c, s);
@@ -141,10 +144,10 @@ function companyOf(c: Catalog, s: GameState, b: BusinessCase, facts: EntityFacts
   }
   const periods = x?.ledger.periods.slice(-YEAR) ?? [], waiting = facts?.entity?.waiting ?? 0;
   return {
-    id: b.id, line: b.terms.line, owner: isParent(profile(c, b.terms.line)) ? 'parent' : 'bank', formed: !!x, desk, cash: facts?.entity?.cash ?? 0, equity: x ? classTotal(c, x.ledger.balances, 'equity') : 0,
+    id: b.id, line: b.terms.line, owner: isParent(profile(c, b.terms.line)) ? 'parent' : 'bank', formed: !!x, desk, cash: facts?.entity?.cash ?? 0, equity,
     bills: x ? owedBefore(s, b.id, month) : 0, tax: x?.tax.payable ?? 0, lent: facts?.entity?.due ?? 0,
     last: periods.at(-1)?.netIncome ?? null, year: periods.length > 0 ? periods.reduce((sum, period) => sum + period.netIncome, 0) : null,
-    orders, waiting, waits: waiting > 0 ? homeBar(c, s, b) || null : null,
+    shortOfIssue: short?.least ?? null, orders, waiting, waits: waiting > 0 ? homeBar(c, s, b) || null : null,
   };
 }
 

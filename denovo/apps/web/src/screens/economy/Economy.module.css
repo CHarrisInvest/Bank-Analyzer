@@ -166,3 +166,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Text at double size leaves half the room: one under the other. */
+@container (max-width: 36em) {
+  .split,
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

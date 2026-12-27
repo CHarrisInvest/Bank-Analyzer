@@ -5,12 +5,13 @@ import { Delta, Figure, Figures, Panel, Sparkline, cx, formatMoney, formatMoneyF
 import { ChangeList } from '../components/ChangeList';
 import { monthNameAt } from '../figures';
 import { alertLines, waitingOf } from '../home-words';
-import { monthName, monthShort } from '../labels';
+import { monthName, monthShort, monthsText } from '../labels';
 import { useGame } from '../state/game';
 import { useView } from '../state/use-view';
 import { rowsOf } from './businesses/ActiveBusinesses';
 import business from './businesses/Businesses.module.css';
 import { pageLink, type BusinessesView } from './businesses/words';
+import { TableScroll } from '../components/TableScroll';
 import table from './decision-table.module.css';
 import styles from './Home.module.css';
 import { PlanStanding, PostMortem } from './PlanStanding';
@@ -132,7 +133,7 @@ export function YourBusinesses({ view, results, now }: { readonly view: Business
   const rows = rowsOf(view, [], results, now), money = (value: number | null) => (value === null ? 'None yet' : formatMoney(value));
   return (
     <Panel title={homeUi.businesses.title} className={cx(styles.wide)} flush>
-      <div className={table.scroll}>
+      <TableScroll plain label={`${homeUi.businesses.title}, sideways`}>
         <table className={table.table}>
           <thead>
             <tr>
@@ -163,7 +164,7 @@ export function YourBusinesses({ view, results, now }: { readonly view: Business
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p className={table.note}>
         After tax, with each line’s share of the bank’s common costs. <a href="#/play/businesses/active">{homeUi.businesses.all}</a>
       </p>
@@ -249,7 +250,7 @@ export function HomeScreen() {
             </Figure>
           )}
           <Figure label="Capital category" value={last.wellCapitalized ? 'Well capitalized' : 'Not well capitalized'} />
-          {view.capital.deNovoMonthsLeft > 0 ? <Figure label="New-bank period" value={`${view.capital.deNovoMonthsLeft} months left`} /> : null}
+          {view.capital.deNovoMonthsLeft > 0 ? <Figure label="New-bank period" value={`${monthsText(view.capital.deNovoMonthsLeft)} left`} /> : null}
           <Figure label="Cash to deposits" value={ratio(view.liquidity.cashToDeposits)}>
             <span>Minimum {ratio(view.liquidity.minimumCashToDeposits)}</span>
           </Figure>

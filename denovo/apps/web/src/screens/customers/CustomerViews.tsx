@@ -14,6 +14,7 @@ import { useView } from '../../state/use-view';
 import { lineName, pageLink, type BusinessesView } from '../businesses/words';
 import { standingIn } from '../businesses/catalog-words';
 import lines from '../businesses/Businesses.module.css';
+import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 import styles from '../Markets.module.css';
 
@@ -51,7 +52,7 @@ function Satisfaction({ view }: { readonly view: SatisfactionView }) {
         </div>
       </Panel>
       <Panel title="What sets each score’s target" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="What sets each score’s target, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -105,11 +106,11 @@ function Satisfaction({ view }: { readonly view: SatisfactionView }) {
               </tr>
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>Points past {String(satisfactionConfig.mostInFull)} above the average count at half. Larger businesses weigh rates and service more, and convenience at half.</p>
       </Panel>
       <Panel title="What the scores do to customers" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="What the scores do to customers, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -134,7 +135,7 @@ function Satisfaction({ view }: { readonly view: SatisfactionView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       <Panel title="Runs, complaints and fraud">
         <Figures className={NOTED}>
@@ -214,7 +215,7 @@ function Segments({ view, businesses }: { readonly view: CustomersView; readonly
         </Figures>
       </Panel>
       <Panel title="By kind of customer" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="By kind of customer, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -261,14 +262,14 @@ function Segments({ view, businesses }: { readonly view: CustomersView; readonly
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           Customers are counted from the bank’s balances at what each kind of customer keeps on average, and follow the month’s flows: a customer won opens its products at once, one lost takes them all. A customer’s margin is what its deposits earn over the overnight rate and its loans over it, and what its
           accounts are charged, less what they cost to keep; what it is worth is that margin over the years a customer of its kind stays, discounted.
         </p>
       </Panel>
       <Panel title="What they hold" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="What they hold, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -296,13 +297,13 @@ function Segments({ view, businesses }: { readonly view: CustomersView; readonly
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>Customers holding each product. A product not offered to a kind of customer is one the bank’s business model or its products leave out for them.</p>
         <LineCustomers kinds={kinds} businesses={businesses} />
       </Panel>
       {view.counties ? (
         <Panel title="In the bank’s counties" flush>
-          <div className={table.scroll}>
+          <TableScroll plain label="In the bank’s counties, sideways">
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -339,7 +340,7 @@ function Segments({ view, businesses }: { readonly view: CustomersView; readonly
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           <p className={table.note}>The other banks’ customers are read from their balances in each county at what each kind of customer keeps on average.</p>
         </Panel>
       ) : (
@@ -386,7 +387,7 @@ function CrossSell({ view, satisfaction, marketing, technology, businesses }: { 
         </div>
       </Panel>
       <Panel title="By kind of customer" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="By kind of customer, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -421,11 +422,11 @@ function CrossSell({ view, satisfaction, marketing, technology, businesses }: { 
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>Against a customer with the products of the reference relationship. A customer with fewer products than that leaves faster and minds a rate gap more; one for whom the bank is primary stays longest.</p>
       </Panel>
       <Panel title="What each kind holds of what it is offered" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="What each kind holds of what it is offered, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -454,7 +455,7 @@ function CrossSell({ view, satisfaction, marketing, technology, businesses }: { 
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <LineCustomers kinds={kinds} businesses={businesses} />
       </Panel>
     </div>

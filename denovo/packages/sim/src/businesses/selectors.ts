@@ -53,7 +53,7 @@ import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
 import { exposure, liquidity, powers, profile, readiness } from './powers';
 import { moneyOf } from './restart';
-import { standing } from './standing';
+import { finished, hostOf, standing } from './standing';
 
 import { leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { periodRecord, type Ledger } from '../accounting/ledger';
@@ -292,6 +292,8 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
       id: c.id,
       line: c.terms.line,
       status: c.status,
+      /** There once nothing of it is left: many a desk is closed each month after that too, with nothing in it. */
+      ...(c.status === 'runoff' && finished(s, c, hostOf(catalog, s, c)) ? { over: true as const } : {}),
       earliest: c.earliest,
       effective: c.effective,
       ...(c.relicensing?{relicensing:c.relicensing}:{}),

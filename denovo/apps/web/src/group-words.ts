@@ -34,6 +34,9 @@ export function roomTexts(company: GroupCompany): { readonly act: MoneyAct; read
   });
 }
 
+/** For a dealer too small to sign any issue, what more would let it. */
+export const shortText = ({ shortOfIssue }: Pick<GroupCompany, 'shortOfIssue'>): string | null => (shortOfIssue === null ? null : put(words.money.short, { amount: exactly(Math.ceil(shortOfIssue / 100) * 100) }));
+
 /** One line of the form: what is chosen for a company, and the sum as typed. */
 export interface Drafted { readonly act: MoneyAct | null; readonly typed: string | null }
 export const NOTHING: Drafted = { act: null, typed: null };
@@ -111,4 +114,19 @@ export function wayTexts(way: OwnerWay, followed: number, now: MonthRef): string
     ...(way.way === 'stock' && way.shares ? [put(owed.ways.stock.says, { shares: way.shares.toLocaleString('en-US'), price: exactly(way.amount / way.shares), amount: about(way.amount) })] : []),
     way.clears === null ? put(owed.unclear, { count: String(followed) }) : put(owed.clears, { month: monthNameAt(now, way.clears) }),
   ];
+}
+
+export const { filings } = words;
+interface Filings {
+  readonly issuer: number;
+  readonly since: number | null;
+  readonly bhc: { readonly canFile: boolean; readonly application: number; readonly formation: number; readonly months: number; readonly odds: number };
+  readonly fhc: { readonly canFile: boolean; readonly days: number };
+}
+/** What may be asked of the Federal Reserve now, what it costs and takes, or why nothing may: only what is still to be asked for. */
+export function filingTexts({ issuer, since, bhc, fhc }: Filings, at: (month: number) => string): string[] {
+  const dollars = (amount: number) => formatMoneyFull(amount, { cents: false });
+  if (issuer !== 2) return [bhc.canFile ? filings.open : filings.shut, ...(bhc.canFile ? [put(filings.form, { amount: dollars(bhc.application + bhc.formation), filing: dollars(bhc.application), formation: dollars(bhc.formation), months: String(bhc.months), odds: share(bhc.odds) })] : [])];
+  if (since !== null) return [put(filings.since, { month: at(since) })];
+  return [fhc.canFile ? put(filings.elect, { days: String(fhc.days) }) : filings.barred];
 }

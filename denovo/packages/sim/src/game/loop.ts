@@ -127,7 +127,7 @@ import { createTickRunner, type PhaseTiming, type TickMode } from '../core/tick'
 import type { SaveIdentity } from '@denovo/data-schema';
 import { saveIdentity } from '../save/identity';
 import { decodeSave, encodeSave, gameProblem, stateHash } from '../save/save';
-import { autoAdvance, type AdvanceRequest, type MonthOutcome, type StopCondition } from './advance';
+import { autoAdvance, comesToWait, type AdvanceRequest, type MonthOutcome, type StopCondition } from './advance';
 import { applyPatch, startFromLastDecided, type DecisionPatch, type ValidationResult } from './decisions';
 import { type MacroPath } from '../macro/path';
 import { fanPath, scenarioPath, type Scenario } from '../macro/scenarios';
@@ -283,7 +283,8 @@ export interface Engine {
   /** Takes back one of them: the game is then as if it had never been signed. Refused, with the order to withdraw first where one stands on it, and nothing changes. */
   withdraw(state: GameState, order: OrderRef): WithdrawResult;
   advanceMonth(state: GameState): TurnResult;
-  advance(state: GameState, request: AdvanceRequest): AdvanceRecap;
+  /** `waits` names what waits for the player's answer as a game stands, for the stop `businessAnswer`; it is read only where that stop is chosen, and changes nothing of the game. */
+  advance(state: GameState, request: AdvanceRequest, waits?: (state: GameState) => readonly string[]): AdvanceRecap;
   /** The consensus forecast's months: `forecast` with the consensus, for callers that want only the bank's figures. */
   project(state: GameState, months: number): readonly MonthSummary[];
   /** Runs a copy of the game forward on a scenario's economy with today's settings; the game itself is untouched. */
@@ -1339,12 +1340,13 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     loanMarket: (state) => loanMarketView(catalog, industry, state),
     participations: (state) => participationsView(catalog, sellersFor(state.setup.homeState), state),
     advanceMonth: (state) => turn(runner, state),
-    advance(state, request) {
+    advance(state, request, waits) {
+      const come = waits && request.stopOn.includes('businessAnswer') ? comesToWait(() => waits(state)) : null;
       const start = state.summaries[state.summaries.length - 1] ?? null;
       const { outcomes, stoppedBy } = autoAdvance(() => {
         const result = turn(runner, state);
         // The state's lists are replaced next month, so each turn keeps its own copy.
-        return { ...result, alerts: [...result.alerts], changes: [...result.changes] };
+        return { ...result, alerts: [...result.alerts], changes: [...result.changes], ...(come && !result.failed && !result.removed ? { answers: come() } : {}) };
       }, request);
       return {
         turns: outcomes,

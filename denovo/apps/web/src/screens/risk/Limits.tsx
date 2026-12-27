@@ -6,6 +6,7 @@ import { limitMeasureOf, share } from '../../figures';
 import { SECURITY_SECTOR_NAMES } from '../../labels';
 import { TARGET_NAMES, capitalRatioText } from '../../regulation';
 import { useView } from '../../state/use-view';
+import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 import styles from '../Markets.module.css';
 import { LineLimitsPanel } from './LineRules';
@@ -32,7 +33,7 @@ interface Row {
 function Group({ title, href, where, rows, children }: { readonly title: string; readonly href: string; readonly where: string; readonly rows: readonly Row[]; readonly children?: ReactNode }) {
   return (
     <Panel title={title} flush>
-      <div className={table.scroll}>
+      <TableScroll plain label={`${title}, sideways`}>
         <table className={cx(table.table, table.wrapHead)}>
           <thead>
             <tr>
@@ -60,7 +61,7 @@ function Group({ title, href, where, rows, children }: { readonly title: string;
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p className={table.note}>
         {children} Set under <a href={href}>{where}</a>.
       </p>

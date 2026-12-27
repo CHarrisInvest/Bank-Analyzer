@@ -169,7 +169,7 @@ export function scheduleTables(form: Forms): ReportTable[] {
 const formName = (form: string) => words.forms[form === 'y9c' ? 'y9c' : 'callReport'];
 export const formSays = (r: Report, at: (month: number) => string): string | null => {
   const form = r.filed ?? r.schedules;
-  return form ? `${formName(form.form)}. ${r.filed ? words.notes.filed : words.notes.managed}, ${at(form.from)} to ${at(form.to)}.` : null;
+  return form ? `${formName(form.form)}. ${r.filed ? words.notes.filed : words.notes.managed}, ${form.from === form.to ? '' : `${at(form.from)} to `}${at(form.to)}.` : null;
 };
 export function formTables(r: Report): ReportTable[] {
   const form = r.filed ?? r.schedules, { parent, parentFiled } = r;

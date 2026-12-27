@@ -5,6 +5,7 @@ import { dollarsOf, share, shareOrNone } from '../../figures';
 import { LOAN_KIND_NAMES } from '../../labels';
 import { TARGET_NAMES } from '../../regulation';
 import { useView } from '../../state/use-view';
+import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 import styles from '../Markets.module.css';
 import { LineConcentrationsPanel } from './LineRules';
@@ -28,7 +29,7 @@ function Concentrations({ compliance, decisions, credit, capital, funding, rules
   return (
     <div className={styles.page}>
       <Panel title="Commercial real estate against the supervisors’ guidance" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="Commercial real estate against the supervisors’ guidance, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -69,7 +70,7 @@ function Concentrations({ compliance, decisions, credit, capital, funding, rules
               </tr>
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           {concentration.past
             ? `The bank stands past the guidance: examiners expect heightened risk management of it, which costs ${formatMoney(concentration.stepUpCost)} a year while it does, and its property loans answer more sharply to the economy. A finding on it comes with the next report.`
@@ -102,7 +103,7 @@ function Concentrations({ compliance, decisions, credit, capital, funding, rules
 
       <Panel title="Loans by kind" flush>
         {byKind.length > 0 ? (
-          <div className={table.scroll}>
+          <TableScroll plain label="Loans by kind, sideways">
             <table className={table.table}>
               <thead>
                 <tr>
@@ -129,7 +130,7 @@ function Concentrations({ compliance, decisions, credit, capital, funding, rules
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
         <p className={table.note}>{byKind.length > 0 ? `The largest kind is ${share(loans > 0 ? largest / loans : 0)} of the bank’s loans.` : 'The bank has made no loans yet.'}</p>
       </Panel>

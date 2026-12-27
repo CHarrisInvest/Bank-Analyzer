@@ -5,7 +5,7 @@
  */
 import { addOnsUi, agencyUi, businessCatalogUi, businessesUi } from '@denovo/config';
 import type { PayIn } from '@denovo/sim';
-import { formatMoneyFull } from '@denovo/ui';
+import { formatMoneyFull } from '@denovo/ui/format';
 import type { EngineApi } from '../../engine/api';
 import { sectionOf } from '../../sections';
 import { monthOfGame } from '../../game-months';
@@ -77,7 +77,8 @@ export const reviewName = (line: string, kind: keyof typeof words.reviews): stri
 export function nextOf(c: Business, now: number): Dated | null {
   const { next, refusal } = c.standing;
   if (refusal && refusal.again > now) return { what: 'It may be proposed again', month: refusal.again };
-  if (!next) return null;
+  // A company its state winds up has no date of its own any more: its license may run out, and nothing hangs on it.
+  if (!next || c.standing.seized) return null;
   if (next.what === 'review') return { what: next.review ? reviewName(c.terms.line, next.review) : words.stages.review.name, month: next.month };
   // What has run out is no date to come: it is told without one.
   if (next.month <= now && (next.what === 'license' || next.what === 'agreement')) return { what: words.past[next.what], month: null };
@@ -108,8 +109,8 @@ export const reasonText = (reason: string): string | null => reasonOf(reason)?.s
 /** The same of a business's last month: an insurer's officers are there before anybody who brings in customers, and an open business that is held is held for what the engine names. */
 export function lastReason(c: Pick<Business, 'standing' | 'status'>): string | null {
   const { close, joins } = c.standing, holds = shutBy(c);
-  // One that is on its way out takes nothing new for that alone, and its page says so.
-  if (!close || c.status === 'runoff') return null;
+  // One that is on its way out, or in its state's hands, takes nothing new for that alone, and its page says so.
+  if (!close || c.status === 'runoff' || c.standing.seized) return null;
   const reason = reasonOf(close.reason);
   if (reason?.about === 'people' && close.people > 0) return NO_TEAM;
   if (reason?.about === 'people' && joins !== null) return `Its first people start in ${monthOfGame(joins)}.`;
@@ -216,8 +217,22 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
   return [...before, room()];
 }
 
-/** What a business waits for, the dated things first. */
-export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now: number, pay: PayIn | null = null): Dated[] {
+type Served = { readonly stock?: number; readonly payroll?: number; readonly merchant?: { readonly carry: { readonly held?: boolean } } };
+/**
+ * Of a company that winds down: the cents it owes past their date, while its page has something for its owner to do; null where
+ * there is nothing. Told from its last close alone, for Home: which month asks for what is found by playing the closing forward,
+ * and that only its page does. It has something to do for as long as it owes, serves clients an order can hand on, or holds too
+ * little for the last pay of those who still work there.
+ */
+export function closingOwes(c: Pick<Business, 'status' | 'terms' | 'entity' | 'desk' | 'standing'>): number | null {
+  const { entity, standing, terms, desk } = c, last = desk?.history.at(-1) as Served | undefined;
+  if (c.status !== 'runoff' || !entity || standing.finished || standing.seized) return null;
+  const owes = entity.support?.lacks ?? 0, handed = Boolean(terms.wealth ?? terms.merchant ?? (terms.agency && !terms.agency.loans));
+  const leaving = (standing.close?.people ?? 0) > 0 && entity.cash < standing.severance * (last?.payroll ?? 0);
+  return owes > 0 || (handed && (Boolean(last?.stock) || Boolean(last?.merchant?.carry.held) || leaving)) ? owes : null;
+}
+/** What a business waits for, the dated things first. `asks`: whether what its owner is to do for one that winds down is among them; Home leaves that to its page. */
+export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now: number, pay: PayIn | null = null, asks = true): Dated[] {
   const { standing } = c;
   if (standing.finished) return [];
   const list: Dated[] = [];
@@ -233,13 +248,13 @@ export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now
   if (isSpent(c) && !c.pending) list.push({ what: 'It is to be closed: nothing new can be signed under its agreement, started again or not', month: null });
   else if (c.status === 'suspended' && !c.pending) list.push({ what: standing.restart?.stands.some((stand) => stand.what === 'expired' && stand.agreement === null && !stand.signed) ? 'It is to be wound down: nothing starts it again' : 'It is to be restarted, or wound down', month: null });
   // What its page has its owner do, and no more than that: a payment that waits in it for the month is not asked for again.
-  if (c.status === 'runoff') {
+  if (c.status === 'runoff' && asks) {
     const way = pay?.way, asked = pay?.winding ? pay.amount : (c.entity?.support?.lacks ?? 0) > 0 ? lacking(c) : 0, later = pay?.winding ? pay.later : [], due = pay?.winding ? now : null, more = asked - lacking(c);
     if (way?.settle) list.push({ what: way.settle === 'signed' ? 'The processor’s statement is settled as this month is played' : 'The processor’s statement is to be settled', month: way.settle === 'later' ? null : now });
     if (way?.hand === 'signed') list.push({ what: 'Those it still serves are handed to a successor as this month is played', month: now });
     if (asked > 0) list.push({ what: `Its owner is to pay in ${asked === owedBy(c) ? `the ${dollars(asked)} it owes` : `${dollars(asked)}`}: it cannot finish winding down before${!pay?.winding || more <= 0 || lacking(c) >= owedBy(c) ? '' : lacking(c) > 0 ? `. It lacks ${dollars(lacking(c))} of that now, and the rest is for bills to come` : '. What it holds pays what it owes now: this is for bills to come'}`, month: due });
     for (const { month, amount } of later.slice(0, 2)) list.push({ what: `Its owner is to pay in about ${dollars(amount)}${asked > 0 || month !== later[0]?.month ? ' more' : ''}`, month });
-    if (pay?.hands !== null && pay?.hands !== undefined) list.push({ what: pay.hands <= now ? 'Those it still serves are to be handed to a successor' : 'Those it still serves can be handed to a successor', month: pay.hands });
+    if (pay?.hands !== null && pay?.hands !== undefined) list.push(way?.lacks === 'service' ? { what: 'Those it still serves can be handed to a successor once no customer waits to be served', month: null } : { what: pay.hands <= now ? 'Those it still serves are to be handed to a successor' : 'Those it still serves can be handed to a successor', month: pay.hands });
   }
   if (isPurchase(c) && (c.status === 'expired' || c.status === 'marketplace') && !c.pending) list.push({ what: words.purchase.waits, month: null });
   else if (c.status === 'expired' && !c.pending) list.push({ what: 'Its approval is to be renewed, or the proposal withdrawn', month: null });

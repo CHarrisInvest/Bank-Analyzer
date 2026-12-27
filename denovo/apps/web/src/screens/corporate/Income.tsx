@@ -9,7 +9,6 @@ import {
   cash,
   count,
   css,
-  
   entityName,
   Facts,
   Grid,
@@ -82,7 +81,7 @@ function Distribution({ ctx, action, v }: { ctx: Context; action: DividendComman
         : undefined;
   return (
     <Ticket
-      title={words(action) + ' · common dividends'}
+      title={words(action) + ', common dividends'}
       topic="Dividend"
       reset={reset}
       problem={blocked}
@@ -93,7 +92,7 @@ function Distribution({ ctx, action, v }: { ctx: Context; action: DividendComman
         Instruction: words(action),
         ...(prior?.action === 'policy'
           ? {
-              'Current policy': words(prior.mode) + ' · ' + words(prior.policy.kind),
+              'Current policy': words(prior.mode) + ', ' + words(prior.policy.kind).toLowerCase(),
               'Current ceiling': cash(prior.limit),
               'Current lag': prior.lag + (prior.lag === 1 ? ' month' : ' months'),
               ...(prior.policy.kind === 'fixed'
@@ -214,7 +213,7 @@ export function Dividends(ctx: Context) {
                   title="Distribution limits"
                   rows={v.limits.map((l) => ({
                     Entity: entityName(l.entity),
-                    Available: l.available,
+                    'Free cash': l.available,
                     Retained: l.retained,
                     Board: l.board,
                     Statutory: l.statutory,
@@ -222,11 +221,11 @@ export function Dividends(ctx: Context) {
                     Review: l.nonObjection ? 'Required' : '—',
                     Restrictions: l.reasons.join(', '),
                   }))}
-                  units={{ Available: 'money', Retained: 'money', Board: 'money', Statutory: 'money', Buffer: 'money' }}
+                  units={{ 'Free cash': 'money', Retained: 'money', Board: 'money', Statutory: 'money', Buffer: 'money' }}
                 />
                 {v.limits.map((l) => (
                   <p key={l.entity}>
-                    {entityName(l.entity)} · {l.reasons.join(', ') || 'Amount and payment dates still subject to review.'}
+                    {entityName(l.entity)}: {l.reasons.join(', ') || 'Amount and payment dates still subject to review.'}
                   </p>
                 ))}
                 <Records title="How each limit is reached" note={notes.limits} tables={() => limitTables(v.limits)} />

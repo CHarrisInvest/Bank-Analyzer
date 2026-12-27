@@ -3,7 +3,7 @@ import type { ApplicationsView, CapitalView, CraView, EnforcementView, FailuresV
 import { Figure, Figures, Panel, cx, formatMoney, formatNumber, formatPercent } from '@denovo/ui';
 import { NOTED } from '../../components/noted';
 import { monthNameAt, monthShortAt, share } from '../../figures';
-import { ACTION_TERMS, CAPITAL_CATEGORY_NAMES, THRESHOLD_PHRASES } from '../../labels';
+import { ACTION_TERMS, CAPITAL_CATEGORY_NAMES, THRESHOLD_PHRASES, monthsText } from '../../labels';
 import { ACTION_NAMES, ACTION_REASONS, ASSESSMENT_TERM_NAMES, categoryText, craRatingName, EXAMINER_NAMES, GROWTH_HOLDER_NAMES, PRICING_NAMES, ratingText } from '../../regulation';
 import { useGame } from '../../state/game';
 import { useView } from '../../state/use-view';
@@ -68,7 +68,7 @@ function Status({ capital, supervision, enforcement, cra, insurance, thresholds,
             <span>{`${formatMoney(insurance.yearly)} on ${formatMoney(insurance.base)} of assessment base`}</span>
           </Figure>
           {plan.approved && plan.monthsLeft > 0 ? (
-            <Figure label="The de novo period" value={`${String(plan.monthsLeft)} months left`}>
+            <Figure label="The de novo period" value={`${monthsText(plan.monthsLeft)} left`}>
               <span>{`The business plan holds the bank till ${at(now.period + plan.monthsLeft - 1)}; it stands beside the plan on Home`}</span>
             </Figure>
           ) : null}
@@ -282,4 +282,3 @@ export function RegulatoryStatusScreen() {
     <Status capital={capital} supervision={supervision} enforcement={enforcement} cra={cra} insurance={insurance} thresholds={thresholds} plan={plan} applications={applications} failures={failures.view} />
   ) : null;
 }
-

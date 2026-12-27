@@ -9,6 +9,7 @@ import { aidText, askRows, nationText, rebuildingText } from '../../risk-lines';
 import { Relied } from '../businesses/Partnerships';
 import { lineName, pageLink } from '../businesses/words';
 import { KIND_NAMES } from '../network/Offices';
+import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 import styles from './Economy.module.css';
 import { hazardName } from './hazards';
@@ -20,7 +21,7 @@ function Struck({ shocks, places, now }: { readonly shocks: ShocksView; readonly
   return (
     <Panel title={say.title} flush>
       {own.length === 0 ? null : (
-        <div className={table.scroll}>
+        <TableScroll plain label={`${say.title}, sideways`}>
           <table className={cx(table.table, table.wrapHead)} aria-label={say.title}>
             <thead>
               <tr>
@@ -50,7 +51,7 @@ function Struck({ shocks, places, now }: { readonly shocks: ShocksView; readonly
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       <p className={table.note}>{own.length > 0 ? say.note : shocks.drawn ? say.none : say.undrawn}</p>
       {nation ? <p className={table.note}>{nation}</p> : null}
@@ -63,25 +64,27 @@ function Shut({ shocks, offices, now }: { readonly shocks: ShocksView; readonly 
   return (
     <Panel title={say.title} flush>
       {shut.length === 0 ? null : (
-        <table className={cx(table.table, table.wrapHead)} aria-label={say.title}>
-          <thead>
-            <tr>
-              <th scope="col">Office</th>
-              <th scope="col">Until</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shut.map((one) => (
-              <tr key={one.id}>
-                <th scope="row" className={table.lead}>
-                  {`${KIND_NAMES[one.kind] ?? 'Office'} in ${one.label}`}
-                  {one.main ? <div className={table.under}>The main office</div> : null}
-                </th>
-                <td className={cx(table.prose, table.outside)}>{say.opens.replace('{month}', monthNameAt(now, one.opens))}</td>
+        <TableScroll plain label={`${say.title}, sideways`}>
+          <table className={cx(table.table, table.wrapHead)} aria-label={say.title}>
+            <thead>
+              <tr>
+                <th scope="col">Office</th>
+                <th scope="col">Until</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {shut.map((one) => (
+                <tr key={one.id}>
+                  <th scope="row" className={table.lead}>
+                    {`${KIND_NAMES[one.kind] ?? 'Office'} in ${one.label}`}
+                    {one.main ? <div className={table.under}>The main office</div> : null}
+                  </th>
+                  <td className={cx(table.prose, table.outside)}>{say.opens.replace('{month}', monthNameAt(now, one.opens))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
       {shocks.headOffice !== null ? <p className={cx(table.note, table.outside)}>{say.main.replace('{month}', monthNameAt(now, shocks.headOffice))}</p> : null}
       <p className={table.note}>{shut.length === 0 ? say.none : say.note}</p>
@@ -95,22 +98,24 @@ function Asks({ partnerships, headOffice, now }: { readonly headOffice: number |
   return (
     <Panel title={say.title} flush>
       {rows.length === 0 ? null : (
-        <table className={cx(table.table, table.wrapHead)} aria-label={say.title}>
-          <thead>
-            <tr>
-              <th scope="col">Business</th>
-              <th scope="col">What it waits for</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id}>
-                <th scope="row"><a href={pageLink(row.id)}>{lineName(row.line)}</a></th>
-                <td className={cx(table.prose, table.outside)}>{row.says}</td>
+        <TableScroll plain label={`${say.title}, sideways`}>
+          <table className={cx(table.table, table.wrapHead)} aria-label={say.title}>
+            <thead>
+              <tr>
+                <th scope="col">Business</th>
+                <th scope="col">What it waits for</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id}>
+                  <th scope="row"><a href={pageLink(row.id)}>{lineName(row.line)}</a></th>
+                  <td className={cx(table.prose, table.outside)}>{row.says}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
       {rows.length === 0 ? <p className={table.note}>{say.none}</p> : null}
       {down ? <p className={table.note}>{say.noteDown}</p> : null}

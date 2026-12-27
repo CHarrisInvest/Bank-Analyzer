@@ -179,7 +179,7 @@ export function hostOf(catalog: Catalog, state: GameState, c: BusinessCase): Bus
  * Whether nothing of it is left: refused, withdrawn, or wound down. A service of treasury management ends with the month it is
  * told to; one of the trust department keeps its clients until the department has none.
  */
-function finished(state: GameState, c: BusinessCase, host: BusinessCase | undefined): boolean {
+export function finished(state: GameState, c: BusinessCase, host: BusinessCase | undefined): boolean {
   const month = state.meta.monthIndex;
   if (c.status === 'refused' || c.status === 'cancelled' || woundDown(state, c, month)) return true;
   if (c.status !== 'runoff' || state.entityBooks?.children.some((child) => child.scope === c.id)) return false;

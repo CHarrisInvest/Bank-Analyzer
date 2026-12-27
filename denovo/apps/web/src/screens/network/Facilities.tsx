@@ -20,6 +20,7 @@ import { useDecision, useDraft, useTopics, useWhoDecides, type ModePatch } from 
 import { useView } from '../../state/use-view';
 import lines from '../businesses/Businesses.module.css';
 import { catalogLink, lineName } from '../businesses/words';
+import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 import styles from '../Markets.module.css';
 import { KIND_NAMES } from './Offices';
@@ -202,7 +203,7 @@ function Atms({ network, operations, fees, satisfaction }: { readonly network: N
       </Panel>
       <Panel title="ATM sites" flush>
         {sites.length > 0 ? (
-          <div className={table.scroll}>
+          <TableScroll plain label="ATM sites, sideways">
             <table className={table.table}>
               <thead>
                 <tr>
@@ -223,13 +224,13 @@ function Atms({ network, operations, fees, satisfaction }: { readonly network: N
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : (
           <p className={table.note}>{network ? 'The bank has no ATM site of its own: its ATMs are at its offices.' : 'This game was started without the county markets: the bank has its one office and its ATM.'}</p>
         )}
       </Panel>
       <Panel title="Other banks’ ATM fees given back" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="Other banks’ ATM fees given back, sideways">
           <table className={cx(table.table)}>
             <thead>
               <tr>
@@ -250,7 +251,7 @@ function Atms({ network, operations, fees, satisfaction }: { readonly network: N
                 ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
     </div>
   );

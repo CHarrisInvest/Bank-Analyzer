@@ -52,7 +52,7 @@ export function counterText(v: string | null) {
     const changes: Record<string, unknown> = JSON.parse(v);
     return Object.entries(changes)
       .map(([k, value]) => words(k) + ' ' + (typeof value === 'number' ? pct(value) : String(value)))
-      .join(' · ');
+      .join('; ');
   } catch {
     return v;
   }
@@ -69,6 +69,7 @@ export function Grid({
   empty,
   selected,
   most = 10,
+  wide = {},
 }: {
   title: string;
   rows: Row[];
@@ -79,6 +80,8 @@ export function Grid({
   empty?: string;
   /** Rows shown before the table scrolls. */
   most?: number;
+  /** Room for a column of words that are longer than most, in px. */
+  wide?: Readonly<Record<string, number>>;
 }) {
   const at = useDate();
   const { density } = useUi();
@@ -94,7 +97,7 @@ export function Grid({
           : key === 'Value' || key === 'Line'
             ? 330
             : kind === 'text'
-              ? 208
+              ? Math.max(208, wide[key] ?? 0)
               : kind === 'money'
                 ? 175
                 : 128,

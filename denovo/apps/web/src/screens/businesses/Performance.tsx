@@ -7,6 +7,8 @@ import { NOTED } from '../../components/noted';
 import { monthNameAt, monthShortAt } from '../../figures';
 import { useGame } from '../../state/game';
 import { useAsk } from '../../state/use-ask';
+import { TableScroll } from '../../components/TableScroll';
+import { Whole } from '../../components/Whole';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { booksName, countText, exact, figureLines, gapText, kindText, methodText, missingText, periodText, pointsText, priceText, returnText, rowNames, seenText, unavailableText } from './performance-words';
@@ -58,7 +60,7 @@ export function columnsOf(view: Pick<PerformanceView, 'cut' | 'coe' | 'rows' | '
     money('net', 'Net income', 102, words.how.net),
     money('capital', 'Capital', 82, 'The average over the months of the capital held for it'),
     ratio('roe', 'ROE', 166, `Return on equity. ${words.how.roe}`, returnText),
-    ratio('raroc', 'RAROC', 118, `Return on risk-adjusted capital. ${words.how.raroc}`, returnText),
+    ratio('raroc', 'RAROC', 128, `Return on risk-adjusted capital. ${words.how.raroc}`, returnText),
     ratio('spread', 'Against cost of equity', 175, coe === null ? words.missing.noCoe : words.how.spread.replace('{coe}', formatPercent(coe, { kind: 'ratio' })), (value) => returnText(value, pointsText)),
     money('averageBalance', 'Average balance', 130, words.how.averageBalance),
     ratio('realizedRate', 'Rate on the balance', 145, words.how.realizedRate, (value) => formatPercent(value)),
@@ -112,7 +114,7 @@ export function PartDetail({ row, view, now, onBack }: { readonly row: Named | n
           <p className={table.muted}>A trend needs two months or more: choose a longer period to see one.</p>
         )}
       </div>
-      <div className={table.scroll}>
+      <TableScroll plain label="Each figure and how it is reckoned, sideways">
         <table className={cx(table.table, styles.reckoned)}>
           <caption className="sr-only">{`${name}: each figure and how it is reckoned`}</caption>
           <thead>
@@ -137,7 +139,7 @@ export function PartDetail({ row, view, now, onBack }: { readonly row: Named | n
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </Panel>
   );
 }
@@ -239,7 +241,7 @@ function Parts({ view, now, books, period, arranged, onArrange }: { readonly vie
         <Panel title="What each part earned" flush>
           <div className={table.noteBlock}>
             <p role="status">
-              {`${period} The parts add up to a net income of ${exact(view.statement)}, as the income statement of the same books and months has it.`}
+              <Whole>{`${period} The parts add up to a net income of ${exact(view.statement)}, as the income statement of the same books and months has it.`}</Whole>
             </p>
             <p className={table.muted}>{[words.cuts[view.cut].says, books === 'company' ? null : words.alone[typeof books === 'number' ? 'company' : books]].filter(Boolean).join(' ')}</p>
           </div>

@@ -1,6 +1,8 @@
 import { bankConfig, regionalModelConfig, type BusinessTerms } from '@denovo/config';
 import type { Engine, EngineAssets, GameState } from '@denovo/sim';
 import { companyBench, need } from '../../../packages/sim/bin/company-lines';
+import { partner, terms as insurer } from '../../../packages/sim/bin/insurer';
+import { marketBench } from '../../../packages/sim/bin/insurer-market';
 import { exposure } from '../../../packages/sim/src/businesses/powers';
 import { regionalFixture } from '../../../packages/sim/test/regional-fixture';
 import { loadGameData } from '../src/data/assets';
@@ -40,4 +42,16 @@ export function stormGame(assets: EngineAssets, seed: string, there: (engine: En
     if (there(b.engine, s)) return { engine: b.engine, game: s };
   }
   return null;
+}
+
+/** A holding company whose insurer, on little capital and much written at a discount, is taken over by its state after the storms this seed draws: the game as it stood before that month is played, and the business's number. */
+export function takenOver(assets: EngineAssets): { readonly engine: Engine; readonly game: GameState; readonly id: number } {
+  const b = marketBench(bankConfig, assets as Parameters<typeof marketBench>[1]), s = b.writer({ ...insurer, route: partner }, 0, { premium: 1_200_000_000, price: 'discount' }, { mode: 'manual' }, 'SHORE-18');
+  const { id } = need(s.entityBooks?.insurers?.[0]), seized = () => b.engine.businesses(s).cases.find((one) => one.id === id)?.standing.seized;
+  for (let month = 0; month < 30; month++) {
+    const before = b.engine.load(b.engine.save(s));
+    b.play(s);
+    if (seized()) return { engine: b.engine, game: before, id };
+  }
+  throw new Error('its state never took it over');
 }

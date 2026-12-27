@@ -4,13 +4,21 @@
     "title": "Waits for you",
     "says": "Nothing here goes on until you decide. Signing is on the page of each business.",
     "go": "Go to {name}",
+    "owes": "It is winding down and owes {amount}. Its page says what to do this month",
+    "clear": "It is winding down and owes nothing now. Its page says what to do this month",
     "nothing": "Nothing waits for you now.",
     "dates": "Dates ahead",
-    "none": "No business waits for you, and none has a date ahead."
+    "none": "No business waits for you, and none has a date ahead.",
+    "renewal": "Its approval runs out unless you renew it in that month"
   },
   "businesses": {
     "title": "Your businesses",
     "all": "See all of them"
+  },
+  "stop": {
+    "setting": "Stop when a business needs your answer",
+    "says": "Playing several months also stops in the month something new comes to wait for you, as Home lists it. What goes on waiting does not stop it again.",
+    "title": "Needs your answer"
   },
   "alerts": {
     "serious": "Serious",
@@ -127,6 +135,7 @@
   "delegation": {
     "title": "Each business, under staffing",
     "says": "A business has a mode of its own beside that of staffing. When staffing changes hands it follows, and may then be set by itself again. A few follow another area instead, which stands beside them.",
+    "seized": "Its state has taken it over, and nobody here decides on it any more.",
     "following": "Staffing is to change hands, and this business follows it. Set it by itself after that is in force.",
     "none": "The bank has no business yet. Each one you open stands here with its own mode.",
     "area": "{area} decides on it: {mode}.",

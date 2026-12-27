@@ -6,6 +6,7 @@ import type { Stop } from '../../business-words';
 import { NOTED } from '../../components/noted';
 import { monthNameAt } from '../../figures';
 import { useGame } from '../../state/game';
+import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 import { countedText } from './family/capital-markets-words';
 import styles from './Businesses.module.css';
@@ -102,7 +103,7 @@ function Approvals({ line, view }: DetailProps) {
   const slowest = Math.max(0, ...reviews.map((review) => review.months));
   return (
     <div className={styles.block}>
-      <div className={table.scroll}>
+      <TableScroll plain label="Who must approve it, sideways">
         <table className={table.table}>
           <caption className={styles.caption}>Who must approve it</caption>
           <thead>
@@ -135,7 +136,7 @@ function Approvals({ line, view }: DetailProps) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p className={table.muted}>
         {reviews.length > 1 ? `The reviews run side by side: ${monthsText(slowest)} in all. ` : ''}
         {`Setting it up begins ${reviews.length > 0 ? 'once they are answered' : 'as it is filed'}.`}
@@ -189,7 +190,7 @@ function Ways({ profile, line, own, studies, now, view }: DetailProps) {
   const alone = ways.map((way) => ({ way, stops: stopsOfWay(line, way) })).filter(({ stops }) => stops.length > 0);
   return (
     <div className={styles.block}>
-      <div className={table.scroll}>
+      <TableScroll plain label="Ways to start, sideways">
         <table className={`${table.table} ${styles.ways}`} aria-busy={studies === null}>
           <caption className={styles.caption}>Ways to start</caption>
           <thead>
@@ -241,7 +242,7 @@ function Ways({ profile, line, own, studies, now, view }: DetailProps) {
             )}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p className={table.muted}>{studies?.length === 0 ? basis.unknown : `${studies?.some((study) => study.common) ? basis.common : basis.own} ${basis.adverse}`}</p>
       {studies?.map(({ mode, counted }) =>
         counted ? <p key={mode}>{studies.length > 1 ? `${routes[mode]}: ${countedText(counted).replace(/^./, (letter) => letter.toLowerCase())}` : countedText(counted)}</p> : null,

@@ -269,8 +269,8 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
   let results: readonly LineResult[] | null = null;
   const resultOf = (b: BusinessCase): AgreementRow['earned'] => {
     const host = cases.find((one) => one.id === known.get(b.id)?.host) ?? b, { line } = host.terms;
-    // An addition to another business has no figures of its own.
-    if (host !== b || !known.get(b.id)?.close) return null;
+    // An addition to another business has no figures of its own; any other has them from the month it is paid for, which counts what that cost.
+    if (host !== b || !(known.get(b.id)?.close || known.get(b.id)?.opened)) return null;
     const own = (results ??= lineResults(parts, s)).find((one) => one.line === line), last = own?.months.at(-1);
     return own && last ? { basis: 'business', last: last.month === month - 1 ? last.net : 0, year: own.net, total: null } : null;
   };
@@ -278,18 +278,20 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
   // By the name the page shows: an agreement may keep a company by a key, another by its name.
   const shown = (name: string) => (/^[a-z]/.test(name) ? companyName(name) : name), failures = new Set([...dealersFailed(s)].map(shown)), gone = (name: string) => failures.has(shown(name));
 
+  // One its state has taken over is wound up, whatever its status says until the next month: nothing starts it again, and its agreements end with it.
+  const seized = (b: BusinessCase) => known.get(b.id)?.seized ?? false, startsAgain = (b: BusinessCase) => asksRestart(b) && !seized(b);
   const agreements: AgreementRow[] = [], offers: OfferRow[] = [];
   for (const b of alive) {
     const at = known.get(b.id), opened = !!at?.opened, { terms: t } = b;
     const license = t.agency || t.insurer || t.titleCompany ? licenseExpiry(b, month) : null, relied = companiesOf(s, b, month);
-    const shared = { business: b.id, line: t.line, subject: null, license, again: at?.again ?? true, restarts: asksRestart(b) };
+    const shared = { business: b.id, line: t.line, subject: null, license, again: at?.again ?? true, restarts: startsAgain(b) };
     for (const one of contractsOf(s, b)) {
       const { kind, companies, share, until, atEnd } = one;
       const review = kind === 'broker' ? t.wealth?.network?.review : undefined, desk = review && deskOf(s, b.id), due = desk && review ? desk.paid + review.afterMonths + 1 : null;
       const lost = kind === 'swapDealer' && companies.some(gone);
       agreements.push({
-        ...shared, key: `b${String(b.id)}.${kind}`, kind, companies, share, until, atEnd, renewal: lost ? NO_ORDER : renewalOf(s, b, one, opened, (orders) => barOf(tryOut(stamped(orders, month)))),
-        stage: opened || b.status !== 'effective' ? (STAGES[b.status] ?? 'coming') : 'coming', earned: resultOf(b),
+        ...shared, key: `b${String(b.id)}.${kind}`, kind, companies, share, until, atEnd, renewal: lost || seized(b) ? NO_ORDER : renewalOf(s, b, one, opened, (orders) => barOf(tryOut(stamped(orders, month)))),
+        stage: seized(b) ? 'ending' : opened || b.status !== 'effective' ? (STAGES[b.status] ?? 'coming') : 'coming', earned: resultOf(b),
         failure: OWN.includes(kind) ? 'own' : companies.some((name) => relied.includes(name)) ? 'relied' : 'none', failed: lost, succeeded: !lost && companies.some(gone),
         back: backOf(companies), review: review && due !== null && due >= month ? { month: due, least: review.minimumAssets, now: desk?.history.at(-1)?.wealth?.providerAssets ?? 0 } : null, cover: null,
       });
@@ -298,7 +300,7 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
     if (insurer?.cover && inForce(insurer.cover, month)) {
       const { reinsurer, retention, limit, premium, from } = insurer.cover;
       agreements.push({
-        ...shared, key: `b${String(b.id)}.stormCover`, kind: 'stormCover', companies: [labelOf(reinsurer)], stage: STAGES[b.status] ?? 'running', share: null, until: from + MONTHS_PER_YEAR, atEnd: 'uncovered', restarts: false,
+        ...shared, key: `b${String(b.id)}.stormCover`, kind: 'stormCover', companies: [labelOf(reinsurer)], stage: seized(b) ? 'ending' : (STAGES[b.status] ?? 'running'), share: null, until: from + MONTHS_PER_YEAR, atEnd: 'uncovered', restarts: false,
         renewal: { ...NO_ORDER, how: 'newCover' }, earned: null, failure: 'own', failed: false, succeeded: false, back: null, review: null, cover: { retention, limit, premium },
       });
     }
@@ -315,7 +317,7 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
     month, agreements, offers, businesses: working.map((b) => ({ id: b.id, line: b.terms.line })),
     relied: suppliers.map(({ name, platform, lines, back, failed }): ReliedRow => {
       // Every line runs on the bank's core. A service that is part of another business stops with it, and is not named beside it.
-      const stops = working.filter((b) => (platform === 'core' ? !profile(c, b.terms.line).addonOf : lines.includes(b.id))), restarts = stops.filter(asksRestart);
+      const stops = working.filter((b) => (platform === 'core' ? !profile(c, b.terms.line).addonOf : lines.includes(b.id))), restarts = stops.filter(startsAgain);
       return { name, platform, back, failed: !!failed || gone(name), stops: stops.map((b) => b.id), restarts: restarts.map((b) => b.id), waiting: restarts.filter((b) => b.status === 'suspended' && (back !== null || known.get(b.id)?.restart?.open)).map((b) => b.id), cost: failureCost(c, s, { name, lines, platform: platform as Parameters<typeof failureCost>[2]['platform'] }, month) };
     }),
   };

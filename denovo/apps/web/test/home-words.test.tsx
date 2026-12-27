@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { eventText } from '../src/business-words';
 import { briefing } from '../src/engine/corporate';
 import { alertLines, companyLines, joinPlans, minuteText, modeRows, modesAsked, stockText, waitingOf, type BusinessModes } from '../src/home-words';
-import { alertText, changeLine } from '../src/labels';
+import { alertText, changeLine, monthsText } from '../src/labels';
 import { levelName, nameOf } from '../src/names';
 import { WaitsForYou, YourBusinesses } from '../src/screens/Home';
 import { BUSINESS_GAMES, marketAssets, WITH_CLIENTS, type BusinessGame, type Played } from './business-games';
@@ -73,6 +73,30 @@ describe('what waits, and what is only news', () => {
     const other: Alert[] = [{ kind: 'largeLoanBehind', severity: 'amber', month: 3, amount: 5_000_000 }, ...closing.s.alerts, { kind: 'cashBelowMinimum', severity: 'red', month: 3 }];
     expect(alertLines(other, closing.engine.businesses(closing.s)).map((one) => one.kind)).toEqual(['serious', 'notice', 'news']);
     expect(alertLines(other, null)).toHaveLength(3);
+  });
+  it('is a date ahead too in the month an approval would run out, until it is renewed', async () => {
+    // The desk that lapsed, played again to the month before it was found to have run out.
+    const lapsed = open('expired'), id = need(lapsed.s.businesses.cases.at(-1)).id, of = ({ engine, s }: Pick<ReturnType<typeof open>, 'engine' | 's'>) => waitingOf(engine.businesses(s)).dates.filter((one) => one.id === id && one.what === homeUi.waits.renewal);
+    const { engine, game: s } = BUSINESS_GAMES.expired(await marketAssets(false), true), due = need(of({ engine, s })[0]);
+    expect(due.month).toBe(s.meta.monthIndex);
+    expect(textOf(renderToStaticMarkup(<WaitsForYou view={engine.businesses(s)} now={nowOf(s)} />))).toContain('its approval runs out unless you renew it in that month.');
+    // Told as it is: left alone it runs out as this month is played, and renewed it does not.
+    const left = engine.load(engine.save(s)), renewed = engine.load(engine.save(s));
+    engine.advanceMonth(left);
+    expect([need(left.businesses.cases.at(-1)).status, of({ engine, s: left })]).toEqual(['expired', []]);
+    expect(engine.submitDecisions(renewed, { business: { id, month: renewed.meta.monthIndex, action: 'renew' } })).toMatchObject({ ok: true });
+    expect(of({ engine, s: renewed })).toEqual([]);
+    engine.advanceMonth(renewed);
+    expect(need(renewed.businesses.cases.at(-1)).status).not.toBe('expired');
+  });
+  it('calls a business by one name, whoever signed the line, and one month a month', () => {
+    const { engine, s } = open('group'), { cases } = engine.businesses(s), nameOfLine = (id: number) => cases.find((one) => one.id === id)?.terms.line ?? null;
+    const told = (control: string) => changeLine({ month: 3, area: 'staffing', mode: 'manual', kind: 'setting', control, to: 'x' } as never, nameOf, levelName, nameOfLine).what;
+    const closings = need(cases.find((one) => one.terms.line === 'settlement')), swaps = need(cases.find((one) => one.terms.line === 'swapOffice'));
+    expect([told(`business.titleCompany.${String(closings.id)}`), told(`business.swaps.${String(swaps.id)}`)]).toEqual([told('business.settlement'), told('business.swapOffice')]);
+    // Of a business this screen does not know the family's name serves.
+    expect(told('business.titleCompany.99')).toBe('Title and settlement');
+    expect([monthsText(0), monthsText(1), monthsText(2)]).toEqual(['0 months', '1 month', '2 months']);
   });
   it('ends once the player has done it', () => {
     const { engine, s } = open('expired'), before = waitingOf(engine.businesses(s)).answers, mine = need(before.find((one) => one.what.startsWith('Its approval is to be renewed')));

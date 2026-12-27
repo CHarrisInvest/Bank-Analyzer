@@ -192,17 +192,18 @@ export const useGame = create<GameStore>((set, get) => {
       }
     });
   }
-  let stopped = false;
+  /** What is said once the engine has stopped, and said again to whatever is asked of it after: nothing else can be done until the page is reloaded. */
+  let stopped: string | null = null;
   onEngineFailure(() => {
-    stopped = true;
     cancelTimer();
     const committed = get().savedId !== null;
+    stopped = committed
+      ? 'The game engine stopped. Reload the page to reopen your last saved position. The interrupted action was not saved.'
+      : 'The game engine stopped. Reload the page to open an earlier save if available. Unsaved changes may be lost.';
     set({
       advancing: false,
       autosave: committed ? 'saved' : 'failed',
-      problem: committed
-        ? 'The game engine stopped. Reload the page to reopen your last saved position. The interrupted action was not saved.'
-        : 'The game engine stopped. Reload the page to open an earlier save if available. Unsaved changes may be lost.',
+      problem: stopped,
     });
   });
 
@@ -273,10 +274,13 @@ export const useGame = create<GameStore>((set, get) => {
           if (get().revision === decisionRevision && get().savedId === null) await checkpoint();
           const { recap, snapshot } = await engine().advance(request);
           changed(snapshot);
-          set({ recap, recapUnread: recap.months > 1, founding: false });
+          set({ recap, recapUnread: recap.months > 1 || recap.answers.length > 0, founding: false });
         } catch (error) {
           // A terminated worker cannot load a recovery point. Keep the committed slot.
-          if (stopped) return;
+          if (stopped) {
+            set({ problem: stopped });
+            return;
+          }
           const said = `The month could not be played. ${reasonOf(error)}`.trim();
           const restored = await restoreAutosave();
           if (stopped) return;
@@ -305,7 +309,7 @@ export const useGame = create<GameStore>((set, get) => {
           if (!result.ok) set({ problem: `The change was not accepted. ${refusalText(result.issues) ?? 'A value is outside what the bank allows. Check the entries on the screen and apply them again.'}` });
           return result;
         } catch (error) {
-          if (!stopped) set({ problem: `The change could not be made. ${reasonOf(error)}`.trim() });
+          set({ problem: stopped ?? `The change could not be made. ${reasonOf(error)}`.trim() });
           return { ok: false, issues: [] };
         } finally {
           submitting--;
@@ -325,7 +329,7 @@ export const useGame = create<GameStore>((set, get) => {
           }
           return result;
         } catch (error) {
-          if (!stopped) set({ problem: `The order could not be withdrawn. ${reasonOf(error)}`.trim() });
+          set({ problem: stopped ?? `The order could not be withdrawn. ${reasonOf(error)}`.trim() });
           return null;
         } finally {
           submitting--;
@@ -358,7 +362,7 @@ export const useGame = create<GameStore>((set, get) => {
     dismissFounding: () => set({ founding: false }),
     dismissRecap: () => set({ recapUnread: false }),
     dismissProblem: () => set({ problem: null }),
-    report: (problem) => set({ problem }),
+    report: (problem) => set({ problem: stopped ?? problem }),
     setPendingDraft: (applyLabel) => set({ pendingDraft: applyLabel }),
   };
 });

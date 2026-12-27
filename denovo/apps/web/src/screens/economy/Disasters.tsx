@@ -7,6 +7,7 @@ import { useGame } from '../../state/game';
 import { useView } from '../../state/use-view';
 import styles from './Economy.module.css';
 import { hazardName } from './hazards';
+import { TableScroll } from '../../components/TableScroll';
 import { Storms } from './Storms';
 import { Guidance, MONTH_NAMES, Unavailable, note, share } from './shared';
 
@@ -49,7 +50,7 @@ function CountyDetail({ place, view, monthOfYear }: { readonly place: Place; rea
   const hazard = view.hazards.find((h) => h.id === hazardId) ?? ranked[0];
   return (
     <Panel title={`${place.name}, ${place.state}`}>
-      <div className={styles.scroll}>
+      <TableScroll plain label="Hazards of the county, sideways">
         <table className={styles.ledger}>
           <thead>
             <tr>
@@ -70,7 +71,7 @@ function CountyDetail({ place, view, monthOfYear }: { readonly place: Place; rea
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       {hazard ? (
         <Guidance title="Through the year">
           <Field label="Hazard">{(props) => <Select {...props} value={hazard.id} onValueChange={setHazardId} options={view.hazards.map((h) => ({ value: h.id, label: hazardName(h.id) }))} />}</Field>

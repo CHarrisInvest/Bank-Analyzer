@@ -10,6 +10,7 @@ import { useGame } from '../../state/game';
 import { useAsk } from '../../state/use-ask';
 import { useDecision, useDraft, useTopics } from '../../state/use-decision';
 import { useView } from '../../state/use-view';
+import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { changeText, decidedBy, forceText, keptText, MODE_OPTIONS, POSTURE_OPTIONS, PRICE_OPTIONS } from './terms-words';
@@ -21,7 +22,7 @@ const words = businessOrdersUi;
 function Ended({ view, cases }: { readonly view: BusinessesView; readonly cases: readonly Business[] }) {
   return (
     <Panel title="Closed, refused and withdrawn" flush>
-      <div className={table.scroll}>
+      <TableScroll plain label="Closed, refused and withdrawn, sideways">
         <table className={table.table}>
           <thead>
             <tr>
@@ -51,7 +52,7 @@ function Ended({ view, cases }: { readonly view: BusinessesView; readonly cases:
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </Panel>
   );
 }
@@ -84,7 +85,8 @@ export interface BusinessRow {
 export function rowsOf(view: BusinessesView, terms: readonly DeskTerms[], results: readonly LineResult[], now: MonthRef): BusinessRow[] {
   return view.cases.filter((c) => !c.standing.finished).map((c) => {
     const next = nextOf(c, view.month), line = c.terms.line, close = c.standing.close;
-    const result = close !== null && c.standing.host === null ? results.find((one) => one.line === line) : undefined;
+    // From the month it is paid for: Performance and Reports count what setting it up cost, before a month of it at work has closed.
+    const result = (close !== null || c.standing.opened) && c.standing.host === null ? results.find((one) => one.line === line) : undefined;
     const path = (result?.months ?? []).map((month) => month.net / 100), last = path.at(-1) ?? null, before = path.at(-2) ?? null;
     return {
       id: String(c.id), name: lineName(line), owner: businessesUi.owners[ownerOf(view, line)].name, stage: stageOf(c).name,
@@ -263,8 +265,10 @@ function List({ view, now }: { readonly view: BusinessesView; readonly now: Mont
         </div>
         {asked ? (
           plan.value ? (
-            <div className={table.scroll} role="region" aria-label="What would change">
-              <ChangePlan lines={plan.value.lines} />
+            <div role="region" aria-label="What would change">
+              <TableScroll plain label="What would change, sideways">
+                <ChangePlan lines={plan.value.lines} />
+              </TableScroll>
             </div>
           ) : (
             <p className={table.note} role="status">

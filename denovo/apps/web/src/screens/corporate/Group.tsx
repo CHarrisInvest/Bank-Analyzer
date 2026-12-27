@@ -2,14 +2,15 @@
 import { groupMoneyUi, guidanceConfig } from '@denovo/config';
 import type { GroupCompany, GroupMoney, MoneyAct, MonthRef, OwnerWay } from '@denovo/sim';
 import { Panel, Select, TextField, cx } from '@denovo/ui';
+import { useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { SignedOrders } from '../../components/SignedOrders';
-import { about, actName, barTexts, batchOf, exactly, lostTexts, NOTHING, owedTexts, owesText, ownerName, roomTexts, spareTexts, sumOf, waitTexts, wayName, wayTexts, type Drafted } from '../../group-words';
+import { TableScroll } from '../../components/TableScroll';
+import { about, actName, barTexts, batchOf, exactly, lostTexts, NOTHING, owedTexts, owesText, ownerName, roomTexts, shortText, spareTexts, sumOf, waitTexts, wayName, wayTexts, type Drafted } from '../../group-words';
 import { useGame } from '../../state/game';
-import { useAsk } from '../../state/use-ask';
+import { useAsk, useKept } from '../../state/use-ask';
 import { useView } from '../../state/use-view';
 import { SignOrder } from '../businesses/Orders';
-import { useAsked } from '../businesses/use-chosen';
 import { useSaid } from '../businesses/use-said';
 import { lineName, pageLink, stageOf, type Business, type BusinessesView } from '../businesses/words';
 import table from '../decision-table.module.css';
@@ -26,7 +27,7 @@ export function Companies({ org, view, cases }: { readonly org: Org; readonly vi
   const sum = (value: number | null) => (value === null ? say.early : about(value));
   return (
     <Panel title={say.title} flush>
-      <div className={table.scroll}>
+      <TableScroll label={`${say.title}, sideways`}>
         <table className={cx(table.table, table.wrapHead)} aria-label={say.title}>
           <thead>
             <tr>
@@ -80,7 +81,7 @@ export function Companies({ org, view, cases }: { readonly org: Org; readonly vi
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p className={table.note}>{own.length === 0 ? say.none : say.says}</p>
     </Panel>
   );
@@ -108,7 +109,9 @@ export function HeldBack({ org, view, needing, now }: { readonly org: Org; reado
 const keyOf = ({ way, id }: OwnerWay) => `${way}.${String(id)}`;
 /** The debts of the holding company past their date, and the orders that bring it the cash that pays them. */
 export function Owed({ view, active, now, reset }: { readonly view: GroupMoney; readonly active: boolean; readonly now: MonthRef; readonly reset: () => void }) {
-  const { owner } = view, { owed: say } = words, [picked, pick] = useState<string>(NONE), { line, say: sayDone } = useSaid(now, false);
+  const { owner } = view, { owed: say } = words, [picked, pick] = useState<string>(NONE), { line, say: sayDone } = useSaid(now, false), revision = useGame((s) => s.revision);
+  // An order once taken, the choice begins anew.
+  useEffect(() => { pick(NONE); }, [revision]);
   if (!owner) return null;
   const chosen = owner.ways.find((way) => keyOf(way) === picked && way.patch !== null), open = owner.ways.filter((way) => way.patch !== null);
   return (
@@ -149,7 +152,7 @@ function Row({ company, draft, put, asked }: { readonly company: GroupCompany; r
       <th scope="row" ref={row} tabIndex={-1} className={table.lead}>
         <a href={pageLink(company.id)}>{name}</a>
       </th>
-      <td className={table.prose}>{texts.map(({ act, says, open: may }) => <div key={act} className={may ? undefined : table.under}>{says}</div>)}</td>
+      <td className={table.prose}>{shortText(company) ? <div>{shortText(company)}</div> : null}{texts.map(({ act, says, open: may }) => <div key={act} className={may ? undefined : table.under}>{says}</div>)}</td>
       <td>
         {open.length > 0 ? (
           <Select aria-label={say.label.replace('{business}', name)} value={draft.act ?? NONE} onValueChange={(act) => put({ act: act === NONE ? null : (act as MoneyAct), typed: null })} options={[{ value: NONE, label: say.acts.none }, ...open.map(({ act }) => ({ value: act, label: actName(act, company) }))]} />
@@ -165,7 +168,7 @@ function Row({ company, draft, put, asked }: { readonly company: GroupCompany; r
 
 /** Every business that can be given money or give any, in one form: the orders of a month are one batch. */
 export function MoneyForm({ view, active, now }: { readonly view: GroupMoney; readonly active: boolean; readonly now: MonthRef }) {
-  const { money: say } = words, [drafts, setDrafts] = useState<ReadonlyMap<number, Drafted>>(new Map()), asked = useAsked('with'), signed = view.signed.length > 0, { line, say: sayDone } = useSaid(now, signed), { orders, over } = batchOf(view, drafts), topic = guidanceConfig.controls['groupMoney'];
+  const { money: say } = words, [drafts, setDrafts] = useState<ReadonlyMap<number, Drafted>>(new Map()), asked = useRouterState({ select: (s) => (s.location.search as Readonly<Record<string, unknown>>)['with'] }), signed = view.signed.length > 0, { line, say: sayDone } = useSaid(now, signed), { orders, over } = batchOf(view, drafts), topic = guidanceConfig.controls['groupMoney'];
   return (
     <Panel title={say.title} flush>
       <div className={table.noteBlock}>
@@ -177,7 +180,7 @@ export function MoneyForm({ view, active, now }: { readonly view: GroupMoney; re
       {signed ? (
         <div className={table.noteBlock}><p>{say.signed}</p></div>
       ) : view.companies.length === 0 ? null : (
-        <div className={table.scroll}>
+        <TableScroll plain label={`${say.title}, sideways`}>
           <table className={cx(table.table, table.wrapHead)} aria-label={say.title}>
             <thead>
               <tr>
@@ -189,11 +192,11 @@ export function MoneyForm({ view, active, now }: { readonly view: GroupMoney; re
             </thead>
             <tbody>
               {view.companies.map((company) => (
-                <Row key={company.id} company={company} asked={asked === String(company.id)} draft={active ? (drafts.get(company.id) ?? NOTHING) : NOTHING} put={(draft) => setDrafts((all) => new Map(all).set(company.id, draft))} />
+                <Row key={company.id} company={company} asked={String(asked) === String(company.id)} draft={active ? (drafts.get(company.id) ?? NOTHING) : NOTHING} put={(draft) => setDrafts((all) => new Map(all).set(company.id, draft))} />
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       {signed || !active ? null : (
         <div className={table.noteBlock}>
@@ -223,7 +226,7 @@ export function Chart({ org }: { readonly org: Org }) {
 
 const STANDING = 'fhc_sub';
 export function Group({ org, active, reset }: { readonly org: Org; readonly active: boolean; readonly reset: () => void }) {
-  const money = useAsk((engine) => engine.groupMoney(), 'groupMoney', 0), businesses: BusinessesView | null = useView((engine) => engine.businesses(), []), now = useGame((s) => s.shell)?.month;
+  const money = useKept(useAsk((engine) => engine.groupMoney(), 'groupMoney', 0)), businesses: BusinessesView | null = useView((engine) => engine.businesses(), []), now = useGame((s) => s.shell)?.month;
   if (!businesses || !now) return null;
   const needing = businesses.cases.filter((one) => ['effective', 'suspended'].includes(one.status) && businesses.profiles.find((p) => p.id === one.terms.line)?.entity === STANDING).map((one) => one.terms.line);
   return (

@@ -11,6 +11,7 @@ import { ACTION_NAMES, APPLICATION_LABELS, BAR_TEXT, EXAMINER_NAMES, ODDS_PART_N
 import { useGame } from '../../state/game';
 import { useDecision, useDraft, useTopics } from '../../state/use-decision';
 import { useView } from '../../state/use-view';
+import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 import { LineReviewsOfGame } from './LineRules';
 
@@ -118,7 +119,7 @@ function Editor({ view, decisions, plan }: { readonly view: ApplicationsView; re
 
       <Panel title="Pending and decided" flush>
         {view.pending.length + view.decided.length > 0 ? (
-          <div className={table.scroll}>
+          <TableScroll plain label="Pending and decided, sideways">
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -163,7 +164,7 @@ function Editor({ view, decisions, plan }: { readonly view: ApplicationsView; re
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
         <p className={table.note}>A branch is applied for as it is started under Network, an approval to lend under a guarantee under Lending, Programs, and membership of the Federal Home Loan Bank under Treasury, Funding. Use <a href="#/play/corporate/structure">Structure</a> for holding company applications and support. Other applications are filed here.</p>
       </Panel>
@@ -171,7 +172,7 @@ function Editor({ view, decisions, plan }: { readonly view: ApplicationsView; re
       <LineReviewsOfGame />
 
       <Panel title="What each would take, filed today" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="What each would take, filed today, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -206,7 +207,7 @@ function Editor({ view, decisions, plan }: { readonly view: ApplicationsView; re
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
 
       <Panel title="File an application">

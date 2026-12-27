@@ -48,9 +48,9 @@ export interface PayIn {
   readonly winding: boolean;
   /** The first month of the game nothing is left of one that winds down, once it is paid so; null where that is further off than is followed, and for every other. */
   readonly ends: number | null;
-  /** The payments that follow the one now, each in its month, as they would come to: of one that winds down. */
+  /** The payments that follow the one now, each in its month, as they would come to: of one that winds down. None where no end was reached (`ends`): what was tried did not do it. */
   readonly later: readonly { readonly month: number; readonly amount: number }[];
-  /** Whether it still serves somebody as it winds down, and the month those can be handed to a successor by its page's own order; null where that is signed already, its line has none, or it never came. */
+  /** Whether it still serves somebody as it winds down, and the month those can be handed to a successor by its page's own order; null where that is signed already, its line has none, or it never came; and where no end was reached, unless it is this month. */
   readonly serves: boolean;
   readonly hands: number | null;
   /** What it serves ends with loans of the bank, which no projection follows: no month is told. */
@@ -63,8 +63,8 @@ export interface ClosingWay {
   readonly settle: 'now' | 'signed' | 'later' | null;
   /** The order that hands on those it serves: to be signed now, or signed. */
   readonly hand: 'now' | 'signed' | null;
-  /** Why they cannot be handed on this month though it owes nothing: too few people, or too little cash for it. */
-  readonly lacks: 'people' | 'cash' | null;
+  /** Why they cannot be handed on this month: customers still wait to be served, who come first; or, though it owes nothing, too few people or too little cash for it. */
+  readonly lacks: 'service' | 'people' | 'cash' | null;
   /** Nothing is to be paid now because it owes too little for a payment to carry it through. */
   readonly waits: boolean;
   /** Why no end can be told: an incident that stops it or a run on the bank, which end when they end, its owner is not seen to have the money for it, or none came in the months followed. */
@@ -138,9 +138,11 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState, 
     const settling = settleSigned(s, id), handing = handsSigned(s, id), amount = about.busy ? 0 : step.pay;
     // Nothing to do, now or later: it ends by itself, and its panels say what it still serves.
     if (about.owes === 0 && !signed && !settling && !handing && !step.settle && !payments.length && hands === null && !down && !(order && ends === null)) return null;
+    // Where the play came to no end, what it did after this month was not the way to one: none of it is told.
+    const told = ends !== null;
     return {
-      ...about, amount, proposed: amount, payments: ends === null ? null : payments.length, held: about.busy ? null : step.held, clears: null, restarts: false, serves: still, tied, hands, ends, burns: drainOf(s, id), later: payments.filter((one) => one.month > month),
-      way: { settle: settling ? 'signed' : step.settle ? 'now' : still && held(s, id) ? 'later' : null, hand: handing ? 'signed' : step.hand ? 'now' : null, lacks: step.lacks, waits: step.waits, untold: down ?? (ends === null && !tied ? (poor ? 'owner' : 'far') : null) },
+      ...about, amount, proposed: amount, payments: told ? payments.length : null, held: about.busy ? null : step.held, clears: null, restarts: false, serves: still, tied, hands: told || hands === month ? hands : null, ends, burns: drainOf(s, id), later: told ? payments.filter((one) => one.month > month) : [],
+      way: { settle: settling ? 'signed' : step.settle ? 'now' : still && held(s, id) ? 'later' : null, hand: handing ? 'signed' : step.hand ? 'now' : null, lacks: tied ? null : step.lacks, waits: step.waits, untold: down ?? (!told && !tied ? (poor ? 'owner' : 'far') : null) },
     };
   }
   const alone = paid(0), most = mostAtOnce(c, s, b), limit = Math.max(0, Math.min(most.board, most.cash));

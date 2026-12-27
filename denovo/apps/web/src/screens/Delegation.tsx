@@ -81,7 +81,7 @@ function Editor({ view, businesses, terms }: { readonly view: DecisionsView; rea
         <div className={table.stack}>
           <p>A style sets all areas at once. Hands-on uses Manual throughout, Balanced combines policies and managers, and Chair delegates every area. You can change individual rows before applying.</p>
           <p>These modes apply only to the recurring areas below. Keep signed dividend terms or change them in <a href="#/play/corporate/dividends">Dividends</a>. Strategic instructions always require a separate decision.</p>
-          <div role="group" aria-label="Set all recurring areas">
+          <div role="group" aria-label="Set all recurring areas" className={table.moves}>
             {MODES.map(mode => <Button key={mode.value} onClick={() => setDraft(Object.fromEntries(DECISION_AREAS.map(area => [area, mode.value])))}>Set all to {mode.label}</Button>)}
           </div>
           <Select
@@ -91,7 +91,7 @@ function Editor({ view, businesses, terms }: { readonly view: DecisionsView; rea
             onValueChange={(next) => (next === CUSTOM ? undefined : setDraft({ ...playerDefaults.styles[next] }))}
             options={[...MANAGEMENT_STYLES.map((s) => ({ value: s, label: STYLE_NAMES[s] })), ...(style ? [] : [{ value: CUSTOM as ManagementStyle, label: 'Your own mix' }])] as { value: ManagementStyle; label: string }[]}
           />
-          <p>In force now — {applied ? STYLE_NAMES[applied] : 'Your own mix'}. {patch ? 'The selections below are proposed.' : ''}</p>
+          <p>In force now: {applied ? STYLE_NAMES[applied] : 'Your own mix'}. {patch ? 'The selections below are proposed.' : ''}</p>
           <p className={table.muted}>{style ? STYLE_NOTES[style] : 'A mix of modes you have chosen area by area.'}</p>
         </div>
       </Panel>
@@ -113,8 +113,8 @@ function Editor({ view, businesses, terms }: { readonly view: DecisionsView; rea
                     <a href={AREA_PAGES[area].href}>{AREA_NAMES[area]}</a>
                   </th>
                   <td className={table.prose}>{AREA_PAGES[area].covers}</td>
-                  <td>
-                    {modes[area] !== view.modes[area] ? <p>In force — {MODES.find(option => option.value === view.modes[area])?.label}</p> : null}
+                  <td className={table.prose}>
+                    {modes[area] !== view.modes[area] ? <p>{`${MODE_LABELS[view.modes[area]]} is in force until you apply this.`}</p> : null}
                     <SegmentedControl label={`Who decides ${AREA_NAMES[area].toLowerCase()}`} value={modes[area]} onValueChange={(mode) => setDraft((d) => ({ ...d, [area]: mode }))} options={MODES} />
                   </td>
                 </tr>
@@ -130,7 +130,7 @@ function Editor({ view, businesses, terms }: { readonly view: DecisionsView; rea
           <>
             <div className={table.noteBlock}>
               <p>{homeUi.delegation.says}</p>
-              <div role="group" aria-label="Set every business">
+              <div role="group" aria-label="Set every business" className={table.moves}>
                 {MODES.map((mode) => (
                   <Button key={mode.value} disabled={!rows.some((row) => row.why === null)} onClick={() => setOwn(Object.fromEntries(rows.filter((row) => row.why === null).map((row) => [row.id, mode.value])))}>
                     {homeUi.delegation.all.replace('{mode}', mode.label)}

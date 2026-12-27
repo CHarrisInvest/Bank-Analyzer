@@ -9,6 +9,7 @@ import type { GameState } from '../game/state';
 import type { MarketModel } from '../markets/model';
 import type { RegionalModel } from '../regional/model';
 import { agencyDetail, agencyTeam, type AgencyTeam, type AgencyView } from './agency-view';
+import { endedIn } from './companies';
 import { communityDetail, communityTeam, type CommunityDeskView, type CommunityTeam } from './community-desk-view';
 import { guaranteedDetail, lendingTeam, mortgageDetail, servicingDetail, type LendingTeam, type LendingDeskView } from './lending-view';
 import { processingDetail, processingTeam, type ProcessingTeam, type ProcessingView } from './processing-view';
@@ -60,9 +61,20 @@ const TEAMS: Readonly<Partial<Record<string, Team>>> = {
   insurer: insurerLaunch, settlement: titleTeam, title: titleTeam,
 };
 
+/** The game with the months a desk is closed in after its end left out: a page tells one that is over to its last month, and no further. */
+function asLeft(s: GameState, b: BusinessCase): GameState {
+  const last = b.status === 'runoff' ? endedIn(s, b) : null, books = s.entityBooks;
+  if (last === null) return s;
+  const cut = <T,>(all: T): T => (Array.isArray(all) ? all.map((d: { readonly id: number; readonly history: readonly { readonly month: number }[] }) => (d.id === b.id && d.history.some((h) => h.month > last) ? { ...d, history: d.history.filter((h) => h.month <= last) } : d)) as T : all);
+  return {
+    ...s, ...(s.mortgages ? { mortgages: cut(s.mortgages) } : {}),
+    ...(books ? { entityBooks: { ...books, ...(books.services ? { services: { ...books.services, desks: cut(books.services.desks) } } : {}), ...(books.leases ? { leases: cut(books.leases) } : {}), ...(books.trusts ? { trusts: cut(books.trusts) } : {}), ...(books.sba ? { sba: cut(books.sba) } : {}), ...(books.servicing ? { servicing: cut(books.servicing) } : {}) } } : {}),
+  };
+}
+
 /** Null where the bank has no such business, its line has no view of its own, or it is not set up yet. */
 export function familyView(c: Catalog, s: GameState, id: number, markets: MarketModel | null, regional: RegionalModel | null): FamilyView | null {
   const b = s.businesses.cases.find((x) => x.id === id);
-  return (b && DETAILS[b.terms.line]?.(c, s, b, markets, regional)) ?? null;
+  return (b && DETAILS[b.terms.line]?.(c, asLeft(s, b), b, markets, regional)) ?? null;
 }
 export const familyTeam = (c: Catalog, terms: BusinessTerms, s: GameState, markets: MarketModel | null): FamilyTeam | null => TEAMS[terms.line]?.(c, terms, s, markets) ?? null;

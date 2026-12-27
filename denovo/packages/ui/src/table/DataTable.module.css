@@ -234,3 +234,17 @@
     position: static;
   }
 }
+
+/* Where the reader's own colors stand the wash of a chosen row is gone: a line round it says so. */
+@media (forced-colors: active) {
+  .body .row[aria-selected='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .boxChosen {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

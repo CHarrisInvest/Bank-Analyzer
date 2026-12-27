@@ -10,7 +10,7 @@
  */
 import { businessesUi, programsConfig, syndicationsUi, tiersConfig } from '@denovo/config';
 import type { ChangeEntry, ValidationResult } from '@denovo/sim';
-import { formatMoney, formatPercent } from '@denovo/ui';
+import { formatMoney, formatPercent } from '@denovo/ui/format';
 import { monthOfGame } from './game-months';
 import { barKnown, barText, catalogLink, lineGone, lineName, lineNeeded, reasonText } from './screens/businesses/words';
 
@@ -106,7 +106,7 @@ const RULES: readonly Rule[] = [
   [/^(\w+) (.*), digital cents (\d+)$/, null, (action, result, cents) => `${PROGRAM_ORDERS[action] ?? 'Its programs'}${result === '' ? '' : `: ${lower(result)}`}. ${money(cents)} a month spent on finding customers online.`],
   // Trust, wealth, brokerage and agency (trust.ts, wealth.ts, brokerage-books.ts, dealer.ts, clearing.ts).
   [/^Trust (targeted review\. )?([\d.]+) mandates, (\d+) client cents, reversals (\d+)$/, 'trust', (review, mandates, assets, reversals) => `${review ? 'Its examiners looked at it. ' : ''}${many(mandates, 'client')} with ${money(assets)} in its care${Number(reversals) ? `, ${money(reversals)} of fees given back` : ''}.`],
-  [/^Wealth (advisor left\. )?(Service interrupted\. )?([\d.]+) mandates, score ([\d.]+), fees (-?\d+) cents$/, 'wealth', (departed, stopped, mandates, score, fees) => `${departed ? 'An adviser has left. ' : ''}${stopped ? 'Service was interrupted. ' : ''}${many(mandates, 'client')}, ${money(fees)} of fees. Its quality of service stands at ${percent(score)}.`],
+  [/^Wealth (advisor left\. )?(Service interrupted\. )?([\d.]+) mandates, score ([\d.]+), fees (-?\d+) cents$/, 'wealth', (departed, stopped, mandates, score, fees) => `${departed ? 'An adviser has left. ' : ''}${stopped ? 'Service was interrupted. ' : ''}${many(mandates, 'client')}, ${money(fees)} of fees. What clients think of it stands at ${Number(score).toFixed(1)} of 100.`],
   [/^Sweep ([\d.]+), credit LTV ([\d.]+), research (free|paid)$/, null, (rate, ltv, research) => `Cash swept into deposits is paid ${formatPercent(Number(rate))}. Clients may borrow up to ${percent(ltv)} of their securities. Research is ${research === 'free' ? 'free' : 'charged for'}.`],
   [/^(\d+) cents per owner$/, null, (cents) => `${money(cents)} each`],
   [/^Brokerage (.*?)\. Sweep (\d+) cents\. Calls at bank (\d+), dealer (\d+)(\. Crypto trading halted\.)?$/, 'brokerage', (_, sweep, bank, dealer, halted) => `${money(sweep)} of clients’ cash swept into deposits. ${tally([[bank, sum('of calls on loans at the bank')], [dealer, sum('of calls at the dealer')]], 'No client has to add collateral.')}${halted ? ' Trading in crypto is halted.' : ''}`],
@@ -248,12 +248,16 @@ export const isBusinessChange = (change: Pick<ChangeEntry, 'control'>): boolean 
 /** What agencies of every kind sign under one name. */
 const SHARED = new Set(['transfer', 'placement']);
 
+/** The line of a business by its number; null where the screen does not know it. */
+export type LineOf = (id: number) => string | null;
 /** What a change of a business's month is about, and what it now is. */
-export function businessChange(change: Pick<ChangeEntry, 'control' | 'from' | 'to'>): { readonly what: string; readonly from: string | null; readonly to: string } {
+export function businessChange(change: Pick<ChangeEntry, 'control' | 'from' | 'to'>, lineOf: LineOf = () => null): { readonly what: string; readonly from: string | null; readonly to: string } {
   const [, subject = '', ...rest] = change.control.split('.');
   // A securitization desk signs as a trust and is told from the trust department by its number.
   const numbered = rest.some((part) => /^\d+$/.test(part));
-  const name = subject === 'trust' && numbered ? lineName('securitization') : (subject in words.lines && !SHARED.has(rest[0] ?? '') ? undefined : words.subjects[subject]) ?? lineName(subject);
+  // What a family signs for one of its businesses has that business's own name, as every other line about it.
+  const own = subject in words.lines && subject !== 'trust' ? null : lineOf(Number(rest.find((part) => /^\d+$/.test(part)) ?? NaN));
+  const name = own !== null ? lineName(own) : subject === 'trust' && numbered ? lineName('securitization') : (subject in words.lines && !SHARED.has(rest[0] ?? '') ? undefined : words.subjects[subject]) ?? lineName(subject);
   const aspect = rest.map((part) => words.aspects[part]).find((part) => part !== undefined);
   const shown = (value: ChangeEntry['to']): string => {
     const text = String(value);

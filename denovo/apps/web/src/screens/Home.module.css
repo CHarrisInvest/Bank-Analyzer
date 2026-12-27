@@ -95,11 +95,16 @@
   margin-bottom: 0;
 }
 
+/* Every link at the same edge, however long its name; under its sentence where the text is large. */
 .waits li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(45%);
+  gap: var(--space-2) var(--space-6);
+}
+
+.waits a {
+  justify-self: end;
+  text-align: right;
 }
 
 @media (max-width: 1000px) {
@@ -118,5 +123,21 @@
 @container (max-width: 60em) {
   .grid, .opening {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 40em) {
+  .waits li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .waits a {
+    justify-self: start;
+    text-align: left;
+  }
+
+  .alerts li {
+    flex-direction: column;
+    gap: 0;
   }
 }

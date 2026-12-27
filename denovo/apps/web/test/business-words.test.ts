@@ -106,6 +106,8 @@ describe('what the engine writes of a business', () => {
 
   it('says what happened, with the business by name, money in dollars and months by name', () => {
     expect(eventText('treasury #1 authority effective')).toBe('Treasury management: It is allowed to work. It opens once its owner pays for setting it up.');
+    // Clients' opinion is a score of 100, as its page has it, and no share.
+    expect(eventText('Wealth 80.00 mandates, score 58.67, fees 4500000 cents')).toBe('Wealth management: 80 clients, $45.0K of fees. What clients think of it stands at 58.7 of 100.');
     expect(eventText('swapOffice #3 capitalize 123456789 cents settled')).toBe('Swap company of the bank: $1.23M of capital from its owner: paid.');
     expect(eventText('swapOffice #3 commit 1000000 cents Unfunded commitment')).toBe('Swap company of the bank: $10.0K to set it up: not paid. The company has too little cash of its own. Its owner is to put more in first.');
     expect(eventText('agency #3 suspended. FHC powers require capital, management and CRA clearance, No appointed carrier')).toBe(

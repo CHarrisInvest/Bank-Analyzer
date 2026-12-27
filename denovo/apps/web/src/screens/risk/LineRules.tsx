@@ -7,6 +7,7 @@ import { limitBasis, limitName, limitStanding, licenseText, reviewRows } from '.
 import { useGame } from '../../state/game';
 import { useView } from '../../state/use-view';
 import { lineName, pageLink, type BusinessesView } from '../businesses/words';
+import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 
 const words = riskLinesUi;
@@ -19,7 +20,7 @@ export function LineLimitsPanel({ rules }: { readonly rules: Pick<LineRules, 'li
   return (
     <Panel title="The businesses" flush>
       {limits.length === 0 ? null : (
-        <div className={table.scroll}>
+        <TableScroll plain label="The businesses, sideways">
           <table className={cx(table.table, table.wrapHead)} aria-label="Limits of the businesses">
             <thead>
               <tr>
@@ -46,7 +47,7 @@ export function LineLimitsPanel({ rules }: { readonly rules: Pick<LineRules, 'li
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       <p className={table.note}>{limits.length === 0 ? words.noLimits : words.limitsNote}</p>
     </Panel>
@@ -60,7 +61,7 @@ export function LineConcentrationsPanel({ rules, totalCapital }: { readonly rule
   return (
     <Panel title="What the businesses have at risk" flush>
       {held.length === 0 ? null : (
-        <div className={table.scroll}>
+        <TableScroll plain label="What the businesses have at risk, sideways">
           <table className={cx(table.table, table.wrapHead)} aria-label="What the businesses have at risk">
             <thead>
               <tr>
@@ -84,7 +85,7 @@ export function LineConcentrationsPanel({ rules, totalCapital }: { readonly rule
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       <p className={table.note}>{held.length === 0 ? 'No business of the bank’s has money at risk under a limit of its own.' : words.concentrationsNote}</p>
     </Panel>
@@ -98,7 +99,7 @@ export function LineReviews({ cases, rules, now }: { readonly cases: BusinessesV
     <>
       <Panel title="Reviews of the businesses" flush>
         {rows.length + queued.length === 0 ? null : (
-          <div className={table.scroll}>
+          <TableScroll plain label="Reviews of the businesses, sideways">
             <table className={cx(table.table, table.wrapHead)} aria-label="Reviews of the businesses">
               <thead>
                 <tr>
@@ -123,18 +124,18 @@ export function LineReviews({ cases, rules, now }: { readonly cases: BusinessesV
                     </th>
                     <td>{one.filed === null ? '' : monthNameAt(now, one.filed)}</td>
                     <td className={cx(table.prose, one.refused && table.outside)}>{one.says}</td>
-                    <td className={table.num}>{one.cost > 0 ? cents(one.cost) : 'Nothing'}</td>
+                    <td className={table.num}>{one.cost > 0 ? formatMoney(one.cost) : 'Nothing'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>{rows.length + queued.length === 0 ? say.none : say.note}</p>
       </Panel>
       <Panel title={words.licenses.title} flush>
         {licenses.length === 0 ? null : (
-          <div className={table.scroll}>
+          <TableScroll plain label={`${words.licenses.title}, sideways`}>
             <table className={cx(table.table, table.wrapHead)} aria-label={words.licenses.title}>
               <thead>
                 <tr>
@@ -145,7 +146,7 @@ export function LineReviews({ cases, rules, now }: { readonly cases: BusinessesV
               </thead>
               <tbody>
                 {licenses.map((one) => {
-                  const { says, due } = licenseText(one, cases.find((x) => x.id === one.id)?.status === 'runoff', now);
+                  const { says, due } = licenseText(one, cases.some((x) => x.id === one.id && (x.status === 'runoff' || x.standing.seized)), now);
                   return (
                     <tr key={`${String(one.id)}.${one.state}.${String(one.until)}`}>
                       <th scope="row"><Line {...one} /></th>
@@ -156,7 +157,7 @@ export function LineReviews({ cases, rules, now }: { readonly cases: BusinessesV
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>{licenses.length === 0 ? words.licenses.none : words.licenses.note}</p>
       </Panel>

@@ -13,8 +13,9 @@
   z-index: 41;
   display: flex;
   flex-direction: column;
-  width: min(calc(100vw - 32px), 560px);
-  max-height: min(calc(100vh - 48px), 720px);
+  /* In rem: 560 px wide and 720 high at the usual size of text, and wider as it grows. */
+  width: min(calc(100vw - 32px), 35rem);
+  max-height: min(calc(100vh - 48px), 45rem);
   transform: translate(-50%, -50%);
   background: var(--surface-overlay);
   color: var(--ink);
@@ -24,11 +25,11 @@
 }
 
 .dialog[data-width='narrow'] {
-  width: min(calc(100vw - 32px), 420px);
+  width: min(calc(100vw - 32px), 26.25rem);
 }
 
 .dialog[data-width='wide'] {
-  width: min(calc(100vw - 32px), 820px);
+  width: min(calc(100vw - 32px), 51.25rem);
 }
 
 .dialog:focus {
@@ -62,6 +63,12 @@
   min-height: 0;
   overflow-y: auto;
   padding: var(--space-6) var(--space-7) var(--space-2);
+  /* A shade at the edge past which there is more: covers that scroll with the text hide it where there is none. */
+  background:
+    linear-gradient(var(--surface-overlay) 40%, transparent) top / 100% 28px no-repeat local,
+    linear-gradient(transparent, var(--surface-overlay) 60%) bottom / 100% 28px no-repeat local,
+    linear-gradient(var(--scrim), transparent) top / 100% 9px no-repeat scroll,
+    linear-gradient(transparent, var(--scrim)) bottom / 100% 9px no-repeat scroll;
 }
 
 .footer {
@@ -90,4 +97,14 @@
 
 .title {
   overflow-wrap: anywhere;
+}
+
+@media (forced-colors: active) {
+  .dialog {
+    border: 2px solid CanvasText;
+  }
+
+  .body {
+    border-bottom: 1px solid CanvasText;
+  }
 }

@@ -68,7 +68,7 @@ function Effects({ v }: { v: Review }) {
               count(m.vote.yes) +
               ' of ' +
               count(m.vote.eligible) +
-              (m.vote.passed ? ' in favor · passed' : ' in favor · failed')
+              (m.vote.passed ? ' in favor: passed' : ' in favor: failed')
             : ''}
         </p>
       ))}
@@ -80,7 +80,7 @@ function Effects({ v }: { v: Review }) {
           </p>
           {p.impact.changed.failure || p.impact.baseline.failure ? (
             <p className={css.warn}>
-              Bank closure · applied {at(p.impact.baseline.failure?.month)}, proposed {at(p.impact.changed.failure?.month)}.
+              Bank closure: applied {at(p.impact.baseline.failure?.month)}, proposed {at(p.impact.changed.failure?.month)}.
               Endpoints may differ.
             </p>
           ) : null}

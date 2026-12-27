@@ -24,10 +24,10 @@ test('explicit bank instructions, refusal, cancellation and continuing authority
   await page.keyboard.press('Escape');
   await expect(review).toBeFocused();
   await submit(page);
-  await expect(page.getByText(/Queued · BHC/)).toBeVisible();
+  await expect(page.getByText(/^The application for a bank holding company is signed/)).toBeVisible();
   await page.getByRole('button', { name: 'Withdraw queued corporate filings' }).click();
   await submit(page);
-  await expect(page.getByText(/Queued · No election/)).toBeVisible();
+  await expect(page.getByText(/^No application is signed/)).toBeVisible();
   await tab(page, 'Board');
   await page.getByText('Change credit ceiling').click();
   await page.getByLabel('Nonperforming loans (%)').fill('25');
@@ -150,7 +150,7 @@ for (const kind of ['group', 'otc', 'national', 'premier'] as const)
     if (kind === 'group') {
       await tab(page, 'Ratings');
       await page.getByLabel('Legal entity').selectOption('1');
-      await expect(page.getByText(/Bank · /).first()).toBeVisible();
+      await expect(page.getByRole('heading', { name: / on the bank$/ }).first()).toBeVisible();
       await tab(page, 'Dividends');
       await expect(page.getByLabel('Legal entity')).toHaveValue('1');
       await expect(page.getByText('Upstream to parent')).toBeVisible();

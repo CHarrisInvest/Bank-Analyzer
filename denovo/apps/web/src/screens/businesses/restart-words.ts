@@ -43,20 +43,29 @@ function laterText({ later }: Pick<PayIn, 'later'>): string {
   const said = later.slice(0, 2).map(({ month, amount }) => `about ${dollars(amount)} in ${monthOfGame(month)}`), last = later.at(-1);
   return later.length <= 2 || !last ? said.join(', and ') : `${said.join(', ')}, and ${String(later.length - 2)} more, the last in ${monthOfGame(last.month)}`;
 }
+/** Of a company that winds down: what is to be paid in this month, or why nothing is. */
+function moneyTexts(pay: PayIn): string[] {
+  const { later, amount, hands, ends, held, owes, holds, signed } = pay, { settle, hand, lacks, waits, untold } = pay.way ?? NOTHING, needs = later.length > 0, untellable = ends === null, short = owes - holds;
+  return signed > 0 ? [pays.signed]
+    : amount > 0 ? [held !== null ? (held === 'board' ? pays.mostBoard : pays.mostCash) : needs || untellable || amount > short ? pays.goesOn : pays.closes, ...(holds > 0 && amount > short ? [short > 0 ? pays.ahead : pays.aheadAll] : [])]
+      : owes === 0 ? (hand || (hands !== null && lacks !== 'service') || settle ? [] : [pays.nothing])
+        : waits || (needs && holds < owes && held === null && !pay.busy) ? [untold === 'incident' || untold === 'run' ? pays.waitDown : pays.wait]
+          : holds >= owes ? [needs ? pays.covered : untellable ? pays.coversNow : pays.enough]
+            : [pay.busy ? pays.busy : pays.none];
+}
+/** Why nothing of it waits though it owes: what it owes, and the form's own words for this month. */
+export function idleText(pay: PayIn): string {
+  const untold = pay.way?.untold;
+  return [pays.owes, ...(untold === 'incident' || untold === 'run' ? [pays[untold]] : []), ...moneyTexts(pay)].map((text) => filled(text, pay)).join(' ');
+}
 /** What to do for a company that winds down, in the order it is done: what stands in the way, those it serves, the money; then what comes after, and when it is over or why that cannot be told. */
 function windingTexts(pay: PayIn): string[] {
-  const { later, amount, hands, ends, held, works, owes, holds, serves, signed } = pay, { settle, hand, lacks, waits, untold } = pay.way ?? NOTHING, needs = later.length > 0, short = owes - holds;
-  const money = signed > 0 ? [pays.signed]
-    : amount > 0 ? [held !== null ? (held === 'board' ? pays.mostBoard : pays.mostCash) : needs || pay.tied || amount > short ? pays.goesOn : pays.closes, ...(holds > 0 && amount > short ? [short > 0 ? pays.ahead : pays.aheadAll] : [])]
-      : owes === 0 ? (hand || hands !== null || settle ? [] : [pays.nothing])
-        : waits || (needs && holds < owes && held === null && !pay.busy) ? [untold === 'incident' || untold === 'run' ? pays.waitDown : pays.wait]
-          : holds >= owes ? [needs ? pays.covered : pays.enough]
-            : [pay.busy ? pays.busy : pays.none];
-  const those = hand === 'signed' ? [pays.handsSigned] : hands !== null && hands < works ? [pays.handsNow] : lacks === 'people' ? [pays.tooFew] : lacks === 'cash' ? [pays.tooDear] : [];
+  const { later, hands, ends, works, serves } = pay, { settle, hand, lacks, untold } = pay.way ?? NOTHING;
+  const those = hand === 'signed' ? [pays.handsSigned] : hands !== null && hands < works ? [pays.handsNow] : lacks === 'service' ? [pays.queued] : lacks === 'people' ? [pays.tooFew] : lacks === 'cash' ? [pays.tooDear] : [];
   return [
     ...(settle === 'now' ? [pays.settle] : settle === 'signed' ? [pays.settleSigned] : settle === 'later' ? [pays.settleLater] : []), ...(untold === 'incident' || untold === 'run' ? [pays[untold]] : []),
-    ...those, ...money, ...(needs ? [pays.more] : []),
-    ...(hands !== null && hands >= works ? [pays.hands] : serves && ends !== null && hands === null && hand === null ? [pays.leave] : []),
+    ...those, ...moneyTexts(pay), ...(later.length > 0 ? [pays.more] : []),
+    ...(hands !== null && hands >= works ? (lacks === 'service' ? [] : [pays.hands]) : serves && ends !== null && hands === null && hand === null ? [pays.leave] : []),
     ...(pay.tied ? [pays.tied] : ends !== null ? [pays.ends] : untold === 'far' || untold === 'owner' ? [pays[untold]] : []),
   ].map((text) => filled(text, pay));
 }

@@ -197,4 +197,3 @@ describe('the insurer month by month', () => {
     expect([answer(s, b.fund(s, 'distribute', most + 1, 1)) === null, answer(s, b.fund(s, 'distribute', most, 1))]).toEqual([false, null]);
   });
 });
-

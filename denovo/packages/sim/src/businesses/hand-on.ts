@@ -28,12 +28,14 @@ export interface HandingOn {
   readonly needs: number;
   /** In how many months nothing but money stands in the way, by what is known now: once those it has hired have come, and nobody waits to be served any more. Null where it has too few people and has hired none. */
   readonly ready: number | null;
+  /** Whether customers still wait to be served: they come first, and the order is refused until none do. */
+  readonly queue: boolean;
 }
 export function handOn(c: Catalog, s: GameState, b: BusinessCase): HandingOn | null {
   const { agency, wealth, merchant, servicing } = b.terms, { id } = b, month = s.meta.monthIndex;
   if (servicing) {
     const d = s.entityBooks?.servicing?.find((x) => x.id === id);
-    return d?.cohorts.length ? { order: { servicing: { id, month, transfer: true } }, cost: Math.round((d.history.at(-1)?.files ?? 0) * c.config.servicing.transfer), needs: 0, ready: 0 } : null;
+    return d?.cohorts.length ? { order: { servicing: { id, month, transfer: true } }, cost: Math.round((d.history.at(-1)?.files ?? 0) * c.config.servicing.transfer), needs: 0, ready: 0, queue: false } : null;
   }
   const d = s.entityBooks?.services?.desks.find((x) => x.id === id), h = d?.history.at(-1);
   if (!d || !h?.stock) return null;
@@ -41,14 +43,14 @@ export function handOn(c: Catalog, s: GameState, b: BusinessCase): HandingOn | n
   const needs = (cost: number) => cost + billsOf(s, id) + Math.round(c.config.service.pools[d.pool].step * s.staff.prices);
   if (merchant) {
     const cost = Math.ceil(h.stock) * cardsUi.handover.merchant, [counterparty = ''] = ['1', '2'].map((n) => companyKey(`${cardsUi.handover.processor} ${n}`)).filter((name) => name !== merchant.processor);
-    return { order: { service: { month, lines: [{ id, policy: { ...d.policy }, merchant: { action: 'transfer', counterparty, cost } }] } }, cost, needs: needs(cost), ready: 0 };
+    return { order: { service: { month, lines: [{ id, policy: { ...d.policy }, merchant: { action: 'transfer', counterparty, cost } }] } }, cost, needs: needs(cost), ready: 0, queue: false };
   }
   const { producerMonths, staffMonths } = c.config.staffing.hiring, by = Array.from({ length: Math.max(producerMonths, staffMonths) + 1 }, (_, k) => k).find((k) => crewed(c, d, b, month + k));
   // Those who wait go first: as many a month as last month, or for longer than is reckoned with where they grew more.
-  const before = d.history.at(-2)?.queue ?? 0, waiting = !h.queue ? 0 : before > h.queue ? Math.ceil(h.queue / (before - h.queue)) : MONTHS_PER_YEAR, ready = by === undefined ? null : Math.max(by, waiting);
+  const before = d.history.at(-2)?.queue ?? 0, waiting = !h.queue ? 0 : before > h.queue ? Math.ceil(h.queue / (before - h.queue)) : MONTHS_PER_YEAR, ready = by === undefined ? null : Math.max(by, waiting), queue = !!h.queue;
   const order = (clients: number, each: number) => ({ action: 'transfer' as const, id, month, counterparty: SUCCESSOR, cost: Math.ceil(clients) * each, clientConsent: true as const, successorQualified: true as const });
-  if (agency) { const o = order(h.agency?.accounts ?? 0, c.config.agency.study.replacement); return { order: { agencyTransfer: o }, cost: o.cost, needs: needs(o.cost), ready }; }
-  if (wealth) { const o = order(h.wealth?.accounts ?? 0, c.config.trust.referralCost); return { order: { wealthTransfer: o }, cost: o.cost, needs: needs(o.cost), ready }; }
+  if (agency) { const o = order(h.agency?.accounts ?? 0, c.config.agency.study.replacement); return { order: { agencyTransfer: o }, cost: o.cost, needs: needs(o.cost), ready, queue }; }
+  if (wealth) { const o = order(h.wealth?.accounts ?? 0, c.config.trust.referralCost); return { order: { wealthTransfer: o }, cost: o.cost, needs: needs(o.cost), ready, queue }; }
   return null;
 }
 /** Whether a closing company still serves somebody, by what the last close of its line's own desk counts. */

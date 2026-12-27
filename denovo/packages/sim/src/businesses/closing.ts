@@ -27,8 +27,8 @@ export interface Step {
   readonly hand: DecisionPatch | null;
   /** Cents to pay in now; nothing where it needs no more, where none may be paid, or where it `waits`. */
   readonly pay: number;
-  /** Why those it serves are not handed on though it owes nothing: too few people, or too little cash for it. */
-  readonly lacks: 'people' | 'cash' | null;
+  /** Why those it serves are not handed on: customers still wait to be served, who come first; or, though it owes nothing, too few people or too little cash for it. */
+  readonly lacks: 'service' | 'people' | 'cash' | null;
   /** It owes too little for a payment to carry it through: no more is taken than it owes. */
   readonly waits: boolean;
   /** What holds the payment to less than it lacks. */
@@ -36,9 +36,9 @@ export interface Step {
 }
 const { cushion: { over, unit }, closing: { followed: REACH, ahead: AHEAD } } = businessOrdersUi.payIn;
 export function stepOf({ c, id, owes, submit }: Closing, x: GameState): Step {
-  const b = x.businesses.cases.find((one) => one.id === id), none: Step = { settle: null, hand: null, pay: 0, lacks: null, waits: false, held: null };
-  if (!b) return none;
-  const owed = owes(x), holds = moneyOf(c, x, id), down = interrupted(x, id) || x.runs.player.months > 0, serving = serves(x, id), order = handOn(c, x, b);
+  const b = x.businesses.cases.find((one) => one.id === id), idle: Step = { settle: null, hand: null, pay: 0, lacks: null, waits: false, held: null };
+  if (!b) return idle;
+  const owed = owes(x), holds = moneyOf(c, x, id), down = interrupted(x, id) || x.runs.player.months > 0, serving = serves(x, id), order = handOn(c, x, b), none: Step = { ...idle, lacks: order?.queue ? 'service' : null };
   const first = !down && held(x, id) ? settleOf(x, b) : null, settle = first && submit({ ...x }, first) ? first : null;
   // What a month takes from it, as the last one did; those it serves grow fewer as they did in it; and what its people are paid as they leave.
   const [before, last] = (deskAt(x.entityBooks, id)?.history.slice(-2) ?? []) as { readonly stock?: number; readonly payroll?: number }[];
@@ -47,7 +47,7 @@ export function stepOf({ c, id, owes, submit }: Closing, x: GameState): Step {
   const cost = (months: number) => (order?.cost ?? 0) * pow(stays, months), bills = billsOf(x, id), needs = (months: number) => (order ? order.needs - order.cost + cost(months) : 0);
   // Money may go in only against what it owes: owing nothing, it hands them on, or its month goes by.
   if (owed === 0) {
-    const open = !!order && !down && submit({ ...x }, order.order), lacks = !open ? null : order.ready !== 0 ? 'people' : order.needs > holds ? 'cash' : null;
+    const open = !!order && !down && submit({ ...x }, order.order), lacks = !open ? none.lacks : order.ready !== 0 ? 'people' : order.needs > holds ? 'cash' : null;
     return { ...none, settle, hand: open && !lacks ? order.order : null, lacks };
   }
   const most = mostAtOnce(c, x, b), limit = Math.max(0, Math.min(most.board, most.cash)), cap = Math.floor(Math.min(owed, limit)), limited = limit < owed ? (most.board <= most.cash ? 'board' : 'cash') : null;
@@ -68,8 +68,8 @@ export function stepOf({ c, id, owes, submit }: Closing, x: GameState): Step {
     return { months, cash };
   };
   const paid = clear(cap), { months } = paid, sums = (from: number, to: number) => Array.from({ length: Math.max(0, to - from) }, (_, k) => net(from + k + 1)).reduce((all, one) => all + one, 0);
-  // With too few people it hires as soon as its own money covers a month, and they take their months to come: its bills are paid for until they have.
-  const { producerMonths, staffMonths } = c.config.staffing.hiring, reach = (clears: number) => Math.max(clears, order.ready ?? clears + Math.max(producerMonths, staffMonths));
+  // With too few people it hires as soon as its own money covers a month, and they take their months to come, and one more where customers wait, whom they serve first: its bills are paid for until then.
+  const { producerMonths, staffMonths } = c.config.staffing.hiring, reach = (clears: number) => Math.max(clears, order.ready ?? clears + Math.max(producerMonths, staffMonths) + Number(order.queue));
   const after = bills * (b.terms.merchant ? 2 : 1) + leaving, alone = clear(0), soon = reach(alone.months), then = reach(months), least = needs(then) + sums(months, then);
   if (alone.months === 1 && alone.cash >= sums(1, soon) + cost(soon) + after) return asks(0);
   // Too little is owed yet: what may be paid would leave it a month behind for good, and those it serves with it. Nor is any paid towards a month nobody can foretell, or long before its people are there.

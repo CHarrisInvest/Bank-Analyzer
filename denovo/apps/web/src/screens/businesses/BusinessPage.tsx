@@ -20,9 +20,9 @@ import { DeskPolicy } from './DeskPolicy';
 import { Stops } from './LineDetail';
 import { Opening, Renewal } from './Opening';
 import { BusinessOrders } from './Orders';
-import { outcomeTexts, standsOf } from './restart-words';
+import { idleText, outcomeTexts, standsOf } from './restart-words';
 import { useArrival } from './use-chosen';
-import { activePath, answersOf, catalogLink, dollars, lineName, nextOf, ownerOf, pageLink, peopleText, lastReason, shutBy, stageOf, waitsOf, type Business, type BusinessesView } from './words';
+import { activePath, answersOf, catalogLink, dollars, lineName, nextOf, ownerOf, pageLink, peopleText, lastReason, owedBy, shutBy, stageOf, waitsOf, type Business, type BusinessesView } from './words';
 
 interface Props {
   readonly view: BusinessesView;
@@ -80,7 +80,7 @@ export function Waits({ view, business, now, pay = null }: Props & { /** What a 
   return (
     <Panel title="What waits" flush>
       {waits.length === 0 ? (
-        <p className={table.note}>Nothing has a date or waits for a decision.</p>
+        <p className={table.note}>{business.status !== 'runoff' || owedBy(business) === 0 ? 'Nothing has a date or waits for a decision.' : pay && pay.owes > 0 ? idleText(pay) : answersOf(view, business).find((row) => row.asks === 'Funded')?.why}</p>
       ) : (
         <table className={table.table}>
           <thead>
@@ -207,7 +207,8 @@ function Page({ onWithdrawn, ...props }: Props & { readonly onWithdrawn: NonNull
         <div className={styles.column}>
           {business.standing.finished ? <Waits {...props} /> : <Answers {...props} pay={pay} />}
           {business.standing.finished && !business.standing.seized ? <SendHome business={business} now={props.now} /> : null}
-          <LastMonth {...props} />
+          {/* The desk of one that is over goes on being closed each month with nothing in it: that is no last month of its own. */}
+          {business.standing.finished ? null : <LastMonth {...props} />}
           {Orders ? null : <BusinessOrders key={business.id} view={props.view} business={business} pay={pay} />}
         </div>
         <div className={styles.column}>

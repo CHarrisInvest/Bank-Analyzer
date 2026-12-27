@@ -12,6 +12,7 @@ import type { GameState } from '../game/state';
 import { openingPaid } from './companies';
 import { aheadOf, type LineAhead } from './impact';
 import { revenue } from './profit';
+import { finished, hostOf } from './standing';
 
 /** A run of the forecast's months, from the first, both ends among them. */
 export interface Span { readonly from: number; readonly to: number }
@@ -33,7 +34,7 @@ export interface LineTurn {
   /** The first month of the game at whose end it is stopped, and is not already; and the first at which it is winding down. Null where neither comes. */
   readonly stops: number | null;
   readonly closes: number | null;
-  /** The last month of the game it closed a month of its own in, where that is before the forecast's end: it is over from then on. Null where it goes on, or keeps no such record. */
+  /** The last month of the game it closed a month of its own in: it is over from then on. Null where it goes on to the forecast's end and past it. */
   readonly last: number | null;
 }
 export interface LinesForecast {
@@ -69,13 +70,15 @@ export function linesForecast(catalog: Catalog, state: GameState, forecast: Fore
   const lines = [...found].map(([line, periods]): LineForecast => ({ line, periods, net: periods.reduce((sum, one) => sum + (one?.net ?? 0), 0) }))
     .filter((one) => one.periods.some((period) => period !== null && (Math.abs(period.net) >= 0.5 || Math.abs(period.revenue) >= 0.5)))
     .sort((a, b) => b.net - a.net || (a.line < b.line ? -1 : 1));
-  const cases = state.businesses.cases.filter((c) => !['refused', 'cancelled', 'marketplace'].includes(c.status));
+  // One that is over as the forecast begins has no path: nothing is told of it.
+  const cases = state.businesses.cases.filter((c) => !['refused', 'cancelled', 'marketplace'].includes(c.status) && !finished(state, c, hostOf(catalog, state, c)));
   const turns = cases.flatMap((c): LineTurn[] => {
     const rows = forecast.businesses.map((month) => month.find((one) => one.id === c.id)), end = rows.at(-1);
     if (!end) return [];
     const at = (status: BusinessCase['status']) => { const i = c.status === status ? -1 : rows.findIndex((row) => row?.status === status); return i < 0 ? null : first + i; };
-    const close = closeOf(end);
-    return [{ id: c.id, line: c.terms.line, there: openingPaid(state, c), begins: c.status, ends: end.status, stops: at('suspended'), closes: at('runoff'), last: close !== null && close < first + rows.length - 1 ? close : null }];
+    // A company stops closing months once it is over; a desk of the bank's may go on, with nothing in them, and is told by the first month it is over in.
+    const close = closeOf(end), over = rows.findIndex((row) => row?.over), last = close !== null && close < first + rows.length - 1 ? close : over >= 0 ? first + over : null;
+    return [{ id: c.id, line: c.terms.line, there: openingPaid(state, c), begins: c.status, ends: end.status, stops: at('suspended'), closes: at('runoff'), last }];
   });
   return {
     lines, whole, turns, rest: whole.map((all, p) => all - lines.reduce((sum, one) => sum + (one.periods[p]?.net ?? 0), 0)),

@@ -185,7 +185,7 @@ export function LineHealth({ row, view, now, pending, onBack }: { readonly row: 
       </div>
       {change ? (
         <>
-          <div className={table.scroll}>
+          <TableScroll plain label="What its income changed by, sideways">
             <table className={cx(table.table, styles.reckoned)}>
               <caption className={cx(styles.caption, styles.inset)}>{`What its income before tax changed by: ${againstText(view, now)}`}</caption>
               <thead>
@@ -219,7 +219,7 @@ export function LineHealth({ row, view, now, pending, onBack }: { readonly row: 
                 </tr>
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           {came || view.methods.length > 1 ? <p className={table.note}>{[came, view.methods.length > 1 && change.parts.some((part) => part.what === 'overhead') ? words.change.shared : null].filter(Boolean).join(' ')}</p> : null}
         </>
       ) : (
@@ -239,7 +239,7 @@ export function LineHealth({ row, view, now, pending, onBack }: { readonly row: 
 export function Distances({ rows }: { readonly rows: readonly BreakEvenRow[] }) {
   const { breakEven, why } = words;
   const cell = (lines: readonly string[]) => (
-    <td className={table.num}>
+    <td className={cx(table.num, lines.every((text) => !/\d/.test(text)) && styles.wordy)}>
       {lines.map((text) => (
         <span key={text} className={styles.said}>
           {text}

@@ -4,6 +4,7 @@ import type { IndustryBusinessesView } from '@denovo/sim';
 import { Panel, cx, formatMoney, formatNumber } from '@denovo/ui';
 import { change, share } from '../figures';
 import { useView } from '../state/use-view';
+import { TableScroll } from '../components/TableScroll';
 import table from './decision-table.module.css';
 import styles from './Markets.module.css';
 
@@ -33,7 +34,7 @@ export function IndustryBusinesses({ view }: { readonly view: IndustryBusinesses
   return (
     <div className={styles.page}>
       <Panel title={words.title} flush>
-        <div className={table.scroll}>
+        <TableScroll plain label={`${words.title}, sideways`}>
           <table className={cx(table.table, table.wrapHead)} aria-label={words.title}>
             <thead>
               <tr>
@@ -62,12 +63,12 @@ export function IndustryBusinesses({ view }: { readonly view: IndustryBusinesses
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>{words.note}</p>
       </Panel>
 
       <Panel title={words.ways} flush>
-        <div className={table.scroll}>
+        <TableScroll plain label={`${words.ways}, sideways`}>
           <table className={cx(table.table, table.wrapHead)} aria-label={words.ways}>
             <thead>
               <tr>
@@ -92,7 +93,7 @@ export function IndustryBusinesses({ view }: { readonly view: IndustryBusinesses
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>{words.waysNote}</p>
       </Panel>
 

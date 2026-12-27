@@ -8,6 +8,7 @@ import { useView } from '../state/use-view';
 import { useGame } from '../state/game';
 import { BoughtLoans, OrderResults } from './LoanTrades';
 import { capital, outsideText } from './businesses/family/syndications-words';
+import { TableScroll } from '../components/TableScroll';
 import table from './decision-table.module.css';
 
 const TOPICS = {
@@ -114,7 +115,7 @@ function Editor({ view, market }: { readonly view: ParticipationsView; readonly 
         {sold.sellable.length === 0 ? (
           <p className={table.note}>The bank has no loan kept one by one that is paying. Its larger business, farm and property loans appear here once they are made.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll label="Sell part of a loan, sideways">
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -160,10 +161,10 @@ function Editor({ view, market }: { readonly view: ParticipationsView; readonly 
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         {sold.loans.length > 0 ? (
-          <div className={table.scroll}>
+          <TableScroll label="Sell part of a loan, sideways">
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -193,7 +194,7 @@ function Editor({ view, market }: { readonly view: ParticipationsView; readonly 
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
         <p className={table.note}>Only a loan that is paying can be sold in part. To sell a loan whole, or one that is behind, use Material loans.</p>
       </Panel>
@@ -217,7 +218,7 @@ function Editor({ view, market }: { readonly view: ParticipationsView; readonly 
         {view.offers.length === 0 ? (
           <p className={table.note}>No bank is offering part of a loan at present. Offers arrive most months and stand for a month or two.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll plain label="Parts of other banks’ loans on offer, sideways">
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -277,7 +278,7 @@ function Editor({ view, market }: { readonly view: ParticipationsView; readonly 
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         {market ? <p className={table.note}>The bank pays the price of the offer and no more. Other banks may bid higher, and then nothing is bought: most orders end so.</p> : null}
         {buying > 0 ? (
@@ -292,7 +293,7 @@ function Editor({ view, market }: { readonly view: ParticipationsView; readonly 
       </Panel>
 
       <Panel title="How hard the bank looks" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="How hard the bank looks, sideways">
           <table className={table.table}>
             <thead>
               <tr>
@@ -317,7 +318,7 @@ function Editor({ view, market }: { readonly view: ParticipationsView; readonly 
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
 
       {market && now && market.results.length > 0 ? <OrderResults results={market.results} month={market.month} now={now} /> : null}

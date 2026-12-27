@@ -46,7 +46,7 @@ export const BUSINESS_GAMES = {
     return { engine: b.engine, game: s };
   },
   /** A bank whose loan syndication, built from nothing, waited longer for its opening than the board's approval lasts: it is to be renewed. */
-  expired: (assets) => {
+  expired: (assets, before = false) => {
     const b = bench(bankConfig, true, assets);
     const s = b.opening();
     const terms = b.engine.launchProposal(s, 'syndications', 'build')?.terms;
@@ -54,6 +54,9 @@ export const BUSINESS_GAMES = {
     b.sign(s, { business: { id: s.businesses.next, month: s.meta.monthIndex, action: 'launch', terms } });
     for (let month = 0; s.businesses.cases.at(-1)?.status !== 'expired'; month++) {
       if (month > 12) throw new Error('its approval never ran out');
+      const mine = s.businesses.cases.at(-1);
+      // `before`: as the month opens in which it runs out, unless it is renewed.
+      if (before && mine?.status === 'building' && mine.earliest === s.meta.monthIndex) break;
       b.play(s);
     }
     return { engine: b.engine, game: s };
@@ -229,6 +232,14 @@ export const BUSINESS_GAMES = {
     }
     return { engine: b.engine, game: s };
   },
+  /** A bank that has proposed five lines at once, a month before their answers fall due: this seed has the first of them, on the card program, refused. */
+  answering: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening('REVIEW-8'), lines = [['trust', 'build'], ['equipment', 'build'], ['agentCards', 'partner'], ['securitization', 'build'], ['ria', 'build']] as const;
+    for (const [line, way] of lines) b.sign(s, { business: { id: s.businesses.next, month: s.meta.monthIndex, action: 'launch', terms: need(b.engine.launchProposal(s, line, way)).terms } });
+    b.play(s, 2);
+    return { engine: b.engine, game: s };
+  },
   /** The group again, its settlement company stopped: its terms were changed to go without a review. */
   suspended: (assets) => {
     const { b, s } = stopped(assets);
@@ -257,6 +268,11 @@ export const BUSINESS_GAMES = {
   dealerCompany: (assets) => {
     const b = bench(bankConfig, true, assets);
     return { engine: b.engine, game: b.working(muniDealerCompany) };
+  },
+  /** The same company formed on so little that it can sign no issue its clients bring. */
+  smallDealer: (assets) => {
+    const b = bench(bankConfig, true, assets);
+    return { engine: b.engine, game: b.working(muniDealerCompany, 100_000_000) };
   },
   /** An investment bank of a financial holding company, with every bound still at zero, a company to sell in hand and more work on offer. */
   bankers: (assets) => {

@@ -1,4 +1,4 @@
-import { businessesUi } from '@denovo/config';
+import { businessesUi, businessOrdersUi } from '@denovo/config';
 import type { Engine, GameState, PayIn } from '@denovo/sim';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -290,6 +290,32 @@ describe('a company that winds down and owes, or is over and holds (findings R3-
     // More than is lacking is asked for: both sums are told.
     expect(says({ amount: 40_000_000, holds: 29_278_950, hands: 45 })).toContain('That is the $200,000 it lacks now, and bills of the months to come.');
     expect(says({ amount: 40_000_000, holds: 49_278_950, hands: 45 })).toContain('What it holds pays what it owes now: this is for bills of the months to come.');
+  });
+  it('names no month for those it serves while customers wait to be served, and does not say that what it holds will do where no end is told (review of F1a)', () => {
+    const way = { settle: null, hand: null, lacks: null, waits: false, untold: null } as const;
+    const says = (more: Partial<PayIn>) => { const text = howPaid({ ...pay, serves: true, burns: 500, ...more }, false).join(' '); plain(text); return text; };
+    const waiting = { hands: 45, way: { ...way, lacks: 'service' as const } };
+    expect(says({ ...waiting, owes: 0, amount: 0 })).toMatch(/^Customers still wait to be served, and they come first: nobody can be handed to a successor before\. It owes nothing past its date, so nothing is to be paid in this month\. It has then wound down in/);
+    expect(says(waiting)).toMatch(/^Customers still wait .* \$492,789\.50 pays it/);
+    for (const text of [says(waiting), says({ ...waiting, owes: 0, amount: 0 })]) expect(text).not.toMatch(/can be handed to a successor, by|leave by themselves/);
+    const untold = { ends: null, payments: null, way: { ...way, untold: 'far' as const } };
+    expect(says({ ...untold, amount: 0, holds: 49_278_950 })).toMatch(/^What it holds pays what it owes now, so nothing is to be paid in this month\. No end can be told yet/);
+    expect(says(untold)).toMatch(/^Pay in \$492,789\.50 now\..* No end can be told yet/);
+  });
+  it('says under what waits that it owes, and why nothing is to be done this month, with the form’s own reason (review of F1a)', () => {
+    const way = { settle: null, hand: null, lacks: null, waits: false, untold: null } as const, c = some({ status: 'runoff', entity: { support: { lacks: 49_278_950, holds: 0 } } });
+    const panel = (more: Partial<PayIn> | null, one = c) => textOf(renderToStaticMarkup(<Waits view={none} business={one} now={now} pay={more && { ...pay, ends: null, payments: null, amount: 0, ...more }} />));
+    const owes = 'It owes $492,789.50 past its date, and holds $0 of its own. ', text = businessOrdersUi.payIn;
+    expect(panel({ held: 'board', way: { ...way, untold: 'owner' } })).toContain(owes + text.none);
+    expect(panel({ way: { ...way, waits: true, untold: 'far' } })).toContain(owes + text.wait);
+    expect(panel({ way: { ...way, waits: true, untold: 'incident' } })).toContain(`${owes}${text.incident} ${text.waitDown}`);
+    expect(panel({ busy: true })).toContain(owes + text.busy);
+    expect(panel({ holds: 60_000_000, way: { ...way, untold: 'far' } })).toContain(text.coversNow);
+    const holds = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 49_278_900 } } });
+    // Until the form has reckoned the month, what it owes is told all the same.
+    expect(panel(null, holds)).toContain('It has not paid $492,789 that is past its date, and holds enough to pay it.');
+    for (const said of [panel({}), panel(null, holds)]) expect(said).not.toContain('Nothing has a date');
+    expect(panel(null, some({ status: 'runoff', entity: { support: { lacks: 0, holds: 0 } } }))).toContain('Nothing has a date or waits for a decision.');
   });
   it('is not asked again for a payment that waits in it', () => {
     const c = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 49_278_900 } } }), part = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 9_278_900 } } });

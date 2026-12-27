@@ -64,6 +64,8 @@ export function Reports() {
 
 /** Rows a table shows whole: a year's months and some. A longer one scrolls. */
 const WHOLE = 24;
+/** Columns of names longer than most, in px. */
+const WIDE = { Company: 270, Business: 270, 'Balances in it': 310 };
 /** One table, whole where it is short, and with a word for the columns that stand past its edge. */
 function Shown({ title, rows, units, totals = [] }: ReportTable) {
   const box = useRef<HTMLElement>(null), [wide, setWide] = useState(false);
@@ -79,7 +81,7 @@ function Shown({ title, rows, units, totals = [] }: ReportTable) {
     <section aria-label={title} className={css.stack} ref={box}>
       <h3>{title}</h3>
       {wide ? <p className={css.muted}>{MORE_ACROSS}</p> : null}
-      <Grid title={title} rows={[...rows]} units={{ ...units }} totals={[...totals]} most={WHOLE} />
+      <Grid title={title} rows={[...rows]} units={{ ...units }} totals={[...totals]} most={WHOLE} wide={WIDE} />
     </section>
   );
 }
@@ -102,10 +104,12 @@ interface PageProps {
 }
 function Statement({ r, b, view, scope, span, all, now }: PageProps) {
   const at = useDate(), { balance, income, cashFlow, whole } = r;
+  // One month is named once.
+  const months = ({ from, to }: Pick<Statements, 'from' | 'to'>) => (from === to ? at(to) : `${at(from)} to ${at(to)}`);
   return (
     <>
       <p>
-        {`${at(r.from)} to ${at(r.to)}${whole?.partial ? ', not a whole period' : ''}. ${b ? `Beside it stands ${at(b.from)} to ${at(b.to)}.` : 'There is no period before it.'}`}
+        {`${months(r)}${whole?.partial ? ', not a whole period' : ''}. ${b ? `Beside it stands ${months(b)}.` : 'There is no period before it.'}`}
       </p>
       <Facts items={{ Assets: cash(balance.totalAssets), Liabilities: cash(balance.totalLiabilities), Equity: cash(balance.totalEquity), 'Net income': cash(income.totals.netIncome), 'Comprehensive income': cash(income.totals.comprehensiveIncome), 'Closing cash': cash(cashFlow.closing) }} />
       <Page r={r} b={b} view={view} scope={scope} span={span} all={all} now={now} />

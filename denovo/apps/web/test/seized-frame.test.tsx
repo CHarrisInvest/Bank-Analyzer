@@ -1,4 +1,4 @@
-import { businessesUi } from '@denovo/config';
+import { businessesUi, homeUi } from '@denovo/config';
 import type { GameState } from '@denovo/sim';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,7 +7,8 @@ import { partner, terms } from '../../../packages/sim/bin/insurer';
 import { marketBench } from '../../../packages/sim/bin/insurer-market';
 import { Answers, Waits } from '../src/screens/businesses/BusinessPage';
 import { outcomeTexts, standsOf } from '../src/screens/businesses/restart-words';
-import { stageOf, type BusinessesView } from '../src/screens/businesses/words';
+import { modeRows } from '../src/home-words';
+import { lastReason, nextOf, stageOf, type BusinessesView } from '../src/screens/businesses/words';
 
 const M = 100_000_000;
 /** One storm larger than all an insurer has, in the month given: the invented counties have none of their own. */
@@ -34,6 +35,10 @@ describe('the first panels of an insurer its state takes over, played to its end
       expect(text).not.toMatch(/pays? .*capital|pay in|start it again|restarted|below what its state|Add capital|may go home/i);
       expect([standsOf(c), engine.payIn(s, id), c.entity?.distributionCeiling]).toEqual([[], null, 0]);
       if (!ended) expect(text).toContain(businessesUi.seized.says);
+      // No date of its own is told, no reason beside that one, and nobody is asked who decides on it.
+      expect([nextOf(c, now.period), lastReason(c)]).toEqual([null, null]);
+      const [row] = modeRows({ ...view, cases: [c] }, engine.deskTerms(s), {}, s.settings.modes, 'manual');
+      expect(row?.why).toBe(ended ? undefined : homeUi.delegation.seized);
     }
     expect([seen > 1, ended]).toEqual([true, true]);
   }, 60_000);

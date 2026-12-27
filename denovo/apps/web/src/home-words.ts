@@ -3,14 +3,14 @@
  * 35, G2): what waits for the player and what is dated, which news needs an answer, the board's minutes in words, and each
  * business's own mode. The engine's sentences stay as they were written and are said again here. Pure, so that each is tested.
  */
-import { homeUi, type ControlMode, type DecisionArea } from '@denovo/config';
+import { bankConfig, homeUi, type ControlMode, type DecisionArea } from '@denovo/config';
 import type { Alert, DecisionPatch, DeskTerms, MonthRef, TermsPlan } from '@denovo/sim';
-import { formatMoneyFull } from '@denovo/ui';
+import { formatMoneyFull } from '@denovo/ui/format';
 import { plain, tell } from './business-words';
 import { monthNameAt } from './figures';
 import type { EngineApi } from './engine/api';
 import { alertText, AREA_NAMES } from './labels';
-import { lineName, pageLink, waitsOf, type BusinessesView } from './screens/businesses/words';
+import { closingOwes, dollars, lineName, pageLink, waitsOf, type BusinessesView } from './screens/businesses/words';
 
 const words = homeUi;
 const fill = (text: string, values: Readonly<Record<string, string>>): string => text.replace(/\{([a-z]+)\}/g, (all, key: string) => values[key] ?? all);
@@ -25,10 +25,15 @@ export interface Waiting {
   readonly name: string;
   readonly link: string;
   readonly what: string;
+  /** A company that winds down is one thing from month to month, whatever it owes and whatever its page asks for. */
+  readonly closing?: true;
 }
 export interface Ahead extends Waiting {
   readonly month: number;
 }
+/** The month an approval is to be renewed in before it is found to have run out: the one its business could open in, where it does not last beyond that (`renewable` of the engine). */
+const renewalOf = ({ status, pending, consent, earliest }: BusinessesView['cases'][number], now: number): number | null =>
+  status === 'building' && !pending && earliest !== null && earliest >= now && consent + bankConfig.governance.expires <= earliest ? earliest : null;
 /** Of every business: what goes on only when the player signs, and the dates ahead, the first one first. */
 export function waitingOf(view: BusinessesView): { readonly answers: Waiting[]; readonly dates: Ahead[] } {
   const answers: Waiting[] = [], dates: Ahead[] = [];
@@ -36,13 +41,21 @@ export function waitingOf(view: BusinessesView): { readonly answers: Waiting[]; 
     const about = { id: c.id, name: lineName(c.terms.line), link: pageLink(c.id) };
     // A company its state winds up asks nothing of anybody.
     if (c.standing.seized) continue;
-    for (const { what, month } of waitsOf(view, c, view.month)) {
+    const renewal = renewalOf(c, view.month);
+    if (renewal !== null) dates.push({ ...about, what: words.waits.renewal, month: renewal });
+    // No sum is asked for here: only the page plays the closing forward and knows what this month needs.
+    const owes = closingOwes(c);
+    if (owes !== null) answers.push({ ...about, what: owes > 0 ? fill(words.waits.owes, { amount: dollars(owes) }) : words.waits.clear, closing: true });
+    for (const { what, month } of waitsOf(view, c, view.month, null, false)) {
       if (month === null) answers.push({ ...about, what });
       else if (!c.pending || month > view.month) dates.push({ ...about, what, month });
     }
   }
   return { answers, dates: dates.sort((a, b) => a.month - b.month || a.id - b.id) };
 }
+
+/** An answer by the business and by what is asked of it, whatever the sum: money owed that grows from month to month is one thing. */
+export const answerKey = ({ id, what, closing }: Pick<Waiting, 'id' | 'what' | 'closing'>): string => closing ? `${String(id)} closing` : `${String(id)} ${what.replace(/(?:the )?\$[\d,]+(?: it owes)?/g, '$')}`;
 
 export type AlertKindOfNews = keyof typeof words.alerts;
 export interface AlertLine {
@@ -126,6 +139,7 @@ export function modeRows(view: BusinessesView, terms: readonly DeskTerms[], draf
   return view.cases.filter((c) => !c.standing.finished).flatMap((c): ModeRow[] => {
     const row = terms.find((one) => one.id === c.id), about = { id: c.id, name: lineName(c.terms.line), link: pageLink(c.id) };
     if (!row) return [];
+    if (c.standing.seized) return [{ ...about, saved: row.mode, mode: row.mode, area: null, why: words.delegation.seized }];
     if (row.follows) return [{ ...about, saved: null, mode: null, area: row.follows, why: fill(words.delegation.area, { area: AREA_NAMES[row.follows], mode: MODE_LABELS[modes[row.follows]] }) }];
     if (row.mode === null || row.takes.mode !== null) return [{ ...about, saved: row.mode, mode: row.mode, area: null, why: row.takes.mode }];
     return [{ ...about, saved: row.mode, mode: moves ? staffing : (draft[c.id] ?? row.mode), area: null, why: moves ? words.delegation.following : null }];

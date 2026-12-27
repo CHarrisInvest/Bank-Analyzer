@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Engine, FamilyView, GameState } from '@denovo/sim';
 import * as abl from '../../../packages/sim/bin/abl';
+import { endedIn } from '../../../packages/sim/src/businesses/companies';
 import * as programs from '../../../packages/sim/bin/baas';
 import * as muni from '../../../packages/sim/bin/capital-markets';
 import { launchCards } from '../../../packages/sim/bin/cards';
@@ -94,7 +95,10 @@ describe('the result of its page is what the line has in the accounts, at work a
       if (month === WORK) expect(engine.submitDecisions(s, { business: { id, month: s.meta.monthIndex, action: 'runoff' } }).ok).toBe(true);
       else if (month < WORK) order?.(s);
       engine.advance(s, { target: { months: 1 }, stopOn: [] });
-      seen.add(agree(engine, s, id, line));
+      // One that is over shows its last month and no later one, and the accounts have nothing of it since.
+      const ended = endedIn(s, { id });
+      if (ended !== null && ended < s.meta.monthIndex - 1) expect(accountsOf(engine, s, line)).toBe(0);
+      else seen.add(agree(engine, s, id, line));
     }
     expect(seen.size).toBeGreaterThan(3);
   });

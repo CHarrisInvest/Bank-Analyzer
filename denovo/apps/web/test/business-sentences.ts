@@ -84,7 +84,7 @@ export const SAMPLES: readonly string[] = [
   'Trust 0.00 mandates, 0 client cents, reversals 0',
   'Qualified officer left. Mandates at risk.',
   'Wealth advisor left. Mandates at risk.',
-  'Wealth advisor left. Service interrupted. 80.00 mandates, score 0.82, fees 4500000 cents',
+  'Wealth advisor left. Service interrupted. 80.00 mandates, score 58.67, fees 4500000 cents',
   'Sweep 0.021, credit LTV 0.5, research free',
   'Sweep 0, credit LTV 0.4, research paid',
   'Unavailable',
