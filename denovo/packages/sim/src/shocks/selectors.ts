@@ -55,6 +55,8 @@ export interface ShocksView {
   /** The bank's offices still shut in the coming month, and the month each opens again; and what the last month's storms cost its offices, dollars. */
   readonly shut: readonly { readonly office: number; readonly opens: number }[];
   readonly officeCost: number;
+  /** The month the head office’s people are back at work, where a storm shut the main office: until then every business stands still, a month longer than the office itself is shut. Null while they work. */
+  readonly headOffice: number | null;
   /** Who the bank and its open lines rely on, which lines, and the month a company that failed is replaced (null while it works). */
   readonly suppliers: readonly { readonly name: string; readonly platform: string | null; readonly lines: readonly number[]; readonly back: number | null; /** A swap dealer that failed by its line's own draw, where another line names it too: its successor serves that line. */ readonly failed?: true }[];
 }
@@ -73,6 +75,7 @@ export function shocksView(model: ShockModel | null, catalog: Catalog, state: Ga
     strikes: hits.length,
     shut: [...shutOffices(config.shocks, state, state.meta.monthIndex)].map(([office, opens]) => ({ office, opens })),
     suppliers: register(state, state.meta.monthIndex).map(({ name, platform, lines }) => ({ name, platform, lines, back: state.shocks?.suppliers?.find((row) => row.name === name && state.meta.monthIndex < row.until)?.until ?? null, ...(dealersFailed(state).has(name) ? { failed: true as const } : {}) })),
+    headOffice: Math.max(0, ...(state.shocks?.headOffice ?? []).flatMap((row) => (row.month < state.meta.monthIndex && state.meta.monthIndex < row.until ? [row.until] : []))) || null,
     officeCost: offices ? (offices.repairs + offices.cleanUp) / CENTS : 0,
     own: hits
       .filter((hit) => counties.includes(hit.county))

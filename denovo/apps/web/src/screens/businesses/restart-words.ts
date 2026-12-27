@@ -29,6 +29,7 @@ export function filled(text: string, pay: PayIn): string {
     .replace('{holds}', dollars(pay.holds))
     .replace('{burns}', dollars(pay.burns))
     .replace('{amount}', sum(pay.amount))
+    .replace('{short}', sum(Math.max(0, pay.owes - pay.holds)))
     .replace('{signed}', dollars(pay.signed))
     .replace('{payments}', count === 1 ? '1 payment' : `${String(count ?? 0)} payments`)
     .replace('{works}', monthOfGame(pay.works))
@@ -42,17 +43,24 @@ function laterText({ later }: Pick<PayIn, 'later'>): string {
   const said = later.slice(0, 2).map(({ month, amount }) => `about ${dollars(amount)} in ${monthOfGame(month)}`), last = later.at(-1);
   return later.length <= 2 || !last ? said.join(', and ') : `${said.join(', ')}, and ${String(later.length - 2)} more, the last in ${monthOfGame(last.month)}`;
 }
-/** The way that ends a closing, in the order it is gone: what to pay now and after, when those it serves are handed on, and when it is over. */
+/** What to do for a company that winds down, in the order it is done: what stands in the way, those it serves, the money; then what comes after, and when it is over or why that cannot be told. */
 function windingTexts(pay: PayIn): string[] {
-  const { clears, later, amount, hands, ends, held, works, signed, serves } = pay, needs = later.length > 0;
-  const now = signed > 0 ? [pays.signed]
-    : pay.busy ? [pays.busy]
-      : amount > 0 ? (held !== null ? [held === 'board' ? pays.mostBoard : pays.mostCash] : [needs || pay.tied ? pays.goesOn : pays.closes])
-        : needs || (pay.tied && pay.holds >= pay.owes) ? [pay.holds >= pay.owes ? pays.covered : held !== null ? pays.none : pays.wait] : [clears === null ? pays.none : pays.enough];
-  const goes = hands !== null ? [hands < works ? pays.handsNow : pays.hands] : serves && ends !== null ? [pays.leave] : [];
-  const over = pay.tied ? [pays.tied] : ends !== null ? [...(hands === null && clears !== null && pay.owes > 0 ? [pays.clear] : []), pays.ends] : clears !== null ? [pays.clear, pays.slow] : amount > 0 || needs ? [serves && hands === null ? pays.endless : pays.endlessShort] : [];
-  return [...now, ...(needs ? [pays.more] : []), ...goes, ...over].map((text) => filled(text, pay));
+  const { later, amount, hands, ends, held, works, owes, holds, serves, signed } = pay, { settle, hand, lacks, waits, untold } = pay.way ?? NOTHING, needs = later.length > 0, short = owes - holds;
+  const money = signed > 0 ? [pays.signed]
+    : amount > 0 ? [held !== null ? (held === 'board' ? pays.mostBoard : pays.mostCash) : needs || pay.tied || amount > short ? pays.goesOn : pays.closes, ...(holds > 0 && amount > short ? [short > 0 ? pays.ahead : pays.aheadAll] : [])]
+      : owes === 0 ? (hand || hands !== null || settle ? [] : [pays.nothing])
+        : waits || (needs && holds < owes && held === null && !pay.busy) ? [untold === 'incident' || untold === 'run' ? pays.waitDown : pays.wait]
+          : holds >= owes ? [needs ? pays.covered : pays.enough]
+            : [pay.busy ? pays.busy : pays.none];
+  const those = hand === 'signed' ? [pays.handsSigned] : hands !== null && hands < works ? [pays.handsNow] : lacks === 'people' ? [pays.tooFew] : lacks === 'cash' ? [pays.tooDear] : [];
+  return [
+    ...(settle === 'now' ? [pays.settle] : settle === 'signed' ? [pays.settleSigned] : settle === 'later' ? [pays.settleLater] : []), ...(untold === 'incident' || untold === 'run' ? [pays[untold]] : []),
+    ...those, ...money, ...(needs ? [pays.more] : []),
+    ...(hands !== null && hands >= works ? [pays.hands] : serves && ends !== null && hands === null && hand === null ? [pays.leave] : []),
+    ...(pay.tied ? [pays.tied] : ends !== null ? [pays.ends] : untold === 'far' || untold === 'owner' ? [pays[untold]] : []),
+  ].map((text) => filled(text, pay));
 }
+const NOTHING: NonNullable<PayIn['way']> = { settle: null, hand: null, lacks: null, waits: false, untold: null };
 /** When the money has done its work, and whether the business may then start again. `stopped`: whether it is stopped now. */
 const thenText = (pay: PayIn, stopped: boolean): string | null =>
   pay.clears === null ? null : filled(stopped ? (pay.restarts ? pays.again : pays.others) : pay.restarts ? pays.stopsFirst : pays.clear, pay);
@@ -71,7 +79,7 @@ export function howPaid(pay: PayIn, stopped: boolean): string[] {
 }
 /** What stands on the order to pay a company's lack in: what it owes, holds and costs, when money works, the sum and what follows. */
 export function payTexts(pay: PayIn, stopped: boolean): string[] {
-  const facts = [...(pay.winding && pay.owes === 0 ? [] : [filled(pay.owes > 0 ? pays.owes : pays.under, pay)]), ...(pay.winding && pay.owes > 0 ? [pays.winding] : []), ...(pay.burns > 0 ? [filled(pays.burns, pay)] : []), ...(pay.owes > 0 && !pay.busy ? [filled(pays.works, pay)] : [])];
+  const facts = [...(pay.winding && pay.owes === 0 ? [] : [filled(pay.owes > 0 ? pays.owes : pays.under, pay)]), ...(pay.winding && pay.owes > 0 ? [pays.winding] : []), ...(pay.burns > 0 ? [filled(pays.burns, pay)] : []), ...(pay.owes > 0 && !pay.busy && (!pay.winding || pay.amount > 0) ? [filled(pays.works, pay)] : [])];
   return [...facts, ...howPaid(pay, stopped), ...(pay.payments === 1 && !pay.busy && !pay.winding ? [...(pay.burns > 0 ? [filled(pays.after, pay)] : []), ...(pay.proposed > pay.amount ? [pays.over] : [])] : [])];
 }
 

@@ -179,6 +179,7 @@ export const SECTIONS: readonly Section[] = [
     tabs: [
       { to: '/play/industry/competitors', label: 'Competitors' },
       { to: '/play/industry/peers', label: 'Peer group' },
+      { to: '/play/industry/businesses', label: 'Businesses' },
       { to: '/play/industry/runs', label: 'Deposit runs' },
       { to: '/play/industry/failures', label: 'Failures' },
       { to: '/play/industry/supervision', label: 'Supervision' },

@@ -23,6 +23,7 @@ import {profitability,type ProfitRequest} from '../businesses/health';
 import {submitAllocation, allocate, type Close as ProfitClose} from '../businesses/profit';
 import {countyPools,type CountyPool} from '../businesses/demand';
 import { payIn, type PayIn } from '../businesses/pay-in';
+import { groupMoney, type GroupMoney } from '../businesses/group-money';
 import { launchAhead, openingMoney, type LaunchAhead, type OpeningMoney } from '../businesses/launch-ahead';
 import {editServices} from "../businesses/service";
 import { entityStatements } from '../corporate/reporting';
@@ -50,6 +51,7 @@ import { familyTeam, familyView, type FamilyTeam, type FamilyView } from '../bus
 import { barOf, changeTerms, termsAfter, deskTerms, lineResults, ordersOpen, type DeskTerms, type LineResult, type OrdersOpen, type TermsChange, type TermsPlan } from '../businesses/desk-terms';
 import { launchReview, lineCatalog, type LaunchReview, type LineCatalog } from '../businesses/line-catalog';
 import { lineStudies, type WayStudy } from '../businesses/line-studies';
+import { lineRules, type LineRules } from '../businesses/line-rules';
 import { launchProposal, type LaunchProposal } from '../businesses/proposed-terms';
 import { investorView, compactTrading, projectedTrading } from '../corporate/trading';
 import { disclose } from '../corporate/expectations';
@@ -432,12 +434,16 @@ export interface Engine {
   businesses(state: GameState): ReturnType<typeof businessView>;
   /** What a company short of money lacks, found by playing it forward: the least its owner may pay in now that has it owe nothing as soon as any sum could. Null for one that is not short, or is no company. */
   payIn(state: GameState, id: number): PayIn | null;
+  /** The group's companies with what each may be given, lent or send home now, and what the holding company owes past its date with the orders that would pay it. */
+  groupMoney(state: GameState): GroupMoney;
   /** Every line of business: whether the bank could sign for it now and why not, and what each way into it costs and takes. */
   businessCatalog(state: GameState): LineCatalog;
   /** The trees of add-ons: every step the game has, what it stands on, whether the bank has it or could take it up now and what stops it. Orders are tried on a copy. */
   addonTrees(state: GameState): AddonTrees;
   /** Every agreement with an outside company in one shape, the offers that wait for an answer, and the companies the bank relies on with what a failure stops. Renewals and answers are tried on a copy. */
   partnerships(state: GameState): PartnershipsView;
+  /** What the law holds the businesses to beside what each has, and when each license runs out. */
+  lineRules(state: GameState): LineRules;
   /** What each way into a line must reach to cover its costs, on the terms the game proposes for it; with `terms`, the way they name alone, on them. */
   businessStudies(state: GameState, line: string, terms?: BusinessTerms, capital?: number): WayStudy[];
   /** The terms the game proposes for a launch of a line in this way, and the capital its company would be formed on; null where the line has no such way. */
@@ -1122,6 +1128,13 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       along(from, economy, months, follow, undefined, purseOf(catalog, from));
       }, (copy, patch) => this.submitDecisions(copy, patch).ok);
     },
+    groupMoney(state) {
+      const facts = this.businesses(state).cases.map((one) => ({ id: one.id, finished: one.standing.finished, entity: one.entity }));
+      return groupMoney(catalog, state, facts, (copy, patch) => this.submitDecisions(copy, patch), (from, months, follow) => {
+        const economy = from.macro ? scenarioPath(catalog.macro, from.macro, startOf(from), pathMonths(from, months, 'consensus'), 'consensus') : null;
+        along(from, economy, months, follow, undefined, purseOf(catalog, from));
+      });
+    },
     businessCatalog: state => lineCatalog(catalog, regional, state),
     addonTrees(state) { return addonTrees(catalog, regional, state, (patch) => this.submitDecisions({ ...state }, patch)); },
     partnerships(state) { return partnerships(parts, state, this.shocks(state).suppliers, (patch) => this.submitDecisions({ ...state }, patch)); },
@@ -1137,6 +1150,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     termsAfter(state, id, patch) {
       return termsAfter(catalog, id, patch, () => runsLean(state), (order) => { const copy = { ...state }; return { result: this.submitDecisions(copy, order), copy }; });
     },
+    lineRules: (state) => lineRules(catalog, state, markets, regional),
     familyView: (state, id) => familyView(catalog, state, id, markets, regional),
     boxOffices,
     familyTeam: (state, terms) => familyTeam(catalog, terms, state, markets),

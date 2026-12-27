@@ -280,6 +280,8 @@ export function createHost(options: HostOptions): EngineApi & {
     breakEvens: () => engine.breakEvens(whole()),
     entityStatements: (id, span, to) => engine.entityStatements(whole(), id, span, to),
     shocks: () => engine.shocks(whole()),
+    lineRules: () => engine.lineRules(whole()),
+    groupMoney: () => engine.groupMoney(whole()),
     industryBusinesses: () => engine.industryBusinesses(whole()),
     loanMarket: () => engine.loanMarket(whole()),
     insurerCover: (id, layer) => engine.insurerCover(whole(), id, layer),

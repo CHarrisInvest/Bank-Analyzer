@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "source": "The words of the Risk screens, Bank > Capital and Economy > Disasters for the lines of business and the shocks (10 §3; 04 §5; Stage 35, F2). What there is to say it of is the engine's; no save digests this file.",
+  "items": {
+    "cash": "Cash and balances at the Federal Reserve",
+    "fedFundsSold": "Federal funds sold",
+    "homeLoanBankStock": "Federal Home Loan Bank stock",
+    "reserveBankStock": "Federal Reserve Bank stock",
+    "hedges": "What dealers owe on hedges",
+    "deferredTaxAssets": "Deferred tax assets kept in capital",
+    "hedgeAddOn": "What the bank’s own hedges might come to be worth",
+    "otherAssets": "Premises and other assets",
+    "dueFrom": "Balances placed with client banks",
+    "interbankInterest": "Interest client banks owe",
+    "operatingCash": "Cash of the bank’s operating companies",
+    "financialSubsidiaries": "Financial subsidiaries, taken out of capital whole",
+    "mortgageServicingRights": "Rights to service home loans"
+  },
+  "kinds": {
+    "loan": "{product}",
+    "pastDue": "{product}, 90 days late or not accruing",
+    "sale": "{product}, held for sale",
+    "security": "{product}",
+    "commitment": "{product}, promised and not drawn",
+    "deferredFees": "{product}: fees not yet earned, which weigh nothing",
+    "deferredCommitmentFee": "{product}: fees for promises not yet earned, which weigh nothing",
+    "trust": "What the bank kept of pools it sold",
+    "trustOff": "What the bank still bears of pools it sold",
+    "underwriting": "Clients’ bonds and shares not sold yet",
+    "swapCustomer": "What customers owe on their swaps",
+    "swapDealer": "What dealers owe on the other side of customers’ swaps",
+    "swapCustomerAddOn": "What customers’ swaps might come to be worth",
+    "swapDealerAddOn": "What the other side of customers’ swaps might come to be worth",
+    "swapSecured": "Swaps covered by cash held against them, which weigh nothing",
+    "communityLoans": "Loans to community development funds",
+    "communityLate": "Loans to community development funds, late",
+    "communityDeposits": "Deposits at community development banks",
+    "communityClaims": "Claims on failed community development banks",
+    "communityFunds": "Shares of community investment funds",
+    "communityUndrawn": "Money promised to community development",
+    "otherBanksDebt": "Subordinated notes of other banks",
+    "unknown": "Another item of the bank’s businesses"
+  },
+  "limits": {
+    "promisedOne": {
+      "name": "Most promised to one borrower",
+      "basis": "The law’s limit on one borrower, on the bank’s capital"
+    },
+    "promisedAll": {
+      "name": "Promised to all its borrowers",
+      "basis": "The line’s limit, on the bank’s capital"
+    },
+    "clientOne": {
+      "name": "Most at risk with one client bank",
+      "basis": "The limit on one bank, on the bank’s capital"
+    },
+    "clientAll": {
+      "name": "At risk with all its client banks",
+      "basis": "The line’s limit, on the bank’s capital"
+    },
+    "issues": {
+      "name": "Bonds and shares not sold yet",
+      "basis": "The line’s limit, on {signer}"
+    },
+    "welfare": {
+      "name": "Held and promised for the public welfare",
+      "basis": "The law’s limit, on the bank’s capital"
+    },
+    "swapsYear": {
+      "name": "Swaps signed in the last 12 months, both sides",
+      "basis": "Past this it would have to register as a dealer"
+    },
+    "ledOne": {
+      "name": "Most kept of one loan it leads",
+      "basis": "The bank’s own limit on one borrower"
+    },
+    "boughtParts": {
+      "name": "Parts of other banks’ loans",
+      "basis": "The buying rule’s limit, on the bank’s capital"
+    }
+  },
+  "signers": {
+    "bank": "the bank’s capital",
+    "company": "the company’s own equity"
+  },
+  "standing": {
+    "inside": "Inside",
+    "full": "At the limit: nothing more",
+    "outside": "Outside: nothing new until it is inside",
+    "closing": "Closing: it takes nothing new, and what it has runs off",
+    "unmeasured": "Not measured yet"
+  },
+  "limitsNote": "The law and each line’s own rules set these, as shares of capital: they move with it, and no order of yours moves them but one that changes the capital, or the terms on the line’s own page.",
+  "noLimits": "No business of the bank’s is held to a limit of its own now.",
+  "concentrationsNote": "What each business has at risk, beside the bank’s total capital. Loans of these lines are in the table of loans by kind as well; what is only promised is not.",
+  "reviews": {
+    "none": "No business of the bank’s has a review pending, or had one answered in the last 12 months.",
+    "note": "A review is filed as a business is proposed, on its page or in the catalog, and answered on its date. One refusal ends the proposal. No order hurries an answer.",
+    "pending": "Pending: due {month}",
+    "granted": "Granted, {month}",
+    "refused": "Refused, {month}",
+    "ended": "Ended with the proposal, unanswered",
+    "purchase": "Granted, {month}: no purchase is completed in this game",
+    "unfiled": "To be filed as the month is played",
+    "renewal": "A new license"
+  },
+  "licenses": {
+    "title": "Licenses of the businesses",
+    "none": "No business of the bank’s runs on a license that ends.",
+    "runs": "Runs out in {month}",
+    "soon": "Runs out in {month}: file for a new one on its page",
+    "over": "Ran out in {month}: it takes nothing new",
+    "closing": "Runs out in {month}; the business is closing",
+    "note": "An agency, an insurer or a title company takes on nothing new once its license has run out. The new one is filed for on the business’s own page.",
+    "soonMonths": 6
+  },
+  "storms": {
+    "title": "What has struck the bank’s counties",
+    "none": "No storm, flood or fire has done damage in a county of the bank’s in the last {months:shocks.rebuilding.months.1}.",
+    "undrawn": "This game has no county markets, so no storm, flood or fire strikes the bank.",
+    "nation": "In {month}, {counties} of the nation’s counties were struck, and {destroyed} of buildings destroyed.",
+    "nationNone": "No county of the nation was struck in {month}.",
+    "unknownValue": "Not known in dollars",
+    "aidToCome": "{amount} still to come, the last in {month}",
+    "aidLeaving": "All of it has come, and {amount} is still there, to be drawn down by {month}",
+    "aidGone": "All come and spent",
+    "loansToCome": "{amount} still to be borrowed, from {from} to {month}",
+    "loansDone": "All borrowed",
+    "note": "Insurers’ and federal money comes to the county’s accounts first, and goes again as people rebuild: deposits won then are not there for good. What is borrowed to rebuild is lent by whoever lends there, the bank among them. Jobs and incomes lost in the month of the storm come back over the months after."
+  },
+  "shut": {
+    "title": "Offices shut",
+    "none": "Every office of the bank is open.",
+    "opens": "Opens again in {month}",
+    "main": "The storm shut the main office too. The head office’s people are back at work in {month}: until then every business of the bank stands still.",
+    "note": "A shut office wins no deposits and makes no loans; the customers it has stay. It opens by itself.",
+    "cost": "The last month’s storms cost the bank {amount} for repairs and clearing up."
+  },
+  "asks": {
+    "title": "Businesses to start again",
+    "none": "No business waits for you to start it again after a storm or a failure.",
+    "now": "Stopped, and can be started again now, on its page",
+    "later": "Stopped until {company} is replaced in {month}: start it then, on its page",
+    "office": "Stopped until the head office’s people are back at work in {month}: start it then, on its page",
+    "will": "It stops as the month is played: {company} is down until {month}. Start it then, on its page",
+    "noteDown": "The rest take up their work again by themselves."
+  }
+}

@@ -3,13 +3,15 @@ import { governanceConfig, ratings } from '@denovo/config';
 import { useContext, useState, type ReactNode } from 'react';
 import { useAsk } from '../../state/use-ask';
 import { useGame } from '../../state/game';
+import { awardTables, ballotTables, coded, coverageTables, methodTables, notes, noticeTables, planTables, quarterTables, scoreTables } from './record-tables';
+import { Records } from './Records';
 import {
   Await,
   cash,
   count,
   counterText,
   css,
-  Detail,
+  
   entityName,
   Facts,
   Grid,
@@ -25,6 +27,7 @@ import { Ticket } from './Ticket';
 import { CapitalActions, Stock, Analysts } from './Equity';
 import { Debt, Dividends } from './Income';
 import { EntityChoice } from './EntityChoice';
+import { Chart, Group } from './Group';
 import { tabs } from './tabs';
 export type Org = View<'organization'>;
 export type Context = {
@@ -126,19 +129,7 @@ function Structure({ org, active, reset }: Context) {
     <>
       <Panel title="Ownership and control">
         <div className={css.stack}>
-          <div className={css.chart} aria-label="Organization chart">
-            <strong>Common shareholders</strong>
-            <span>→</span>
-            {hasParent ? (
-              <>
-                <strong>{words(org.structure)} · Parent</strong>
-                <span>100% →</span>
-              </>
-            ) : null}
-            <strong>
-              {org.bankName} · #{org.charterNumber}
-            </strong>
-          </div>
+          <Chart org={org} />
           <Facts
             items={{
               Charter: words(org.charter),
@@ -151,7 +142,7 @@ function Structure({ org, active, reset }: Context) {
           />
           <p>
             {hasParent
-              ? 'Parent cash and obligations stay separate. Contribute funds under Debt & preferred or answer a dated support request here.'
+              ? 'The holding company’s cash and debts are its own, apart from the bank’s. It gives the bank capital under Debt & preferred, or by answering a dated request for support here.'
               : 'The bank issues common directly. A holding company exchanges one parent share for each bank share.'}
           </p>
           {support ? (
@@ -159,15 +150,9 @@ function Structure({ org, active, reset }: Context) {
               Support {support.status}. Requested {cash(support.need)} by {at(support.due)}. Settled {cash(group?.settled)}
             </p>
           ) : null}
-          <Detail title="Legal entities and voting blocks" data={org.entities} />
-          {group ? (
-            <Detail
-              title="Parent supervision, affiliate limits and debt"
-              data={{ group, liquidity: org.liquidity, books: org.books }}
-            />
-          ) : null}
         </div>
       </Panel>
+      <Group org={org} active={active} reset={reset} />
       <Panel title="Federal Reserve applications">
         <div className={css.stack}>
           <Facts
@@ -192,10 +177,6 @@ function Structure({ org, active, reset }: Context) {
                 ? 'Election effective ' + at(org.since)
                 : 'Election requires an eligible parent and satisfactory bank capital, management and CRA.'}
           </p>
-          <Detail
-            title="FHC tests and deficiencies"
-            data={{ banks: org.banks, tests: org.eligibility, restricted: org.restrictedSince }}
-          />
           <Await answer={queued}>
             {(f) => (
               <>
@@ -367,12 +348,9 @@ function Ratings({ entity, active, reset, month }: Context) {
                   }))}
                   units={{ Published: 'date', Through: 'date' }}
                 />
-                <Detail
-                  title="Scorecard inputs, factors and movements"
-                  data={{ current: r.current, movement: r.movement }}
-                />
-                <Detail title="Methodology and rating scale" data={ratings} basis={ratings.source} />
-                <Detail title="Coverage and fees" data={r.events} />
+                <Records title="Points, figures read and what changed" tables={() => scoreTables(r)} />
+                <Records title="How the agency rates" tables={methodTables} />
+                <Records title="Ratings asked for and paid" tables={() => coverageTables(r.events)} />
               </div>
             </Panel>
           </>
@@ -436,10 +414,7 @@ function Board({ active, reset, mo, year }: Context) {
                     <p>Full board · {b.fullBoard.join(', ') || 'All committees constituted'}</p>
                   </details>
                 ))}
-                <Detail
-                  title="Risk appetite and strategic targets"
-                  data={{ limits: g.limits, plans: g.plans, proposal: g.proposal }}
-                />
+                <Records title="Plans and targets" note={notes.appetite} tables={() => planTables(g)} />
                 <p>
                   Budget proposals open in December. <a href="#/play/risk/limits">Other risk limits</a>
                 </p>
@@ -484,7 +459,7 @@ function Board({ active, reset, mo, year }: Context) {
                     Proposal: words(x.proposal.kind),
                     Month: x.month,
                     Entity: entityName(x.entity),
-                    Decision: x.withdrawn ? 'Withdrawn' : x.decision,
+                    Decision: x.withdrawn ? 'Withdrawn' : coded(x.decision),
                     Accepted: x.accepted ? 'Yes' : 'No',
                     For: x.vote?.yes,
                     Eligible: x.vote?.eligible,
@@ -498,7 +473,7 @@ function Board({ active, reset, mo, year }: Context) {
                     <p>
                       {m.reason}. {counterText(m.counter) ?? m.condition}
                     </p>
-                    <Detail title="Selected terms and ballots" data={m} />
+                    <Records title="What the board weighed, and the votes" tables={() => ballotTables(m)} />
                   </>
                 ) : null}
               </div>
@@ -513,15 +488,15 @@ function Board({ active, reset, mo, year }: Context) {
                     Target: x.target.income,
                     Recurring: x.recurring,
                     Return: x.shareholderReturn,
-                    Basis: x.returnBasis,
-                    Sentiment: x.sentiment,
-                    Breaches: x.breaches.join(', '),
+                    Basis: x.returnBasis === undefined ? null : coded(x.returnBasis + ' value'),
+                    Sentiment: Math.round(x.sentiment * 10) / 10,
+                    Breaches: x.breaches.map(coded).join(', '),
                   }))}
                   units={{ Quarter: 'date', Income: 'money', Target: 'money', Recurring: 'money', Return: 'percent' }}
                 />
-                <Detail title="Peer evidence and performance contributions" data={g.quarters} />
-                <Detail title="CEO awards and payments" data={g.evaluations} />
-                <Detail title="Escalations and events" data={g.events} />
+                <Records title="What the board’s confidence is made of" tables={() => quarterTables(g.quarters)} />
+                <Records title="Your awards" tables={() => awardTables(g.evaluations)} />
+                <Records title="What the board raised" tables={() => noticeTables(g.events)} />
               </div>
             </Panel>
           </>

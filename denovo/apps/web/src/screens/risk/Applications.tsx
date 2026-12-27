@@ -12,6 +12,7 @@ import { useGame } from '../../state/game';
 import { useDecision, useDraft, useTopics } from '../../state/use-decision';
 import { useView } from '../../state/use-view';
 import table from '../decision-table.module.css';
+import { LineReviewsOfGame } from './LineRules';
 
 const TOPICS = {
   brokeredWaiver: 'The FDIC’s waiver to take brokered deposits',
@@ -166,6 +167,8 @@ function Editor({ view, decisions, plan }: { readonly view: ApplicationsView; re
         ) : null}
         <p className={table.note}>A branch is applied for as it is started under Network, an approval to lend under a guarantee under Lending, Programs, and membership of the Federal Home Loan Bank under Treasury, Funding. Use <a href="#/play/corporate/structure">Structure</a> for holding company applications and support. Other applications are filed here.</p>
       </Panel>
+
+      <LineReviewsOfGame />
 
       <Panel title="What each would take, filed today" flush>
         <div className={table.scroll}>

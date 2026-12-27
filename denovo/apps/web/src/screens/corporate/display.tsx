@@ -135,50 +135,6 @@ export function Grid({
   );
 }
 
-// The detailed audit trail preserves source precision. Build it only on demand.
-function lines(data: unknown, path = '', out: Row[] = []) {
-  if (typeof data === 'string' && (data.startsWith('{') || data.startsWith('['))) {
-    try {
-      data = JSON.parse(data);
-    } catch {
-      /* Preserve the original free text. */
-    }
-  }
-  if (data !== null && typeof data === 'object') {
-    for (const [k, v] of Object.entries(data)) lines(v, path ? path + ' / ' + words(k) : words(k), out);
-  } else if (data !== undefined && data !== null)
-    out.push({ Field: path, Value: typeof data === 'number' ? data : String(data) });
-  return out;
-}
-export function Detail({
-  title,
-  data,
-  basis = 'Source units · money in cents, rates as fractions, dates as month numbers from opening.',
-}: {
-  title: string;
-  data: unknown;
-  basis?: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const [index, select] = useState(0);
-  const rows = open ? lines(data) : [];
-  return (
-    <details onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>{title}</summary>
-      {open ? (
-        <div className={css.stack}>
-          <p className={css.muted}>{basis}</p>
-          <Grid title={title} rows={rows} units={{ Value: 'text' }} select={select} selected={index} />
-          {rows[index] ? (
-            <p>
-              {rows[index].Field} · {rows[index].Value}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-    </details>
-  );
-}
 export function Pick<T extends string>({
   label,
   value,
