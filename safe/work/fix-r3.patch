@@ -479,7 +479,7 @@ index 2b0e9e78..91d6fa77 100644
      case 'underwriting': return view.months.length === 0 ? [] : [row('issues', view.limits.total, view.limits.held, view.limits.least)];
      case 'community': return view.limit.binds ? [row('welfare', view.limit.cap, view.limit.total)] : [];
 diff --git a/denovo/packages/sim/src/businesses/pay-in.ts b/denovo/packages/sim/src/businesses/pay-in.ts
-index 66e94131..a4d0e8c1 100644
+index 66e94131..4509aeab 100644
 --- a/denovo/packages/sim/src/businesses/pay-in.ts
 +++ b/denovo/packages/sim/src/businesses/pay-in.ts
 @@ -39,12 +39,14 @@ export interface PayIn {
@@ -498,6 +498,17 @@ index 66e94131..a4d0e8c1 100644
    /** What holds one payment to less than it lacks. */
    readonly held: 'board' | 'cash' | null;
    /** The first month of the game money signed for now pays bills in. */
+@@ -79,8 +81,8 @@ export interface ClosingWay {
+   /** Why no end can be told: an incident that stops it or a run on the bank, which end when they end, its owner is not seen to have the money for it, or none came in the months followed. */
+   readonly untold: 'incident' | 'run' | 'owner' | 'far' | null;
+ }
+-/** Plays the game forward on a copy, with nothing drawn: `follow` sees the copy after each month and may sign on it. True stops it. */
+-export type PlayOn = (state: GameState, months: number, follow: (copy: GameState) => boolean) => void;
++/** Plays the game forward on a copy, with nothing drawn: `follow` sees the copy after each month and may sign on it. True stops it. `daily`: orders of the months after the first draw on the bank's money of their own day, and not on what it had to spare as the first month opened. */
++export type PlayOn = (state: GameState, months: number, follow: (copy: GameState) => boolean, daily?: boolean) => void;
+ 
+ const childOf = (books: GameState['entityBooks'], id: number) => books?.children.find((x) => x.scope === id);
+ const SHORT = new Set<Restart['stands'][number]['what']>(['unpaid', 'failed', 'missed', 'gap', 'arrears']);
 @@ -91,8 +93,8 @@ const ONE = 6, MANY = 24;
  /** The least an order is for, cents. */
  const LEAST = 100;
@@ -509,7 +520,15 @@ index 66e94131..a4d0e8c1 100644
  
  /** `brief`: only whether anything is to be paid in at all (`payments` is 0 where nothing is), without how: what a run of months asks of every month. */
  export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState, id: number, play: PlayOn, submit: Submit, /** Why an order would not be taken now, in the engine's own word; null where it would. */ refusal: (patch: DecisionPatch) => string | null, brief = false): PayIn | null {
-@@ -145,7 +147,7 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState,
+@@ -138,14 +140,14 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState,
+         if (restarts) submitBusiness(c, regional, x, { action: 'restart', month: x.meta.monthIndex, id });
+       }
+       return x.meta.monthIndex - month > months;
+-    });
++    }, true);
+     return done;
+   }
+   const paid = (amount: number, months = ONE, each?: (x: GameState) => void): Done | null => {
      const copy = { ...s };
      return sign(copy, amount) ? until(copy, months, each) : null;
    };
@@ -518,12 +537,14 @@ index 66e94131..a4d0e8c1 100644
    if (winding) {
      const closing = { c, id, owes: lacks, submit }, step = stepOf(closing, s), still = serves(s, id), order = handOn(c, s, b), tied = still && !!b.terms.agency?.loans;
      // What cannot be told: an incident or a run on the bank ends when it ends, and nobody is handed on before; and no projection follows the loans credit insurance is on.
-@@ -166,8 +168,10 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState,
+@@ -165,9 +167,11 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState,
+   if (brief && !alone) return { ...about, ...unmet };
    const most = mostAtOnce(c, s, b), limit = Math.max(0, Math.min(most.board, most.cash));
    /** Closed now and carried on as its page would then tell it: whether that comes to an end with what its owner has. */
-   const closes = (): boolean | null => closesNow({ c, id, owes: owedOf(true), submit }, s, play);
+-  const closes = (): boolean | null => closesNow({ c, id, owes: owedOf(true), submit }, s, play);
 -  /** Why the most there is to pay would not be taken, or would not go through as the month is played. No cash at all is told by itself. */
 -  const shut = (): string | null => (most.cash < LEAST ? null : most.board < LEAST ? most.bar || LOW : refusal({ entityOrders: [{ action: 'capitalize', id, month, amount: limit }] }));
++  const closes = (): boolean | null => closesNow({ c, id, owes: owedOf(true), submit }, s, (x, months, follow) => { play(x, months, follow, true); });
 +  /** Why the board would let nothing in, however small; null where it would. */
 +  const barred = most.board >= LEAST ? null : s.governance.sentiment <= c.config.governance.concern ? DOUBT : most.bar || LOW;
 +  /** Why the most there is to pay would not be taken, or would not go through as the month is played. No cash at all is told by itself, unless the board’s confidence is too low as well. */
@@ -556,16 +577,19 @@ index 66e94131..a4d0e8c1 100644
    if (!all) {
      // Paid the most there is to pay, month after month.
 diff --git a/denovo/packages/sim/src/game/loop.ts b/denovo/packages/sim/src/game/loop.ts
-index bd6b9945..60f1eab9 100644
+index bd6b9945..1a76b3e7 100644
 --- a/denovo/packages/sim/src/game/loop.ts
 +++ b/denovo/packages/sim/src/game/loop.ts
-@@ -1131,7 +1131,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
+@@ -1129,9 +1129,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
+       return ids.flatMap((id) => { const pay = this.payIn(state, id, brief); return pay === null || pay.payments === 0 ? [] : [{ id, pay: brief ? null : pay }]; });
+     },
      payIn(state, id, brief = false) {
-       return state.status !== 'active' ? null : payIn(catalog, regional, state, id, (from, months, follow) => {
+-      return state.status !== 'active' ? null : payIn(catalog, regional, state, id, (from, months, follow) => {
++      return state.status !== 'active' ? null : payIn(catalog, regional, state, id, (from, months, follow, daily) => {
        const economy = from.macro ? scenarioPath(catalog.macro, from.macro, startOf(from), pathMonths(from, months, 'consensus'), 'consensus') : null;
 -      along(from, economy, months, follow, undefined, purseOf(catalog, from));
-+      // The purse of the last close is the first month's alone: an order of a later one settles on the books of its day, as it will in the game.
-+      along(from, economy, months, (copy) => { projector.drive(economy); return follow(copy); }, undefined, purseOf(catalog, from));
++      // The purse of the last close is the first month's: where asked, an order of a later one settles on the books of its day, as it will in the game. Set after `follow`, which may ask of an order by a play of its own.
++      along(from, economy, months, (copy) => { const enough = follow(copy); if (daily) projector.drive(economy); return enough; }, undefined, purseOf(catalog, from));
        }, (copy, patch) => this.submitDecisions(copy, patch).ok, (patch) => { const { ok, issues } = this.submitDecisions({ ...state }, patch); return ok ? null : (issues[0]?.reason ?? 'Authority unavailable'); }, brief);
      },
      groupMoney(state) {
