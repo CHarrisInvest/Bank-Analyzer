@@ -1679,6 +1679,116 @@ index 6090641c..0721ccbf 100644
    return submit(s, { id, action, month: s.meta.monthIndex });
  }
  const reload = (s: GameState) => engine.load(engine.save(s));
+diff --git a/denovo/packages/sim/test/launch-terms-form.test.ts b/denovo/packages/sim/test/launch-terms-form.test.ts
+index 373f6c4a..97bffd88 100644
+--- a/denovo/packages/sim/test/launch-terms-form.test.ts
++++ b/denovo/packages/sim/test/launch-terms-form.test.ts
+@@ -1,6 +1,5 @@
+ import { authority, bankConfig, beyondUsual, companiesLike, endOf, factsOf, fieldsOf, launchFieldsFrom, launchForm, launchTerms, termAt, termsHold, usualAt, usualRoute, withTerm, type BusinessTerms, type LaunchField, type TermValue } from '@denovo/config';
+ import { describe, expect, it } from 'vitest';
+-import { startsAgain } from '../src/businesses/lifecycle';
+ import { proposedTerms } from '../src/businesses/proposed-terms';
+ import { companyBench, need } from '../bin/company-lines';
+ import { stormAssets } from '../bin/insurer-market';
+@@ -191,7 +190,7 @@ describe('the form of a launch', () => {
+     for (const [name, terms] of proposals) {
+       // The case as it would stand once signed, read by the view of every agreement and by the rule a second launch meets.
+       const id = strong.businesses.next, item = { id, terms, jurisdiction: strong.setup.homeState, vote: false, signed: month, consent: month, filed: null, earliest: null, effective: null, reviews: [], extended: false, status: 'queued' as const, pending: null };
+-      const { agreements } = b.engine.partnerships({ ...strong, businesses: { ...strong.businesses, next: id + 1, cases: [item] } });
++      const view = b.engine.partnerships({ ...strong, businesses: { ...strong.businesses, next: id + 1, cases: [item] } }), agreements = [...view.agreements, ...view.own];
+       // A purchase is never completed, so the bank has no agreement of it to follow: what its form asks of one is not held against the view.
+       if (terms.route.mode === 'buy') {
+         expect([name, agreements]).toEqual([name, []]);
+@@ -205,28 +204,15 @@ describe('the form of a launch', () => {
+       }
+       const until = termAt(terms, end.path);
+       expect([name, dated.map((row) => row.until)]).toEqual([name, dated.map(() => until)]);
+-      const rule = agreements.some((row) => row.renewal.how === 'order') ? 'renewed' : startsAgain(terms) ? 'again' : 'once';
++      const rule = agreements.some((row) => row.renewal.how === 'order') ? 'renewed' : 'again';
+       expect([name, end.ending]).toEqual([name, rule]);
+-      expect([name, until]).toEqual([name, month + (rule === 'once' ? Number(end.max) : launchTerms.agreementMonths)]);
++      expect([name, until]).toEqual([name, month + launchTerms.agreementMonths]);
+       expect(end.risks).toContain(launchForm.endings[rule]);
+       seen.set(rule, (seen.get(rule) ?? new Set()).add(terms.line));
+     }
+-    // The longest is the form's own, and nobody is left out by mistake.
+-    expect(launchTerms.onceMonths).toBe(Math.max(...launchForm.fields.filter((field) => field.kind === 'until').map((field) => Number(field.max))));
+     expect(Object.fromEntries([...seen].map(([rule, lines]) => [rule, [...lines].sort()]))).toEqual({
+-      once: ['advisory', 'agentCards', 'brokerDealer', 'networking', 'ownCards', 'privateBanking', 'ria', 'trust'],
+-      renewed: ['cdc', 'cdcCompany', 'communityDesk', 'customerSwaps', 'investmentBank', 'merchant', 'merchantCompany', 'merchantSub', 'muniDealer', 'muniDealerCompany', 'securitization', 'securitizationOffice', 'swapOffice', 'syndications'],
++      renewed: ['advisory', 'agentCards', 'brokerDealer', 'cdc', 'cdcCompany', 'communityDesk', 'customerSwaps', 'investmentBank', 'merchant', 'merchantCompany', 'merchantSub', 'muniDealer', 'muniDealerCompany', 'networking', 'ownCards', 'privateBanking', 'ria', 'securitization', 'securitizationOffice', 'swapOffice', 'syndications', 'trust'],
+       again: ['abl', 'agency', 'correspondent_banking', 'equipment', 'fund_finance', 'leasing', 'leasingCompany', 'limitedAgency', 'localAgency', 'protection', 'warehouse_lending'],
+     });
+   });
+-
+-  it('moves no study and no figure of the catalog by the length of an agreement that ends for good', () => {
+-    for (const [name, terms] of proposals) {
+-      const end = endOf(terms);
+-      if (end?.ending !== 'once' || terms.route.mode === 'buy') continue;
+-      const five = withTerm(terms, end.path, month + launchTerms.agreementMonths);
+-      expect([name, b.engine.businessStudies(strong, terms.line, five)]).toEqual([name, b.engine.businessStudies(strong, terms.line, terms)]);
+-      expect([name, b.engine.launchReview(strong, five)]).toEqual([name, b.engine.launchReview(strong, terms)]);
+-    }
+-  });
+ });
+diff --git a/denovo/packages/sim/test/partnerships.test.ts b/denovo/packages/sim/test/partnerships.test.ts
+index 48f5c133..8ef1983d 100644
+--- a/denovo/packages/sim/test/partnerships.test.ts
++++ b/denovo/packages/sim/test/partnerships.test.ts
+@@ -1,6 +1,7 @@
+ import { bankConfig, bidFor, businessesUi, declineProgram, partnershipsUi, renewAgreement, renewProgram, type BusinessCase } from '@denovo/config';
+ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+ import type { AgreementRow, createEngine, GameState, MonthIndex, PartnershipsView } from '../src/index';
++import { endsIn } from '../src/businesses/agreement';
+ import { terminated } from '../src/businesses/agency';
+ import { withdrawn } from '../src/businesses/equipment';
+ import * as terms_ from '../src/businesses/desk-terms';
+@@ -96,9 +97,10 @@ describe.each(Object.entries(AT_WORK))('at work: %s', (line, open) => {
+   });
+   it('tells what its end and a failure would do as the rules of its line do, and offers only what the engine takes', async () => {
+     const { s, engine } = await open(), item = () => need(s.businesses.cases.find((one) => one.terms.line === line) ?? s.businesses.cases[0]);
+-    if (item().terms.merchant && !s.entityBooks?.services?.desks[0]?.history.length) {
+-      // A processor's agreement is renewed against its last statement: there is none before the first month has closed.
+-      expect(need(of(engine.partnerships(s), item().id)[0]).renewal.why).toBe('It can be renewed once the business has closed its first month.');
++    if ((item().terms.merchant ?? endsIn(item())) !== undefined && !s.entityBooks?.services?.desks[0]?.history.length) {
++      // A processor's agreement is renewed against its last statement, and a business's own once it has worked: there is neither before the first month has closed.
++      const view = engine.partnerships(s);
++      expect(need([...of(view, item().id), ...view.own][0]).renewal.why).toBe('It can be renewed once the business has closed its first month.');
+       engine.advance(s, { target: { months: 1 }, stopOn: [] });
+     }
+     tells(s, engine, item());
+diff --git a/denovo/packages/sim/test/restart.test.ts b/denovo/packages/sim/test/restart.test.ts
+index 72dd3291..7c9a7045 100644
+--- a/denovo/packages/sim/test/restart.test.ts
++++ b/denovo/packages/sim/test/restart.test.ts
+@@ -140,13 +140,20 @@ describe('a line stopped as its agreement ran out', () => {
+     expect(at().status).toBe('effective');
+   });
+ 
++  /** A business whose agreement ended as the month opened, stopped for it. */
++  async function ended(line: string) {
++    const { s, engine } = await need(DESKS[line])(), copy = structuredClone(s), { id, terms } = need(copy.businesses.cases[0]);
++    const agreement = need((terms.abl ?? terms.warehouse ?? terms.ndfi ?? terms.correspondent ?? terms.cards ?? terms.issuing ?? terms.trust ?? terms.wealth) as { expires: number } | undefined);
++    agreement.expires = copy.meta.monthIndex;
++    need(copy.businesses.cases[0]).status = 'suspended';
++    return restartOf(engine, copy, id).stands;
++  }
+   it('has none to name where the agreement cannot be renewed', async () => {
+-    for (const line of ['abl', 'warehouse_lending', 'fund_finance', 'correspondent_banking', 'agentCards', 'trust', 'privateBanking']) {
+-      const { s, engine } = await need(DESKS[line])(), copy = structuredClone(s), { id, terms } = need(copy.businesses.cases[0]);
+-      const agreement = need((terms.abl ?? terms.warehouse ?? terms.ndfi ?? terms.correspondent ?? terms.cards ?? terms.trust ?? terms.wealth) as { expires: number } | undefined);
+-      agreement.expires = copy.meta.monthIndex;
+-      need(copy.businesses.cases[0]).status = 'suspended';
+-      expect(restartOf(engine, copy, id).stands, line).toEqual(expect.arrayContaining([expect.objectContaining({ what: 'expired', agreement: null })]));
+-    }
++    for (const line of ['abl', 'warehouse_lending', 'fund_finance', 'correspondent_banking'])
++      expect(await ended(line), line).toEqual(expect.arrayContaining([expect.objectContaining({ what: 'expired', agreement: null })]));
++  }, 60_000);
++  it('names the company it is renewed with, or its own page where there is none', async () => {
++    for (const [line, key] of [['agentCards', 'cardIssuer'], ['ownCards', 'cardProcessor'], ['trust', 'own'], ['privateBanking', 'own']] as const)
++      expect(await ended(line), line).toEqual(expect.arrayContaining([expect.objectContaining({ what: 'expired', agreement: `b1.${key}`, signed: false })]));
+   }, 60_000);
+ });
 diff --git a/denovo/packages/sim/test/treasury-policies.test.ts b/denovo/packages/sim/test/treasury-policies.test.ts
 index 23725cef..c5262ac7 100644
 --- a/denovo/packages/sim/test/treasury-policies.test.ts
