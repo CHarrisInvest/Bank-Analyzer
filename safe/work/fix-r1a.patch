@@ -474,6 +474,97 @@ index 00000000..f4e0b3ff
 +    expect(shortText(of(stopped))).toBeNull();
 +  }, 30_000);
 +});
+diff --git a/denovo/apps/web/test/record-tables.test.ts b/denovo/apps/web/test/record-tables.test.ts
+index f1c86e11..f92d846c 100644
+--- a/denovo/apps/web/test/record-tables.test.ts
++++ b/denovo/apps/web/test/record-tables.test.ts
+@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
+ import * as tables from '../src/screens/corporate/record-tables';
+ import type { ReportTable } from '../src/screens/corporate/report-words';
+ import { need } from '../../../packages/sim/bin/company-lines';
++import { review } from '../../../packages/sim/src/corporate/scorecard';
+ import { BUSINESS_GAMES, marketAssets } from './business-games';
+ 
+ /** The records of Corporate in words (Stage 35, F1b): no figure without a name and a unit, no code of the engine's. */
+@@ -92,6 +93,31 @@ describe('each code', () => {
+ it('the other banks’ fees, kept in dollars, are told in cents like every amount', () => {
+   for (const { engine, game } of games) { const { reports } = engine.valuation(game), [table] = tables.peerTables(reports); expect(table?.rows.map((row) => row['Their fees a year'])).toEqual(reports.toReversed().map((r) => Math.round(r.fees * 100))); }
+ });
++it('what the agency read of a bank is told in the units it is kept in, under names that say what it is', () => {
++  const { engine, game } = need(games[0]), r = engine.ratings(game).bank, input = need(r.current).card.input, last = need(game.summaries.findLast((one) => one.month === r.current?.through)), read = need(tables.scoreTables(r)[1]), of = (rows: ReportTable['rows'], line: string) => need(rows.find((row) => row['Line'] === line));
++  // The agency's assets are in dollars, the bank's own in cents.
++  expect(input.assets).toBe(last.totalAssets / 100);
++  expect(of(read.rows, 'Assets')['Figure']).toBe(`$${Math.round(last.totalAssets / 100).toLocaleString('en-US')}`);
++  expect(of(read.rows, 'Its largest kind of loans, of all loans')['Figure']).toBe(`${(need(input.concentration ?? undefined) * 100).toFixed(1)}%`);
++  expect(of(read.rows, 'Kinds of loans it holds')['Figure']).toBe(String(input.businesses));
++  expect(of(read.rows, 'Months with a profit, of the months it has')['Figure']).toMatch(/%$/);
++  const scale = need(tables.methodTables()[2]).rows;
++  expect(of(scale, 'Assets')).toMatchObject({ Weakest: '$100,000,000', Strongest: '$50,000,000,000' });
++  expect([ratings.bounds.assets, of(scale, 'Liquid assets to money that may leave')]).toEqual([[1e8, 5e10], { Line: 'Liquid assets to money that may leave', Weakest: '0.50x', Strongest: '1.50x' }]);
++  // The economy only takes points off, so it has no place on a scale from none to all of them.
++  expect(scale.some((row) => row['Line'] === corporateRecordsUi.inputs['cycle'])).toBe(false);
++});
++it('says how a rating follows from its points, a step at a time, in the figures the agency uses', () => {
++  const says = tables.ratingSays(), top = ratings.scale.findIndex(([grade]) => grade === 'BBB-'), better = top - 2;
++  expect(says).not.toMatch(/[{}_]|undefined|NaN/);
++  // The sentence is held to the rule itself: up one step and only after a quarter that pointed higher, down one step, or up to three from two too high or under stress.
++  expect([review(top, false, better, 0).grade, review(top, true, better, 0).grade, review(better, false, better + 1, 0).grade, review(better, false, better + 5, 0).grade, review(better, false, better + 1, ratings.stress).grade - better]).toEqual([top, top - 1, better + 1, better + ratings.stressSteps, 1]);
++  expect(says).toContain('It rises one step in a quarter, and only where the quarter before pointed higher already. It falls one step, or up to 3 at once where it stands 2 or more too high or banks are under stress.');
++  expect(says).toContain('With under 12 months of results it is BB at best.');
++  expect(says).toContain('bring it to D at once');
++  expect(says).toContain('up to 6 points, all of them where it stands 5% under its trend, and failures of banks up to 7.');
++  expect(tables.pointsOf(88.930855)).toBe(88.9);
++});
+ it('what a value is made of adds up: earnings before and after tax, and what shareholders ask for', () => {
+   for (const { engine, game } of games) {
+     const [earns, asks] = tables.valueTables(engine.valuation(game).current), at = (name: string) => Number(earns?.rows.find((row) => row['Line'] === name)?.['Amount']);
+diff --git a/denovo/apps/web/test/storm-truth.test.tsx b/denovo/apps/web/test/storm-truth.test.tsx
+new file mode 100644
+index 00000000..2dac084a
+--- /dev/null
++++ b/denovo/apps/web/test/storm-truth.test.tsx
+@@ -0,0 +1,41 @@
++import { businessesUi, riskLinesUi } from '@denovo/config';
++import type { GameState, MonthRef } from '@denovo/sim';
++import { renderToStaticMarkup } from 'react-dom/server';
++import { describe, expect, it } from 'vitest';
++import { need } from '../../../packages/sim/bin/company-lines';
++import { waitingOf } from '../src/home-words';
++import { askRows } from '../src/risk-lines';
++import { answersOf, stageOf } from '../src/screens/businesses/words';
++import { Storms } from '../src/screens/economy/Storms';
++import { stormAssets, stormGame } from './storm-games';
++
++/** A storm that shuts the head office, told alike on Disasters, on the page of a business and on Home (Stage 35, corrections of parts F to H). */
++const textOf = (node: React.ReactNode) => renderToStaticMarkup(node).replace(/<[^>]*>/g, ' ').replaceAll('&#x27;', '’').replace(/\s+/g, ' ').trim();
++const nowOf = (s: GameState): MonthRef => ({ period: s.meta.monthIndex, year: 2026 + Math.floor((6 + s.meta.monthIndex) / 12), monthOfYear: ((6 + s.meta.monthIndex) % 12) + 1 });
++
++describe('the pages of a storm', () => {
++  it('say one thing of a business the storm will stop as they and its page do: open now, still, and to be started again once its people are back', async () => {
++    const { engine, game } = need(stormGame(await stormAssets(), 'STORM-3', (e, s) => e.shocks(s).headOffice !== null && s.businesses.cases[0]?.status === 'effective')), back = need(engine.shocks(game).headOffice), step = () => engine.advance(game, { target: { months: 1 }, stopOn: [] });
++    const dealer = () => { const view = engine.businesses(game), one = need(view.cases[0]); return { stage: stageOf(one).name, working: need(answersOf(view, one).find((row) => row.asks === 'Working')).why, waits: waitingOf(view).answers.map((row) => row.id) }; }, asks = () => askRows(engine.partnerships(game), engine.shocks(game).headOffice, nowOf(game)), { stops, still } = businessesUi.headOffice, month = '{month}';
++    const [before = '', after = ''] = stops.split(month);
++    // The storm's own month: nothing is to be done yet, and nothing says it is stopped already.
++    expect(dealer()).toEqual({ stage: 'Open', working: still, waits: [] });
++    expect(need(asks()[0]).says.startsWith(before) && need(asks()[0]).says.endsWith(after)).toBe(true);
++    step();
++    expect(need(game.businesses.cases[0]).status).toBe('suspended');
++    while (game.meta.monthIndex < back) { expect(dealer()).toMatchObject({ stage: 'Stopped', waits: [1] }); expect(need(asks()[0]).says).toMatch(/^Stopped until/); step(); }
++    expect([dealer().stage, dealer().waits, need(asks()[0]).now]).toEqual(['Stopped', [1], true]);
++  }, 60_000);
++  it('speak of the rest only beside one that is to be started again', async () => {
++    const { engine, game } = need(stormGame(await stormAssets(), 'STORM-3', (e, s) => e.shocks(s).headOffice !== null)), p = engine.partnerships(game), offices = game.premises.offices.map((one) => ({ ...one, label: 'Pecan County, TX' })) as never, places = [{ name: 'Pecan County', state: 'TX' }, { name: 'Alder County', state: 'TX' }, { name: 'Birch County', state: 'OK' }] as never;
++    const says = (partnerships: typeof p) => textOf(<Storms shocks={engine.shocks(game)} partnerships={partnerships} offices={offices} places={places} now={nowOf(game)} />), { asks } = riskLinesUi, { alone } = businessesUi.headOffice;
++    // The card program alone, which asks for no restart; the dealer alone; and no business at all.
++    const cards = p.businesses.filter((one) => one.line === 'agentCards'), none = p.relied.map((row) => ({ ...row, restarts: [], waiting: [] }));
++    expect([says(p).includes(asks.noteDown), says(p).includes(alone)]).toEqual([true, false]);
++    const left = says({ ...p, businesses: cards, relied: none });
++    expect([left.includes(asks.none), left.includes(asks.noteDown), left.includes(alone)]).toEqual([true, false, true]);
++    expect(says({ ...p, businesses: p.businesses.filter((one) => one.line === 'muniDealer') })).not.toContain(asks.noteDown);
++    const empty = says({ ...p, businesses: [], relied: none.map((row) => ({ ...row, stops: [] })) });
++    expect([empty.includes(asks.noteDown), empty.includes(alone)]).toEqual([false, false]);
++  }, 60_000);
++});
 diff --git a/denovo/packages/config/data/ui/businesses.json b/denovo/packages/config/data/ui/businesses.json
 index 4296df03..e755405c 100644
 --- a/denovo/packages/config/data/ui/businesses.json
