@@ -763,6 +763,7 @@ export { MEASURES, type Measure, type Reach, type Volume, type WayStudy } from '
 export { proposedTerms, type LaunchProposal, type ProposedTerms } from './businesses/proposed-terms';
 export { type FirstCapital, type IssueRoom, type IssuesCounted } from './businesses/issue-room';
 export { type ServiceLane } from './businesses/service-lane';
+export { LINE_LIMITS, type LineLicense, type LineLimit, type LineLimitKind, type LineRules } from './businesses/line-rules';
 export { LAUNCH_ORDERS, type LaunchAhead, type LaunchOrder, type OpeningMoney } from './businesses/launch-ahead';
 export type { BoxOffice, TreasuryMonth, TreasuryServiceRow, TreasuryView, TreasuryWait } from './businesses/treasury-view';
 export type { ServiceMonth } from './businesses/service-view';
