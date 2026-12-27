@@ -30,7 +30,8 @@ async function pick(page: Page, control: string, option: string) {
   const box = page.getByRole('combobox', { name: control, exact: true });
   await box.press('Enter');
   await expect(page.getByRole('option').first()).toBeVisible();
-  await page.keyboard.type(option);
+  // At a person's pace: the list moves the focus a moment after each key, and letters that all come before it leave it on the first match.
+  await page.keyboard.type(option, { delay: 25 });
   await expect(page.getByRole('option', { name: option, exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(box).toHaveText(option);
