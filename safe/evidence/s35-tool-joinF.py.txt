@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""join.py BASE NEW: joins NEW's changes since BASE onto side/join-E. Clashes in the lists of families keep both sides' lines; any other clash is left for reading."""
+import subprocess as sp, re, sys, os
+SP='/tmp/claude-0/s/549235183359/scratchpad'; W=SP+'/side/join-F'
+g=lambda *a,ok=(0,):(lambda r:(r.stdout,r.returncode) if r.returncode in ok else sys.exit(r.stdout+r.stderr))(sp.run(('git',)+a,cwd=W,capture_output=True,text=True))
+g('add','-A'); mine=g('write-tree')[0].strip(); c=g('commit-tree',mine,'-p','HEAD','-m','join')[0].strip()
+out,code=g('merge-tree','--write-tree','--merge-base='+sys.argv[1],c,sys.argv[2],ok=(0,1)); tree=out.split('\n')[0]
+print('was',mine); print('\n'.join(l for l in out.split('\n') if l.startswith('CONFLICT')) or 'no clash')
+g('read-tree','-u','--reset',tree)
+LISTS=('families.ts','family-views.ts','src/index.ts','business-games.ts','business-games.test.ts')
+X=re.compile(r"<<<<<<< [^\n]*\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n",re.S)
+for p in sorted(set(re.findall(r'^CONFLICT \(content\): Merge conflict in (.*)$',out,re.M))):
+    s=open(W+'/'+p).read()
+    for m in X.finditer(s): print('---',p); print('mine: ',m[1][:700]); print('new:  ',m[2][:700])
+    if p.endswith(LISTS): open(W+'/'+p,'w').write(X.sub(lambda m:m[1]+m[2],s)); print('kept both in',p)
+    else: print('TO READ',p)
+p=W+'/denovo/apps/web/test/business-games.ts'; s=open(p).read(); t=re.sub(r"(\n    b\.play\(s(?:, \d+)?\);\n)(  /\*\*)",r"\1    return { engine: b.engine, game: s };\n  },\n\2",s)
+if t!=s: open(p,'w').write(t); print('closed a game in business-games.ts')
+p=W+'/denovo/packages/sim/src/businesses/family-views.ts'; s=open(p).read()
+for name in ('FamilyView','FamilyTeam'):
+    rows=re.findall(r"export type "+name+r" = ([^;]*);\n",s)
+    if len(rows)>1:
+        parts=list(dict.fromkeys(x.strip() for r in rows for x in r.split('|'))); done=False
+        def one(m,parts=parts):
+            global done
+            r='' if done else f"export type {name} = {' | '.join(parts)};\n"; done=True; return r
+        s=re.sub(r"export type "+name+r" = [^;]*;\n",one,s); print('joined',name)
+open(p,'w').write(s)
+if os.path.isdir(W+'/handoff'): import shutil,time; shutil.move(W+'/handoff',f"{SP}/s35/unused-handoff/{int(time.time())}")
+g('add','-A'); print('tree',g('write-tree')[0].strip())
