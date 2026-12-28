@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1412,
+  "sequence": 1413,
   "lock": {
     "id": "fe649dcf57b4bc27404454a4e6f6179bcbbfdfb369af4055f48ab1950c68d931",
     "started": "2026-12-27T19:03:32.629Z",
-    "heartbeat": "2026-12-28T01:19:33.430Z"
+    "heartbeat": "2026-12-28T01:41:06.927Z"
   },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
@@ -8504,6 +8504,20 @@
       "sha256": "2c11e3dc4302225a3a807f3ae1a5569acfdc34c08f6422e63d8b73e5c9a6d192"
     },
     {
+      "path": "s36-p3a-handoff.md",
+      "mode": "100644",
+      "blob": "71eaf9cfe7bdb73fc6587fecba15aa8c36b9c47e",
+      "bytes": 6299,
+      "sha256": "0d84b5c9d957d398b9662b2be16d8fb11fc038a61962b89f81b1539bc5381b08"
+    },
+    {
+      "path": "s36-p3b-handoff.md",
+      "mode": "100644",
+      "blob": "79d84708eb128c91be8ad36c807042c6cef13e4f",
+      "bytes": 6775,
+      "sha256": "ef994424586ead2b324a9704a27650a84f4a654a2801f8dae2dec478c440229f"
+    },
+    {
       "path": "tool-clock.sh.txt",
       "mode": "100644",
       "blob": "3038d3fa6a94ae5305db9424b40b90fe919e0333",
@@ -8626,7 +8640,8 @@
       "Piece 1, recheck after round 1 (27 December): FAIL: the old findings are gone; two blocking made by the round (rank of a business not set up; the handover form on a service of a service). Round 2, the last of piece 1, begun. The counter of rounds holds the most rounds of any one piece: pieces 2 and 3 have rounds of their own, at most two each, as the owner approved.",
       "Pieces 1 and 2 joined: GitHub run 52185806895 on tree 0c1bcda6: 10,862 of 10,862 unit tests, 367 of 368 browser tests; every-screen.spec.ts:123 failed once (focus of a long table at 200% on a slow machine), handed to the review of piece 2 to be traced.",
       "Piece 1, recheck after round 2 (28 December): the two findings of the round are gone; one blocking left, a sentence unchanged since 2434a8d9 (\"It may be made again at any time\" of a withdrawn proposal whose line is shut). Older than the piece: taken into piece 3 as row 32 under the owner's word on older items, reviewed there. GitHub run 52195732463 on tree 9254c6c0: PASS, 10,877 unit and 368 browser tests.",
-      "Piece 2, review (28 December): FAIL, two blocking: Apply by mouse moves the page; the focus of a long table can stay one row behind on a slow machine (older, the cause of the one failed browser test). Correction round 1 of piece 2 begun."
+      "Piece 2, review (28 December): FAIL, two blocking: Apply by mouse moves the page; the focus of a long table can stay one row behind on a slow machine (older, the cause of the one failed browser test). Correction round 1 of piece 2 begun.",
+      "Piece 3 A joined: GitHub run 52202080273 on tree c5c29034: 10,909 of 10,909 unit tests, 367 of 368 browser tests (journeys.spec.ts:326 read the list before it was drawn anew; mended in the test). Examples batch-a and dealer-example moved by row 23 alone: with that rule off dealer-example returns to the cent."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there, 138 to 149 added by parts F to H; before Stage 36 on the owner’s word: 123 (9.35.10) and 141 (9.35.78); Stage 36: 120, 142, 145, 146, 149.",
@@ -8644,8 +8659,8 @@
     "ciCheck": null,
     "nextAction": "Piece 2 under review (side/rv4); piece 3 being built (side/p3a, side/p3b); then join, review of piece 3, whole chain, W13, records, one commit. Never begin the acceptance."
   },
-  "parent": "d808ab8212e8a3ce8ca3ad2e8957bb579b5e5872",
-  "event": "heartbeat",
-  "nonce": "a2943e39-e797-4f2d-8d82-32da77ae1341",
-  "recordedAt": "2026-12-28T01:19:33.430Z"
+  "parent": "bc80fb062e9dee2d70b81a15df57550f4490a89c",
+  "event": "save",
+  "nonce": "b231c0c1-007c-44d1-9e53-ae6d459047ca",
+  "recordedAt": "2026-12-28T01:41:06.927Z"
 }
