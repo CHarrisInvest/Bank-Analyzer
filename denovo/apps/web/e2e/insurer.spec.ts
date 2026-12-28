@@ -58,12 +58,12 @@ test('sets what the insurer may write, takes it back, buys cover, appoints the g
   await expect(panel(page, insurer.cover.title)).toContainText(/Reinsurer 2 bears what each storm costs over \$500K, up to \$2\.00M more, for \$40,000 a year/);
   await expect(order(page)).toContainText('Not open now: buy cover against storms. Cover against storms is in force.');
   await order(page).getByRole('radio', { name: insurer.orders.appointment.name }).click();
-  await field(page, insurer.topics.appointment.label).fill('40');
-  await expect(order(page)).toContainText(/the agency would place 40\.0% of its new home, car and business policies here/);
+  await field(page, insurer.topics.appointment.label).fill('33.35');
+  await expect(order(page)).toContainText(/the agency would place 33\.35% of its new home, car and business policies here/);
   await button(page, insurer.orders.appointment.sign).press('Enter');
   await expect(signed(page)).toContainText('Set an agency’s appointment.');
   await play(page);
-  await changed(page, /agency places 40% of its new policies here/);
+  await changed(page, /agency places 33\.35% of its new policies here/);
   await expect(order(page).getByRole('radio', { name: insurer.orders.appointment.name })).toBeVisible();
   await button(page, 'Close it').press('Enter');
   await button(page, /^Order the closing in /).press('Enter');

@@ -24,3 +24,7 @@ export const STOPPED = 'Supplier down or head office shut';
  * to come (`at`). A line takes up its work again by itself unless its own rules ask for a restart.
  */
 export const interrupted = (state: State, id: number, at: number = state.meta.monthIndex): boolean => state.incidents.tail > 0 || stopped(state, id, at);
+/** Why an incident of the bank's own stops a line. */
+export const INCIDENT = 'Service interruption';
+/** What stops a line's work as a month opens, for the desks that write their reason down; null where nothing does. */
+export const stopReason = (state: State, id: number): string | null => (stopped(state, id) ? STOPPED : interrupted(state, id) ? INCIDENT : null);

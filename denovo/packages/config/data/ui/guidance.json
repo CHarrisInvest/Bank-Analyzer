@@ -1316,7 +1316,7 @@
         "The filings under way",
         "What is kept from being spent on it"
       ],
-      "risks": "What was already spent on filing is not given back. The line may be proposed again.",
+      "risks": "What was already spent on filing is not given back. Whether the line can be proposed again now is told by its line in the catalog.",
       "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
     },
     "businessClose": {
@@ -1394,7 +1394,7 @@
         "The owner’s cash",
         "What is left in the company for the month ahead"
       ],
-      "risks": "A company at work sends home only what it has earned and does not need. Its bills, its tax and money held for others come first, and the money waits in it while the bank or the group is short of capital.",
+      "risks": "A company at work sends home only what it has earned and does not need. Its bills, its tax and money held for others come first, and the money waits in it while the bank or the group is short of capital. What is left in one that has wound down goes home all the same.",
       "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
     },
     "businessAllocation": {
@@ -1408,12 +1408,12 @@
       "peers": "Each bank divides its common costs in its own way, so no figure of theirs is shown beside this."
     },
     "partnerRenew": {
-      "what": "An order to make an agreement with an outside company run longer, on the terms it has.",
+      "what": "An order to make the agreement a business works under run longer, on the terms it has.",
       "affects": [
         "How long the business may take new customers",
         "Whether it stops when the agreement would have ended"
       ],
-      "risks": "It can be given in any month, and costs nothing by itself. It neither lowers the risk that the company fails nor changes what it is paid. A business that has stopped because its agreement ran out must also be started again.",
+      "risks": "It can be given in any month, and costs nothing by itself. It neither lowers the risk that an outside company fails nor changes what one is paid. A business that has stopped because its agreement ran out must also be started again.",
       "peers": "Banks do not publish the agreements they sign with outside companies, so no figure of theirs is shown beside this."
     },
     "programBid": {

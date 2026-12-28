@@ -1,6 +1,6 @@
 import { economyUiConfig, guidanceConfig, type GuidanceTopic } from '@denovo/config';
 import { Button, Delta, formatMoney, SegmentedControl } from '@denovo/ui';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { changeInClosure, forecastResult } from '../forecast-result';
 import { BusinessEffect } from './BusinessEffect';
 import { EarningsBridge } from './EarningsBridge';
@@ -39,6 +39,9 @@ const HORIZONS = [
   { value: '5', label: '5 years' },
 ];
 
+/** What a player does with a page, or to its window. */
+const ACTS = ['keydown', 'pointerdown', 'wheel', 'resize'] as const;
+
 /** A change in a ratio, in percentage points. */
 const points = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value * 100).toFixed(2)} pts`;
 
@@ -65,6 +68,41 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
     setPendingDraft(pending ? applyLabel : null);
     return () => setPendingDraft(null);
   }, [pending, applyLabel, setPendingDraft]);
+  // Applying and discarding disable the button that was pressed, and the focus would fall to the top of the page: the line that says what is left to apply takes it.
+  // It stands beside the button and is seen where the page is, which stays there: the browser would scroll from a bar held at the window's foot to its place at the end of the controls.
+  const actions = useRef<HTMLDivElement>(null), left = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    if (!dirty && actions.current?.contains(document.activeElement)) left.current?.focus({ preventScroll: true });
+  }, [dirty]);
+  // On a narrow page, or with larger text, the bar is held nowhere. What goes from over it with the draft, or once the engine has answered, may take the line out of the window.
+  // It is brought back only where the player pressed a button of the bar with the line in sight and has done nothing since: a page someone reads is never moved under them.
+  useEffect(() => {
+    const bar = actions.current, over = bar?.parentElement, page = bar?.closest('main > *');
+    if (!bar || !over || !page || typeof ResizeObserver === 'undefined') return;
+    let waits = false, tall = over.offsetHeight;
+    const inSight = () => {
+      const at = left.current?.getBoundingClientRect(), seen = page.getBoundingClientRect();
+      return at !== undefined && at.top >= seen.top && at.bottom <= seen.bottom;
+    };
+    // The press itself comes before the click it makes, and the click before the draft goes.
+    const pressed = () => { waits = inSight(); }, acted = () => { waits = false; };
+    // The browser scrolls too as the height changes, to hold what is seen in its place, and tells of it before the height is measured below.
+    const scrolled = () => { if (over.offsetHeight === tall) waits &&= inSight(); };
+    const observer = new ResizeObserver(() => {
+      tall = over.offsetHeight;
+      if (waits && document.activeElement === left.current && !inSight()) left.current?.scrollIntoView({ block: 'nearest' });
+    });
+    observer.observe(over);
+    bar.addEventListener('click', pressed);
+    page.addEventListener('scroll', scrolled);
+    for (const act of ACTS) window.addEventListener(act, acted, { capture: true, passive: true });
+    return () => {
+      observer.disconnect();
+      bar.removeEventListener('click', pressed);
+      page.removeEventListener('scroll', scrolled);
+      for (const act of ACTS) window.removeEventListener(act, acted, { capture: true });
+    };
+  }, []);
   const view = closed || impact.pending ? null : impact.view;
   const closure = view?.baseline.failure || view?.changed.failure;
   // Changes too small to show are shown as none.
@@ -77,8 +115,8 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
       <div className={styles.controls}>
         {children}
         {bar ? <div className={styles.bar}>{bar}</div> : (
-          <div className={styles.bar}>
-            <p className={styles.barNote} role="status">
+          <div className={styles.bar} ref={actions}>
+            <p className={styles.barNote} role="status" ref={left} tabIndex={-1}>
               {shell?.status === 'removed' ? 'The board removed the CEO. Settings are read-only.' : closed ? 'The bank is closed. Its settings can no longer be changed.' : problem ? problem : dirty ? `Not yet in force. Select ${applyLabel} to apply these changes to ${shell ? monthName(shell.month) : 'the coming month'}.` : 'No changes to apply.'}
             </p>
             <Button onClick={onReset} disabled={!dirty}>

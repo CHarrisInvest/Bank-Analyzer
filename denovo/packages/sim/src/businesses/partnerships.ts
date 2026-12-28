@@ -23,6 +23,7 @@ import { appointments, licenseExpiry } from './agency';
 import { barOf, lineResults, NOT_SET_UP, SIGNED, type LineResult, type TryOut } from './desk-terms';
 import { inForce, labelOf } from './insurer-cover';
 import { agreedUntil, asksRestart } from './lifecycle';
+import { agreedWith, endsIn, extendedNow } from './agreement';
 import { profile } from './powers';
 import { standing } from './standing';
 
@@ -124,9 +125,16 @@ export interface ReliedRow {
   /** What its failure would cost the bank once, cents. */
   readonly cost: number;
 }
+export interface OwnAgreement {
+  readonly business: number;
+  readonly until: number;
+  readonly renewal: Renewal;
+}
 export interface PartnershipsView {
   readonly month: number;
   readonly agreements: readonly AgreementRow[];
+  /** The agreements of businesses that no outside company is part of: each is made longer on the page of its business. */
+  readonly own: readonly OwnAgreement[];
   readonly offers: readonly OfferRow[];
   readonly relied: readonly ReliedRow[];
   /** The businesses set up and at work, stopped ones among them, by number: what `relied` names. */
@@ -144,15 +152,15 @@ function contractsOf(s: GameState, b: BusinessCase): Contract[] {
   const contract = (kind: AgreementKind, companies: readonly (string | undefined)[], until: number | null, more: Partial<Contract> = {}): Contract =>
     ({ kind, companies: companies.filter((name): name is string => !!name), until, share: null, atEnd: until === null ? null : 'stops', ...more });
   const named: Contract[] = [];
-  if (t.cards) named.push(contract('cardIssuer', [t.cards.issuer], t.cards.expires, { share: { of: 'spending', part: t.cards.bps / 10_000 } }));
-  if (t.issuing) named.push(contract('cardProcessor', [t.issuing.processor, t.issuing.coBrand], t.issuing.expires, { share: kept }));
+  if (t.cards) named.push(contract('cardIssuer', [t.cards.issuer], endsIn(b) ?? null, { share: { of: 'spending', part: t.cards.bps / 10_000 }, by: 'business' }));
+  if (t.issuing) named.push(contract('cardProcessor', [t.issuing.processor, t.issuing.coBrand], endsIn(b) ?? null, { share: kept, by: 'business' }));
   if (t.merchant) {
     const desk = s.entityBooks?.services?.desks.find((d) => d.id === b.id), renewed = desk?.merchant?.action === 'renew' ? desk.merchant.expires : undefined;
     named.push(contract('merchantProcessor', [t.merchant.processor, t.merchant.network], renewed ?? desk?.history.at(-1)?.merchant?.carry.expires ?? t.merchant.expires, { share: kept, by: 'merchant' }));
   }
   if (t.lease?.vendor) named.push(contract('vendor', [t.lease.vendor.name], t.lease.vendor.expires, { share: kept, atEnd: 'windsDown' }));
-  if (t.wealth?.network && partner) named.push(contract('broker', [partner.counterparty], t.wealth.expires, { share: kept }));
-  if (t.wealth?.dealer) named.push(contract('clearing', [t.wealth.dealer.clearing], t.wealth.expires));
+  if (t.wealth?.network && partner) named.push(contract('broker', [partner.counterparty], endsIn(b) ?? null, { share: kept, by: 'business' }));
+  if (t.wealth?.dealer) named.push(contract('clearing', [t.wealth.dealer.clearing], endsIn(b) ?? null, { by: 'business' }));
   if (t.agency) {
     const { agency } = t, after = (end: number) => (appointments(agency, Math.max(end, month)).length ? 'another' : partner ? 'windsDown' : 'stops');
     named.push(contract('carrier', [agency.carrier], agency.appointmentEnd, { atEnd: after(agency.appointmentEnd) }));
@@ -167,7 +175,7 @@ function contractsOf(s: GameState, b: BusinessCase): Contract[] {
   if (t.dataServices) named.push(contract('licensor', [t.dataServices.licensor], null));
   // A partner that is none of these runs the business with the bank. The lines that settle for others and the trust department have an end of their own; the rest run as long as the business.
   if (partner && !named.some((one) => one.companies.includes(partner.counterparty)))
-    named.unshift(contract('partner', [partner.counterparty], (t.ndfi ?? t.abl ?? t.warehouse ?? t.correspondent ?? t.trust)?.expires ?? null, { share: kept }));
+    named.unshift(contract('partner', [partner.counterparty], (t.ndfi ?? t.abl ?? t.warehouse ?? t.correspondent)?.expires ?? endsIn(b) ?? null, { share: kept, ...(t.trust ? { by: 'business' } : {}) }));
   return named;
 }
 
@@ -187,13 +195,13 @@ interface OwnDesk {
   readonly pending?: { readonly renew?: { readonly expires: number } | undefined } | undefined;
 }
 
-function renewalOf(s: GameState, b: BusinessCase, { by, companies: [company = ''], until }: Contract, opened: boolean, dated: (orders: object) => string | null): Renewal {
+function renewalOf(s: GameState, b: BusinessCase, { by, companies: [company = ''], until }: Pick<Contract, 'by' | 'companies' | 'until'>, opened: boolean, dated: (orders: object) => string | null): Renewal {
   if (!by) return NO_ORDER;
-  const month = s.meta.monthIndex, service = deskOf(s, b.id), desk = by === 'merchant' ? null : (s.entityBooks?.[BOOKS[by]] as readonly OwnDesk[] | undefined)?.find((d) => d.id === b.id);
-  const signed = (by === 'merchant' ? (service?.merchant?.action === 'renew' ? service.merchant.expires : undefined) : desk?.pending?.renew?.expires) ?? null;
-  const least = Math.max(until ?? 0, month) + 1, most = month + partnershipsUi.longest, order = { by, id: b.id, company, policy: service ? { ...service.policy } : null };
+  const month = s.meta.monthIndex, service = deskOf(s, b.id), desk = by === 'merchant' || by === 'business' ? null : (s.entityBooks?.[BOOKS[by]] as readonly OwnDesk[] | undefined)?.find((d) => d.id === b.id);
+  const signed = (by === 'business' ? extendedNow(b, month) : by === 'merchant' ? (service?.merchant?.action === 'renew' ? service.merchant.expires : undefined) : desk?.pending?.renew?.expires) ?? null;
+  const least = Math.max(until ?? 0, month) + 1, most = month + partnershipsUi.longest, order: AgreementOrder = by === 'business' ? { by, id: b.id, company: agreedWith(b), policy: null } : { by, id: b.id, company, policy: service ? { ...service.policy } : null };
   const proposed = Math.min(most, Math.max(least, month + launchTerms.agreementMonths));
-  const why = signed !== null || b.pending || desk?.pending || service?.merchant ? SIGNED : !opened ? NOT_SET_UP : by === 'merchant' && !service?.history.length ? NOT_CLOSED : least > most ? LONG_ENOUGH : dated(renewAgreement(order, proposed));
+  const why = signed !== null || b.pending || desk?.pending || service?.merchant ? SIGNED : !opened ? NOT_SET_UP : (by === 'merchant' || by === 'business') && !service?.history.length ? NOT_CLOSED : least > most ? LONG_ENOUGH : dated(renewAgreement(order, proposed));
   return { how: 'order', why, signed, program: null, agreement: { order, least, most, proposed } };
 }
 
@@ -280,17 +288,21 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
 
   // One its state has taken over is wound up, whatever its status says until the next month: nothing starts it again, and its agreements end with it.
   const seized = (b: BusinessCase) => known.get(b.id)?.seized ?? false, startsAgain = (b: BusinessCase) => asksRestart(b) && !seized(b);
-  const agreements: AgreementRow[] = [], offers: OfferRow[] = [];
+  const agreements: AgreementRow[] = [], offers: OfferRow[] = [], dated = (orders: object) => barOf(tryOut(stamped(orders, month)));
+  const own = alive.flatMap((b): OwnAgreement[] => {
+    const until = endsIn(b);
+    return until === undefined || agreedWith(b) !== null || b.status === 'runoff' ? [] : [{ business: b.id, until, renewal: renewalOf(s, b, { by: 'business', companies: [], until }, !!known.get(b.id)?.opened, dated) }];
+  });
   for (const b of alive) {
     const at = known.get(b.id), opened = !!at?.opened, { terms: t } = b;
     const license = t.agency || t.insurer || t.titleCompany ? licenseExpiry(b, month) : null, relied = companiesOf(s, b, month);
-    const shared = { business: b.id, line: t.line, subject: null, license, again: at?.again ?? true, restarts: startsAgain(b) };
+    const shared = { business: b.id, line: t.line, subject: null, license, again: true, restarts: startsAgain(b) };
     for (const one of contractsOf(s, b)) {
       const { kind, companies, share, until, atEnd } = one;
       const review = kind === 'broker' ? t.wealth?.network?.review : undefined, desk = review && deskOf(s, b.id), due = desk && review ? desk.paid + review.afterMonths + 1 : null;
       const lost = kind === 'swapDealer' && companies.some(gone);
       agreements.push({
-        ...shared, key: `b${String(b.id)}.${kind}`, kind, companies, share, until, atEnd, renewal: lost || seized(b) ? NO_ORDER : renewalOf(s, b, one, opened, (orders) => barOf(tryOut(stamped(orders, month)))),
+        ...shared, key: `b${String(b.id)}.${kind}`, kind, companies, share, until, atEnd, renewal: lost || seized(b) ? NO_ORDER : renewalOf(s, b, one, opened, dated),
         stage: seized(b) ? 'ending' : opened || b.status !== 'effective' ? (STAGES[b.status] ?? 'coming') : 'coming', earned: resultOf(b),
         failure: OWN.includes(kind) ? 'own' : companies.some((name) => relied.includes(name)) ? 'relied' : 'none', failed: lost, succeeded: !lost && companies.some(gone),
         back: backOf(companies), review: review && due !== null && due >= month ? { month: due, least: review.minimumAssets, now: desk?.history.at(-1)?.wealth?.providerAssets ?? 0 } : null, cover: null,
@@ -314,7 +326,7 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
 
   const working = alive.filter((b) => COUNTED.includes(b.status) && openedIn(s, b.id) !== undefined);
   return {
-    month, agreements, offers, businesses: working.map((b) => ({ id: b.id, line: b.terms.line, stopped: b.status === 'suspended' })),
+    month, agreements, own, offers, businesses: working.map((b) => ({ id: b.id, line: b.terms.line, stopped: b.status === 'suspended' })),
     relied: suppliers.map(({ name, platform, lines, back, failed }): ReliedRow => {
       // Every line runs on the bank's core. A service that is part of another business stops with it, and is not named beside it.
       const stops = working.filter((b) => (platform === 'core' ? !profile(c, b.terms.line).addonOf : lines.includes(b.id))), restarts = stops.filter(startsAgain);

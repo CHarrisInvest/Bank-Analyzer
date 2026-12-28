@@ -1,6 +1,7 @@
 import type { CountyHazards, DisasterTable } from '@denovo/sim';
 import { ColumnChart, DataTable, Field, Panel, Select, formatNumber, type DataColumn } from '@denovo/ui';
 import { useEffect, useMemo, useState } from 'react';
+import { TALL_LIST_HEIGHT } from '../../components/table-room';
 import type { Place } from '../../data/assets';
 import { useGameData } from '../../data/use-game-data';
 import { useGame } from '../../state/game';
@@ -157,21 +158,19 @@ export function DisastersScreen() {
       </div>
       <div className={styles.split}>
         <Panel title={`Chance of a damaging event by county, ${monthName}`} flush>
-          <div className={styles.tableBox}>
-            <DataTable
-              label="Disaster chances by county"
-              rows={rows}
-              columns={tableColumns}
-              rowId={(row) => String(row.index)}
-              selectedId={String(index)}
-              onSelect={(_, row) => setSelected(row.index)}
-              defaultView={{ sort: [{ id: 'anyMonth', desc: true }], hidden: ['hail', 'winterWeather', 'coastalFlood'], filter: '' }}
-              filterPlaceholder="Filter by county or state"
-              exportName="disaster-chances"
-              emptyText="No county matches the filter."
-              height="100%"
-            />
-          </div>
+          <DataTable
+            label="Disaster chances by county"
+            rows={rows}
+            columns={tableColumns}
+            rowId={(row) => String(row.index)}
+            selectedId={String(index)}
+            onSelect={(_, row) => setSelected(row.index)}
+            defaultView={{ sort: [{ id: 'anyMonth', desc: true }], hidden: ['hail', 'winterWeather', 'coastalFlood'], filter: '' }}
+            filterPlaceholder="Filter by county or state"
+            exportName="disaster-chances"
+            emptyText="No county matches the filter."
+            height={TALL_LIST_HEIGHT}
+          />
         </Panel>
         {place && detail?.view ? <CountyDetail place={place} view={detail.view} monthOfYear={month} /> : null}
       </div>

@@ -46,7 +46,7 @@ export const BUSINESS_GAMES = {
     return { engine: b.engine, game: s };
   },
   /** A bank whose loan syndication, built from nothing, waited longer for its opening than the board's approval lasts: it is to be renewed. */
-  expired: (assets, before = false) => {
+  expired: (assets, before = false, ahead = 0) => {
     const b = bench(bankConfig, true, assets);
     const s = b.opening();
     const terms = b.engine.launchProposal(s, 'syndications', 'build')?.terms;
@@ -55,8 +55,8 @@ export const BUSINESS_GAMES = {
     for (let month = 0; s.businesses.cases.at(-1)?.status !== 'expired'; month++) {
       if (month > 12) throw new Error('its approval never ran out');
       const mine = s.businesses.cases.at(-1);
-      // `before`: as the month opens in which it runs out, unless it is renewed.
-      if (before && mine?.status === 'building' && mine.earliest === s.meta.monthIndex) break;
+      // `before`: as the month opens in which it runs out, unless it is renewed; or so many months `ahead` of that.
+      if (before && mine?.status === 'building' && mine.earliest === s.meta.monthIndex + ahead) break;
       b.play(s);
     }
     return { engine: b.engine, game: s };
@@ -210,7 +210,7 @@ export const BUSINESS_GAMES = {
     }
     return { engine: b.engine, game: s };
   },
-  /** A bank that has closed its treasury management for good, with nothing of that desk left, and was then refused a trust department by its regulator. */
+  /** A bank that has closed its treasury management, with nothing of that desk left, and was then refused a trust department by its regulator. */
   refused: (assets) => {
     const b = companyBench(bankConfig, true, assets);
     const s = b.opening(), [treasury = 0] = b.authorize(s, { id: 'treasury', terms: need(b.engine.launchProposal(s, 'treasury', 'build')).terms, capital: 0 });
@@ -230,6 +230,27 @@ export const BUSINESS_GAMES = {
       s.supervision.ratings.fill(5);
       b.play(s);
     }
+    return { engine: b.engine, game: s };
+  },
+  /**
+   * A bank that had two lines before: its second card program is at work beside the record of the first, whose cardholders were handed on; and its
+   * treasury management is over, but a service that worked through it was never closed, so that the line waits for that.
+   */
+  twice: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening(), order = (id: number, counterparty: string) => ({ action: 'transfer' as const, id, month: s.meta.monthIndex, counterparty, cost: 100_000 });
+    b.sign(s, { modes: { staffing: 'manual' } });
+    const [treasury = 0, cards = 0] = enter(b, s, ['treasury', 'build'], ['agentCards', 'partner']);
+    enter(b, s, ['lockbox', 'build']);
+    for (const id of [treasury, cards]) b.sign(s, b.act(s, 'runoff', id));
+    b.play(s);
+    for (let month = 0; [treasury, cards].some((id) => !b.view(s, id).standing.finished); month++) {
+      if (month > 8) throw new Error('they never wound down');
+      for (const patch of [{ treasury: order(treasury, 'successor 1') }, { cardTransfer: order(cards, need(b.caseOf(s, cards).terms.cards).issuer) }]) b.engine.submitDecisions(s, patch);
+      b.play(s);
+    }
+    enter(b, s, ['agentCards', 'partner']);
+    b.play(s, 3);
     return { engine: b.engine, game: s };
   },
   /** A bank that has proposed five lines at once, a month before their answers fall due: this seed has the first of them, on the card program, refused. */
@@ -448,7 +469,7 @@ export const BUSINESS_GAMES = {
 } satisfies Record<string, (assets: EngineAssets) => Played>;
 export type BusinessGame = keyof typeof BUSINESS_GAMES;
 /** Those played on data whose counties have clients for the businesses that serve them for a fee (`marketAssets(true)`): a save opens on the data it was made with alone. */
-export const WITH_CLIENTS: ReadonlySet<BusinessGame> = new Set<BusinessGame>(['fiduciary', 'brokers', 'licensed', 'lenders', 'served', 'insured', 'owingClients']);
+export const WITH_CLIENTS: ReadonlySet<BusinessGame> = new Set<BusinessGame>(['twice', 'fiduciary', 'brokers', 'licensed', 'lenders', 'served', 'insured', 'owingClients']);
 export interface Played {
   readonly engine: Engine;
   readonly game: GameState;

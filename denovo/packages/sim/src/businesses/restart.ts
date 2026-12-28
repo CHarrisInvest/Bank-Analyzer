@@ -15,8 +15,10 @@ import { deskAt, owedBefore } from './companies';
 import { servicesHeld } from './data-services';
 import { FINDINGS, type Finding } from './findings';
 import { stopsOf, undone } from './intake';
+import { barMet } from './line-history';
 import { AGREEMENTS, asksRestart, lockBars, merchantBar, partnerGone, submitBusiness } from './lifecycle';
 import type { AgreementKind } from './partnerships';
+import { agreedWith, endsIn, extendedNow } from './agreement';
 import { insurersMoney } from './title-company';
 
 export interface Stand {
@@ -26,6 +28,8 @@ export interface Stand {
   readonly why: string;
   /** The first month of the game it no longer stands, where it ends by itself or has an answer due; null where the player mends it. */
   readonly until: number | null;
+  /** Set on an agreement or a license that ends in the month to be played, and has not run out before it. */
+  readonly due?: true;
   /** The companies that are down. */
   readonly companies: readonly string[];
   /** For an agreement that has run out: the row of Partnerships where it is renewed; null where it cannot be. */
@@ -43,6 +47,8 @@ export interface Restart {
   readonly stands: readonly Stand[];
 }
 
+/** An agreement with nobody outside, which its business makes longer on its own page. */
+export const OWN = 'own';
 /** The kind of agreement of each line that is renewed by an order: the row of Partnerships it is renewed in. */
 const RENEWED: readonly (readonly [keyof BusinessCase['terms'], AgreementKind])[] = [
   ['merchant', 'merchantProcessor'], ['syndication', 'panel'], ['underwriter', 'clearing'], ['swap', 'swapDealer'], ['arranger', 'poolCompanies'], ['community', 'communitySource'],
@@ -52,9 +58,13 @@ export function moneyOf(c: Catalog, s: GameState, id: number): number {
   const child = s.entityBooks?.children.find((x) => x.scope === id);
   return child ? Math.max(0, ledgerBalance(c, child.ledger, c.roles.cash) - insurersMoney(s.entityBooks, id) - servicesHeld(s.entityBooks, id)) : 0;
 }
+/** The row of an agreement the business itself makes longer: by its company, or its own page where it has none (`own`). */
+const extendedAs = ({ terms: { cards, issuing, trust, wealth } }: Pick<BusinessCase, 'terms'>): AgreementKind | null =>
+  cards ? 'cardIssuer' : issuing ? 'cardProcessor' : wealth?.network ? 'broker' : wealth?.dealer ? 'clearing' : trust ? 'partner' : null;
 /** That row, by its key; null for a line whose agreement no order renews. */
 export function agreementOf({ id, terms }: Pick<BusinessCase, 'id' | 'terms'>): string | null {
   const by = RENEWED.find(([key]) => terms[key]);
+  if (endsIn({ terms }) !== undefined) return `b${String(id)}.${agreedWith({ terms }) === null ? OWN : (extendedAs({ terms }) ?? OWN)}`;
   return by ? `b${String(id)}.${by[1]}` : null;
 }
 /** The bars that say what is told here with its month and its remedy. */
@@ -71,12 +81,12 @@ function standsOf(c: Catalog, regional: RegionalModel | null, s: GameState, b: B
 
   // What it rests on, and whether that can be made longer.
   const agreement = agreementOf(b);
-  const ends = t.merchant ? (statement?.expires ?? t.merchant.expires) : AGREEMENTS.some((key) => t[key]) && !t.insurer && !t.titleCompany ? desk?.expires : (t.ndfi ?? t.abl ?? t.warehouse ?? t.correspondent ?? t.trust ?? t.wealth ?? t.issuing ?? t.cards)?.expires;
-  const signed = t.merchant ? service?.merchant?.action === 'renew' : !!desk?.pending?.renew;
-  if (findings.has('expired') || (ends !== undefined && ends <= month && !(t.community && signed))) add('expired', FINDINGS.expired, { agreement, signed });
+  const ends = t.merchant ? (statement?.expires ?? t.merchant.expires) : AGREEMENTS.some((key) => t[key]) && !t.insurer && !t.titleCompany ? desk?.expires : (t.ndfi ?? t.abl ?? t.warehouse ?? t.correspondent)?.expires ?? endsIn(b, month - 1);
+  const signed = t.merchant ? service?.merchant?.action === 'renew' : !!desk?.pending?.renew || extendedNow(b, month) !== null;
+  if (findings.has('expired') || (ends !== undefined && ends <= month && !(t.community && signed))) add('expired', FINDINGS.expired, { agreement, signed, ...(ends === month ? { due: true } : {}) });
   if (t.agency || t.insurer || t.titleCompany) {
     const filed = b.relicensing?.at(-1);
-    if (licenseExpiry(b, month) <= month) add(filed?.granted === null ? 'licenseFiled' : 'license', 'Its license has run out.', { until: filed?.granted === null ? filed.due : null });
+    if (licenseExpiry(b, month) <= month) add(filed?.granted === null ? 'licenseFiled' : 'license', 'Its license has run out.', { until: filed?.granted === null ? filed.due : null, ...(licenseExpiry(b, month) === month ? { due: true } : {}) });
   }
   // What it relies on, and what happened to it.
   const down = downFor(s, id), suppliers = (s.shocks?.suppliers ?? []).filter((row) => down.includes(row.name) && month < row.until), offices = (s.shocks?.headOffice ?? []).filter((row) => row.month < month && month < row.until);
@@ -88,7 +98,7 @@ function standsOf(c: Catalog, regional: RegionalModel | null, s: GameState, b: B
   // What its own rules found at the last close.
   for (const what of findings) if (what !== 'expired' && what !== 'interrupted') add(what, FINDINGS[what], what === 'unpaid' ? { owed: owedBefore(s, id, month), holds: moneyOf(c, s, id) } : {});
   // What bars it as it would a launch: its owner's standing, its own capital, the bank's programs.
-  for (const why of new Set(lockBars(c, regional, s, b, 'restart'))) if (!TOLD.has(why)) add('other', why);
+  for (const why of new Set(lockBars(c, regional, s, b, 'restart'))) if (!TOLD.has(why)) add('other', barMet(c, s, b, why));
   return stands;
 }
 

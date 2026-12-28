@@ -70,10 +70,12 @@ describe('the parts of the company as the screen has them', () => {
 
   it('tells a business from one of the same line that was closed before it', () => {
     const { engine, game } = played('processing'), view = shown(engine, game, { cut: 'product' }), now = monthOf(game);
-    const own = need(view.rows.find((row) => row.kind === 'business' && row.part === null)), rows = [{ ...own, key: 'business.9', business: 9 }, own];
+    const own = need(view.rows.find((row) => row.kind === 'business' && row.part === null)), rows = [{ ...own, key: 'business.9', business: 9, rank: 2 }, own];
     const name = rowName(own, view, now);
-    expect(rowNames({ ...view, rows }, now)).toEqual([`${name}, second`, `${name}, first`]);
-    expect(rowNames({ ...view, rows: [own] }, now)).toEqual([name]);
+    expect(rowNames({ ...view, rows }, now)).toEqual([`Second: ${name}`, `First: ${name}`]);
+    expect([own.rank, rowNames({ ...view, rows: [own] }, now)]).toEqual([1, [name]]);
+    // The first gone from the period, the second and the third keep their places.
+    expect(rowNames({ ...view, rows: [{ ...own, business: 12, rank: 4 }, { ...own, business: 9, rank: 2 }] }, now)).toEqual([`Number 4: ${name}`, `Second: ${name}`]);
   });
 
   it('tells two companies of one line apart by when they were formed', () => {

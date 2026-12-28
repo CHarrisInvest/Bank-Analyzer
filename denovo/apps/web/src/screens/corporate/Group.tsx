@@ -12,7 +12,7 @@ import { useAsk, useKept } from '../../state/use-ask';
 import { useView } from '../../state/use-view';
 import { SignOrder } from '../businesses/Orders';
 import { useSaid } from '../businesses/use-said';
-import { lineName, pageLink, stageOf, type Business, type BusinessesView } from '../businesses/words';
+import { companyName, pageLink, stageOf, type Business, type BusinessesView } from '../businesses/words';
 import table from '../decision-table.module.css';
 import { Await, css } from './display';
 import { Ticket } from './Ticket';
@@ -68,7 +68,7 @@ export function Companies({ org, view, cases }: { readonly org: Org; readonly vi
               const found = cases.find((x) => x.id === one.id);
               return (
                 <tr key={one.id}>
-                  <th scope="row"><a href={pageLink(one.id)}>{lineName(one.line)}</a></th>
+                  <th scope="row"><a href={pageLink(one.id)}>{companyName(cases, one)}</a></th>
                   <td>{ownerName(one)}</td>
                   <td>{one.formed ? (found ? stageOf(found).name : '') : say.unformed}</td>
                   <td className={table.num}>{one.formed ? about(one.cash) : ''}</td>
@@ -145,8 +145,8 @@ export function Owed({ view, active, now, reset }: { readonly view: GroupMoney; 
   );
 }
 
-function Row({ company, draft, put, asked }: { readonly company: GroupCompany; readonly draft: Drafted; readonly put: (draft: Drafted) => void; readonly asked: boolean }) {
-  const { money: say } = words, texts = roomTexts(company), open = texts.filter((one) => one.open), { text, wrong } = sumOf(company, draft), exact = draft.act ? company.orders[draft.act]?.exact : false, name = lineName(company.line), row = useRef<HTMLTableCellElement>(null);
+function Row({ company, name, draft, put, asked }: { readonly company: GroupCompany; readonly name: string; readonly draft: Drafted; readonly put: (draft: Drafted) => void; readonly asked: boolean }) {
+  const { money: say } = words, texts = roomTexts(company), open = texts.filter((one) => one.open), { text, wrong } = sumOf(company, draft), exact = draft.act ? company.orders[draft.act]?.exact : false, row = useRef<HTMLTableCellElement>(null);
   useEffect(() => { if (asked) row.current?.focus(); }, [asked]);
   return (
     <tr>
@@ -168,7 +168,7 @@ function Row({ company, draft, put, asked }: { readonly company: GroupCompany; r
 }
 
 /** Every business that can be given money or give any, in one form: the orders of a month are one batch. */
-export function MoneyForm({ view, active, now }: { readonly view: GroupMoney; readonly active: boolean; readonly now: MonthRef }) {
+export function MoneyForm({ view, cases, active, now }: { readonly view: GroupMoney; readonly cases: readonly Business[]; readonly active: boolean; readonly now: MonthRef }) {
   const { money: say } = words, [drafts, setDrafts] = useState<ReadonlyMap<number, Drafted>>(new Map()), asked = useRouterState({ select: (s) => (s.location.search as Readonly<Record<string, unknown>>)['with'] }), signed = view.signed.length > 0, { line, say: sayDone } = useSaid(now, signed), { orders, over } = batchOf(view, drafts), topic = guidanceConfig.controls['groupMoney'];
   return (
     <Panel title={say.title} flush>
@@ -193,7 +193,7 @@ export function MoneyForm({ view, active, now }: { readonly view: GroupMoney; re
             </thead>
             <tbody>
               {view.companies.map((company) => (
-                <Row key={company.id} company={company} asked={String(asked) === String(company.id)} draft={active ? (drafts.get(company.id) ?? NOTHING) : NOTHING} put={(draft) => setDrafts((all) => new Map(all).set(company.id, draft))} />
+                <Row key={company.id} company={company} name={companyName(cases, company)} asked={String(asked) === String(company.id)} draft={active ? (drafts.get(company.id) ?? NOTHING) : NOTHING} put={(draft) => setDrafts((all) => new Map(all).set(company.id, draft))} />
               ))}
             </tbody>
           </table>
@@ -214,7 +214,7 @@ export function MoneyForm({ view, active, now }: { readonly view: GroupMoney; re
 export function Chart({ org }: { readonly org: Org }) {
   const cases = useView((engine) => engine.businesses(), []), { group: say } = words;
   const formed = (cases?.cases ?? []).filter((one) => one.entity && !(one.standing.finished && one.entity.cash === 0)), under = (owner: number) => formed.filter((one) => one.entity?.owner === owner);
-  const list = (all: readonly Business[]) => all.map((one) => <li key={one.id}>{lineName(one.terms.line)}</li>), bank = <li>{org.bankName}{under(1).length > 0 ? <ul>{list(under(1))}</ul> : null}</li>;
+  const list = (all: readonly Business[]) => all.map((one) => <li key={one.id}>{companyName(cases?.cases ?? [], { id: one.id, line: one.terms.line })}</li>), bank = <li>{org.bankName}{under(1).length > 0 ? <ul>{list(under(1))}</ul> : null}</li>;
   return (
     <ul className={cx(table.plainText, css.tree)} aria-label="Who owns whom">
       <li>
@@ -238,7 +238,7 @@ export function Group({ org, active, reset }: { readonly org: Org; readonly acti
           <HeldBack org={org} view={view} needing={needing} now={now} />
           <Owed view={view} active={active} now={now} reset={reset} />
           <SignedOrders only="entityOrders" />
-          <MoneyForm view={view} active={active} now={now} />
+          <MoneyForm view={view} cases={businesses.cases} active={active} now={now} />
         </>
       )}
     </Await>

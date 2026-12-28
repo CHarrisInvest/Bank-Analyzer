@@ -1,3 +1,4 @@
+import { issuingDesk } from './card-desks';
 import {team} from './capital-markets';
 import {servicesBills,servicesCharge,servicesClaim,servicesExpense} from './data-services';
 import {netCapitalOf,type Position} from './capital-markets-book';
@@ -8,7 +9,7 @@ import {communityLines} from '@denovo/config';
 import {agreement,team as communityTeam,type Close as CommunityClose} from './community';
 import {carried,life} from './community-book';
 import {commissions} from './books';
-import {dealerExpense} from './brokerage-books';
+import {custodian,dealerExpense} from './brokerage-books';
 import {performing} from './lease-book';
 import {equipmentLines} from '@denovo/config';
 import {programs} from './sba-economics';
@@ -461,7 +462,7 @@ export function capture(
         }
       }
       const issued=d.history.at(-1)?.issuing;
-      if(issued){
+      if(issued&&d===issuingDesk(s.entityBooks?.services?.desks)){
         for(const credit of issued.books){
           const product=loans.get(credit.id);
           if(!product)throw Error('Unmapped card');
@@ -720,7 +721,7 @@ export function capture(
     holder.incomeTax += expense;
     row('tax').incomeTax -= expense;
   }
-  const dealer=s.entityBooks?.services?.desks.find(d=>d.brokerage&&!d.bank);
+  const dealer=custodian(s,false);
   const sweep=dealer && rows.find(f=>f.line==='networking'&&f.product==='sweep_brokerage');
   if(dealer&&sweep){
     const balance=dealer.history.at(-1)?.dealer?.sweep??0;
@@ -1194,8 +1195,10 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
             service.noninterestExpense!==h.payroll+h.severance+h.payout+h.fixed+h.termination+h.unitCost+h.step+x.cost)
             return 'Invalid respondent settlement';
         }
+        // What stands on the bank's books for a kind of desk is its last one's, as that month found them: one before it is over and has none of it.
+        const last=(same:(x:typeof d)=>boolean)=>!s.entityBooks?.services?.desks.some(x=>same(x)&&x.paid>d.paid&&x.paid<h.month);
         if(h.dealer){
-          const dep=bank.find(r=>r.line==='brokerDealer'&&r.product==='sweep_brokerage');
+          const dep=last(x=>!!x.brokerage&&!x.bank)?bank.find(r=>r.line==='brokerDealer'&&r.product==='sweep_brokerage'):undefined;
           const q=c.config.dealer;
           if((dep?.interestExpense??0)!==h.dealerExpense||(dep?.balance??0)!==h.dealer.sweep||
              service.interestIncome!==h.dealer.interest||service.provision!==h.dealer.charged-h.dealer.recovered||
@@ -1203,9 +1206,9 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
             return 'Invalid dealer attribution';
         }
         if(h.custody){
-          const x=h.custody;
-          const loan=bank.find(f=>f.line==='networking'&&f.product==='securities_based');
-          const deposit=bank.find(f=>f.line==='networking'&&f.product==='sweep_brokerage');
+          const x=h.custody,own=last(x=>!!x.brokerage&&x.bank);
+          const loan=own?bank.find(f=>f.line==='networking'&&f.product==='securities_based'):undefined;
+          const deposit=own?bank.find(f=>f.line==='networking'&&f.product==='sweep_brokerage'):undefined;
           if((loan?.balance??0)!==x.debt||(loan?.interestIncome??0)!==x.interest+x.cured||
             (loan?.originations??0)!==x.originated||(loan?.provision??0)!==x.provision||
             (deposit?.balance??0)!==x.sweep||(deposit?.interestExpense??0)!==x.expense)
@@ -1240,10 +1243,10 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         }
         if(h.issuing){
           const r=h.issuing;
-          const cost=h.payroll+h.severance+h.termination+h.fixed+h.step+h.unitCost+r.media+r.disclosure+r.cost;
+          const cost=h.payroll+h.severance+h.termination+h.fixed+h.step+h.unitCost+(h.handoff?.cost??0)+r.media+r.disclosure+r.cost;
           if(service.noninterestExpense!==cost+r.rewards||service.cash!==h.revenue-cost-h.shared-r.settled)
             return 'Invalid issuing fees or spending';
-          for(const credit of r.books){
+          if(last(x=>!!x.issuing))for(const credit of r.books){
             const loan=rows.find(x=>x.product===credit.id&&x.line==='ownCards');
             if(!loan||loan.balance!==credit.balance||loan.provision!==credit.provision||
               loan.interestIncome!==credit.interest||loan.originations!==credit.qualifying)return 'Invalid issuing loan';

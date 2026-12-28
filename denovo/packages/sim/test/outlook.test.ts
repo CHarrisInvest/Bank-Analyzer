@@ -18,6 +18,7 @@ import {
   updateOutlook,
   FAN_FIGURES,
   type GameState,
+  type MacroPath,
   type MacroState,
   type NewGameSetup,
   type RecessionOrder,
@@ -233,6 +234,28 @@ describe('forecasts of the bank', () => {
       expect(realized.map((turn) => turn.summary)).toEqual(forecast.months);
       expect(state.meta.monthIndex).toBe(months + 24);
     }
+  });
+
+  it('run from a game whose last month followed a given economy, on a consensus taken from where that left it', () => {
+    const state = played(12), given = consensusPath((state.macro as NonNullable<GameState['macro']>).outlook);
+    // A shock to the policy rate that no survey had seen.
+    const { fedFundsEffective: at, fedFundsTargetLower, fedFundsTargetUpper } = engine.catalog.macro.layout.at, values = given.values.slice(), count = values.length / given.months;
+    for (let m = 0; m < given.months; m++) for (const series of [at, fedFundsTargetLower, fedFundsTargetUpper]) values[m * count + series] = (values[m * count + series] as number) + 0.02;
+    const rateOf = (path: MacroPath | null, month: number) => (path as MacroPath).values[month * count + at] as number, old = given.values.slice();
+    for (const months of [1, 3]) engine.playAlong(state, { ...given, start: state.meta.monthIndex, values: values.subarray((state.meta.monthIndex - given.start) * count), inRecession: given.inRecession.subarray(state.meta.monthIndex - given.start), months: given.months - (state.meta.monthIndex - given.start) }, months);
+    const hash = engine.hash(state), now = (state.macro as NonNullable<GameState['macro']>).values[at] as number;
+    for (const scenario of ['consensus', 'ratesUp', 'severelyAdverse'] as const) expect(engine.forecast(state, { months: 24, scenario }).months).toHaveLength(24);
+    const ahead = engine.forecast(state, { months: 24 });
+    expect(ahead.failure).toBeNull();
+    // From the rate as it stands, and not from the survey's of four months ago.
+    expect(Math.abs(rateOf(ahead.economy, 0) - now)).toBeLessThan(0.005);
+    expect(rateOf(ahead.economy, 0) - (old[4 * count + at] as number)).toBeGreaterThan(0.01);
+    expect(engine.hash(state)).toBe(hash);
+    expect(engine.forecast(engine.loadForecast(engine.forecastPacket(state)), { months: 24 })).toEqual(ahead);
+    // A month of its own later the survey is the game's own again.
+    engine.advanceMonth(state);
+    expect((state.macro as NonNullable<GameState['macro']>).outlook.madeIn).toBe(state.meta.monthIndex - 1);
+    expect(engine.forecast(state, { months: 12 }).months).toHaveLength(12);
   });
 
   it('leave the game untouched and differ by scenario', () => {

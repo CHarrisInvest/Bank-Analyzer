@@ -7,6 +7,7 @@
 import type { EngineParts } from '../game/month/parts';
 import type { GameState } from '../game/state';
 import { openPeriod } from '../accounting/ledger';
+import { endedIn, openingPaid } from './companies';
 import type { Method } from './profit';
 import { contribution, profitability, UntiedError, type ProfitRequest } from './health';
 
@@ -41,6 +42,11 @@ export interface PerformanceRow {
   readonly line: string | null;
   /** The business it is, by its number; null where it is none, or several. */
   readonly business: number | null;
+  /**
+   * Which of all the bank has proposed in its line that one is, the first of them 1; null where it is none, or several. Every proposal counts, one
+   * withdrawn or refused as well: a filing alone gives a row, and so a place is given with the proposal, never changes and is no other's.
+   */
+  readonly rank: number | null;
   /** What it is of that business, where it is not its own books: the bank's side of a processor's charge, what sending it customers cost, its filing. */
   readonly part: 'affiliate' | 'referrals' | 'filing' | null;
   /** The company it is, by its number in the group (1 the bank, 2 its holding company), and the month it was formed in. */
@@ -118,14 +124,15 @@ const MONEY = ['interestIncome', 'interestExpense', 'fees', 'gains', 'ftp', 'pro
 export const slim = (figures: PerformanceFigures): PerformanceFigures => Object.fromEntries(FIGURES.map((key) => [key, figures[key]])) as PerformanceFigures;
 export const something = (figures: PerformanceFigures) => MONEY.some((key) => figures[key] !== 0);
 
-/** What a row of the management accounts is, by its key. `isPool`: whether the key is one of the pools of common costs, where the rows are products. */
-export function describer({ catalog: c }: EngineParts, s: GameState, cut: PerformanceCut, companies: readonly PerformanceBooks[], isPool: (key: string) => boolean) {
+/** What a row of the management accounts is, by its key. `from`: the first month told. `isPool`: whether the key is one of the pools of common costs, where the rows are products. */
+export function describer({ catalog: c }: EngineParts, s: GameState, cut: PerformanceCut, companies: readonly PerformanceBooks[], from: number, isPool: (key: string) => boolean) {
   const caseOf = (id: number) => s.businesses.cases.find((one) => one.id === id);
   const profiles = new Set(c.config.authority.profiles.map((profile) => profile.id));
   const products = new Set([...c.loans, ...c.deposits].map((product) => product.id));
   const segments = new Set<string>([...c.loans.map((product) => product.segment), ...c.depositSegments.map((segment) => segment.id)]);
   const lineKind = (line: string): PerformanceKind => (profiles.has(line) ? 'business' : line === 'parent' ? 'company' : line === 'shared' ? 'shared' : UNASSIGNED.includes(line) ? 'unassigned' : 'book');
-  const none = { line: null, business: null, part: null, entity: null, since: null, counterparty: null };
+  const none = { line: null, business: null, rank: null, part: null, entity: null, since: null, counterparty: null };
+  const ranked = (id: number) => ({ business: id, rank: s.businesses.cases.filter((one) => one.id <= id && one.terms.line === caseOf(id)?.terms.line).length });
   return (key: string): Omit<PerformanceRow, 'key' | 'figures' | 'either' | 'seen' | 'first' | 'months'> => {
     if (key === 'eliminations') return { ...none, kind: 'eliminated' };
     if (cut === 'entity') return { ...none, kind: 'company', entity: Number(key), ...companies.find((one) => one.entity === Number(key)) };
@@ -133,19 +140,19 @@ export function describer({ catalog: c }: EngineParts, s: GameState, cut: Perfor
     if (cut === 'partner') {
       const agreement = key === 'unassigned' ? undefined : caseOf(Number(key.slice('partner.'.length)));
       const route = agreement?.terms.route;
-      return agreement && route?.mode === 'partner' ? { ...none, kind: 'partner', business: agreement.id, line: agreement.terms.line, counterparty: route.counterparty } : { ...none, kind: 'unassigned' };
+      return agreement && route?.mode === 'partner' ? { ...none, kind: 'partner', ...ranked(agreement.id), line: agreement.terms.line, counterparty: route.counterparty } : { ...none, kind: 'unassigned' };
     }
     if (cut === 'segment' && segments.has(key)) return { ...none, kind: 'segment' };
     if (cut === 'product') {
       const own = PART.exec(key);
-      if (own) return { ...none, kind: 'business', business: Number(own[2]), line: caseOf(Number(own[2]))?.terms.line ?? null, part: own[1] === 'business' ? null : (own[1] as NonNullable<PerformanceRow['part']>) };
+      if (own) return { ...none, kind: 'business', ...ranked(Number(own[2])), line: caseOf(Number(own[2]))?.terms.line ?? null, part: own[1] === 'business' ? null : (own[1] as NonNullable<PerformanceRow['part']>) };
       if (products.has(key)) return { ...none, kind: 'product' };
       // The pools of common costs, by what each is shared by.
       if (isPool(key)) return { ...none, kind: 'shared' };
     }
-    // A line's row is one business's, unless the bank has had more than one of the line.
-    const [first, ...others] = s.businesses.cases.filter((one) => one.terms.line === key);
-    return { ...none, kind: lineKind(key), line: key, business: first && others.length === 0 ? first.id : null };
+    // A line's row is one business's, unless the bank had more than one of the line at work in the months told: one that was over before them is no part of it.
+    const all = s.businesses.cases.filter((one) => one.terms.line === key), [first, ...others] = all.length < 2 ? all : all.filter((one) => openingPaid(s, one) && (endedIn(s, one) ?? from) >= from);
+    return { ...none, kind: lineKind(key), line: key, ...(first && others.length === 0 ? ranked(first.id) : {}) };
   };
 }
 
@@ -168,7 +175,7 @@ export function performanceWith(parts: EngineParts, s: GameState, { cut, span, b
     throw error;
   }
   const { from, totals, health, series, statement } = report, count = to - from + 1;
-  const about = describer(parts, s, cut, companies, (key) => series.some((h) => h.rows.some((row) => row.driver === key)));
+  const about = describer(parts, s, cut, companies, from, (key) => series.some((h) => h.rows.some((row) => row.driver === key)));
   const brief = ({ month, revenue, pretax, net }: { month: number; revenue: number; pretax: number; net: number }) => ({ month, revenue, pretax, net });
   const rows = health.map((row): PerformanceRow => {
     const { name, monthly } = row, there = monthly.filter(something);

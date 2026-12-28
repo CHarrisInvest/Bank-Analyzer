@@ -1,13 +1,13 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
 import type { ApplicationKind, CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, DepositType, EconomicVolatility, FundingStep, HedgedItem, HedgeInstrument, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, PcaCategory, SecuritySector, SpareCashUse } from '@denovo/config';
-import { applicationsConfig, depositBehaviorConfig, enforcementConfig, feesConfig, officesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, technologyConfig, tiersConfig, workoutsConfig } from '@denovo/config';
+import { applicationsConfig, corporateRecordsUi, homeUi, depositBehaviorConfig, enforcementConfig, feesConfig, officesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, technologyConfig, tiersConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition, ValidationResult } from '@denovo/sim';
-import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui/format';
+import { formatMoney, formatMonth, formatNumber, formatPercent, formatShareSet } from '@denovo/ui/format';
+import { asReckoned } from './typed-figures';
 import { businessChange, eventText, isBusinessChange, refusalReason, type LineOf } from './business-words';
-import type { LoadFailure } from './engine/api';
+import type { LoadFailure, NamedAlert } from './engine/api';
 
 export const monthName = (m: MonthRef) => formatMonth({ year: m.year, month: m.monthOfYear });
-export const monthShort = (m: MonthRef) => formatMonthShort({ year: m.year, month: m.monthOfYear });
 
 export const MODE_NAMES: Record<ControlMode, string> = { manual: 'Manual', policy: 'Policy', delegated: 'Delegated' };
 
@@ -182,7 +182,7 @@ export const BACK_OFFICE_NAMES: Readonly<Record<string, string>> = { internalAud
 export const MARKETING_TARGET_NAMES: Readonly<Record<string, string>> = { checking: 'Checking accounts', savings: 'Savings accounts', certificates: 'Certificates', mortgage: 'Mortgages', cards: 'Agent cards', consumerLoans: 'Consumer loans', wealth: 'Wealthy households', smallBusiness: 'Small businesses', businessLoans: 'Business loans', commercial: 'Larger businesses' };
 const UPGRADE_NAMES = new Map(technologyConfig.upgrades.map((upgrade) => [upgrade.id, upgrade.name]));
 /** Each kind of operational incident, opening a sentence. */
-const HAZARD_PHRASES: Readonly<Record<string, string>> = {
+export const HAZARD_PHRASES: Readonly<Record<string, string>> = {
   hurricane: 'a hurricane',
   coastalFlood: 'a coastal flood',
   inlandFlood: 'a river flood',
@@ -208,7 +208,7 @@ const money = (dollars: number | undefined) => formatMoney(dollars ?? 0);
 const ratio = (value: number | undefined) => formatPercent(value ?? 0, { kind: 'ratio' });
 
 /** One sentence per alert: what happened, with its figure. */
-export function alertText(alert: Alert): string {
+export function alertText(alert: NamedAlert): string {
   switch (alert.kind) {
     case 'borrowedFunds':
       return `The bank borrowed ${money(alert.amount)} overnight to keep cash at its minimum.`;
@@ -243,7 +243,7 @@ export function alertText(alert: Alert): string {
     case 'approvalRefused':
       return `${applicationsDecided(alert, false)} The regulator read the bank’s capital, its last examination’s rating, its record under the Community Reinvestment Act and any action it is under. It may apply again in ${String(applicationsConfig.reapplyMonths)} months.`;
     case 'organization':
-      return alert.policy ? eventText(alert.policy) : 'Corporate structure changed.';
+      return alert.policy ? eventText(alert.policy, alert.line) : 'Corporate structure changed.';
     case 'approvalLost': {
       const lost = (alert.policy ?? '').split(',').filter((id) => id !== '');
       const approvals = lost.filter((id) => id !== 'brokeredWaiver').map((id) => APPROVAL_NAMES.get(id) ?? id);
@@ -288,7 +288,7 @@ export function alertText(alert: Alert): string {
       return rateLimitText(alert);
     case 'rateAssumptionOff':
       return alert.policy === 'beta'
-        ? `Since the policy rate last turned the bank’s deposits have been repriced by ${(alert.ratio ?? 0).toFixed(2)} of its move, where the bank assumes ${(alert.assumed ?? 0).toFixed(2)}. Its measures of interest-rate risk rest on that assumption.`
+        ? `Since the policy rate last turned the bank’s deposits have been repriced by ${formatNumber(alert.ratio ?? 0, { decimals: 2 })} of its move, where the bank assumes ${(alert.assumed ?? 0).toFixed(2)}. Its measures of interest-rate risk rest on that assumption.`
         : `Over the last year ${formatPercent(alert.ratio ?? 0, { kind: 'ratio', decimals: 0 })} of the bank’s deposits without a term were withdrawn, where the lives it assumes have ${formatPercent(alert.assumed ?? 0, { kind: 'ratio', decimals: 0 })} leaving in a year. Its measures of interest-rate risk rest on that assumption.`;
     case 'hedgeRefused':
       return `Hedges of ${money(alert.amount)} were not written: a dealer writes a hedge for a bank with the capital to stand behind it, of at least ${formatMoney(hedgesConfig.smallestNotional * 100)}, and for no more than the bank has to hedge.`;
@@ -386,7 +386,7 @@ export function alertText(alert: Alert): string {
       return `${alert.policy ?? 'A supplier'} has failed. Its work stops for ${months === 1 ? 'a month' : `${String(months)} months`}, and every line that relies on it takes on nothing new until a successor is in place. Some lines must then be restarted${(alert.amount ?? 0) > 0 ? `. Working around it cost the bank ${money(alert.amount)}` : ''}.`;
     }
     case 'feesAtRisk':
-      return `${SCORE_PHRASES[alert.policy ?? ''] ?? 'Customers’'} satisfaction stands at ${(alert.ratio ?? 0).toFixed(0)}, ${(alert.ratio ?? 0) < (alert.assumed ?? 0) ? 'under' : 'near'} the floor of ${(alert.assumed ?? 0).toFixed(0)} the department head holds fees to. It keeps the fees as they are: lower them, or set fees by policy, to win the customers back.`;
+      return `${SCORE_PHRASES[alert.policy ?? ''] ?? 'Customers’'} satisfaction stands at ${(alert.ratio ?? 0).toFixed(0)}, ${Math.round(alert.ratio ?? 0) < Math.round(alert.assumed ?? 0) ? 'under' : 'near'} the floor of ${(alert.assumed ?? 0).toFixed(0)} the department head holds fees to. It keeps the fees as they are: lower them, or set fees by policy, to win the customers back.`;
     case 'branchesShort': {
       const count = alert.ratio ?? 0;
       return `${count === 1 ? 'A branch contributes' : `${String(count)} branches contribute`} less than the ${money(alert.assumed)} a year it should after transfer pricing${count === 1 ? '' : `, the weakest ${money((alert.amount ?? 0) / 100)}`}. Closing, selling or moving a branch is your decision: see Network.`;
@@ -401,8 +401,9 @@ export function alertText(alert: Alert): string {
         : `The bank’s growth is held by ${GROWTH_HOLDER_PHRASES[alert.policy ?? ''] ?? 'its regulator'}${alert.amount !== undefined ? `: its assets may come to no more than ${money(alert.amount)}` : ''}. It takes in no more new money, and borrows no more to lend, than that leaves room for.`;
     case 'planDeparture': {
       const away = alert.ratio ?? 0;
-      const assets = Math.abs(away) > 0 ? `its assets stand ${formatPercent(Math.abs(away), { kind: 'ratio' })} ${away >= 0 ? 'over' : 'under'} the plan’s` : '';
-      const funding = (alert.assumed ?? 0) > 0 ? `its wholesale funding for a term is ${formatPercent(alert.assumed ?? 0, { kind: 'ratio' })} of assets over the plan’s` : '';
+      // Only the part that shows as a departure is told.
+      const assets = Math.abs(away) >= 0.0005 ? `its assets stand ${formatPercent(Math.abs(away), { kind: 'ratio' })} ${away >= 0 ? 'over' : 'under'} the plan’s` : '';
+      const funding = (alert.assumed ?? 0) >= 0.0005 ? `its wholesale funding for a term is ${formatPercent(alert.assumed ?? 0, { kind: 'ratio' })} of assets over the plan’s` : '';
       return `The bank has departed from the business plan approved with its charter: ${[assets, funding].filter((part) => part !== '').join(', and ')}. Examiners judge management on how far it stands from the plan in its first three years.`;
     }
     case 'craReport': {
@@ -420,7 +421,7 @@ export function alertText(alert: Alert): string {
       const [pricing = '', category = '0'] = (alert.policy ?? '').split(';');
       const rate = (value: number | undefined) => `${((value ?? 0) * 10_000).toFixed(1)} basis points`;
       const how = pricing === 'newSmall' ? `as a newly insured bank in risk category ${['I', 'II', 'III', 'IV'][Number(category) - 1] ?? 'I'}, from its capital and its last composite rating` : pricing === 'large' ? 'as a large bank, on the scorecard of its ratings and its ability to withstand stress' : 'on the established small bank’s scorecard of its financial measures and its ratings';
-      return `The FDIC now prices the bank’s deposit insurance at ${rate(alert.ratio)} a year on its assets less its tangible equity, ${(alert.ratio ?? 0) >= (alert.assumed ?? 0) ? 'up' : 'down'} from ${rate(alert.assumed)}: ${how}. The rate holds for the quarter.`;
+      return `The FDIC now prices the bank’s deposit insurance at ${rate(alert.ratio)} a year on its assets less its tangible equity, ${rate(alert.ratio) === rate(alert.assumed) ? 'as before' : `${(alert.ratio ?? 0) > (alert.assumed ?? 0) ? 'up' : 'down'} from ${rate(alert.assumed)}`}: ${how}. The rate holds for the quarter.`;
     }
     case 'thresholdCrossed': {
       const names = (alert.policy ?? '').split(',').filter((id) => id !== '').map((id) => THRESHOLD_PHRASES[id] ?? id);
@@ -465,7 +466,7 @@ export const ACTION_TERMS: Record<string, string> = {
 
 /** What holds the bank's growth, as a sentence names it. */
 /** What held new loans back while lending is automated (the engine's `GATE_HOLDS`). */
-const LENDING_HELD_PHRASES: Record<string, string> = {
+export const LENDING_HELD_PHRASES: Record<string, string> = {
   creditQuality: 'nonperforming loans exceeded the board limit',
   construction: 'construction and land lending had reached the cap the policy sets against the supervisors’ guidance',
   commercialRealEstate: 'commercial real estate lending had reached the cap the policy sets against the supervisors’ guidance',
@@ -478,7 +479,7 @@ export const GROWTH_HOLDER_PHRASES: Record<string, string> = { pca: 'prompt corr
 export const CAPITAL_TARGET_NAMES: Record<string, string> = { leverage: 'leverage ratio', cet1: 'common equity tier 1 ratio', total: 'total capital ratio' };
 
 /** What a hedge is set against, as a sentence names it. */
-const HEDGED_ITEM_NAMES: Record<string, string> = { fixedAssets: 'its loans at fixed rates and securities for sale', floatingAssets: 'what it holds at floating rates', funding: 'the funding whose cost follows the market' };
+export const HEDGED_ITEM_NAMES: Record<string, string> = { fixedAssets: 'its loans at fixed rates and securities for sale', floatingAssets: 'what it holds at floating rates', funding: 'the funding whose cost follows the market' };
 
 /** What a hedge is set against, as Treasury > Hedges names each, with the hedges that are written against it. */
 export const HEDGED_ITEM_LABELS: Record<HedgedItem, { readonly name: string; readonly with: string }> = {
@@ -644,7 +645,7 @@ export const STOP_TEXT: Record<StopCondition | 'removal' | 'failure', string> = 
 
 const DEPOSITOR_NAMES = new Map(segmentsConfig.deposits.map((segment) => [segment.id, segment.name]));
 const FEE_FAMILY_NAMES = new Map(feesConfig.families.map((family) => [family.id, family.name]));
-const FEE_LEVEL_NAMES = new Map([...feesConfig.presets.map((preset) => [preset.id, preset.name.toLowerCase()] as const), ['custom', 'set control by control'] as const]);
+const FEE_LEVEL_NAMES = new Map([...feesConfig.presets.map((preset) => [preset.id, preset.name] as const), ['custom', 'Set control by control'] as const]);
 const FEATURE_NAMES = new Map(feesConfig.features.map((feature) => [feature.id, feature.name]));
 
 /** Marketing's channels, emphases and settings, as the change list names them. */
@@ -652,7 +653,7 @@ export const MARKETING_CHANNEL_NAMES: Readonly<Record<string, string>> = { tv: '
 export const MARKETING_EMPHASIS_NAMES: Readonly<Record<string, string>> = { balanced: 'Balanced', depositGrowth: 'Deposit growth', loanGrowth: 'Loan growth', feeBusinesses: 'Fee businesses', brandBuilding: 'Brand building', defendRetain: 'Defend and retain' };
 const MARKETING_SETTING_NAMES: Readonly<Record<string, string>> = { mode: 'Marketing settings', budget: 'Marketing budget, a year over assets', emphasis: 'Marketing emphasis', focus: 'Counties marketing reaches beside the bank’s own', lines: 'Marketing budget lines', linesMonthly: 'Marketing budget lines, a month' };
 /** Whose satisfaction an alert is of. */
-const SCORE_PHRASES: Record<string, string> = { retail: 'Households’ and small businesses’', commercial: 'Larger businesses’, local governments’ and wealthy households’' };
+export const SCORE_PHRASES: Record<string, string> = { retail: 'Households’ and small businesses’', commercial: 'Larger businesses’, local governments’ and wealthy households’' };
 /** The controls of a fee schedule, as the player knows them. */
 export const FEE_CONTROL_NAMES: Record<string, string> = {
   maintenanceFee: 'monthly charge',
@@ -841,14 +842,36 @@ export interface ChangeLine {
 }
 
 const share = (value: number) => formatPercent(value, { kind: 'ratio', decimals: 0 });
-const late = (value: number | undefined) => formatPercent(value ?? 0, { kind: 'ratio', decimals: 1 });
+
+/** How a figure is written to so many decimals. */
+type Write = (value: number, places: number) => string;
+const asShare: Write = (value, places) => formatPercent(value, { kind: 'ratio', decimals: places });
+const asCount: Write = (value, places) => value.toFixed(places);
+/** A limit somebody set: as it was given, whatever the decimals of the figure beside it. */
+const given = (write: Write): Write => (limit, places) => {
+  const most = Math.max(places, 2), full = write(limit, most);
+  return Array.from({ length: most }, (_, fewer) => write(limit, fewer)).find((text) => says(text) === says(full)) ?? full;
+};
+/** The number a reader takes from a written figure. */
+const says = (text: string) => Number(text.replace('−', '-').replace(/[^\d.-]/g, ''));
+/** The most decimals added to tell two figures apart. */
+const MOST_ADDED = 6;
+/**
+ * A figure and the one it is set against, as the reader sees them: with as many decimals more as it takes for the first to stand over or under the other
+ * as it does, so that no sentence says "under" of two figures that read the same.
+ */
+function beside(value: number, limit: number, places: number, write: Write, writeLimit: Write = given(write)): readonly [string, string] {
+  const at = (more: number) => [write(value, places + more), writeLimit(limit, places + more)] as const;
+  return Array.from({ length: MOST_ADDED + 1 }, (_, more) => at(more)).find(([one, other]) => Math.sign(says(one) - says(other)) === Math.sign(value - limit)) ?? at(0);
+}
 
 /** Why an automated change was made, in a sentence. */
 function reasonText(change: Pick<ChangeEntry, 'mode' | 'reason'>): string | null {
   const reason = change.reason;
   if (!reason) return null;
-  const loans = reason.ratio === undefined ? 'The bank has no funding to lend yet' : `Loans are ${share(reason.ratio)} of deposits and capital`;
-  const band = `${share(reason.low ?? 0)} to ${share(reason.high ?? 0)}`;
+  const { value = 0, limit = 0, ratio, low = 0, high = 0 } = reason;
+  const loans = ratio === undefined ? 'The bank has no funding to lend yet' : `Loans are ${beside(ratio, Math.abs(ratio - low) < Math.abs(ratio - high) ? low : high, 0, asShare)[0]} of deposits and capital`;
+  const band = `${formatShareSet(low)} to ${formatShareSet(high)}`;
   switch (reason.code) {
     case 'followedMarket':
       return 'Followed the rates paid in the bank’s markets.';
@@ -868,74 +891,124 @@ function reasonText(change: Pick<ChangeEntry, 'mode' | 'reason'>): string | null
       return change.mode === 'delegated' ? 'The department head took the area over and set it as the house does.' : 'Your policy took the area over.';
     case 'lendersTightening':
       return `Lenders everywhere are tightening: a net ${share(reason.value ?? 0)} of them.`;
-    case 'loansFallingBehind':
-      return `${late(reason.value)} of these loans are 30 days late or more, against a usual ${late(reason.limit)}.`;
-    case 'creditEased':
-      return `${late(reason.value)} of these loans are 30 days late or more, back toward the usual ${late(reason.limit)}.`;
-    case 'returnBelowFloor':
-      return reason.value === undefined ? `A new loan returned less than the floor of ${share(reason.limit ?? 0)} a year on its capital.` : `A new loan returned ${formatPercent(reason.value, { kind: 'ratio', decimals: 1 })} a year on its capital, under the floor of ${share(reason.limit ?? 0)}.`;
+    case 'loansFallingBehind': {
+      const [now, usual] = beside(value, limit, 1, asShare, asShare);
+      return `${now} of these loans are 30 days late or more, against a usual ${usual}.`;
+    }
+    case 'creditEased': {
+      const [now, usual] = beside(value, limit, 1, asShare, asShare);
+      return `${now} of these loans are 30 days late or more, back toward the usual ${usual}.`;
+    }
+    case 'returnBelowFloor': {
+      if (reason.value === undefined) return `A new loan returned less than the floor of ${formatShareSet(limit)} a year on its capital.`;
+      // The bank's funding may have made the loan dearer in the month the floor asked for less.
+      if (value >= limit) return null;
+      const [now, floor] = beside(value, limit, 1, asShare);
+      return `A new loan returned ${now} a year on its capital, under the floor of ${floor}.`;
+    }
     case 'returnAboveFloor':
-      return `A loan priced a level cheaper would still meet the floor of ${share(reason.limit ?? 0)} a year on its capital.`;
+      return `A loan priced a level cheaper would still meet the floor of ${formatShareSet(reason.limit ?? 0)} a year on its capital.`;
     case 'pipelineFull':
       return `Approved loans were waiting ${(reason.value ?? 0).toFixed(1)} months of what the bank’s lenders close: the weaker credit tiers are given up first.`;
     case 'pipelineCleared':
       return 'The bank’s lenders have caught up with the loans approved: the weaker credit tiers are taken again.';
     case 'mortgagesOverCap':
-      return `Mortgages that could have been sold are ${share(reason.value ?? 0)} of assets, over the ${share(reason.limit ?? 0)} the rule holds.`;
-    case 'mortgagesUnderCap':
-      return `Mortgages that could have been sold are ${share(reason.value ?? 0)} of assets, within the ${share(reason.limit ?? 0)} the rule holds.`;
+    case 'mortgagesUnderCap': {
+      const [held, cap] = beside(value, limit, 0, asShare);
+      return `Mortgages that could have been sold are ${held} of assets, ${reason.code === 'mortgagesOverCap' ? 'over' : 'within'} the ${cap} the rule holds.`;
+    }
     case 'loanGrade':
       return reason.value === undefined ? 'The grade on its file is one the rule acts on.' : `Its file carries the grade ${loanGradePhrase(reason.value)}, which the rule acts on.`;
-    case 'outsideLiquidityLimit':
+    case 'outsideLiquidityLimit': {
+      const [now, asked] = beside(value, limit, 0, reason.item === 'survivalDays' ? asCount : asShare);
       return reason.item === 'survivalDays'
-        ? `The bank would last ${String(Math.round(reason.value ?? 0))} days of its stress scenario, short of the ${String(Math.round(reason.limit ?? 0))} the board asks for.`
+        ? `The bank would last ${now} days of its stress scenario, short of the ${asked} the board asks for.`
         : reason.item === 'concentration'
-          ? `${share(reason.value ?? 0)} of deposits are with the depositors who hold the largest accounts, over the ${share(reason.limit ?? 0)} the board allows.`
-          : `Liquid assets are ${share(reason.value ?? 0)} of assets, under the ${share(reason.limit ?? 0)} the board asks for.`;
+          ? `${now} of deposits are with the depositors who hold the largest accounts, over the ${asked} the board allows.`
+          : value < limit
+            ? `Liquid assets are ${now} of assets, under the ${asked} the board asks for.`
+            : // The rule acts too on what is left once next month's brokered certificates are paid.
+              `Liquid assets would fall under the ${asked} the board asks for once the brokered certificates that come due are paid.`;
+    }
     case 'borrowedOvernight':
-      return `The bank owed ${formatMoney(reason.value ?? 0)} overnight: a member of the Home Loan Bank has another lender to turn to.`;
+      return `The bank owed ${formatMoney(value / 100)} overnight: a member of the Home Loan Bank has another lender to turn to.`;
     case 'rateRiskOutside':
-      return `${rateMoveText(reason.item)} would take ${late(-(reason.value ?? 0))} off ${rateMeasureText(reason.item)}, more than the ${share(reason.limit ?? 0)} the board allows.`;
-    case 'hedgeWorksAgainst':
-      return `${rateMoveText(reason.item)} would take ${late(-(reason.value ?? 0))} off ${rateMeasureText(reason.item)}, more than the ${share(reason.limit ?? 0)} the board allows, and this swap adds to it.`;
-    case 'hedgesOverBand':
-      return `Hedges had come to ${share(reason.value ?? 0)} of ${HEDGED_ITEM_NAMES[reason.item ?? ''] ?? 'what they are set against'}, over the ${share(reason.limit ?? 0)} the rule hedges at most.`;
-    case 'hedgesUnderBand':
-      return `${share(reason.value ?? 0)} of ${HEDGED_ITEM_NAMES[reason.item ?? ''] ?? 'what the bank holds at fixed rates'} was hedged, under the ${share(reason.limit ?? 0)} the rule keeps hedged.`;
+    case 'hedgeWorksAgainst': {
+      const [taken, most] = beside(-value, limit, 1, asShare);
+      return `${rateMoveText(reason.item)} would take ${taken} off ${rateMeasureText(reason.item)}, more than the ${most} the board allows${reason.code === 'hedgeWorksAgainst' ? ', and this swap adds to it' : ''}.`;
+    }
+    case 'hedgesOverBand': {
+      const [now, most] = beside(value, limit, 0, asShare);
+      return `Hedges had come to ${now} of ${HEDGED_ITEM_NAMES[reason.item ?? ''] ?? 'what they are set against'}, over the ${most} the rule hedges at most.`;
+    }
+    case 'hedgesUnderBand': {
+      const [now, least] = beside(value, limit, 0, asShare);
+      return `${now} of ${HEDGED_ITEM_NAMES[reason.item ?? ''] ?? 'what the bank holds at fixed rates'} was hedged, under the ${least} the rule keeps hedged.`;
+    }
     case 'programWeak':
-      return `The program stands at ${share(reason.value ?? 0)} of what the bank’s size and complexity call for, under the standard examiners expect: it is run higher until it stands there again.`;
+      return `The program stands at ${beside(value, 1, 0, asShare)[0]} of what the bank’s size and complexity call for, under the standard examiners expect: it is run higher until it stands there again.`;
     case 'programRestored':
-      return `The program stands at ${share(reason.value ?? 0)} of what the bank’s size and complexity call for: back at the standard, it is run as the rule starts it.`;
-    case 'partnersOutgrowOversight':
-      return `A year’s lending through partners calls for third-party risk at ${share(reason.value ?? 0)} of the standard, where the program stands at ${share(reason.limit ?? 0)}.`;
+      // A level the player set takes the rule's place too, wherever the program stands.
+      return value < limit ? 'The program is run as the rule starts it.' : `The program stands at ${share(value)} of what the bank’s size and complexity call for: back at the standard, it is run as the rule starts it.`;
+    case 'partnersOutgrowOversight': {
+      const [called, stands] = beside(value, limit, 0, asShare, asShare);
+      return `A year’s lending through partners calls for third-party risk at ${called} of the standard, where the program stands at ${stands}.`;
+    }
     case 'belowCapitalTarget':
       return 'The bank stands under its own leverage target: nothing is paid over its posture to draw deposits for growth.';
     case 'losingMoney':
       return `The bank lost ${reason.value === undefined ? 'money' : formatMoney(Math.abs(reason.value) / 100)} over the last twelve months, past its de novo years: every function but lending is run lean, and those who leave are not replaced.`;
     case 'backInProfit':
       return `The bank earned ${reason.value === undefined ? 'money' : formatMoney(reason.value / 100)} over the last twelve months: its functions are back at their postures.`;
-    case 'satisfactionUnderFloor':
-      return `Satisfaction stands at ${(reason.value ?? 0).toFixed(0)}, under the floor of ${(reason.limit ?? 0).toFixed(0)}: fees are taken a preset lower.`;
-    case 'satisfactionRestored':
-      return `Satisfaction stands at ${(reason.value ?? 0).toFixed(0)}, back over the floor of ${(reason.limit ?? 0).toFixed(0)}: fees are taken back toward your own.`;
-    case 'paybackOverCeiling':
-      return `A customer won at the margin took ${(reason.value ?? 0).toFixed(0)} months to pay back what it cost, over the ceiling of ${(reason.limit ?? 0).toFixed(0)}: less of the budget is spent.`;
-    case 'paybackUnderCeiling':
-      return reason.value === undefined ? `Customers won at the margin pay back inside the ceiling of ${(reason.limit ?? 0).toFixed(0)} months: more of the budget is spent.` : `A customer won at the margin took ${(reason.value ?? 0).toFixed(0)} months to pay back what it cost, inside the ceiling of ${(reason.limit ?? 0).toFixed(0)}: more of the budget is spent.`;
-    case 'marginalWorth':
-      return `A customer won here at the margin is worth ${(reason.value ?? 0).toFixed(1)} times what it cost, against ${(reason.limit ?? 0).toFixed(1)} across what is marketed: spend moves toward what pays best.`;
+    case 'satisfactionUnderFloor': {
+      const [now, floor] = beside(value, limit, 0, asCount);
+      return `Satisfaction stands at ${now}, under the floor of ${floor}: fees are taken a preset lower.`;
+    }
+    case 'satisfactionRestored': {
+      // Fewer presets under the player's own take them back too, wherever satisfaction stands.
+      if (value < limit) return 'Fees are taken back toward your own.';
+      const [now, floor] = beside(value, limit, 0, asCount);
+      return `Satisfaction stands at ${now}, back over the floor of ${floor}: fees are taken back toward your own.`;
+    }
+    case 'paybackOverCeiling': {
+      // Customers who earn the bank nothing never pay back, and the engine gives no months.
+      if (reason.value === undefined) return `Customers won at the margin do not pay back inside the ceiling of ${given(asCount)(limit, 0)} months: less of the budget is spent.`;
+      const [months, ceiling] = beside(value, limit, 0, asCount);
+      return `A customer won at the margin took ${months} months to pay back what it cost, over the ceiling of ${ceiling}: less of the budget is spent.`;
+    }
+    case 'paybackUnderCeiling': {
+      if (reason.value === undefined) return `Customers won at the margin pay back inside the ceiling of ${given(asCount)(limit, 0)} months: more of the budget is spent.`;
+      const [months, ceiling] = beside(value, limit, 0, asCount);
+      return `A customer won at the margin took ${months} months to pay back what it cost, inside the ceiling of ${ceiling}: more of the budget is spent.`;
+    }
+    case 'marginalWorth': {
+      const [here, across] = beside(value, limit, 1, asCount, asCount);
+      return `A customer won here at the margin is worth ${here} times what it cost, against ${across} across what is marketed: spend moves toward what pays best.`;
+    }
     case 'creativeTired':
       return `Its creative has run ${String(Math.round(reason.value ?? 0))} months and lost more of its response than a refresh costs.`;
-    case 'platformAged':
-      return `The platform is ${String(Math.round(reason.value ?? 0))} months old${reason.limit === undefined ? '' : `, the age the policy refreshes at (${String(reason.limit)})`}.`;
-    case 'bankGrown':
-      return `The bank’s assets, ${formatMoney((reason.value ?? 0) / 100)} in dollars of its opening, are past the ${formatMoney((reason.limit ?? 0) / 100)} the house names for it.`;
-    case 'inHouseBetter':
-      return `At its size the bank would do it as well as a vendor: ${(reason.value ?? 0).toFixed(2)} against ${(reason.limit ?? 0).toFixed(2)}.`;
-    case 'vendorBetter':
-      return `A vendor does it better than the bank would: ${(reason.limit ?? 0).toFixed(2)} against ${(reason.value ?? 0).toFixed(2)}.`;
-    case 'officeWorn':
-      return `The office is worth ${share(reason.value ?? 0)} of new to customers as it has aged, under the ${share(reason.limit ?? 0)} the rule remodels at.`;
+    case 'platformAged': {
+      const age = Math.round(value);
+      return `The platform is ${String(age)} months old${reason.limit === undefined ? '' : age > limit ? `, past the ${String(limit)} the policy refreshes at` : `, the age the policy refreshes at (${String(limit)})`}.`;
+    }
+    case 'bankGrown': {
+      const [assets, size] = [formatMoney(value / 100), formatMoney(limit / 100)];
+      return assets === size ? `The bank’s assets, in dollars of its opening, have reached the ${size} the house names for it.` : `The bank’s assets, ${assets} in dollars of its opening, are past the ${size} the house names for it.`;
+    }
+    case 'inHouseBetter': {
+      const [bank, vendor] = beside(value, limit, 2, asCount, asCount);
+      return `At its size the bank would do it as well as a vendor: ${bank} against ${vendor}.`;
+    }
+    case 'vendorBetter': {
+      // A rule set to buy every function from a vendor does so whoever would do it better.
+      if (value >= limit) return 'The rule has a vendor do it.';
+      const [vendor, bank] = beside(limit, value, 2, asCount, asCount);
+      return `A vendor does it better than the bank would: ${vendor} against ${bank}.`;
+    }
+    case 'officeWorn': {
+      const [worth, least] = beside(value, limit, 0, asShare);
+      return `The office is worth ${worth} of new to customers as it has aged, under the ${least} the rule remodels at.`;
+    }
   }
 }
 
@@ -990,6 +1063,7 @@ function effectText(change: ChangeEntry): string | null {
     if (Math.abs(effect.amount) < 500) return 'Little change in interest paid.';
     return `About ${formatMoney(Math.abs(effect.amount))} ${effect.amount > 0 ? 'more' : 'less'} interest a year on today’s balances.`;
   }
+  if (Math.abs(effect.amount) < 0.005) return 'Little change in new loans.';
   return `About ${share(Math.abs(effect.amount))} ${effect.amount > 0 ? 'more' : 'fewer'} new loans.`;
 }
 
@@ -1047,22 +1121,26 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'backOffice') what = `${BACK_OFFICE_NAMES[id] ?? id}`;
   else if (head === 'complianceProgram') what = `${(PROGRAM_NAMES[id] ?? id).replace(/^./, (first) => first.toUpperCase())} program, of what the bank’s size and complexity call for`;
   else if (head === 'rating') what = (id==='1'?'Bank':'Parent')+' rating coverage';
-  else if (head === 'instrument') what = 'Financing instruction';
+  else if (head === 'instrument') what = 'Order for debt or preferred stock';
+  else if (head === 'board') what = `The board: ${homeUi.board.what[id as keyof typeof homeUi.board.what] ?? 'a proposal of yours'}`;
   else if (head === 'dividend') what = 'Ordinary dividend requested under the signed formula';
   else what = SETTING_NAMES[change.control] ?? change.control;
 
   const show = (value: number | string | boolean): string => {
     if (head === 'dividend') return formatMoney(Number(value)/100);
+    // The engine keeps the terms the board agreed to, and the key of an order: what was agreed is under Corporate.
+    if (head === 'board') return 'Agreed to';
+    if (head === 'instrument' || head === 'rating') return corporateRecordsUi.codes[String(value)] ?? String(value);
     switch (change.unit) {
       case 'rate':
         return formatPercent(value as number);
       case 'share':
         if (head === 'marketing' && rest[0] === 'weight') return `${(value as number).toFixed(2)} of the emphasis’s`;
-        return formatPercent(value as number, { kind: 'ratio' });
+        return formatShareSet(value as number, 1);
       case 'cents':
         return formatMoney(value as number);
       case 'days':
-        return `${String(value)} ${value === 1 ? 'day' : 'days'}`;
+        return `${asReckoned(value as number)} ${value === 1 ? 'day' : 'days'}`;
       case 'months':
         // A product being added says when it will be offered.
         return head === 'product' ? `Offered in ${monthsText(Number(value))}` : head === 'approval' || head === 'application' ? `Decided in ${monthsText(Number(value))}` : monthsText(Number(value));
@@ -1096,7 +1174,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
         // What a rule buys: one class, or several with their shares; how it chooses maturities; and durations, in years.
         if (change.control === 'autoInvest.class') return String(value).split(', ').map((part) => { const [id = '', share] = part.split(' '); return share === undefined ? nameOf(id) : `${nameOf(id)} ${share}`; }).join('; ');
         if (change.control === 'autoInvest.method') return INVEST_METHOD_NAMES[String(value) as InvestMethod] ?? String(value);
-        if (change.control === 'autoInvest.durationYears' || change.control === 'investmentLimit.duration' || head === 'depositAssumption') return `${String(value)} years`;
+        if (change.control === 'autoInvest.durationYears' || change.control === 'investmentLimit.duration' || head === 'depositAssumption') return Number(value) === 1 ? '1 year' : `${asReckoned(Number(value))} years`;
         return head === 'office' || head === 'loan' || head === 'property' || head === 'workouts' || head === 'partner' || head === 'partners' || head === 'participation' ? String(value) : (TEXT_VALUES[String(value)] ?? nameOf(String(value)));
     }
   };

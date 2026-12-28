@@ -4,11 +4,12 @@
  * line on them, and the launch opens with them; whatever the player changes is checked where every launch is, by the schema
  * and by `submitBusiness`. Reads the game and changes nothing of it.
  */
-import { agencyConfig, bankingLine, companyKey, endOf, launchTerms, servicesMarket, type AuthorityProfile, type BusinessTerms, usualRoute, withTerm } from '@denovo/config';
+import { dealersFailed } from '../shocks/companies';
+import { agencyConfig, bankingLine, companyKey, launchTerms, servicesMarket, type AuthorityProfile, type BusinessTerms, usualRoute, withTerm } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import { creditFiles } from './agency';
-import { discharged } from './agency-license';
+import { discharged } from './companies';
 import { firstCapital, type FirstCapital } from './issue-room';
 import { profile } from './powers';
 import { serviceLane, type ServiceLane } from './service-lane';
@@ -16,7 +17,14 @@ import { serviceLane, type ServiceLane } from './service-lane';
 type Route = BusinessTerms['route'];
 type LaunchMode = Route['mode'];
 /** The first invented company of a kind. The player may name another. */
-const outside = (part: keyof typeof launchTerms.companies) => (launchTerms.companies[part] ?? '') + ' 1';
+const outside = (part: keyof typeof launchTerms.companies, number = 1) => `${launchTerms.companies[part] ?? ''} ${String(number)}`;
+/** The first dealer of customers' swaps that has not failed: one that has is gone for good, for a new desk as for the old. */
+function dealerLeft(s: GameState): string {
+  const failed = dealersFailed(s);
+  let number = 1;
+  while (failed.has(outside('swapDealer', number))) number++;
+  return outside('swapDealer', number);
+}
 
 /** The bank's loans in good standing, held one by one, that no agency covers yet: what credit cover may be tied to. */
 function loansToCover(s: GameState): number[] {
@@ -61,7 +69,7 @@ function familyTerms(c: Catalog, s: GameState, line: string, route: Route): Fami
       const mix = tied ? [{ product: 'credit' as const, share: 1 }] : t.agencyMix;
       return { agency: { state, licenses: [...new Set(mix.map((x) => agencyConfig.products[x.product].license))], expires, carrier: outside('carrier'), accepted: true, appointmentEnd: expires, consent: true, disclosures: true, mix, ...(tied ? { loans } : {}) } };
     }
-    case 'customerSwaps': case 'swapOffice': return { swap: { ...signed, dealer: outside('swapDealer'), isda: true, csa: true, netting: true, dealerLimit: Number(config.swaps.study.tickets[1]), reset: 1 } };
+    case 'customerSwaps': case 'swapOffice': return { swap: { ...signed, dealer: dealerLeft(s), isda: true, csa: true, netting: true, dealerLimit: Number(config.swaps.study.tickets[1]), reset: 1 } };
     case 'syndications': return { syndication: { ...signed, panel: outside('panel') } };
     case 'muniDealer': case 'muniDealerCompany': return { underwriter: { ...signed, clearing: outside('clearing'), principal: true, msrb: true } };
     case 'investmentBank': return { underwriter: { ...signed, clearing: outside('clearing'), principal: true, sec: true, sipc: true } };
@@ -85,11 +93,9 @@ export interface ProposedTerms { readonly terms: BusinessTerms; /** Why nobody c
 export function proposedTerms(c: Catalog, s: GameState, p: Pick<AuthorityProfile, 'id' | 'modes'>, mode: LaunchMode): ProposedTerms | null {
   const route = p.modes.includes(mode) ? usualRoute(c.config, p.id, mode) : null;
   if (!route) return null;
-  const drawn: BusinessTerms = { line: p.id, route, ...familyTerms(c, s, p.id, route) }, end = endOf(drawn);
-  // Where the end of its agreement is the end of the business for good, the longest one is proposed.
-  const long = end?.ending === 'once' ? withTerm(drawn, end.path, s.meta.monthIndex + launchTerms.onceMonths) : drawn;
+  const drawn: BusinessTerms = { line: p.id, route, ...familyTerms(c, s, p.id, route) };
   // A service the treasury desk works itself is given the people the desk's customers need: with fewer the desk would lose some of them.
-  const lane = serviceLane(c, s, profile(c, p.id), long), terms = lane?.each ? withTerm(long, 'route.producers', lane.team) : long;
+  const lane = serviceLane(c, s, profile(c, p.id), drawn), terms = lane?.each ? withTerm(drawn, 'route.producers', lane.team) : drawn;
   return { terms, lacks: terms.agency?.loans && !terms.agency.loans.length ? NO_LOAN : null };
 }
 

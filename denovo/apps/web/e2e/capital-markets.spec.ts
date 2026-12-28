@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { capitalMarketsUi } from '@denovo/config';
+import { askedIn } from '../src/game-months';
 import { goToBusiness, openBusinesses } from './business-saves';
 import { walkPage } from './support';
 
@@ -67,7 +68,7 @@ test('takes on work, by the keyboard: what the month would make of it, over its 
   await expect(page.locator(':focus')).toHaveText(/: Take on work\./);
   await play(page);
   await page.getByRole('banner').getByRole('button', { name: /^Changes/ }).click();
-  await expect(page.getByRole('dialog')).toContainText(`municipal issuer ${client}`);
+  await expect(page.getByRole('dialog')).toContainText(`municipal issuer ${askedIn(Number(client))}`);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('banner').getByRole('button', { name: /^Changes/ })).toBeFocused();
   await expect(page.getByRole('region', { name: 'Its figures' }).first()).toContainText('1 of ');

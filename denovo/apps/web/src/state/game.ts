@@ -1,7 +1,7 @@
 /** The open game as the UI holds it: the shell read model, a revision counter, and the actions. */
-import type { AdvanceRequest, DecisionPatch, OrderRef, ShellView, ValidationResult, WithdrawResult } from '@denovo/sim';
+import type { AdvanceRequest, DecisionPatch, OrderRef, ValidationResult, WithdrawResult } from '@denovo/sim';
 import { create } from 'zustand';
-import type { LoadFailure, NewGameRequest, RecapView, Snapshot } from '../engine/api';
+import type { LoadFailure, NewGameRequest, RecapView, Shell, Snapshot } from '../engine/api';
 import { gameDataIfAvailable } from '../data/use-game-data';
 import { engine, onEngineFailure } from '../engine/client';
 import { forgetForecastGame } from '../engine/forecast-client';
@@ -13,7 +13,7 @@ export type SaveState = 'idle' | 'deleted' | 'saving' | 'saved' | 'failed';
 
 interface GameStore {
   readonly gameId: string | null;
-  readonly shell: ShellView | null;
+  readonly shell: Shell | null;
   readonly revision: number;
   /** A month is being played. */
   readonly advancing: boolean;

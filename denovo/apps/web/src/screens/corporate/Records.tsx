@@ -15,7 +15,7 @@ export function Records({ title, note, tables }: { readonly title: string; reado
           {shown.map((one) => (
             <div key={one.title} className={css.stack}>
               {shown.length > 1 || one.title !== title ? <h3>{one.title}</h3> : null}
-              <Grid title={one.title} rows={one.rows.map((row) => ({ ...row }))} units={{ ...one.units }} totals={[...(one.totals ?? [])]} />
+              <Grid title={one.title} rows={one.rows.map((row) => ({ ...row }))} units={{ ...one.units }} totals={[...(one.totals ?? [])]} {...(one.wide ? { wide: one.wide } : {})} />
             </div>
           ))}
         </div>

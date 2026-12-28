@@ -3,7 +3,7 @@ import { bankConfig, poolsUi, tiersConfig, type AbsOrder, type LeaseOrder } from
 import type { LeaseMonth, LeasesView, MonthAhead, MonthRef, PoolDeal, PoolLot, PoolMonth, PoolStock, PoolsView } from '@denovo/sim';
 import { formatPercent } from '@denovo/ui';
 import { why } from '../../../business-words';
-import { readPercent } from '../../../components/NumberField';
+import { asPercent, readPercent } from '../../../components/NumberField';
 import { monthNameAt, share } from '../../../figures';
 import type { FamilyFigure } from '../FamilyFigures';
 import { count, rowsOf, short } from './rows';
@@ -32,7 +32,6 @@ export const forProduct = (draft: IssueDraft, product: string): IssueDraft => ({
 type IssueField = 'part' | 'senior' | 'mezzanine' | 'retain' | 'limit';
 export type Issue = NonNullable<AbsOrder['issue']>;
 const eligibleOf = (stock: PoolStock): number => stock.lots.reduce((sum, lot) => sum + lot.eligible, 0);
-const typed = (value: number): string => String(Math.round(value * 10_000) / 100);
 export interface IssuePlan {
   readonly stock: PoolStock;
   readonly lots: readonly string[];
@@ -51,7 +50,7 @@ export interface IssuePlan {
 export function planIssue(view: Pick<PoolsView, 'stock' | 'trustee' | 'collectsHomeLoans'>, draft: IssueDraft): IssuePlan | null {
   const stock = view.stock.find((one) => one.product === draft.product) ?? [...view.stock].sort((a, b) => eligibleOf(b) - eligibleOf(a))[0];
   if (!stock) return null;
-  const { proposed, margin } = words, shown = { part: draft.part ?? typed(proposed.part), senior: draft.senior ?? typed(proposed.senior), mezzanine: draft.mezzanine ?? typed(proposed.mezzanine), retain: draft.retain ?? typed(rules.minimum), limit: draft.limit ?? typed(Math.ceil((stock.asked + margin) * 1_000) / 1_000) };
+  const { proposed, margin } = words, shown = { part: draft.part ?? asPercent(proposed.part), senior: draft.senior ?? asPercent(proposed.senior), mezzanine: draft.mezzanine ?? asPercent(proposed.mezzanine), retain: draft.retain ?? asPercent(rules.minimum), limit: draft.limit ?? asPercent(Math.ceil((stock.asked + margin) * 1_000) / 1_000) };
   const problems: Partial<Record<IssueField, string>> = {};
   const read = (field: IssueField, min: number, max: number): number => {
     const value = readPercent(shown[field], { min, max });

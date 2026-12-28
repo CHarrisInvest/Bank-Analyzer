@@ -8,7 +8,7 @@ import type { GameState } from '../game/state';
 import type { MarketModel } from '../markets/model';
 import type { RegionalModel } from '../regional/model';
 import { licenseExpiry } from './agency';
-import { openingPaid, woundDown } from './companies';
+import { openingPaid, discharged } from './companies';
 import { familyView, type FamilyView } from './family-views';
 
 /** What a limit is on. The first two are of what a lending desk has promised, the next two of all a bank may stand to lose at client banks. */
@@ -61,7 +61,7 @@ export function lineRules(c: Catalog, s: GameState, markets: MarketModel | null,
   const month = s.meta.monthIndex, limits: LineLimit[] = [], licenses: LineLicense[] = [];
   // A business that is over has neither.
   for (const b of s.businesses.cases) {
-    if (!['effective', 'suspended', 'runoff'].includes(b.status) || b.terms.route.mode === 'buy' || (b.status === 'runoff' && woundDown(s, b, month))) continue;
+    if (!['effective', 'suspended', 'runoff'].includes(b.status) || b.terms.route.mode === 'buy' || (b.status === 'runoff' && discharged(s, b, month))) continue;
     const { id, terms: t } = b, { line } = t;
     const view = openingPaid(s, b) ? familyView(c, s, id, markets, regional) : null;
     if (view) limits.push(...limitsOf(view).map((one) => ({ id, line, ...one, company: one.kind === 'issues' && !!s.entityBooks?.children.some((x) => x.scope === id), closing: b.status === 'runoff' })));

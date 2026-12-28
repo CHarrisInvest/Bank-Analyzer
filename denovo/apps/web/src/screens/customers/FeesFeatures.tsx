@@ -10,7 +10,7 @@ import { useMemo, useState } from 'react';
 import { DecisionPage } from '../../components/DecisionPage';
 import { ModeControl } from '../../components/ModeControl';
 import { NOTED } from '../../components/noted';
-import { NumberField } from '../../components/NumberField';
+import { NumberField, asPercent } from '../../components/NumberField';
 import { PolicyPanel, RuleStatus } from '../../components/PolicyPanel';
 import { SetAll } from '../../components/SetAll';
 import { share } from '../../figures';
@@ -44,7 +44,7 @@ const EMPTY: Draft = { mode: null, presets: {}, controls: {}, features: {}, floo
 
 /** A control's figure as a field shows it: dollars, a count of charges, or the earnings credit in percent. */
 function asText(control: FeeAmount, value: number): string {
-  if (control === 'earningsCredit') return String(Math.round(value * 1000) / 10);
+  if (control === 'earningsCredit') return asPercent(value);
   if (control === 'dailyCap') return String(value);
   return String(Math.round(value * 100) / 100);
 }

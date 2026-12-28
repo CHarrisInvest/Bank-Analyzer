@@ -7,7 +7,7 @@ import { need } from '../../../packages/sim/bin/company-lines';
 import { ComesWith } from '../src/screens/businesses/ComesWith';
 import { IntroductionPanel } from '../src/screens/businesses/Introduction';
 import { lineBehind } from '../src/screens/businesses/line-product-words';
-import { answersOf, hasText, lineName, type Business, type BusinessesView } from '../src/screens/businesses/words';
+import { answersOf, hasText, lineName, type Business } from '../src/screens/businesses/words';
 import { creditRows } from '../src/screens/CreditQuality';
 import { LineCustomers } from '../src/screens/customers/CustomerViews';
 import { Development } from '../src/screens/risk/Cra';
@@ -25,10 +25,9 @@ const products = Object.keys(businessesUi.products);
 const { states } = lineProductsUi;
 
 describe('the line of business a product comes with', () => {
-  const profiles = [{ id: 'sweep', addonOf: 'treasury' }] as unknown as BusinessesView['profiles'];
-  const made = (line: string, status: Business['status'], more: { mode?: string; opened?: boolean; finished?: boolean; again?: boolean } = {}) =>
-    ({ id: 7, status, terms: { line, route: { mode: more.mode ?? 'build' } }, standing: { opened: more.opened ?? true, finished: more.finished ?? false, again: more.again ?? true } }) as unknown as Business;
-  const stands = (product: string, balance: number, ...cases: Business[]) => need(lineBehind({ cases, profiles }, product, balance)).stands;
+  const made = (line: string, status: Business['status'], more: { mode?: string; opened?: boolean; finished?: boolean } = {}) =>
+    ({ id: 7, status, terms: { line, route: { mode: more.mode ?? 'build' } }, standing: { opened: more.opened ?? true, finished: more.finished ?? false } }) as unknown as Business;
+  const stands = (product: string, balance: number, ...cases: Business[]) => need(lineBehind({ cases }, product, balance)).stands;
   it('says whether the bank has it in every state a business may be in', () => {
     expect(stands('abl', 0)).toBe(states.none);
     expect(stands('abl', 0, made('warehouse_lending', 'effective'))).toBe(states.none);
@@ -41,19 +40,18 @@ describe('the line of business a product comes with', () => {
     expect(stands('abl', 5, made('abl', 'suspended'))).toBe(states.stopped);
     expect(stands('abl', 5, made('abl', 'runoff'))).toBe(states.closing);
     expect(stands('abl', 0, made('abl', 'runoff', { finished: true }))).toBe(states.closed);
-    expect(stands('abl', 0, made('abl', 'runoff', { finished: true, again: false }))).toBe(states.once);
     expect(stands('abl', 0, made('abl', 'refused', { finished: true }))).toBe(states.refused);
     expect(stands('abl', 0, made('abl', 'cancelled', { finished: true }))).toBe(states.none);
     // A later proposal takes the place of what went before it.
     expect(stands('abl', 0, made('abl', 'runoff', { finished: true }), made('abl', 'review', { opened: false }))).toBe(states.proposed);
     // Money that never stands on the bank's books is not missed there.
     expect(stands('escrow', 0, made('servicing', 'effective'))).toBe(states.atWork);
-    // A service goes with the line it is part of.
-    expect(stands('commercial_sweep', 0, made('treasury', 'runoff', { finished: true, again: false }))).toBe(states.gone.replace('{line}', 'Treasury management'));
+    // A service the bank never had is not there, whatever became of the line it is part of.
+    expect(stands('commercial_sweep', 0, made('treasury', 'runoff', { finished: true }))).toBe(states.none);
     expect(stands('commercial_sweep', 0, made('treasury', 'suspended'))).toBe(states.none);
   });
   it('names, of two lines that bring a product, the one the bank has', () => {
-    const name = (...cases: Business[]) => need(lineBehind({ cases, profiles }, 'baas_program', 1)).name;
+    const name = (...cases: Business[]) => need(lineBehind({ cases }, 'baas_program', 1)).name;
     expect([name(), name(made('prepaid_payroll', 'effective')), name(made('prepaid_payroll', 'review', { opened: false }), made('baas_sponsor', 'effective'))]).toEqual(['Sponsor bank', 'Prepaid and payroll cards', 'Sponsor bank']);
   });
   it('says of one still under review that it is proposed, and of one closing that it closes', () => {
@@ -64,7 +62,7 @@ describe('the line of business a product comes with', () => {
   it.each<[BusinessGame, string, string]>([
     ['issuing', 'credit_card_consumer', states.atWork],
     ['fiduciary', 'sweep_brokerage', states.atWork],
-    ['refused', 'commercial_sweep', states.gone.replace('{line}', 'Treasury management')],
+    ['refused', 'commercial_sweep', states.none],
     ['desks', 'abl', states.unopened],
     ['payments', 'commercial_sweep', states.proposed],
     ['behind', 'abl', states.stopped],

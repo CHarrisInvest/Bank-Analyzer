@@ -264,7 +264,7 @@ export function purchaseProposals(c: Catalog, s: GameState, d: Desk): { rule: Bu
 
 function monthlyCost(c: Catalog, seats: number, credits: number, live: boolean) {
   const q = c.config.syndications;
-  const payroll = seats * q.staff * (live ? 1 : 2);
+  const payroll = seats * q.staff * (live ? 1 : 1 + c.config.profit.leavingMonths);
   const platform = live ? q.platform : seats ? q.platform * c.config.profit.terminationMonths : 0;
   return { payroll, cost: payroll + platform + q.administer * credits + Math.floor(credits / q.span) * q.step };
 }
@@ -760,7 +760,7 @@ export function invalidSyndications(c: Catalog, s: GameState, packet: boolean, t
     const last = d.history.at(-1);
     if (!same(d.book, last?.book ?? EMPTY) || d.expires !== (last?.expires ?? t.expires)) return true;
     // The team leaves once its last credit is discharged and its notice is paid.
-    if (last && d.seats !== (d.exit !== undefined && last.seats > 0 && last.payroll === last.seats * c.config.syndications.staff * 2 ? 0 : last.seats)) return true;
+    if (last && d.seats !== (d.exit !== undefined && last.seats > 0 && last.payroll === last.seats * c.config.syndications.staff * (1 + c.config.profit.leavingMonths) ? 0 : last.seats)) return true;
   }
   if (agents.some((x) => !led.has(x.id))) return true;
   if (!packet) for (const [m, earned] of sums) {

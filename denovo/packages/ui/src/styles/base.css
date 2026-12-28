@@ -56,6 +56,13 @@ h3 {
   line-height: 1.3;
 }
 
+/* A small heading within a part of the page looks the same at whatever level it stands. */
+[data-sub] {
+  font-size: inherit;
+  font-weight: 700;
+  line-height: inherit;
+}
+
 button,
 input,
 select,

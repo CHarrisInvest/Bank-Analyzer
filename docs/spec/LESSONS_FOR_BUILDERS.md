@@ -53,3 +53,7 @@ start printed, after looking at that id with `ps -p`. On 24 December 2026 a comp
 28. (25 December 2026) An inherited rule a new stage makes show is reported with its size and left alone; it goes to the owner, never into the stage, where "off = base" would be lost.
 29. (25 December 2026) A test's report (`.vitest/`) or any other file a tool leaves in the tree stops the recovery tool's saves: look at `git status` before handing over.
 30. (25 December 2026) A line of long play is judged on GitHub by its exit code and by lines that begin with BAD: a script says a failure in such a line, or ends with a code other than 0, and prints one line of what it played that begins with PLAY. One of Stage 29 told its failures in the middle of a line, and would not have been heard; its 30 lines were played again.
+31. (28 December 2026) A mend is checked first for what it may itself have broken: in three of the four pieces of Stage 36’s first part the second review found its fault there. The last mend takes away rather than adds.
+32. (28 December 2026) An older fault met beside the work is named with how to show it and goes to the owner in one list; on the owner’s word it becomes a row of the checklist, never a silent extra.
+33. (28 December 2026) A builder’s random play against a model of the rule, kept beside the game, finds what tests by hand do not: one sound save refused in 5,300 months.
+34. (28 December 2026) Never point a cleaning command at a path under `/dev`, `/proc` or `/tmp` itself.

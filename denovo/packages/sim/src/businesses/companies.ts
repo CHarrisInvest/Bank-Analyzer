@@ -1,6 +1,5 @@
 import type {BusinessCase} from '@denovo/config';
 import type {GameState} from '../game/state';
-import {discharged} from './agency-license';
 import {taxLate,type EntityBooks,type Subsidiary} from './books';
 
 /** What holds of every company of the group and of every desk, whatever its line. */
@@ -39,24 +38,27 @@ export function owedBefore(s:Pick<GameState,'entityBooks'>,id:number,month:numbe
 export function openingPaid(s:Pick<GameState,'entityBooks'|'mortgages'>,b:Pick<BusinessCase,'id'>){
  const e=s.entityBooks,child=childOf(e,b.id);
  if(child)return child.committed!==null;
- return !!deskAt(e,b.id)||!!s.mortgages?.some(d=>d.id===b.id)||!!e?.services?.desks.some(d=>[...(d.modules??[]),...(d.fiduciary??[])].some(m=>m.id===b.id));
+ return !!deskAt(e,b.id)||!!s.mortgages?.some(d=>d.id===b.id)||!!partOf(e,b.id);
 }
+/** The desk a service of treasury management or of the trust department is part of, once it is paid for. */
+export const partOf=(e:EntityBooks|undefined,id:number)=>e?.services?.desks.find(d=>[...(d.modules??[]),...(d.fiduciary??[])].some(m=>m.id===id));
 /**
- * Whether a company has wound down by `month`: everybody is served, nothing is owed and its people are paid off. One that
- * was never set up has nothing to wind down. A mortgage or servicing office keeps no date of it, so it is read from its last close.
+ * Whether nothing is left by `month` of a business that was closed, told by its line's own books: everybody is served, nothing is owed or claimed,
+ * and its people are paid off. The one word for it: the screens call it over by this, a company's money goes home by it, and its line may be
+ * proposed again by it. One that was never set up has nothing to wind down. A service of treasury management ends with the month it is told to; one
+ * of the trust department keeps its clients, and its share of the department's costs, until the department has none.
  */
-export function woundDown(s:GameState,b:BusinessCase,month:number){
+export function discharged(s:GameState,b:BusinessCase,month:number):boolean{
  if(b.status!=='runoff')return false;
- if(discharged(s,b,month))return true;
- const e=s.entityBooks,child=childOf(e,b.id);
- if(!child)return false;
- if(child.committed===null)return b.effective!==null&&b.effective<month&&child.since<month;
- return deskDone(s,b,month);
+ const e=s.entityBooks,child=childOf(e,b.id),host=partOf(e,b.id);
+ if(host)return !host.fiduciary||deskDone(s,host,month);
+ if(child?child.committed!==null:openingPaid(s,b))return deskDone(s,b,month);
+ return b.effective!==null&&b.effective<month&&(!child||child.since<month);
 }
 /** Whether a desk that winds down has nobody left to serve and nothing left to pay: a company's, or one of the bank's own. */
 export function deskDone(s:Pick<GameState,'entityBooks'|'mortgages'>,b:Pick<BusinessCase,'id'>,month:number){
  const e=s.entityBooks;
- const office=s.mortgages?.find(d=>d.id===b.id),servicer=e?.servicing?.find(d=>d.id===b.id);
+ const office=s.mortgages?.find(d=>d.id===b.id),servicer=e?.servicing?.find(d=>d.id===b.id),guaranteed=e?.sba?.find(d=>d.id===b.id);
  if(office){
   const h=office.history.findLast(h=>h.month<month);
   return office.exit!==undefined&&!!h&&h.month>office.exit&&!office.pools.length&&!office.processors&&!h.processors&&!h.stock&&!h.locked&&!h.exposure&&!h.claim&&!h.expense;
@@ -64,6 +66,11 @@ export function deskDone(s:Pick<GameState,'entityBooks'|'mortgages'>,b:Pick<Busi
  if(servicer){
   const h=servicer.history.findLast(h=>h.month<month);
   return servicer.exit!==undefined&&!!h&&h.month>servicer.exit&&!servicer.seats&&!servicer.cohorts.length&&!servicer.due.length&&!h.stock&&!h.claim&&!h.advances&&!h.trust&&!h.unpaid&&!h.cost;
+ }
+ // It bears the costs of every loan it made, the part the bank kept as well, until the last is repaid.
+ if(guaranteed){
+  const h=guaranteed.history.findLast(h=>h.month<month);
+  return guaranteed.exit!==undefined&&!!h&&h.month>guaranteed.exit&&!guaranteed.seats&&!h.held&&!h.stock&&!h.claim&&!h.cost;
  }
  const d=deskAt(e,b.id);
  return !!d&&d.completed!==undefined&&d.completed<month;

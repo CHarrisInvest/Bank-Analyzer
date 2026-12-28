@@ -4,6 +4,7 @@ import { it, expect } from 'vitest';
 import { macroFixture } from '../../../packages/sim/test/macro-fixture';
 import { createHost, createForecastHost } from '../src/engine/host';
 import { changeLine } from '../src/labels';
+import { pathTable } from '../src/screens/corporate/CapitalPath';
 
 const now = '2026-12-18T00:00:00.000Z';
 function open(style: ManagementStyle = 'balanced') {
@@ -131,4 +132,34 @@ it('ties cash, separate taxes and capital for a quarterly close and separates se
   expect(p.severelyAdverse?.months).toHaveLength(12);
   expect(p.severelyAdverse).not.toEqual(p.baseline);
   expect(() => h.statements({ scope: 'parent' })).toThrow(/formation/);
+});
+
+it('has every month of a proposed capital path beside the one in force, as Capital plan has them once it is signed', () => {
+  const { h, advance, preview } = open();
+  const month = advance(4).snapshot.shell.month.period, price = h.common().prices.find((x) => x.action === 'placement')?.quote?.price ?? 0;
+  const order: DecisionPatch = { common: { action: 'placement', issuer: 1, authorized: true, shares: 100000, price, settle: 6, minimum: 1 } };
+  // The plan's own projection of the game as it is signed: another reading of the engine than the ticket's.
+  const planned = () => {
+    const worker = createForecastHost(), saved = h.saveGame(now);
+    worker.setGame(h.forecastSnapshot(saved.revision), saved.revision);
+    return worker.capitalPlanning(12).baseline.months.map((row) => [row.month, row.capital, row.scopes.find((one) => one.entity === 1)?.cash]);
+  };
+  const path = preview(order).projection?.path ?? [], force = planned();
+  expect(path.map((row) => row.month)).toEqual(Array.from({ length: 12 }, (_, i) => month + i));
+  expect(path.map((row) => [row.month, row.applied?.capital, row.applied?.cash])).toEqual(force);
+  expect(h.submitDecisions(order).result.ok).toBe(true);
+  const signed = planned();
+  expect(path.map((row) => [row.month, row.proposed?.capital, row.proposed?.cash])).toEqual(signed);
+  // The money comes in the month it settles in, and in none before.
+  expect(path.filter((row) => row.applied?.capital !== row.proposed?.capital)[0]?.month).toBe(6);
+  // Read as they stand in the table, month by month: cents as whole dollars, by hand.
+  const { columns, rows } = pathTable(path, (at) => `month ${String(at)}`);
+  expect(columns).toEqual(['Month', 'Common equity tier 1, as signed so far', 'Common equity tier 1, with this decision', 'Leverage ratio, as signed so far', 'Leverage ratio, with this decision', 'Bank’s cash, as signed so far', 'Bank’s cash, with this decision']);
+  const dollars = (cents: number) => `$${Math.round(cents / 100).toString().replace(/\B(?=(\d{3})+$)/g, ',')}`;
+  expect(rows.map((row) => [row[0], row[1], row[2], row[5], row[6]])).toEqual(force.map(([at, before, cash], i) => [`month ${String(at)}`, dollars(before ?? NaN), dollars(signed[i]?.[1] ?? NaN), dollars(cash ?? NaN), dollars(signed[i]?.[2] ?? NaN)]));
+});
+it('leaves a month blank on a path that has ended, and adds what a holding company can spare where there is one', () => {
+  const { columns, rows } = pathTable([{ month: 3, applied: { cash: 100_000_00, capital: 2_000_00, leverage: 0.0945, spare: 7_00 }, proposed: null }], String);
+  expect(columns.slice(-2)).toEqual(['What the holding company can spare, as signed so far', 'What the holding company can spare, with this decision']);
+  expect(rows).toEqual([['3', '$2,000', '', '9.45%', '', '$100,000', '', '$7', '']]);
 });

@@ -1,10 +1,12 @@
 import { Button, DataTable, formatMoneyFull, tableHeight, useUi, type DataColumn } from '@denovo/ui';
 import { useState, type ReactNode } from 'react';
+import { companyText } from '../../business-words';
 import type { EngineApi } from '../../engine/api';
-import { monthShortAt, share } from '../../figures';
+import { monthNameAt, share } from '../../figures';
 import { useGame } from '../../state/game';
 import type { Answer } from '../../state/use-ask';
 import css from './Corporate.module.css';
+import { columnWidth } from './report-words';
 export { css };
 export type View<K extends keyof EngineApi> = ReturnType<EngineApi[K]>;
 export type Entity = 1 | 2;
@@ -21,7 +23,7 @@ export const words = (v: string) =>
         .replace(/^./, (x) => x.toUpperCase());
 export function useDate() {
   const now = useGame((s) => s.shell?.month);
-  return (m?: number | null) => (m === -1 ? 'Opening' : now && typeof m === 'number' ? monthShortAt(now, m) : '—');
+  return (m?: number | null) => (m === -1 ? 'Opening' : now && typeof m === 'number' ? monthNameAt(now, m) : '—');
 }
 export function Await<T>({ answer, children }: { answer: Answer<T>; children: (v: NonNullable<T>) => ReactNode }) {
   return answer.failed ? (
@@ -47,16 +49,18 @@ export function Facts({ items }: { items: Record<string, ReactNode> }) {
   );
 }
 export function counterText(v: string | null) {
-  if (!v?.startsWith('{')) return v;
+  if (!v?.startsWith('{')) return v ? companyText(v) : v;
   try {
     const changes: Record<string, unknown> = JSON.parse(v);
     return Object.entries(changes)
       .map(([k, value]) => words(k) + ' ' + (typeof value === 'number' ? pct(value) : String(value)))
-      .join('; ');
+      .join('; ') + '.';
   } catch {
     return v;
   }
 }
+/** The width of a column of sentences that say why. */
+export const WHY = 420;
 type Cell = string | number | null | undefined;
 type Row = Record<string, Cell>;
 type Units = 'money' | 'percent' | 'date' | 'number' | 'text';
@@ -80,7 +84,7 @@ export function Grid({
   empty?: string;
   /** Rows shown before the table scrolls. */
   most?: number;
-  /** Room for a column of words that are longer than most, in px. */
+  /** Room for a column whose words, or whose heading, are longer than most, in px. */
   wide?: Readonly<Record<string, number>>;
 }) {
   const at = useDate();
@@ -91,16 +95,7 @@ export function Grid({
     return {
       id: key,
       header: key,
-      width:
-        key === 'Field'
-          ? 410
-          : key === 'Value' || key === 'Line'
-            ? 330
-            : kind === 'text'
-              ? Math.max(208, wide[key] ?? 0)
-              : kind === 'money'
-                ? 175
-                : 128,
+      width: columnWidth(key, kind, wide),
       kind: kind === 'text' || kind === 'date' ? 'text' : 'number',
       value: (r) => r[key] ?? null,
       ...(kind === 'money'

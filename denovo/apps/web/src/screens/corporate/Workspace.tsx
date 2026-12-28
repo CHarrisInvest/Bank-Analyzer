@@ -1,6 +1,7 @@
-import { Button, Panel, formatMoneyFull } from '@denovo/ui';
+import { Button, Panel, Under, formatMoneyFull } from '@denovo/ui';
 import { governanceConfig, ratings } from '@denovo/config';
 import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { companyText } from '../../business-words';
 import { useAsk, useKept } from '../../state/use-ask';
 import { useGame } from '../../state/game';
 import { awardTables, ballotTables, coded, coverageTables, methodTables, notes, noticeTables, planTables, pointsOf, quarterTables, ratingSays, scoreTables } from './record-tables';
@@ -21,6 +22,7 @@ import {
   words,
   type Entity,
   type View,
+  WHY,
 } from './display';
 import { Ticket } from './Ticket';
 import { CapitalActions, Stock, Analysts } from './Equity';
@@ -97,16 +99,18 @@ export function Workspace({ tab }: { tab: Tab }) {
                 {s.status === 'removed' ? 'CEO dismissed. The bank was not closed.' : 'Bank closed.'} Read-only history.
               </p>
             ) : null}
-            <Page
-              key={[stays ? 'stays' : revision, tab, entity, draft].join('-')}
-              org={org}
-              entity={entity}
-              active={s.status === 'active'}
-              month={s.month.period}
-              mo={s.month.monthOfYear}
-              year={s.month.year}
-              reset={() => clear((x) => x + 1)}
-            />
+            <Under>
+              <Page
+                key={[stays ? 'stays' : revision, tab, entity, draft].join('-')}
+                org={org}
+                entity={entity}
+                active={s.status === 'active'}
+                month={s.month.period}
+                mo={s.month.monthOfYear}
+                year={s.month.year}
+                reset={() => clear((x) => x + 1)}
+              />
+            </Under>
           </div>
         );
       }}
@@ -329,9 +333,10 @@ function Ratings({ entity, active, reset, month }: Context) {
                     Outlook: words(x.outlook),
                     Watch: yesNo(x.watch),
                     Score: pointsOf(x.card.score),
-                    Drivers: x.card.reasons.join(', '),
+                    Drivers: x.card.reasons.map(companyText).join(' '),
                   }))}
                   units={{ Published: 'date', Through: 'date' }}
+                  wide={{ Drivers: WHY }}
                 />
                 <Records title="Points, figures read and what changed" tables={() => scoreTables(r)} />
                 <Records title="How the agency rates" note={ratingSays()} tables={methodTables} />
@@ -377,26 +382,26 @@ function Board({ active, reset, mo, year }: Context) {
                 />
                 <p>
                   {g.near ? 'Confidence is near the removal threshold. ' : ''}Two consecutive quarters below{' '}
-                  {governanceConfig.remove} risk CEO dismissal. {g.prompts.join(' ')}
+                  {governanceConfig.remove} risk CEO dismissal. {g.prompts.map(companyText).join(' ')}
                 </p>
                 {g.boards.map((b) => (
                   <details key={b.entity}>
                     <summary>{entityName(b.entity)} directors, committees and duties</summary>
                     <p>
-                      {b.duties.join(', ')}. Cost {cash(b.fees)}
+                      {b.duties.map(coded).join('; ')}. Cost {cash(b.fees)}
                     </p>
                     <Grid
                       title={entityName(b.entity) + ' seats'}
                       rows={b.directors.map((d) => ({
                         Seat: d.seat,
-                        Role: d.role,
+                        Role: coded(d.role),
                         Committees: Object.entries(b.committees)
                           .filter(([, members]) => members?.includes(d.seat))
                           .map(([name]) => words(name))
                           .join(', '),
                       }))}
                     />
-                    <p>Full board: {b.fullBoard.join(', ') || 'All committees constituted'}</p>
+                    <p>Full board: {b.fullBoard.map(coded).join(', ') || 'All committees constituted'}</p>
                   </details>
                 ))}
                 <Records title="Plans and targets" note={notes.appetite} tables={() => planTables(g)} />
@@ -456,7 +461,7 @@ function Board({ active, reset, mo, year }: Context) {
                 {m ? (
                   <>
                     <p>
-                      {[minuteRow(m).says, m.counter === null ? null : `${counterText(m.counter) ?? ''}.`, minuteRow(m).again].filter(Boolean).join(' ')}
+                      {[minuteRow(m).says, counterText(m.counter), minuteRow(m).again].filter(Boolean).join(' ')}
                     </p>
                     <Records title="What the board weighed, and the votes" tables={() => ballotTables(m)} />
                   </>

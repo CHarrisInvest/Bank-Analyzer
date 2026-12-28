@@ -69,7 +69,7 @@ function Editor({ view, deposits, wholesale, businesses }: { readonly businesses
     return held && held.through !== 'funding' && p.id !== SPECIAL.product ? [{ ...p, held, at }] : [];
   });
   const products = accounts.filter((p) => p.offered);
-  const offsetText = draft.offset ?? (view.depositOffsetVsMarket * 10_000).toFixed(0);
+  const offsetText = draft.offset ?? asBps(view.depositOffsetVsMarket);
   const offset = readBps(offsetText);
   const cap = view.maxDepositRate;
   const capText = formatPercent(cap, { decimals: 0 });

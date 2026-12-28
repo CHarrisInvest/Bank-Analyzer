@@ -3,8 +3,8 @@ import { businessesUi, capitalMarketsUi, poolsUi, processingUi, swapsUi } from '
 /** Nothing of the engine's in what the player reads of a business: no raw cents, key, code or arrow. */
 const LEFT = /[→_{}#]|undefined|NaN|\bnull\b|\bcents\b|\b[a-z]+[A-Z]\w*|\d{6,}/;
 const FUNDS = ['community development fund {number}', 'community development bank {number}', 'housing tax credit fund {number}', 'new markets tax credit fund {number}'];
-/** Those with no name but a label and a number, which their own pages call them by too: a dealer's clients, a fund or a bank a desk puts money in, a processor's client banks. */
-const NAMED = new RegExp(`\\b(?:${[...Object.values(capitalMarketsUi.clients), ...FUNDS].map((name) => name.replace('{number}', '\\d{4,}')).join('|')}|${processingUi.requests.client.replace('{number}', '\\d+')})\\b`, 'gi');
+/** Those with no name but a label and a number, which their own pages call them by too: a dealer's clients, a fund or a bank a desk puts money in, each with the month it asked in, a processor's client banks. */
+const NAMED = new RegExp(`\\b(?:${[...Object.values(capitalMarketsUi.clients), ...FUNDS].map((name) => name.replace('{number}', '\\d+ of [A-Z][a-z]+ 20\\d\\d')).join('|')}|${processingUi.requests.client.replace('{number}', '\\d+')})\\b`, 'gi');
 /** A number the engine tells one thing from another by: a long one that is no year, no sum and no count with its commas, or any after the word for the thing. */
 const RAW = /(?<![\d$,.])\d{4,}(?![\d,.]*\d|%)/g, YEAR = /^20[2-9]\d$/, COUNTED = /(?<!\b(?!The |Its |An? )[A-Z][a-z]+ )\b(?:[Cc]lient|[Cc]lient bank|[Cc]ontract|[Cc]ompany|[Mm]andate|[Ff]ile|[Bb]orrower|[Ii]ssuer|[Ff]und|[Hh]olding|[Oo]ffer|[Oo]rder|[Bb]usiness|[Aa]gency|[Dd]esk|[Dd]eal|[Cc]ase|[Pp]art|[Ii]ssue|[Ss]wap|[Oo]ffice) #?\d+\b(?!%)/;
 /** The same of several at once: "to clients 1, 2", "of files 3 and 4". */

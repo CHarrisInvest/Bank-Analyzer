@@ -3,7 +3,7 @@ import type { FanFigure, FanView, ForecastEconomySeries, ForecastView, MonthPoin
 import { Button, DataTable, Field, Panel, SegmentedControl, Select, TimeSeriesChart, formatMoney, formatMoneyFull, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
 import { useMemo, useState } from 'react';
 import { askForecaster } from '../engine/forecast-client';
-import { monthName, monthShort } from '../labels';
+import { monthName } from '../labels';
 import { useGame } from '../state/game';
 import { useAsk, useProjection } from '../state/use-ask';
 import styles from './economy/Economy.module.css';
@@ -124,7 +124,7 @@ function MetricView({ metric, forecast, history, fan, fanPending }: { readonly m
       {plot ? (
         <TimeSeriesChart
           label={`${metric.label}: the last ${past.length} months and the forecast`}
-          x={[...past.map((point) => monthShort(point.month)), ...dates.map(monthShort)]}
+          x={[...past.map((point) => monthName(point.month)), ...dates.map(monthName)]}
           series={[{ label: metric.label, slot: 0, values: [...before, ...dates.map((_, i) => ahead[i] ?? null)] }, ...(band ? [{ label: 'Median of open banks', slot: 1, values: pad(band.p50), dashed: true }] : [])]}
           {...(band ? { band: { label: 'Middle 80% of the random economies with the bank still open', slot: 1, low: pad(band.p10), high: pad(band.p90) } } : {})}
           format={(v) => show(metric, v)}
@@ -258,7 +258,7 @@ export function ForecastScreen() {
                       <th scope="col">Figure</th>
                       {steps.map((h) => (
                         <th key={h} scope="col">
-                          {monthShort((forecast.months[h] as MonthPoint).month)}
+                          {monthName((forecast.months[h] as MonthPoint).month)}
                         </th>
                       ))}
                     </tr>

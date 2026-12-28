@@ -3,7 +3,7 @@ import type { MonthRef } from '@denovo/sim';
 import { cx, formatMoney, Panel, TimeSeriesChart } from '@denovo/ui';
 import type { ReactNode } from 'react';
 import { TableScroll } from '../../components/TableScroll';
-import { monthNameAt, monthShortAt } from '../../figures';
+import { monthNameAt } from '../../figures';
 import { useAsk } from '../../state/use-ask';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
@@ -63,7 +63,7 @@ export function FamilyTrend({ label, now, months, series, children }: {
   if (months.length < 2) return <p className={table.muted}>{children ?? 'A trend needs two months or more.'}</p>;
   return (
     <TimeSeriesChart
-      label={label} x={months.map((month) => monthShortAt(now, month))} height={200} baseline={0} format={(value) => formatMoney(value)}
+      label={label} x={months.map((month) => monthNameAt(now, month))} height={200} baseline={0} format={(value) => formatMoney(value)}
       series={series.map((one, slot) => ({ label: one.label, slot, values: one.values.map((cents) => cents / 100) }))}
     />
   );

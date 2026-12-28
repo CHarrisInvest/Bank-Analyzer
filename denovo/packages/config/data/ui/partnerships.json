@@ -47,7 +47,7 @@
     "swapDealer": {
       "name": "Swap dealer",
       "does": "Takes the other side of every swap signed with a customer, so that the bank carries no bet on rates.",
-      "fails": "It may fail in any month. The customers’ swaps then lose their other side, what the dealer owed on them may be lost in part, and no new swap can be signed under this agreement."
+      "fails": "It may fail in any month. The customers’ swaps then lose their other side, what the dealer owed on them may be lost in part, and no new swap can be signed under this agreement. Once the business is closed and nothing is left of it, the line can be started again with another dealer."
     },
     "panel": {
       "name": "Panel of lenders",
@@ -104,6 +104,7 @@
     "business": "It has no end of its own: it runs as long as the business does.",
     "license": "It has no end of its own: it runs as long as the business does, whose license runs to {month}.",
     "lender": "It has no end: it runs until the bank ends it on the page of lending programs.",
+    "closing": "The business is winding down, and its agreement is not made longer.",
     "stops": "The business then takes nothing new, and goes on serving the customers it has.",
     "windsDown": "The company then leaves and the business winds down: it serves the customers it has until none is left.",
     "another": "The other carrier then writes all of the new policies.",
@@ -124,8 +125,14 @@
     "newCover": "It is not renewed. New cover can be bought for the insurer once this has ended, at the price of that day.",
     "none": "It cannot be renewed.",
     "again": "The business can be closed at any time, and once nothing of it is left the line can be started again on a new agreement.",
-    "once": "The bank may have this line once: when it has closed, it cannot be started again.",
     "business": "There is nothing to renew."
+  },
+  "own": {
+    "title": "Renew its agreement",
+    "link": "Renew it on this page",
+    "runs": "Its agreement runs until {month}.",
+    "now": "Its agreement ends this month, unless it is renewed.",
+    "ended": "Its agreement ended in {month}. If the business has stopped for that, it must also be started again once the renewal is played."
   },
   "fails": {
     "relied": "About {percent:shocks.suppliers.annual} of such companies fail in a year. The business then takes nothing new for {count:shocks.suppliers.months.0} to {months:shocks.suppliers.months.1}, until a successor takes the agreement over on the same terms.",

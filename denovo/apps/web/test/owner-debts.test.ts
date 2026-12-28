@@ -3,7 +3,8 @@ import type { Engine, EngineAssets, GameState, MonthRef, OwnerDebts } from '@den
 import { beforeAll, describe, expect, it } from 'vitest';
 import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
 import { capitalShort } from '../../../packages/sim/src/businesses/issue-room';
-import { owedTexts, owesText, ownerOwes, roomTexts, shortText, signedTexts, wayTexts } from '../src/group-words';
+import { owedTexts, owesText, ownerOwes, roomTexts, shortText, signedTexts, waitTexts, wayTexts } from '../src/group-words';
+import { outcomeTexts } from '../src/screens/businesses/restart-words';
 import { monthNameAt } from '../src/figures';
 import { BUSINESS_GAMES, marketAssets } from './business-games';
 
@@ -87,6 +88,31 @@ describe('followed as told, a way has the holding company free in the month told
     expect(beside.text).toContain('no cash comes of it');
     expect(beside.text).toContain('with this order beside what is signed it owes nothing past its date');
     follow(engine, s, 'company');
+  }, 90_000);
+  it('money sent home by a company that has closed, to a holding company in default and restricted: the page says it goes, promises no wait, and it pays what is owed first (row 31, 27 December 2026)', () => {
+    const { b, engine, s, id } = dry(), group = () => engine.groupMoney(s), mine = () => need(group().companies.find((one) => one.id === id)), row = () => need(engine.businesses(s).cases.find((one) => one.id === id));
+    while (!need(group().owner).restricted) { if (s.meta.monthIndex > 60) throw new Error('never restricted'); month(engine, s); }
+    b.sign(s, b.act(s, 'runoff', id));
+    for (let k = 0; !row().standing.finished; k++) { expect(mine().orders.distribute?.most ?? 0).toBe(0); if (k > 12) throw new Error('never over'); month(engine, s); }
+    const left = b.cash(s, id) - b.child(s, id).tax.payable, owner = need(group().owner), parent = (x: GameState) => b.balance(need(x.organization.parent).ledger, b.c.roles.cash);
+    expect(left).toBeGreaterThan(0);
+    expect([owner.restricted, owner.overdue, group().bars.length]).toEqual([true, true, 1]);
+    expect(mine()).toMatchObject({ waiting: 0, waits: null, orders: { distribute: { most: left, proposed: left, why: null } } });
+    expect(waitTexts(group())).toEqual([]);
+    expect(row().entity).toMatchObject({ distributionCeiling: left, distributionBar: '', asked: { what: 'send', busy: false } });
+    expect(outcomeTexts(row(), s.meta.monthIndex, false).join(' ')).not.toMatch(/can go home now|waits/);
+    b.sign(s, b.batch(s, [id, 'distribute', left]));
+    const other = engine.load(engine.save(s)), never = engine.load(engine.save(s));
+    expect(engine.withdraw(never, { key: 'entityOrders', action: 'distribute', id }).ok).toBe(true);
+    for (const x of [s, other, never]) month(engine, x);
+    expect(engine.hash(other)).toBe(engine.hash(s));
+    expect(b.settled(s, id)).toMatchObject({ action: 'distribute', amount: left });
+    expect([b.cash(s, id), parent(s) - parent(never)]).toEqual([b.child(s, id).tax.payable, left]);
+    // As any other cash of the holding company's: its bills have it first, and the bank's own books are as they were.
+    expect(s.bank.ledger.balances).toEqual(never.bank.ledger.balances);
+    month(engine, s);
+    month(engine, never);
+    expect(need(group().owner).unpaid).toBeLessThan(need(engine.groupMoney(never).owner).unpaid);
   }, 90_000);
   it('new shares, with a loan whose payment was missed: what is told covers its interest, and nothing is missed for the year promised', () => {
     const loan = 200_000_000;

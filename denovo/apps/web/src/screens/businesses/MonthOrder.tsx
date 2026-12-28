@@ -22,7 +22,7 @@ import { useImpact } from '../../state/use-impact';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { Stops } from './LineDetail';
-import { useSaid } from './use-said';
+import { useSaid, useSettled } from './use-said';
 
 /** What the coming month would make of an order, or of nothing signed: the month played on a copy by the game itself (`Engine.monthAhead`). */
 export function useMonthAhead(business: number, order: UndatedOrders | null) {
@@ -58,6 +58,7 @@ export function MonthOrder<K extends string>({ now, closed, kinds, kind, onKind,
   const patch = useMemo(() => (order ? signed(order) : null), [signed, key]);
   const projected = useImpact(problem ? null : patch, true), impact = untold ? { view: null, pending: projected.pending, refused: projected.refused ?? null } : projected;
   const { line, say, done } = useSaid(now, closed !== null), name = kinds.find((one) => one.id === kind)?.name ?? apply;
+  const draft = order ? key : (problem ?? ''), { settled, settle } = useSettled(draft), signedNow = done !== null && settled;
   const title = `Its order for ${monthName(now)}`;
   return (
     <section className={table.stack} aria-label={`${title}, with what it comes to`}>
@@ -70,12 +71,13 @@ export function MonthOrder<K extends string>({ now, closed, kinds, kind, onKind,
         ) : null
       ) : (
         <DecisionPage
-          topic={topic.label} topicLabel={topic.label} guidance={topic} impact={impact} dirty={patch !== null || Boolean(problem)} problem={problem} applyLabel={apply} onReset={onReset} preview={untold && patch ? <p>{untold}</p> : null}
+          topic={topic.label} topicLabel={topic.label} guidance={topic} impact={impact} dirty={!signedNow && (patch !== null || Boolean(problem))} problem={problem} applyLabel={apply} onReset={onReset} preview={untold && patch ? <p>{untold}</p> : null}
           onApply={() => {
             if (!patch) return;
             void submit(patch).then((result) => {
               if (!result.ok) return;
-              onReset();
+              // What was changed while the engine answered is a draft of its own.
+              if (settle(draft)) onReset();
               say(`${name}.`);
             });
           }}

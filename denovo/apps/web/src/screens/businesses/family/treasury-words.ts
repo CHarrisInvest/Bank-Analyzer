@@ -2,7 +2,7 @@
 import { bankConfig, treasuryUi, type BoxTerms, type TreasuryTerms } from '@denovo/config';
 import type { BoxOffice, MonthRef, TreasuryMonth, TreasuryServiceRow, TreasuryView } from '@denovo/sim';
 import { formatMoney, formatMoneyFull } from '@denovo/ui';
-import { monthShortAt, share } from '../../../figures';
+import { monthNameAt, share } from '../../../figures';
 import type { FamilyFigure } from '../FamilyFigures';
 
 const words = treasuryUi, { treasury } = bankConfig;
@@ -93,5 +93,5 @@ export function letInTime({ capacity, rent }: Pick<BoxTerms, 'capacity' | 'rent'
 }
 export const boxesText = ({ months, occupied, terms }: BoxOffice, now: MonthRef): string => {
   const last = months.at(-1);
-  return !terms ? 'None' : !last ? `${String(terms.capacity)} from the coming month` : `${String(occupied)} of ${String(terms.capacity)} let in ${monthShortAt(now, last.month)}`;
+  return !terms ? 'None' : !last ? `${String(terms.capacity)} from the coming month` : `${String(occupied)} of ${String(terms.capacity)} let in ${monthNameAt(now, last.month)}`;
 };

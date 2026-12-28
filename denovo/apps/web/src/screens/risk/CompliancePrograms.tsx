@@ -1,14 +1,14 @@
 import { COMPLIANCE_PROGRAMS, complianceConfig, policiesConfig, type ComplianceProgram, type ControlMode } from '@denovo/config';
 import type { ComplianceView, DecisionPatch, DecisionsView } from '@denovo/sim';
-import { Checkbox, Figure, Figures, Panel, TextField, cx, formatMoney } from '@denovo/ui';
+import { Checkbox, Figure, Figures, Panel, TextField, cx, formatMoney, formatShareSet } from '@denovo/ui';
 import { useMemo } from 'react';
 import { DecisionPage } from '../../components/DecisionPage';
 import { ModeControl } from '../../components/ModeControl';
 import { NOTED } from '../../components/noted';
-import { NumberField, asPercent, readPercent } from '../../components/NumberField';
+import { NumberField, asPercent, asReckoned, heldShare, readPercent } from '../../components/NumberField';
 import { PolicyPanel, RuleStatus } from '../../components/PolicyPanel';
 import { SetAll } from '../../components/SetAll';
-import { monthShortAt, share } from '../../figures';
+import { monthNameAt, share } from '../../figures';
 import { PROGRAM_NAMES } from '../../labels';
 import { useGame } from '../../state/game';
 import { useDecision, useDraft, useTopics, useWhoDecides, type ModePatch } from '../../state/use-decision';
@@ -56,8 +56,8 @@ function Editor({ view, decisions }: { readonly view: ComplianceView; readonly d
   const policy = decisions.policies.compliance;
   // Taken back by hand, the programs start from the levels in force, not from where the player left them (26 §1: no reset).
   const baseOf = (id: ComplianceProgram) => (who.takenBack ? policy.programs[id].inForce : policy.programs[id].own);
-  const textOf = (id: ComplianceProgram) => draft.levels[id] ?? asPercent(baseOf(id));
-  const levelOf = (id: ComplianceProgram) => readPercent(textOf(id), range);
+  const textOf = (id: ComplianceProgram) => draft.levels[id] ?? asReckoned(baseOf(id) * 100);
+  const levelOf = (id: ComplianceProgram) => heldShare(readPercent(textOf(id), range), baseOf(id));
   const bad = mode === 'delegated' ? undefined : COMPLIANCE_PROGRAMS.find((id) => levelOf(id) === null);
   const rule: Rule = { ...policy.rule, ...draft.rule };
   const mostText = draft.most ?? asPercent(policy.rule.most);
@@ -103,7 +103,7 @@ function Editor({ view, decisions }: { readonly view: ComplianceView; readonly d
     mode === 'manual' || !who.inForce
       ? null
       : raised.length > 0
-        ? `For the coming month the rule raises ${raised.map((id) => `${PROGRAM_NAMES[id] ?? id} to ${share(policy.programs[id].inForce)} (${policy.programs[id].call === 'partners' ? 'to cover lending through partners' : 'it stands under the standard'})`).join(', and ')}.`
+        ? `For the coming month the rule raises ${raised.map((id) => `${PROGRAM_NAMES[id] ?? id} to ${formatShareSet(policy.programs[id].inForce)} (${policy.programs[id].call === 'partners' ? 'to cover lending through partners' : 'it stands under the standard'})`).join(', and ')}.`
         : 'Every program stands at the standard or above, and lending through partners is covered: the rule raises nothing for the coming month.';
 
   return (
@@ -185,11 +185,11 @@ function Editor({ view, decisions }: { readonly view: ComplianceView; readonly d
                     </th>
                     <td className={cx(table.num, table.figure)} onFocus={() => setTopic('complianceProgram')}>
                       {mode === 'delegated' ? (
-                        <span>{share(entry.inForce)}</span>
+                        <span>{formatShareSet(entry.inForce)}</span>
                       ) : (
                         <TextField numeric inputMode="decimal" suffix="%" className={table.bulkInput} aria-label={`${PROGRAM_LABELS[id]}: level, percent of the standard`} aria-invalid={invalid ? true : undefined} value={textOf(id)} onChange={(e) => setDraft((d) => ({ ...d, levels: { ...d.levels, [id]: e.target.value } }))} />
                       )}
-                      <span className={table.under}>{mode === 'delegated' ? 'Set by the compliance officer' : who.inForce && entry.call !== 'none' ? `The rule runs it at ${share(entry.inForce)}` : 'In force as set'}</span>
+                      <span className={table.under}>{mode === 'delegated' ? 'Set by the compliance officer' : who.inForce && entry.call !== 'none' ? `The rule runs it at ${formatShareSet(entry.inForce)}` : 'In force as set'}</span>
                     </td>
                     <td className={cx(table.num, table.figure, program.strength < standard - 0.005 && table.outside)}>
                       {share(program.strength)}
@@ -218,7 +218,7 @@ function Editor({ view, decisions }: { readonly view: ComplianceView; readonly d
           <div className={styles.page}>
             <Figures className={NOTED}>
               {view.penalties.map((entry, i) => (
-                <Figure key={i} label={`${monthShortAt(now, entry.month)}, ${PROGRAM_NAMES[entry.program] ?? entry.program}`} value={formatMoney(entry.amount)} />
+                <Figure key={i} label={`${monthNameAt(now, entry.month)}, ${PROGRAM_NAMES[entry.program] ?? entry.program}`} value={formatMoney(entry.amount)} />
               ))}
             </Figures>
           </div>

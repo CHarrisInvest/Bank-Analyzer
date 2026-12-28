@@ -65,7 +65,7 @@ export function invalidInvoice(c: Catalog, s: GameState, d: Desk, h: ServiceClos
     const base = t.payablesBase, cards = h.commercialCards;
     if (!base || !Number.isFinite(base.accounts) || base.accounts < 0 || !money(base.balance) ||
       cards === undefined || !Number.isFinite(cards) || cards < 0) return true;
-    const prior = s.entityBooks?.services?.desks.find((desk) => desk.issuing)?.history
+    const prior = s.entityBooks?.services?.desks.findLast((desk) => desk.issuing && desk.history.some((entry) => entry.month === h.month - 1))?.history
       .find((entry) => entry.month === h.month - 1)?.issuing;
     if (cards && prior && cards !== prior.books[1]?.active) return true;
     const other = t.uses.some((u) => u.name !== 'integratedPayables' && u.units > 0);
@@ -168,6 +168,7 @@ export function invalidTreasury(c: Catalog, s: GameState, next: number, packet: 
       !boxTerms.safeParse(b.terms).success ||
       !money(b.changed) ||
       b.changed > next ||
+      (b.own !== undefined && (!money(b.own) || (b.changed !== next && (b.terms.mode === 'manual') && b.own <= b.terms.rent))) ||
       !money(b.occupied) ||
       !Array.isArray(b.history) ||
       b.occupied !== (b.history.at(-1)?.occupied ?? 0)

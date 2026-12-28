@@ -6,7 +6,7 @@ import { DecisionPage } from '../components/DecisionPage';
 import { LimitsEffect } from '../components/LimitsEffect';
 import { NumberField, readPercent } from '../components/NumberField';
 import { RuleStatus } from '../components/PolicyPanel';
-import { gainOrLoss, monthNameAt, monthShortAt, rate, readMillions, readRate, share, termText } from '../figures';
+import { gainOrLoss, monthNameAt, rate, readMillions, readRate, share, termText } from '../figures';
 import { HEDGED_ITEM_LABELS, HEDGE_NAMES } from '../labels';
 import { useGame } from '../state/game';
 import { useAsk } from '../state/use-ask';
@@ -294,7 +294,7 @@ function Editor({ view, risk, decisions }: { readonly view: HedgesView; readonly
                     </th>
                     <td className={table.num}>{formatMoney(hedge.notional)}</td>
                     <td className={table.num}>{rate(hedge.rate)}</td>
-                    <td className={table.num}>{monthShortAt(now, hedge.endsMonth)}</td>
+                    <td className={table.num}>{monthNameAt(now, hedge.endsMonth)}</td>
                     <td className={cx(table.num, table.figure)}>
                       {formatMoney(hedge.value, { signed: true })}
                       <span className={table.under}>{`Closing brings ${formatMoney(hedge.closeValue, { signed: true })}`}</span>

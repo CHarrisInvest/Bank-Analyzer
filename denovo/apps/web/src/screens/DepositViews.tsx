@@ -5,7 +5,7 @@
  * Treasury > Funding.
  */
 import type { DecisionsView, DepositsView, FundingView, RunsView, WholesaleView } from '@denovo/sim';
-import { ColumnChart, Figure, Figures, Panel, cx, formatBps, formatMoney, formatMoneyFull, formatNumber } from '@denovo/ui';
+import { ColumnChart, Figure, Figures, Panel, cx, formatBps, formatMoney, formatMoneyFull, formatNumber, formatShareSet } from '@denovo/ui';
 import { monthNameAt, rate, share, shareOrNone, termText } from '../figures';
 import { depositKindName } from '../labels';
 import { useGame } from '../state/game';
@@ -494,7 +494,7 @@ function Uninsured({ view, funding, runs, wholesale }: { readonly view: Deposits
             <Figure label="Of it, what nothing secures: what a run could reach" value={formatMoney(runs.exposed)} />
             <Figure label="What the worst run would take of that in its first month" value={formatMoney(runs.worstFirstMonth)} />
             <Figure label="With the two kinds of depositor that hold the largest accounts" value={shareOrNone(view.largeAccountShare)}>
-              {limit ? <span className={limit.breached ? table.outside : undefined}>{limit.breached ? `Over the board’s limit of ${share(limit.limit)}` : `The board’s limit is ${share(limit.limit)}`}</span> : null}
+              {limit ? <span className={limit.breached ? table.outside : undefined}>{limit.breached ? `Over the board’s limit of ${formatShareSet(limit.limit)}` : `The board’s limit is ${formatShareSet(limit.limit)}`}</span> : null}
             </Figure>
           </Figures>
           <p className={table.muted}>

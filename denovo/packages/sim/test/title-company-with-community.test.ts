@@ -6,7 +6,7 @@ import {ask,bounds,company,sub,takes,terms} from '../bin/community';
 import {terms as insurer} from '../bin/insurer';
 import {busy,busyBench,need,sells} from '../bin/title-company';
 import {team} from '../bin/wealth';
-import {discharged} from '../src/businesses/agency-license';
+import {discharged} from '../src/businesses/companies';
 import {earmarked,wanting,welfareCap,welfareCount} from '../src/businesses/community';
 import {shortfall} from '../src/businesses/insurer';
 import {exposure} from '../src/businesses/powers';

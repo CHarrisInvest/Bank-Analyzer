@@ -34,7 +34,7 @@ import { compactEntities, eliminate } from '../businesses/books';
 import { fundingProposal, purseOf, submitEntities, type Purse } from '../businesses/settle';
 import { handOver } from '../businesses/who-decides';
 import { asKnown } from '../businesses/insurer-policies';
-import { undone } from '../businesses/intake';
+import { renewedInVain, undone } from '../businesses/intake';
 import { keep } from './kept';
 import { signedOrders, withdraw, type OrderRef, type SignedOrder } from '../businesses/withdraw';
 import { businessProblem, compactBusinesses } from '../businesses/validation';
@@ -519,6 +519,7 @@ const decideBy = (draft: GameState, modes: GameState['settings']['modes']): null
 };
 /** Orders for the businesses, and changes of who decides on them. */
 const signs = (p: DecisionPatch) => !!(p.style || p.modes || p.staffing || p.business || p.entityOrders || p.community || p.titleCompany || p.dataServices || p.underwriting || p.insurer || p.swaps || p.syndications || p.securitization);
+const RENEWS_PART = 'The approval of a service that is part of it is being renewed this month. Withdraw that renewal first, or close it or hand it over another month.';
 /** What may undo an order for a company's money signed for the same month, whichever was signed first. */
 const UNDONE = 'It would stop a business that is ordered to restart or to take something on this month.';
 const settlesWith = (p: DecisionPatch) => signs(p) || !!(p.lease || p.servicing || p.service || p.treasury || p.mortgage || p.dividend || p.common || p.instrument || p.filings);
@@ -1010,6 +1011,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         // Nothing signed is undone by what is signed beside it: a restart, or something new, that the lock would stop.
         ?? ((patch.titleCompany||patch.modes||patch.style)&&undoes(catalog,draft)?refused('titleCompany',(patch.titleCompany?undoneOrder(catalog,draft):null)??UNDONE):null)
         ?? (signs(patch)&&undone(catalog,draft)?refused('business',UNDONE):null)
+        ?? (patch.business!==undefined&&renewedInVain(catalog,draft)?refused('business',RENEWS_PART):null)
         ?? submitAllocation(draft,patch)
         ?? (patch.disclosure!==undefined?disclose(catalog,draft,calendar,patch.disclosure):null)
         ?? (patch.common!==undefined?requestCommon(catalog,draft,patch.common):null)

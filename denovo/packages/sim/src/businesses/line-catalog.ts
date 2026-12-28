@@ -4,7 +4,7 @@
  * A way is open where the game would take its launch on the proposed terms: the launch is tried on a copy, and nothing of the
  * game is changed. A purchase opens nothing (9.P1a), so a line is open only by another way.
  */
-import type { AuthorityProfile, BusinessCase, BusinessTerms } from '@denovo/config';
+import type { AuthorityProfile, BusinessTerms } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { totalAssets } from '../bank/measures';
 import { businessOdds } from '../game/applications';
@@ -12,9 +12,10 @@ import { restrictionsOf } from '../game/enforcement';
 import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
 import { submitBusiness } from './lifecycle';
-import { barMet, closesForGood, heldBy, type LineHeld } from './line-history';
+import { heldBy, type LineHeld } from './line-history';
 import { exposure, isParent, powers, profile, schedule } from './powers';
 import { leastCapital, proposedTerms } from './proposed-terms';
+import { worded } from './refusals';
 import { accountsClaimed } from './settle';
 import { serviceLane, type ServiceLane } from './service-lane';
 
@@ -81,7 +82,7 @@ function wayOn(c: Catalog, s: GameState, p: AuthorityProfile, terms: BusinessTer
 /** What stops a launch on these terms now, by the game itself: nothing where it would be taken. The board's minutes of it are on `copy`. */
 function barsOn(c: Catalog, regional: RegionalModel | null, copy: GameState, terms: BusinessTerms): string[] {
   const refused = submitBusiness(c, regional, copy, { action: 'launch', month: copy.meta.monthIndex, id: copy.businesses.next, terms })?.issues[0];
-  if (refused) return [refused.reason ?? ''];
+  if (refused) return [worded(c, copy, refused.reason ?? '')];
   // The game would take the proposal and then never set it up: it is stopped here, where it is drawn up.
   const taken = accountsClaimed(copy, terms);
   return taken ? [taken] : [];
@@ -90,10 +91,9 @@ function barsOn(c: Catalog, regional: RegionalModel | null, copy: GameState, ter
 function wayOf(c: Catalog, regional: RegionalModel | null, s: GameState, p: AuthorityProfile, mode: Mode): CatalogWay | null {
   const proposed = proposedTerms(c, s, p, mode);
   if (!proposed) return null;
-  const { terms, lacks } = proposed, held = heldBy(c, s, terms), bars = held?.what === 'once' ? [] : powers(c, regional, s, p, mode).map((bar) => barMet(c, s, bar));
-  // A line closed for good has nothing else to mend.
+  const { terms, lacks } = proposed, held = heldBy(c, s, terms), bars = powers(c, regional, s, p, mode);
   if (held) bars.unshift(held.why);
-  if (lacks && held?.what !== 'once') bars.push(lacks);
+  if (lacks) bars.push(lacks);
   // What `powers` does not ask: another business in the way, a license or an approval of the line's own, and the board.
   return wayOn(c, s, p, terms, bars.length ? bars : barsOn(c, regional, { ...s }, terms));
 }
@@ -120,15 +120,11 @@ export interface LaunchReview extends CatalogWay {
   readonly approval: number;
   /** What a service of the treasury desk has to serve, and serves on these terms; null for any other line. */
   readonly lane: ServiceLane | null;
-  /** Whether the bank may have the line once: closed, it can never be proposed again. The closing form asks the same of the business itself. */
-  readonly once: boolean;
 }
 export function launchReview(c: Catalog, regional: RegionalModel | null, s: GameState, terms: BusinessTerms): LaunchReview {
   const p = profile(c, terms.line), copy = { ...s }, way = wayOn(c, s, p, terms, barsOn(c, regional, copy, terms)), minute = copy.governance.minutes.slice(s.governance.minutes.length)[0];
-  // The business as it would stand once signed, and not approved yet.
-  const asSigned: BusinessCase = { id: 0, terms, jurisdiction: s.setup.homeState, vote: false, signed: s.meta.monthIndex, consent: s.meta.monthIndex, filed: null, earliest: null, effective: null, reviews: [], extended: false, status: 'queued', pending: null };
   return {
-    ...way, lane: serviceLane(c, s, p, terms), once: terms.route.mode !== 'buy' && closesForGood(s, asSigned), reviews: way.reviews.map((review) => ({ ...review, odds: businessOdds(c, s, review.kind) })), owner: isParent(p) ? 'parent' : 'bank', company: p.entity !== 'bank', approval: c.config.governance.expires,
+    ...way, lane: serviceLane(c, s, p, terms), reviews: way.reviews.map((review) => ({ ...review, odds: businessOdds(c, s, review.kind) })), owner: isParent(p) ? 'parent' : 'bank', company: p.entity !== 'bank', approval: c.config.governance.expires,
     board: minute ? { accepted: minute.accepted, reason: minute.reason, cash: minute.cash, equity: minute.equity, part: minute.proposal.cost / Math.max(1, minute.equity), most: c.config.governance.costLimit } : null,
   };
 }

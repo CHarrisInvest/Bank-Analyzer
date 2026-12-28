@@ -12,7 +12,7 @@ import { exp, log, pow } from '../core/dmath';
 import type { Rng } from '../core/rng';
 import { MONTHS_PER_YEAR, MONTHS_PER_QUARTER } from '../core/time';
 import type { MacroLayout } from './layout';
-import { cloneMacro, projectPath, type MacroPath } from './path';
+import { cloneMacro, projectPath, type MacroPath, type PathStart } from './path';
 import { past, type MacroModel, type MacroState } from './state';
 
 export interface FedProjections {
@@ -61,6 +61,14 @@ const clamp = (value: number, low: number, high: number) => Math.min(high, Math.
 /** The consensus path as a path. */
 export function consensusPath(outlook: OutlookState): MacroPath {
   return { start: outlook.madeIn + 1, months: outlook.pathMonths, values: outlook.path, inRecession: outlook.pathRecession };
+}
+
+/** The consensus for the months from `start` on the economy as it stands: the survey in hand, or, after a month that followed a given economy and took none, one with the forecasters' views and errors of the last. Nothing of the state is touched. */
+export function consensusFrom(model: MacroModel, state: MacroState, start: PathStart): MacroPath {
+  const path = consensusPath(state.outlook);
+  if (path.start === start.month) return path;
+  if (path.start > start.month) throw new RangeError(`the consensus in hand is for month ${path.start} on, not ${start.month}`);
+  return withViews(model, state, projectPath(model, perceivedEconomy(state), start, model.outlook.pathMonths), state.outlook.errors);
 }
 
 /** Months after the month it describes that a series is published. Market prices are known at once. */

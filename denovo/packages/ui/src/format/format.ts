@@ -100,6 +100,12 @@ export function formatPercent(value: number | null | undefined, options: Percent
   return wrap(value < 0, `${text}%`, options, zero);
 }
 
+/** A share somebody set, to as many decimals as it was given with, no more than two: 0.6 as "60%", 0.0945 as "9.45%", or with `least` 1 as "60.0%". */
+export function formatShareSet(value: number, least = 0): string {
+  const needed = [0, 1].find((places) => Math.abs(value * 100 - Number((value * 100).toFixed(places))) < 1e-9) ?? 2;
+  return formatPercent(value, { kind: 'ratio', decimals: Math.max(least, needed) });
+}
+
 /** A decimal rate difference in basis points: 0.0025 as "25 bps". */
 export function formatBps(value: number | null | undefined, options: { signed?: boolean; decimals?: number } = {}): string {
   if (!usable(value)) return NO_VALUE;
@@ -148,10 +154,10 @@ export function formatMonth(date: YearMonth): string {
   return `${MONTH_NAMES[month - 1] as string} ${year}`;
 }
 
-/** "Jul 2026", for chart axes and narrow columns. */
-export function formatMonthShort(date: YearMonth): string {
-  const { year, month } = checked(date);
-  return `${(MONTH_NAMES[month - 1] as string).slice(0, 3)} ${year}`;
+/** A month as it stands under a chart's axis, where there is no room for the whole of it: "July 2026" as "Jul 2026". What is no month stays as it is. */
+export function monthOnAxis(name: string): string {
+  const [month = '', year = '', ...rest] = name.split(' ');
+  return year !== '' && rest.length === 0 && MONTH_NAMES.some((one) => one === month) ? `${month.slice(0, 3)} ${year}` : name;
 }
 
 /** "Q3 2026". */

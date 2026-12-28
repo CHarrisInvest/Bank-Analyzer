@@ -13,7 +13,8 @@ import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
 import { interrupted } from '../shocks/interrupted';
 import { closesNow, followed, stepOf, type Submit } from './closing';
-import { openingPaid, owedBefore, woundDown } from './companies';
+import { discharged, openingPaid, owedBefore } from './companies';
+import { DOUBT } from './refusals';
 import { wanting } from './community';
 import { seizedAt } from './insurer';
 import { moneyOf, restartOf, type Restart } from './restart';
@@ -93,15 +94,14 @@ const ONE = 6, MANY = 24;
 /** The least an order is for, cents. */
 const LEAST = 100;
 
-/** Why nothing can be paid in: the board's own word; and one for a confidence under which it lets no sum in, however small, where its own word would be of a sum too large. */
+/** Why nothing can be paid in: the board's own word. */
 const LOW = 'Restore capital, cash or board confidence before expanding';
-export const DOUBT = 'Board confidence allows no payment';
 
 /** `brief`: only whether anything is to be paid in at all (`payments` is 0 where nothing is), without how: what a run of months asks of every month. */
 export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState, id: number, play: PlayOn, submit: Submit, /** Why an order would not be taken now, in the engine's own word; null where it would. */ refusal: (patch: DecisionPatch) => string | null, brief = false): PayIn | null {
   const month = s.meta.monthIndex, business = (x: GameState) => x.businesses.cases.find((b) => b.id === id), b = business(s);
   const child = childOf(s.entityBooks, id);
-  if (!b || !child || !['effective', 'suspended', 'runoff'].includes(b.status) || seizedAt(s, id) !== undefined || woundDown(s, b, month) || !openingPaid(s, b)) return null;
+  if (!b || !child || !['effective', 'suspended', 'runoff'].includes(b.status) || seizedAt(s, id) !== undefined || discharged(s, b, month) || !openingPaid(s, b)) return null;
   const winding = b.status === 'runoff', { community, titleCompany } = b.terms;
   /** What is past its date, as each line's own rule counts it: in a closing its owner may pay in that and not a cent more. */
   const owedOf = (closing: boolean) => (x: GameState) => (closing && community ? wanting(c, x, id) : closing && titleCompany ? dueOf(x, id, x.meta.monthIndex) : owedBefore(x, id, x.meta.monthIndex)), lacks = owedOf(winding);

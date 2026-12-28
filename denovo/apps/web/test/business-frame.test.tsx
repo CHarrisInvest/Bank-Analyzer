@@ -66,7 +66,8 @@ describe.each(NAMES)('the first panels in the game %s', (name) => {
       if (c.standing.finished) continue;
       const text = said(view, c);
       expect(answer(view, c, 'Working'), c.terms.line).toMatchObject({ answer: 'No', why: 'It is winding down.' });
-      expect(answer(view, c, 'Allowed').why, c.terms.line).toBe(businessesUi.stages.runoff.says);
+      // A service's clients stay with the business it is part of, and it is over with that one.
+      expect(answer(view, c, 'Allowed').why, c.terms.line).toBe(c.standing.host === null ? businessesUi.stages.runoff.says : businessesUi.outlasts);
       expect(text, c.terms.line).not.toMatch(/restart|start it again|be started again|capital in/i);
     }
   });
@@ -217,7 +218,7 @@ describe('an insurer its state has taken over (finding R3-16)', () => {
 });
 
 const some = (more: object): Business => ({ id: 1, status: 'effective', terms: { line: 'insurer', route: { mode: 'build' } }, pending: null, reviews: [], bars: [], entity: null, exposure: 0, constraints: { funding: true, staffing: false, operational: false, capacity: 0, intake: false }, ...more,
-  standing: { bars: [], holds: [], seized: false, severance: 3, opened: true, finished: false, host: null, interrupted: false, down: [], next: null, close: null, restart: null, refusal: null, again: true, joins: null, ...(more as { standing?: object }).standing } }) as unknown as Business;
+  standing: { bars: [], holds: [], seized: false, severance: 3, opened: true, finished: false, host: null, interrupted: false, down: [], next: null, close: null, restart: null, refusal: null, services: [], joins: null, ...(more as { standing?: object }).standing } }) as unknown as Business;
 const none = { cases: [], profiles: [] } as unknown as BusinessesView;
 
 describe('a word for each figure beside it', () => {
@@ -244,7 +245,7 @@ describe('a word for each figure beside it', () => {
     expect(says('ria', 3)).toContain('are paid for three months after');
   });
   it('says that one nothing can start again is to be wound down', () => {
-    const c = some({ status: 'suspended', standing: { close, again: false, restart: { open: false, stands: [{ what: 'expired', why: 'x', until: null, companies: [], agreement: null, signed: false, owed: 0, holds: 0 }] } } });
+    const c = some({ status: 'suspended', standing: { close, restart: { open: false, stands: [{ what: 'expired', why: 'x', until: null, companies: [], agreement: null, signed: false, owed: 0, holds: 0 }] } } });
     expect(said(none, c)).toContain('It is to be wound down: nothing starts it again');
   });
 });
@@ -333,8 +334,8 @@ describe('a company that winds down and owes, or is over and holds (findings R3-
     expect(answer(none, part, 'Funded')).toMatchObject({ answer: 'No', why: 'It has not paid $492,789 that is past its date, and lacks $400,000 of it.' });
   });
   it('is told what it holds and that it may go home, or why not; and nothing of the kind where nothing is left', () => {
-    const over = (entity: object | null, more: object = {}) => outcomeTexts(some({ status: 'runoff', entity, standing: { finished: true, ...more } }), 42, false).join(' ');
-    expect(over({ cash: 38_600_000 })).toBe('It has wound down: nobody is served and nothing is owed. It still holds $386,000. The line may be started again, as a new proposal.');
+    const over = (entity: object | null, more: object = {}) => outcomeTexts(some({ status: 'runoff', entity, standing: { finished: true, ...more } }), 42, false, { open: true, held: null, bars: [] }).join(' ');
+    expect(over({ cash: 38_600_000 })).toBe('It has wound down: nobody is served and nothing is owed. It still holds $386,000. The line may be started again now, as a new proposal.');
     expect(over({ cash: 0 })).toContain('nothing is left of it');
     expect(over({ cash: 38_600_000 }, { seized: true })).toContain('Nothing came home from it.');
     expect(over({ cash: 38_600_000, distributionBar: 'The group is short of capital. The money waits in the company and goes home once that is cured.' })).toContain('It still holds $386,000. None of that can go home now. The group is short of capital.');

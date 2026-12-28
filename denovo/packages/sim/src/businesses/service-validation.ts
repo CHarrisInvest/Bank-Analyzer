@@ -1,6 +1,7 @@
+import { asOf } from './agreement';
 import {badOrder,heldByBank} from './merchant';
 import {invalidMerchant} from './merchant-validation';
-import type {ServiceClose} from './service';
+import type {Desk,ServiceClose} from './service';
 import {invalidProgram,conflict} from './baas';
 import {invalidNdfi,invalidNdfiBook} from './ndfi-validation';
 import {invalidAbl,invalidAblBook} from './abl-validation';
@@ -10,10 +11,12 @@ import {deliveryBasis,transferable} from './dealer';
 import {brokerProgram,delivery,dealerReceipt} from '@denovo/config';
 import {invalidAgency} from './agency-validation';
 import {invalidCustody} from './brokerage-books';
-import {brokeragePolicy} from '@denovo/config';
+import {brokeragePolicy,treasuryTerms} from '@denovo/config';
+import {z} from 'zod';
 import {invalidWealth} from './wealth-validation';
 import {invalidTrust,invalidRelease} from './trust-validation';
 import {invalidIssuing,invalidStatements} from './issuing-validation';
+import { cardDesk } from './card-desks';
 import {issuePolicy} from '@denovo/config';
 import {invalidCards} from './card-validation';
 import {invalidInvoice} from './treasury-validation';
@@ -26,6 +29,8 @@ import {invalidNotice,invalidBanks,position,deposit} from './correspondent';
 import {instructions} from '@denovo/config';
 import {programAction,CUSTOMER_KINDS,HOLDINGS, servicePolicy, serviceRoutes, deskPools } from '@denovo/config';
 import { openPeriod } from '../accounting/ledger';
+import {laid} from './own-terms';
+import {ownLeft} from './who-decides';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import { profile } from './powers';
@@ -37,6 +42,18 @@ function positive(v: number) {
   return Number.isFinite(v) && v >= 0;
 }
 
+/** What a desk may keep of the player's own beside the terms in force: those a rule holds, each as it may be set. */
+const kept=<T extends z.ZodRawShape>(shape:T)=>z.strictObject(shape).partial().refine(x=>!!Object.keys(x).length);
+const ownTerms=z.strictObject({
+ terms:kept({concession:treasuryTerms.shape.concession,fraction:treasuryTerms.shape.fraction}),issuing:kept({tier:issuePolicy.shape.tier,review:issuePolicy.shape.review,spread:issuePolicy.shape.spread}),
+ brokerage:kept(brokeragePolicy.shape),policy:kept({growth:servicePolicy.shape.growth,posture:servicePolicy.shape.posture}),
+}).partial();
+/** Of a kind the desk has, beside a last month by hand, and with the rest of its terms still terms it may work on. */
+const wrongOwn=(s:GameState,d:Desk)=>{
+ const own=ownTerms.safeParse(d.own).data;
+ return !own||!Object.keys(own).length||d.history.at(-1)?.policy.mode!=='manual'||
+  !!own.terms&&!(d.terms&&treasuryTerms.safeParse(laid(d.terms,ownLeft(s,d,'terms'))).success)||!!own.issuing&&!d.issuing||!!own.brokerage&&!d.brokerage;
+};
 export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: boolean) {
   if((s.bank.loans.grid.ndfi||s.entityBooks?.services)&&invalidNdfiBook(c,s,openPeriod(s.bank.ledger)))return true;
   if((s.bank.loans.grid.abl||s.entityBooks?.services)&&invalidAblBook(c,s,openPeriod(s.bank.ledger)))return true;
@@ -153,6 +170,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
         (!brokerProgram(b.terms.wealth)?.sweep || d.ownership.month !== next ||
           (d.ownership.existing !== null && (!Number.isSafeInteger(d.ownership.existing) || d.ownership.existing < 0)))) ||
       (!!d.brokerage!==!!brokerProgram(b.terms.wealth))||(d.brokerage&&!brokeragePolicy.safeParse(d.brokerage).success)||
+      (d.own!==undefined&&wrongOwn(s,d))||
       (!!b.terms.issuing!==!!d.issuing)||(d.issuing&&!issuePolicy.safeParse(d.issuing).success)||
       serviceRoutes[b.terms.line] !== d.pool ||
       (!!d.fiduciary!==!!b.terms.trust)||
@@ -295,7 +313,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
           (d.completed===h.month&&(x.due||x.book.programs.length))||
           (h.month>=journalFrom(s.bank.ledger)&&programJournalMismatch(c,s,b.terms.line,d.id,h))))return true;
       }
-      if (invalidMerchant(c,s,d,b,h,prev,packet)||invalidProgram(c,b,h,prev,packet)||invalidNdfi(c,s,d,b,h,prev,packet)||invalidAbl(c,s,d,b,h,prev,packet)||invalidWarehouse(c,s,d,b,h,prev,packet)||invalidBanks(c,b,h,prev,h.month===d.paid+1)||invalidAgency(c,s,d,b,h,prev,packet)||invalidCustody(c,s,d,h,prev)||invalidWealth(c,s,d,b,h,prev,packet,k)||invalidTrust(c,s,d,b,h,prev,packet,k)||invalidIssuing(c,h,prev,b.terms.issuing,route.mode==="partner"?route.bankShare:1,h.month===d.paid+1)||invalidCards(c,h,prev,b.terms.cards)||invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !((h.merchant||h.program||h.interbank||h.agency||h.wealth||h.trust||h.treasury||h.cards||h.issuing)&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
+      if (invalidMerchant(c,s,d,b,h,prev,packet)||invalidProgram(c,b,h,prev,packet)||invalidNdfi(c,s,d,b,h,prev,packet)||invalidAbl(c,s,d,b,h,prev,packet)||invalidWarehouse(c,s,d,b,h,prev,packet)||invalidBanks(c,b,h,prev,h.month===d.paid+1)||invalidAgency(c,s,d,b,h,prev,packet)||invalidCustody(c,s,d,h,prev)||invalidWealth(c,s,d,b,h,prev,packet,k)||invalidTrust(c,s,d,b,h,prev,packet,k)||invalidIssuing(c,h,prev,b.terms.issuing&&asOf(b.terms.issuing,b,h.month),route.mode==="partner"?route.bankShare:1,h.month===d.paid+1)||invalidCards(c,h,prev,b.terms.cards&&asOf(b.terms.cards,b,h.month))||invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !((h.merchant||h.program||h.interbank||h.agency||h.wealth||h.trust||h.treasury||h.cards||h.issuing)&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
       if (h.shared !== (h.fixed && (!d.bank || !sharedMonths.has(h.month)) ? cfg.sharedCents : 0)) return true;
       if (h.shared && d.bank) sharedMonths.add(h.month);
       const sub = e.children.find((x) => x.scope === d.id);
@@ -334,7 +352,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
       (!packet && d.history[0]?.cards?.due) ||
       (last && !equal(Number(s.customers.holders[CUSTOMER_KINDS.indexOf('households')*HOLDINGS.length+HOLDINGS.indexOf('agentCard')]),book.desks.filter(x=>x.pool==='cards').reduce((n,x)=>{const row=x.history.at(-1);return n+(row?.issuing?.books[0]?.accounts??row?.stock??0)},0)))
     ))return true;
-    if(last?.issuing&&!equal(Number(s.customers.holders[CUSTOMER_KINDS.indexOf('smallBusinesses')*HOLDINGS.length+HOLDINGS.indexOf('agentCard')]),last.issuing.books[1]?.accounts??0))return true;
+    if(last?.issuing&&d===cardDesk(book.desks)&&!equal(Number(s.customers.holders[CUSTOMER_KINDS.indexOf('smallBusinesses')*HOLDINGS.length+HOLDINGS.indexOf('agentCard')]),last.issuing.books[1]?.accounts??0))return true;
     if((d.pool==='merchant'||d.pool==='wealth'||d.pool==='insurance')&&last){
       if(d.departed!==undefined&&(!Number.isSafeInteger(d.departed)||d.departed<=d.paid||d.departed>last.month||
          (!packet&&!(d.history[d.departed-d.paid-1]?.trust??d.history[d.departed-d.paid-1]?.wealth)?.inputs.departure)))return true;

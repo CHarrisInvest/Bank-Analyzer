@@ -9,6 +9,7 @@ import table from './decision-table.module.css';
 import styles from './Markets.module.css';
 import { IndustryCostsPanel } from '../components/IndustryCosts';
 import { NOTED } from '../components/noted';
+import { LIST_HEIGHT } from '../components/table-room';
 
 interface Row extends CompetitorRow {
   readonly based: string;
@@ -66,19 +67,17 @@ export function CompetitorsScreen() {
         </Figures>
       </Panel>
       <Panel title="Banks" flush>
-        <div className={styles.tableBox}>
-          <DataTable
-            label="Banks"
-            rows={rows}
-            columns={COLUMNS}
-            rowId={(row) => String(row.bank)}
-            defaultView={{ sort: [{ id: 'assets', desc: true }], hidden: ['loansToDeposits', 'chargeOffs', 'pastDue', 'noncurrent', 'standards', 'income'], filter: '' }}
-            filterPlaceholder="Filter by bank or place"
-            exportName="banks"
-            emptyText="No bank matches the filter."
-            height="100%"
-          />
-        </div>
+        <DataTable
+          label="Banks"
+          rows={rows}
+          columns={COLUMNS}
+          rowId={(row) => String(row.bank)}
+          defaultView={{ sort: [{ id: 'assets', desc: true }], hidden: ['loansToDeposits', 'chargeOffs', 'pastDue', 'noncurrent', 'standards', 'income'], filter: '' }}
+          filterPlaceholder="Filter by bank or place"
+          exportName="banks"
+          emptyText="No bank matches the filter."
+          height={LIST_HEIGHT}
+        />
       </Panel>
       <p className={table.muted}>Book results cover twelve months. Net losses use ending loans and include expected recoveries immediately. Until a year has been played, the months before the game began are as the bank last reported them.</p>
     </div>

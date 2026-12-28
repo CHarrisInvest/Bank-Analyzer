@@ -13,7 +13,8 @@ export type SaveIdentity = z.infer<typeof identitySchema>;
 /** Layout 115 adds data processing for other banks: contracts, conversions, people, platform steps, bills, deposits held and the bank’s charge by close. No account is new. */
 /** Layout 117 (2026-12-26, Stage 34) adds the interest that loans behind have missed, what of a home construction loan is still to be drawn, and what companies the bank owns owe. No account is new. */
 /** Layout 118 (2026-12-26, the rest of Stage 34) adds the other banks’ businesses, the interest late borrowers of the desks with books of their own have missed, the allowance on the loans of the bank’s own companies, and the bank’s lines behind what it promised. No account is new. */
-export const SAVE_VERSION = 118;
+/** Layout 119 (2026-12-27, the pieces before Stage 36’s acceptance) adds the renewals of a business’s own agreement, there only once one is signed. */
+export const SAVE_VERSION = 119;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

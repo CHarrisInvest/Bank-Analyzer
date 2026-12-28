@@ -1,7 +1,7 @@
 /** Businesses > Business health (12_business_lines.md §6): the lines by what they bring in or by their trend, what of a change came from volume and what from price, how far each business is from covering its costs, and the way overhead is shared among them, both ways beside each other before one is signed. */
 import { businessHealthUi } from '@denovo/config';
 import type { BreakEvenRow, HealthRow, HealthView, MonthRef, PerformanceGap } from '@denovo/sim';
-import { Button, cx, Field, Figure, Figures, formatMoney, Panel, SegmentedControl, Select } from '@denovo/ui';
+import { Button, cx, Field, Figure, Figures, formatMoney, Panel, SegmentedControl, Select, SubHeading } from '@denovo/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NOTED } from '../../components/noted';
 import { SignedOrders } from '../../components/SignedOrders';
@@ -227,7 +227,7 @@ export function LineHealth({ row, view, now, pending, onBack }: { readonly row: 
       )}
       {row.kind === 'business' ? (
         <div className={cx(table.noteBlock, styles.distance)}>
-          <h4 className={styles.caption}>How far it is from covering its costs</h4>
+          <SubHeading className={styles.caption}>How far it is from covering its costs</SubHeading>
           {row.breakEven ? <Distance row={row.breakEven} /> : <p role="status">{pending ? 'Being worked out.' : words.breakEven.over.says}</p>}
         </div>
       ) : null}

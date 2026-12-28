@@ -13,6 +13,8 @@ export const profitSchema = versioned(1, {
   stability: fraction,
   operationalShare: fraction,
   terminationMonths: z.int().positive(),
+  /** Months of pay, beside the month's own, for the people of a leasing, securitization, swaps or syndications desk as it closes. */
+  leavingMonths: z.int().positive(),
   stressVolume: fraction,
   stressCost: z.number().gte(1),
   paybackMonths: z.int().positive(),

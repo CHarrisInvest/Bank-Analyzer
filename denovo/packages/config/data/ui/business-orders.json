@@ -10,10 +10,9 @@
   },
   "closing": {
     "starts": "It takes nobody new from the month it closes. That cannot be undone once the month is played.",
-    "again": "Once nothing is left of it the line may be started again, as a new proposal.",
-    "once": "The line is then closed to the bank for good: it can never be started again.",
-    "onceWith": "The line is then closed to the bank for good, and every service that works through it with it: none of them can ever be started again.",
-    "handed": "If the outside company’s proposal is refused, the bank is left without the line for good: its own desk closes now, and can never be started again.",
+    "again": "The line may be started again, as a new proposal, only once nothing is left of it.",
+    "againWith": "The line may be started again, as a new proposal, only once nothing is left of it, and every service that works through it is closed, or withdrawn where it is not set up.",
+    "handsOver": "The services set up at this desk stop with it and never start again: each is to be closed. One that is not set up yet may go on with the outside company’s desk, or never open: its page says which once the month is played.",
     "people": {
       "stay": "Its people stay while there is work left, and are paid for {after} after.",
       "leave": "Its people leave as it closes, and are paid for {after} more. What is left is followed without them, at a cost.",
@@ -86,9 +85,9 @@
     "signedNever": "{signed} is signed for it this month. That does not do it, and as things stand its owner cannot pay in the rest.",
     "busyNever": "Orders for the group’s money are signed this month already. As things stand its owner cannot pay in enough next month either, or in the months after.",
     "signedPart": "{signed} is signed for it this month. That alone does not do it.",
-    "signedShort": "{signed} is signed for it this month. That alone does not do it: the rest is for next month.",
+    "signedShort": "{signed} is signed for it this month. That alone does not do it: as things stand its owner can pay in the rest next month.",
     "busy": "Orders for the group’s money are signed this month already, and none can be added to them.",
-    "busyNext": "What it lacks can be paid in next month.",
+    "busyNext": "As things stand its owner can pay in what it lacks next month.",
     "again": "It may then be started again in {clears}.",
     "stopsFirst": "It is stopped for want of money before that, and may be started again in {clears}.",
     "clear": "It then owes nothing past its date in {clears}.",
@@ -123,7 +122,7 @@
     "incident": "An incident at the bank, or at a company it relies on, interrupts its work. Nothing can be told of its end while that lasts.",
     "run": "Depositors are leaving the bank. Those it serves cannot be handed on while that lasts, and nothing can be told of its end.",
     "runTied": "Depositors are leaving the bank. Nothing can be told of its end while that lasts.",
-    "owner": "No end can be told yet: as things stand its owner will not have the money for all it needs. It is drawn up again as each month closes.",
+    "owner": "No end can be told yet: played on as things stand, its owner could not pay in all it needs in time. It may be able to pay in more than that shows. This is drawn up again as each month closes.",
     "far": "No end can be told yet. What it is to do is drawn up again as each month closes: do each month what this page says.",
     "tooMuch": "Enter no more than the {owes} it owes: nothing over that is taken while it winds down.",
     "others": "From {clears} money stands in its way no longer. What else is listed still does."
@@ -151,6 +150,10 @@
   },
   "pricing": { "discount": "Discount", "standard": "Usual price", "premium": "Premium" },
   "posture": { "lean": "Lean", "standard": "Standard", "generous": "Generous" },
+  "nobody": {
+    "delegated": "Its head takes nobody new for now.",
+    "policy": "Its policy takes nobody new for now."
+  },
   "counted": {
     "wealth": "Counted in clients of {dollars:service.pools.wealth.unit} of assets each.",
     "insurance": "Counted in policies of {dollars:service.pools.insurance.unit} of yearly premium each.",

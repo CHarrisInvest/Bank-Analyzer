@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { clientsUi, wealthUi } from '@denovo/config';
+import { clientsUi, partnershipsUi, wealthUi } from '@denovo/config';
 import { goToBusiness, openBusinesses } from './business-saves';
 import { walkPage } from './support';
 
@@ -66,6 +66,41 @@ test('closes the trust department and hands its clients to a successor, by the k
   await plain(page);
 });
 
+test('renews the trust department’s own agreement on its page, and leads from the program’s to Partnerships', async ({ page }) => {
+  test.setTimeout(120_000);
+  const game = await openBusinesses(page, 'fiduciary');
+  await goToBusiness(page, game, 'trust');
+  const own = page.getByRole('region', { name: partnershipsUi.own.title }), until = page.getByRole('region', { name: 'Its officer, reviews and agreement' }), link = until.getByRole('link', { name: partnershipsUi.own.link });
+  await expect(own).toContainText(/Its agreement runs until [A-Z][a-z]+ 20\d\d\. The business then takes nothing new/);
+  await link.press('Enter');
+  await expect(page.getByRole('group', { name: partnershipsUi.own.title })).toBeFocused();
+  await walkPage(page, 'Trust department', true);
+  await own.getByRole('textbox', { name: 'How long it runs from now' }).fill('500');
+  await expect(own.getByRole('alert')).toHaveText(/^Enter a whole number of months from \d+ to 120\.$/);
+  await own.getByRole('textbox', { name: 'How long it runs from now' }).fill('110');
+  const runs = /It would run until ([A-Z][a-z]+ 20\d\d)/.exec(await own.innerText())?.[1] ?? 'never';
+  await own.getByRole('button', { name: /^Renew the agreement in / }).press('Enter');
+  await expect(own.getByText(/^Signed for .*: its renewal\./)).toBeFocused();
+  await expect(signed(page)).toContainText('Renew its agreement.');
+  await expect(until).toContainText(runs);
+  await signed(page).getByRole('button', { name: /^Withdraw/ }).press('Enter');
+  await button(page, 'Withdraw the order').press('Enter');
+  await expect(until).not.toContainText(runs);
+  await own.getByRole('textbox', { name: 'How long it runs from now' }).fill('110');
+  await own.getByRole('button', { name: /^Renew the agreement in / }).press('Enter');
+  await expect(until).toContainText(runs);
+  await plain(page);
+  await play(page);
+  await changed(page, `Its agreement is renewed, and runs until ${runs}.`);
+  await expect(own).toContainText(`Its agreement runs until ${runs}.`);
+  await goToBusiness(page, game, 'networking');
+  await expect(own).toHaveCount(0);
+  await page.getByRole('link', { name: 'Renew it under Partnerships' }).press('Enter');
+  await expect(page).toHaveTitle(/^Partnerships, Businesses/);
+  await expect(page.getByRole('region', { name: 'Renew it' })).toBeVisible();
+  await plain(page);
+});
+
 test('sets the terms of a program’s services and records what linked clients hold, with a figure under the usual refused', async ({ page }) => {
   test.setTimeout(120_000);
   const game = await openBusinesses(page, 'fiduciary');
@@ -104,7 +139,7 @@ test('draws up an agreement with services by their ticks, margin with the option
   await button(page, 'Next: terms').click();
   const takes = page.getByRole('region', { name: 'What the business takes on' }), services = page.getByRole('region', { name: 'Services beside plain trading' }), tick = (name: string) => services.getByRole('checkbox', { name, exact: true });
   await expect(takes).toContainText(words.launch.outside);
-  await expect(page.getByText(/The bank can never start this line again/).first()).toBeVisible();
+  await expect(page.getByText(/an order can make the agreement longer in any month/).first()).toBeVisible();
   await walkPage(page, 'Terms', true);
   await tick('Margin lending').press('Space');
   await expect(tick('Options trading')).toBeChecked();

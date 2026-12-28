@@ -351,7 +351,7 @@ describe('what is borrowed and lent under contracts', () => {
     expect(journal.slice(0, 2)).toEqual([{ Month: 3, Contract: 1, 'Debited to': CASH, 'Credited to': 'Other subordinated principal', Amount: NOTE }, { Month: 3, Contract: 1, 'Debited to': 'Unamortized financing adjustments', 'Credited to': CASH, Amount: costs(NOTE) }]);
     expect(journal).toContainEqual({ Month: 5, Contract: 2, 'Debited to': CASH, 'Credited to': 'Perpetual preferred, net', Amount: STOCK });
     expect(journal.filter((row) => row['Debited to'] === 'Interest and financing expense' && row['Credited to'] === 'Accrued interest payable').map((row) => row.Month).slice(0, 2)).toEqual([4, 5]);
-    expect(happened.slice(0, 3)).toEqual([{ Month: 3, Contract: 1, What: 'Issue settled. Non-objection and settlement' }, { Month: 5, Contract: 2, What: 'Issue settled. Non-objection and settlement' }, { Month: 8, Contract: 3, What: 'Preferred dividend settled. Non-objection and settlement' }]);
+    expect(happened.slice(0, 3)).toEqual([{ Month: 3, Contract: 1, What: 'The order “Issue” was carried out.' }, { Month: 5, Contract: 2, What: 'The order “Issue” was carried out.' }, { Month: 8, Contract: 3, What: 'The order “Preferred dividend” was carried out.' }]);
   });
   it('and stand beside the ratios: each entity’s own capital and buffer, the debt, what it is of the equity, and by when it must be down', () => {
     const { engine, s } = borrower, own = need(s.bank.capital), review = need(s.organization.parent?.review), point = need(need(engine.capitalPlanning(s, 12)).current), books = need(s.organization.parent).ledger.balances;
@@ -387,8 +387,8 @@ describe('what is borrowed and lent under contracts', () => {
     sign({ common: { action: 'placement', authorized: true, issuer: 1, shares: 300_000, price, minimum: 77, settle: 6 } });
     sign(issue(1, 'sub', D(1e6)));
     const { options } = need(engine.capitalPlanning(s, 12)), [common, financing] = tables.pendingTables(options);
-    expect(need(common).rows).toEqual([{ Action: 'A sale to a few investors', Issuer: 'Bank', Shares: 300_000, Price: price, Least: 77, Settles: 6, Review: '', Reason: need(s.common.orders[0]).reason }]);
-    expect(need(financing).rows).toEqual([{ Order: 1, Instruction: 'Issue', Issuer: 'Bank', 'Asked for in': 3, Due: 4, Amount: D(1e6), Status: 'Waiting', Reason: need(s.bank.finance.orders[0]).reason }]);
+    expect(need(common).rows).toEqual([{ Action: 'A sale to a few investors', Issuer: 'Bank', Shares: 300_000, Price: price, Least: 77, Settles: 6, Review: '', Reason: 'What investors take is an indication until it settles.' }]);
+    expect(need(financing).rows).toEqual([{ Order: 1, Instruction: 'Issue', Issuer: 'Bank', 'Asked for in': 3, Due: 4, Amount: D(1e6), Status: 'Waiting', Reason: 'It waits for the regulator and for its closing.' }]);
     // What stock might fetch: what the shares are worth, less the discount of each way, over how many there are.
     const [table] = tables.indicationTables(options.common), rules = bankConfig.common, { result, claim } = need(s.valuation.history.at(-1)), value = result.value ?? result.residual;
     for (const [action, discount, fee, open] of [['An offer to its shareholders', rules.rightsDiscount, rules.rightsFee, 'Yes'], ['A sale to a few investors', rules.stressDiscount, rules.placementFee, 'Yes'], ['First public offering', bankConfig.access.discount, bankConfig.access.fee, 'No']] as const)

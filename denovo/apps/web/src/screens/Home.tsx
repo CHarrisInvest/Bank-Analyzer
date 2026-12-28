@@ -5,7 +5,7 @@ import { Delta, Figure, Figures, Panel, Sparkline, cx, formatMoney, formatMoneyF
 import { ChangeList } from '../components/ChangeList';
 import { monthNameAt } from '../figures';
 import { alertLines, billsWait, waitingOf, type Owing } from '../home-words';
-import { monthName, monthShort, monthsText } from '../labels';
+import { monthName, monthsText } from '../labels';
 import { useGame } from '../state/game';
 import { useAsk } from '../state/use-ask';
 import { useView } from '../state/use-view';
@@ -28,7 +28,7 @@ function Trend({ history, pick, baseline, format = formatMoneyFull }: { format?:
   if (values.filter(value => value !== null).length < 2) return <span>Too little history</span>;
   const points = history.slice(-SPARK_MONTHS).map((month, index) => {
     const value = values[index];
-    return `${monthShort(month.month)} ${value === null || value === undefined ? 'unavailable' : format(value)}`;
+    return `${monthName(month.month)} ${value === null || value === undefined ? 'unavailable' : format(value)}`;
   });
   return <Sparkline label={points.join(', ')} values={values} {...(baseline === undefined ? {} : { baseline })} />;
 }
@@ -187,7 +187,7 @@ export function HomeScreen() {
   if (!last) return <Opening view={view} />;
   const before = history[history.length - 2];
   const automated = shell.changes.filter((c) => c.mode !== 'manual');
-  const month = monthShort(last.month), open = businesses?.cases.some((c) => !c.standing.finished) ?? false, alerts = alertLines(shell.alerts, businesses, owing);
+  const month = monthName(last.month), open = businesses?.cases.some((c) => !c.standing.finished) ?? false, alerts = alertLines(shell.alerts, businesses, owing);
 
   return (
     <div className={styles.grid}>

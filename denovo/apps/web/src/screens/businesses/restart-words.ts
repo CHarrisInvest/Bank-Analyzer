@@ -1,18 +1,18 @@
 /** What stands against starting a stopped business again, what became of one that is over, and what a bank's past in a line means for proposing it again: the engine's own findings, months and sums in words (`stands` and `outcomes` in `ui/businesses.json`). */
 import { businessesUi, businessOrdersUi } from '@denovo/config';
-import type { LineHeld, PayIn, Refusal, Stand } from '@denovo/sim';
+import type { CatalogLine, LineHeld, PayIn, Refusal, Stand } from '@denovo/sim';
 import { formatMoneyFull } from '@denovo/ui';
 import { stopOf, why, type Stop } from '../../business-words';
 import { monthOfGame } from '../../game-months';
 import { nameOf, partnershipsPath } from './partnership-words';
-import { dollars, licenseLink, reviewName, verdictOf, type Business } from './words';
+import { dollars, licenseLink, renewLink, reviewName, verdictOf, type Business } from './words';
 
 const { stands: words, outcomes } = businessesUi;
 type Words = keyof typeof words;
 /** Which words a finding takes: whether an agreement can be renewed, and who pays a bill, decide between them. */
-function kindOf({ what, agreement, signed }: Stand, company: boolean, again: boolean): Words | null {
+function kindOf({ what, agreement, signed }: Stand, company: boolean): Words | null {
   if (what === 'other') return null;
-  if (what === 'expired') return signed ? 'renewed' : agreement !== null ? 'renewable' : again ? 'endedAgain' : 'endedOnce';
+  if (what === 'expired') return signed ? 'renewed' : agreement !== null ? 'renewable' : 'endedAgain';
   if (what === 'unpaid') return company ? 'unpaidCompany' : 'unpaidDesk';
   return what === 'interrupted' ? 'incident' : what;
 }
@@ -102,9 +102,9 @@ export function payTexts(pay: PayIn, stopped: boolean): string[] {
 
 /** One thing that stands against a restart, with the way to mend it and where that is done. `pay`: what its owner may pay in, where it is a company short of money. */
 export function standStop(stand: Stand, business: Pick<Business, 'entity' | 'standing'> & Partial<Pick<Business, 'id' | 'terms'>>, pay: PayIn | null = null): Stop {
-  const kind = kindOf(stand, Boolean(business.entity), business.standing.again);
+  const kind = kindOf(stand, Boolean(business.entity));
   if (kind === null) return stopOf(stand.why);
-  const { says, mend, to } = words[kind] as { readonly says: string; readonly mend: string; readonly to?: string };
+  const { says: known, mend, to } = words[kind] as { readonly says: string; readonly mend: string; readonly to?: string }, says = stand.due ? known.replace('has run out', 'ends this month') : known;
   const { companies, until, owed, agreement } = stand;
   const fill = (text: string) =>
     text
@@ -115,6 +115,8 @@ export function standStop(stand: Stand, business: Pick<Business, 'entity' | 'sta
   if (kind === 'unpaidCompany' && pay) return { says: filled(pays.owes, pay), mend: howPaid(pay, true).join(' '), to: null };
   // An agency files for a new license by an order of its own, further down its page.
   if (kind === 'license' && business.terms?.agency && business.id !== undefined) return { says: fill(says), mend: fill(mend), to: licenseLink(business.id) };
+  // One that no outside company is part of is made longer on the business's own page.
+  if (to === 'agreement' && agreement?.endsWith('.own') && business.id !== undefined) return { says: fill(says), mend: fill(mend), to: renewLink(business.id) };
   return { says: fill(says), mend: fill(mend), to: to === undefined ? null : to === 'agreement' ? `#${partnershipsPath}?with=${agreement ?? ''}` : `#${to}` };
 }
 /** Everything that stands against starting a business again; nothing where it is not stopped, may be started now, or has an order of its own signed, which is told by itself. */
@@ -129,18 +131,23 @@ export function refusedTexts(line: string, { reviews, cost }: Refusal): string[]
 /** From when a refused line may be proposed again. */
 export const againText = ({ again }: Refusal, now: number): string => (again > now ? outcomes.later.replace('{month}', monthOfGame(again)) : outcomes.now);
 
-/** What became of a business that is over, and whether its line may be proposed again. `since`: whether it has been already. */
-export function outcomeTexts(business: Pick<Business, 'status' | 'terms' | 'standing'> & Partial<Pick<Business, 'entity'>>, now: number, since: boolean): string[] {
-  const { status, standing: { refusal, again }, terms: { line } } = business;
-  if (refusal) return [...refusedTexts(line, refusal), since ? outcomes.since : againText(refusal, now)];
-  if (status === 'cancelled') return [since ? `${outcomes.withdrawn.split('. ')[0] ?? ''}. ${outcomes.since}` : outcomes.withdrawn];
-  const { cash = 0, distributionBar: why = '' } = business.entity ?? {};
-  return [business.standing.seized ? outcomes.seized : cash > 0 ? outcomes.left.replace('{cash}', exactly(cash)) : outcomes.over, ...(cash > 0 && why && !business.standing.seized ? [outcomes.kept.replace('{why}', why)] : []), since ? outcomes.since : again ? outcomes.again : outcomes.once];
+/** Whether the line may be proposed now, by the catalog's own answer: a sentence where the game would take a proposal, or else the first thing that stops one. `open`: what is said where it may. */
+const lineTexts = (line: Pick<CatalogLine, 'open' | 'held' | 'bars'>, open: string): string[] => {
+  const bar = line.held?.why ?? line.bars[0];
+  return line.open ? [open] : bar === undefined ? [] : [outcomes.not.replace('{why}', stopOf(bar).says)];
+};
+/** What became of a business that is over, and whether its line may be proposed again. `since`: whether it has been already. `line`: the line in the catalog; while it is not known, only what happened is told. */
+export function outcomeTexts(business: Pick<Business, 'status' | 'terms' | 'standing'> & Partial<Pick<Business, 'entity'>>, now: number, since: boolean, line: Pick<CatalogLine, 'open' | 'held' | 'bars'> | null = null): string[] {
+  const { status, standing: { refusal } } = business, next = (open: string): string[] => (since ? [outcomes.since] : line ? lineTexts(line, open) : []);
+  if (refusal) return [...refusedTexts(business.terms.line, refusal), ...(!since && refusal.again > now ? [againText(refusal, now)] : next(outcomes.now))];
+  if (status === 'cancelled') return [outcomes.withdrawn, ...next(outcomes.now)];
+  const { cash = 0, distributionBar: bar = '' } = business.entity ?? {};
+  return [business.standing.seized ? outcomes.seized : cash > 0 ? outcomes.left.replace('{cash}', exactly(cash)) : outcomes.over, ...(cash > 0 && bar && !business.standing.seized ? [outcomes.kept.replace('{why}', why(bar))] : []), ...next(outcomes.again)];
 }
 
 /** How a line stands that the bank cannot propose because of its past in it: the heading, and everything there is to say of it. */
 export function heldTexts(held: LineHeld, now: number): { readonly title: string; readonly says: readonly string[] } {
   const { what, line, refusal } = held;
   if (what === 'refused' && refusal) return { title: `Closed to the bank until ${monthOfGame(refusal.again)}.`, says: [...refusedTexts(line, refusal), againText(refusal, now)] };
-  return { title: what === 'once' ? 'Closed to the bank for good.' : 'Closed to the bank now.', says: [stopOf(held.why).says] };
+  return { title: 'Closed to the bank now.', says: [stopOf(held.why).says] };
 }

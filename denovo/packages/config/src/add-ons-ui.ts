@@ -29,9 +29,9 @@ export const addOnsUiSchema = versioned(1, {
   trees: z.array(z.strictObject({ id, name: sentence, says: sentence })).min(1),
   /** How a step of each kind is taken up; `{line}` stands for the line it is part of. */
   kinds: z.strictObject({ held: sentence, page: sentence, line: sentence, raised: sentence, signed: sentence, order: sentence, either: sentence, earned: sentence }),
-  states: z.strictObject({ atWork: sentence, coming: sentence, earning: sentence, stopped: sentence, passed: sentence, open: sentence, after: sentence, atSigning: sentence, closed: sentence, gone: sentence, leftOut: sentence }),
+  states: z.strictObject({ atWork: sentence, coming: sentence, earning: sentence, stopped: sentence, passed: sentence, open: sentence, after: sentence, atSigning: sentence, closed: sentence, leftOut: sentence }),
   /** What a step says of one it stands on that is not there yet, by `StepBond` of the engine: in full, and in the list beside its name. */
-  bonds: z.strictObject({ gone: bond, start: bond, work: bond, same: bond, usual: bond }),
+  bonds: z.strictObject({ start: bond, work: bond, same: bond, usual: bond }),
   steps: z.record(id, step),
 });
 export type AddOnsUi = z.infer<typeof addOnsUiSchema>;

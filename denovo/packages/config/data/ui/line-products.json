@@ -20,18 +20,16 @@
   "comes": "Comes with",
   "states": {
     "none": "The bank does not have it.",
-    "gone": "The bank does not have it, and never can: it works through {line}, which the bank has closed for good.",
     "refused": "The bank does not have it: its last proposal was refused.",
-    "proposed": "The bank has proposed it, and it is not open yet.",
+    "proposed": "The bank has proposed it, and it is not open.",
     "expired": "The bank has proposed it, and the board’s approval ran out before it opened.",
     "unopened": "The bank has it approved, and it waits for the payment that sets it up.",
     "purchase": "The bank has proposed to buy it, and no purchase is completed in this game.",
     "atWork": "The bank has it, and it is at work.",
     "idle": "The bank has it at work, with none of these on the books now.",
-    "stopped": "The bank has it, and it is stopped: it takes nothing new until it is started again.",
+    "stopped": "The bank has it, and it is stopped: it takes nothing new.",
     "closing": "The bank is closing it, and it takes nothing new.",
-    "closed": "The bank had it, and has closed it.",
-    "once": "The bank has closed it for good."
+    "closed": "The bank had it, and has closed it."
   },
   "holdings": [
     { "holding": "agentCard", "lines": ["agentCards", "ownCards"], "says": "Credit cards counts those who hold a card of" },

@@ -1,3 +1,4 @@
+import { asOf } from './agreement';
 import {brokerProgram} from '@denovo/config';
 import { realize } from './brokerage-books';
 import type { BusinessCase } from '@denovo/config';
@@ -50,7 +51,7 @@ export function invalidWealth(
   k: number,
 ) {
   const w = h.wealth,
-    t = b.terms.wealth;
+    t = b.terms.wealth && asOf(b.terms.wealth, b, h.month);
   if (!w || !t) return !!w !== !!t || !!d.wealthOpening || !!d.wealthBasis;
   const prior = prev?.wealth ?? (packet ? d.wealthOpening : undefined);
   const route = b.terms.route,

@@ -1,9 +1,9 @@
 /** Businesses > Partnerships: every agreement with an outside company, the offers that wait for an answer, and the companies the bank relies on, with the agreement or the offer chosen in full beside the list. */
 import { bankConfig, bidFor, declineProgram, partnershipsUi, renewAgreement, renewProgram } from '@denovo/config';
 import type { AgreementRow, MonthRef, OfferRow, PartnershipsView, ProgramProposal } from '@denovo/sim';
-import { Button, Panel, cx } from '@denovo/ui';
+import { Button, Panel, cx, SubHeading } from '@denovo/ui';
 import { useState, type ReactNode } from 'react';
-import { NumberField, readPercent } from '../../components/NumberField';
+import { NumberField, asPercent, readPercent } from '../../components/NumberField';
 import { SignedOrders, Withdrawn } from '../../components/SignedOrders';
 import { termText } from '../../figures';
 import { monthName } from '../../labels';
@@ -14,7 +14,7 @@ import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { SignOrder, TopicWords } from './Orders';
 import {
-  answeredText, businessesOf, companiesOf, earnedShort, earnedText, endText, failureText, feeText, forText, kindOf, nameOf, noticeText, nowText, offerText, partnershipsPath, percentText, programsPath, reliedText, renewalText, runsText, shareText,
+  answeredText, businessesOf, closes, companiesOf, earnedShort, earnedText, endText, failureText, feeText, forText, kindOf, nameOf, noticeText, nowText, offerText, partnershipsPath, percentText, programsPath, reliedText, renewalText, runsText, shareText,
   standsShort, standsText, subjectOf, untilShort, type Named,
 } from './partnership-words';
 import { useSaid } from './use-said';
@@ -49,7 +49,7 @@ function Row({ id, name, under, chosen, asked, onChoose, children }: RowProps) {
 }
 
 /** How many more months an agreement is to run. */
-function Longer({ agreement, now, onSigned }: { readonly agreement: NonNullable<AgreementRow['renewal']['agreement']>; readonly now: MonthRef; readonly onSigned: () => void }) {
+export function Longer({ agreement, now, onSigned }: { readonly agreement: NonNullable<AgreementRow['renewal']['agreement']>; readonly now: MonthRef; readonly onSigned: () => void }) {
   const { order, least, most, proposed } = agreement;
   const [typed, setTyped] = useState(String(proposed - now.period));
   const [from, to] = [least - now.period, most - now.period];
@@ -76,7 +76,7 @@ const LEAST_FEE = bankConfig.baas.fees.discount;
 export function ProgramForm({ proposal, sign, onSigned, draw }: { readonly proposal: ProgramProposal; readonly sign: string; readonly onSigned: () => void; readonly draw: typeof bidFor | typeof renewProgram }) {
   const { proposed, ceiling, minimum, order } = proposal;
   const [fee, setFee] = useState((proposed.fee / 100).toFixed(2));
-  const [part, setPart] = useState(String(Math.round(proposed.share * 10_000) / 100));
+  const [part, setPart] = useState(asPercent(proposed.share));
   const cents = Math.round(Number(fee.replace(/[\s$]/g, '')) * 100), feeHolds = fee.trim() !== '' && Number.isFinite(cents) && cents >= LEAST_FEE && cents <= ceiling;
   const share = readPercent(part, { min: Math.round(minimum * 10_000) / 100, max: 100 });
   const feeRange = `${feeText(LEAST_FEE)} to ${feeText(ceiling)}`, partRange = `${percentText(minimum)} to 100%`;
@@ -143,14 +143,14 @@ export function AgreementDetail({ row, now, onBack }: { readonly row: AgreementR
           <Fact name={figures ? 'What is counted' : 'Earned'}>{earnedText(row)}</Fact>
         </Facts>
         <div className={styles.block}>
-          <h4 className={styles.caption}>When it ends</h4>
+          <SubHeading className={styles.caption}>When it ends</SubHeading>
           <p>{[endText(row, now), ...renewalText(row)].join(' ')}</p>
         </div>
         {renewal.signed !== null ? (
           done === null ? <p role="status">{`Its renewal is signed for ${monthName(now)}. ${runsText(now, renewal.signed)}`}</p> : null
-        ) : renewal.how === 'order' || renewal.how === 'atEnd' ? (
+        ) : (renewal.how === 'order' && !closes(row)) || renewal.how === 'atEnd' ? (
           <section className={styles.block} aria-label="Renew it">
-            <h4 className={styles.caption}>Renew it</h4>
+            <SubHeading className={styles.caption}>Renew it</SubHeading>
             {renewal.why !== null ? (
               <p>{`Not now. ${renewal.why}`}</p>
             ) : renewal.agreement ? (
@@ -164,7 +164,7 @@ export function AgreementDetail({ row, now, onBack }: { readonly row: AgreementR
           </section>
         ) : null}
         <div className={styles.block}>
-          <h4 className={styles.caption}>If the company fails</h4>
+          <SubHeading className={styles.caption}>If the company fails</SubHeading>
           <p>{failureText(row).join(' ')}</p>
         </div>
         <ul className={styles.leads}>

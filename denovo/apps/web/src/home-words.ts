@@ -3,20 +3,19 @@
  * 35, G2): what waits for the player and what is dated, which news needs an answer, the board's minutes in words, and each
  * business's own mode. The engine's sentences stay as they were written and are said again here. Pure, so that each is tested.
  */
-import { bankConfig, homeUi, type ControlMode, type DecisionArea } from '@denovo/config';
-import type { Alert, DecisionPatch, DeskTerms, MonthRef, PayIn, TermsPlan } from '@denovo/sim';
+import { bankConfig, businessesUi, homeUi, type ControlMode, type DecisionArea } from '@denovo/config';
+import type { DecisionPatch, DeskTerms, MonthRef, PayIn, TermsPlan } from '@denovo/sim';
 import { formatMoneyFull } from '@denovo/ui/format';
-import { plain, tell } from './business-words';
+import { companyText, tell } from './business-words';
 import { monthNameAt } from './figures';
-import type { EngineApi } from './engine/api';
+import type { EngineApi, NamedAlert } from './engine/api';
 import { alertText, AREA_NAMES } from './labels';
-import { askedText, closingOwes, dollars, lineName, pageLink, waitsOf, type BusinessesView } from './screens/businesses/words';
+import { askedText, awaited, barText, closingOwes, dollars, isPurchase, leftAs, lineClosed, lineName, pageLink, waitsOf, type BusinessesView } from './screens/businesses/words';
 
-const words = homeUi;
+const words = homeUi, ENDING = Object.values(businessesUi.ending);
 const fill = (text: string, values: Readonly<Record<string, string>>): string => text.replace(/\{([a-z]+)\}/g, (all, key: string) => values[key] ?? all);
 const capital = (text: string): string => text.replace(/^./, (first) => first.toUpperCase());
 const lowered = (text: string): string => text.replace(/^./, (first) => first.toLowerCase());
-const ended = (text: string): string => (text === '' || /[.!?]$/.test(text) ? text : `${text}.`);
 
 /* ---- what waits, and what is dated ---- */
 
@@ -54,13 +53,19 @@ export function waitingOf(view: BusinessesView, owing?: Owing): { readonly answe
       if (money !== null) answers.push({ ...about, what: money, money: 'send' });
       continue;
     }
-    const renewal = renewalOf(c, view.month);
-    if (renewal !== null) dates.push({ ...about, what: words.waits.renewal, month: renewal });
+    // No renewal is taken for a service of a business that is closed, or not at work yet.
+    const renewal = leftAs(c) || awaited(c) !== null ? null : renewalOf(c, view.month), renews = renewal === view.month && !isPurchase(c);
+    // In that very month it waits for the player: after it the approval has run out. A purchase is never completed, renewed or not.
+    if (renews) answers.push({ ...about, what: words.waits.renewalNow });
+    else if (renewal !== null) dates.push({ ...about, what: words.waits.renewal, month: renewal });
     // No sum is asked for here: only the page plays the closing forward and knows what this month needs.
     const owes = closingOwes(c);
     if (owes !== null) answers.push({ ...about, what: owes > 0 ? fill(words.waits.owes, { amount: dollars(owes) }) : words.waits.clear, closing: true });
     for (const { what, month } of waitsOf(view, c, view.month, judged, false)) {
-      if (month === null) answers.push({ ...about, what, ...(what === money && c.entity?.asked ? { money: c.entity.asked.what } : {}) });
+      // It opens in that month only once it is renewed.
+      if (renews && what === businessesUi.next.opening) continue;
+      // The last month of an agreement or a license is the player's to act in, unless its closing is signed.
+      if (month === null || (ENDING.includes(what) && c.pending !== 'runoff')) answers.push({ ...about, what, ...(what === money && c.entity?.asked ? { money: c.entity.asked.what } : {}) });
       else if (!c.pending || month > view.month) dates.push({ ...about, what, month });
     }
   }
@@ -77,15 +82,22 @@ export interface AlertLine {
   /** The page of the business where the answer is given. */
   readonly link: { readonly to: string; readonly name: string } | null;
 }
+/** The business a piece of news is of, by its number. */
+const aboutOf = (alert: NamedAlert): number | undefined => { const id = alert.kind === 'organization' ? /^[A-Za-z_]+ #(\d+) /.exec(alert.policy ?? '')?.[1] : undefined; return id === undefined ? undefined : Number(id); };
+/** The news of a service that stopped with its business names the one it waits for; where that never comes back to it, it says so. The view is asked for only where the news names one. */
+export function saidOf(alert: NamedAlert, view: () => BusinessesView | null): string {
+  const says = alertText(alert), needs = /Requires active \w+/.exec(alert.policy ?? '')?.[0], c = needs ? view()?.cases.find((one) => one.id === aboutOf(alert)) : undefined, closed = c && leftAs(c) ? c.standing.bars.find((bar) => lineClosed(bar) !== null) : undefined;
+  return closed && needs ? says.replace(barText(needs), barText(closed)) : says;
+}
 const ORDER: readonly AlertKindOfNews[] = ['serious', 'answer', 'notice', 'news'];
 /** The month's alerts by what they ask of the player, the gravest first. News of a business needs an answer only while something of it waits for one. */
-export function alertLines(alerts: readonly Alert[], view: BusinessesView | null, owing?: Owing): AlertLine[] {
+export function alertLines(alerts: readonly NamedAlert[], view: BusinessesView | null, owing?: Owing): AlertLine[] {
   const waits = new Map((view ? waitingOf(view, owing).answers : []).map((one) => [one.id, one]));
   return alerts
     .map((alert): AlertLine => {
-      const id = alert.kind === 'organization' ? /^[A-Za-z_]+ #(\d+) /.exec(alert.policy ?? '')?.[1] : undefined, waiting = id === undefined ? undefined : waits.get(Number(id));
+      const id = aboutOf(alert), waiting = id === undefined ? undefined : waits.get(id);
       const kind = alert.severity === 'red' ? 'serious' : waiting ? 'answer' : alert.kind === 'organization' && tell(alert.policy ?? '').about !== null ? 'news' : 'notice';
-      return { kind, says: alertText(alert), link: waiting ? { to: waiting.link, name: waiting.name } : null };
+      return { kind, says: saidOf(alert, () => view), link: waiting ? { to: waiting.link, name: waiting.name } : null };
     })
     .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
 }
@@ -108,7 +120,7 @@ export const outcomeOf = ({ decision, accepted, withdrawn, about = [] }: Pick<Mi
 export function minuteText({ kind, decision, reason, accepted, withdrawn, about = [] }: Minute): string {
   const { board } = words, what = proposedText({ kind, about }), known = board.reasons.find((one) => one.code === reason);
   const says = fill(board[outcomeOf({ decision, accepted, withdrawn, about })], { what });
-  return withdrawn ? says : [says, known ? known.says : ended(capital(plain(reason)))].filter(Boolean).join(' ');
+  return withdrawn ? says : [says, known ? known.says : companyText(reason)].filter(Boolean).join(' ');
 }
 /** One minute of the board's own record: what was put to it, what came of it in a few words, and Home's sentence of it. */
 export function minuteRow({ proposal: { kind }, decision, reason, accepted, withdrawn, about, holds }: Omit<Minute, 'kind' | 'about'> & { /** The board's approval still stands, and what it was given for waits for it. */ readonly holds: boolean; readonly proposal: Pick<Minute, 'kind'>; readonly about: Decision['about'] }): { readonly asked: string; readonly outcome: string; readonly says: string; /** On what an approval holds, while it does. */ readonly again: string | null } {
@@ -129,7 +141,7 @@ const companyOf = (entity: number | string | null | undefined): string => (entit
 const statusText = (status: string): string => words.company.status[status] ?? (words.company.status.other as string);
 /** A key of the engine's as words: "exchangeOffer" is "exchange offer". */
 export const keyText = (key: string): string => key.replace(/_|(?=[A-Z])/g, ' ').toLowerCase();
-const because = (reason: string | null | undefined): string => (reason ? ` ${ended(capital(plain(reason)))}` : '');
+const because = (reason: string | null | undefined): string => (reason ? ` ${companyText(reason)}` : '');
 
 export interface CompanyLine {
   readonly says: string;

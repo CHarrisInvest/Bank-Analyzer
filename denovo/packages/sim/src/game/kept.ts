@@ -11,7 +11,8 @@ import { boxTerms, brokeragePolicy, businessBookSchema, issuePolicy, servicePoli
 import { z } from 'zod';
 import type { DecisionPatch } from './decisions';
 import type { ChangeEntry, GameState } from './state';
-import { serviceHanded } from '../businesses/who-decides';
+import { differ, laid, pick } from '../businesses/own-terms';
+import { boxTermsByHand, seenSigned, serviceHanded, signedTerms, termsByHand, unsigned } from '../businesses/who-decides';
 import type { Desk } from '../businesses/service';
 
 /** How the control of a kept row begins; the rest is what it is of, and its number. */
@@ -27,17 +28,18 @@ type Boxes = NonNullable<NonNullable<GameState['entityBooks']>['boxes']>;
 /** By what was replaced. A field that was not there is left out, and so is what an office without boxes, or a business without a price, had. */
 const count = z.int().nonnegative();
 const SHAPES = {
-  service: z.strictObject({ policy: servicePolicy, brokerage: brokeragePolicy.optional(), issuing: issuePolicy.optional(), digital: count.optional() }),
-  desk: z.strictObject({ terms: treasuryTerms.optional(), changed: count.optional() }),
+  /** `said`: the terms an order of the month names at the very figure they stood at, where a rule had decided on them (`who-decides.ts`). The others are seen by what they were. */
+  service: z.strictObject({ policy: servicePolicy, brokerage: brokeragePolicy.optional(), issuing: issuePolicy.optional(), digital: count.optional(), said: z.array(z.string()).min(1).optional() }),
+  desk: z.strictObject({ terms: treasuryTerms.optional(), changed: count.optional(), said: z.array(z.string()).min(1).optional() }),
   /** `place`: where the contract stood in the list as the month opened. A new one goes to the end. */
-  boxes: z.strictObject({ contract: z.strictObject({ terms: boxTerms, changed: count, place: count }).optional() }),
+  boxes: z.strictObject({ contract: z.strictObject({ terms: boxTerms, changed: count, place: count }).optional(), said: z.literal(true).optional() }),
   offer: z.strictObject({ offer: businessBookSchema.shape.cases.element.shape.offer }),
 } as const;
 type Kind = keyof typeof SHAPES;
 interface Kept {
-  readonly service: Pick<Desk, 'policy' | 'brokerage' | 'issuing' | 'digital'>;
-  readonly desk: Pick<Desk, 'terms' | 'changed'>;
-  readonly boxes: { readonly contract?: Pick<Boxes[number], 'terms' | 'changed'> & { readonly place: number } };
+  readonly service: Pick<Desk, 'policy' | 'brokerage' | 'issuing' | 'digital'> & { readonly said?: readonly string[] };
+  readonly desk: Pick<Desk, 'terms' | 'changed'> & { readonly said?: readonly string[] };
+  readonly boxes: { readonly contract?: Pick<Boxes[number], 'terms' | 'changed'> & { readonly place: number }; readonly said?: true };
   readonly offer: Pick<BusinessCase, 'offer'>;
 }
 const controlOf = (kind: Kind, id: number) => `${KEPT}${kind}.${id}`;
@@ -68,10 +70,11 @@ export function boxesWithout(s: GameState, office: number): Boxes {
 /**
  * Keeps what a patch the bank has taken replaced: the first of the month alone, as it stood in `before`. Whoever comes to
  * decide on staffing by the same patch or a later one changes what is kept as he changes what stands (26 §1), as if
- * nothing had been signed.
+ * nothing had been signed. A term the order says as it was shown is not named by it, and stands as it did beside what is
+ * in force.
  */
 export function keep(before: GameState, after: GameState, patch: DecisionPatch) {
-  const rows = [...after.changes], month = after.meta.monthIndex, count = rows.length;
+  const rows = [...after.changes], month = after.meta.monthIndex, opening = [...rows];
   const add = <K extends Kind>(kind: K, id: number, value: Kept[K]) => {
     if (keptOf(after, kind, id) === undefined) rows.push({ month, area: 'corporate', mode: 'manual', kind: 'action', control: controlOf(kind, id), to: JSON.stringify(value), unit: 'text' });
   };
@@ -85,18 +88,65 @@ export function keep(before: GameState, after: GameState, patch: DecisionPatch) 
   }
   if (patch.business?.action === 'offer') { const { id } = patch.business, b = before.businesses.cases.find((x) => x.id === id); if (b) add('offer', id, fields(b, ['offer'])); }
   const handed = patch.style !== undefined || patch.modes?.staffing !== undefined;
-  if (rows.length !== count || (handed && rows.some(isKept))) after.changes = handed ? rows.map((row) => handOver(after, row)) : rows;
+  if (rows.length !== opening.length || rows.some((row, i) => row !== opening[i]) || (handed && rows.some(isKept))) after.changes = handed ? rows.map((row) => handOver(after, row)) : rows;
+  const ids = new Set([...(patch.service?.lines ?? []).map((line) => line.id), ...(patch.treasury?.action === 'terms' ? [patch.treasury.id] : []), ...(handed ? desksOf(after).map((d) => d.id) : [])]);
+  for (const id of ids) names(before, after, patch, id);
+  if (patch.treasury?.action === 'boxes') namesRent(before, after, patch.treasury.terms);
+}
+/** Writes beside what was replaced which terms are named without being seen by it. */
+const say = (s: GameState, control: string, said: true | readonly string[] | undefined) => {
+  s.changes = s.changes.map((row) => {
+    if (row.control !== control) return row;
+    const kept = Object.entries(JSON.parse(String(row.to)) as object).filter(([k]) => k !== 'said');
+    return { ...row, to: JSON.stringify({ ...Object.fromEntries(kept), ...(said ? { said } : {}) }) };
+  });
+};
+/** Of what an order says, what it names: whatever differs from what it was shown. One that differs in nothing repeats all it says of its clients, and means it. */
+const named = (shown: object | undefined, asked: object) => { const keys = differ(shown ?? {}, asked); return keys.length ? keys : differ({}, asked); };
+/** What the orders of a service desk name, once `patch` is signed: the rest of it goes back to what the desk had, and what cannot be seen by what it was is written beside that. */
+function names(before: GameState, after: GameState, patch: DecisionPatch, id: number) {
+  const was = desksOf(before).find((x) => x.id === id), line = patch.service?.lines.find((x) => x.id === id), last = was?.history.at(-1);
+  if (!was) return;
+  const all = new Set(signedTerms(before, was)), shown = { ...was, ...termsByHand(before, was) };
+  const policy = line ? differ(serviceHanded(before, was, line.policy.mode), line.policy) : [];
+  for (const k of policy) all.add('policy.' + k);
+  const asked = { issuing: line?.issuing, brokerage: line?.brokerage, terms: patch.treasury?.action === 'terms' && patch.treasury.id === id ? patch.treasury.terms : undefined }, back: Partial<Desk> = {};
+  for (const k of ['issuing', 'brokerage', 'terms'] as const) {
+    const terms = asked[k], had = was[k];
+    if (!terms) continue;
+    const keys = policy.length && k !== 'terms' ? differ(shown[k] ?? {}, terms) : named(shown[k], terms);
+    // Without sweeps there is no share of them.
+    if (k === 'terms' && asked.terms?.sweep === 'none') keys.push('fraction');
+    for (const key of keys) all.add(`${k}.${key}`);
+    const left = had && pick(had, Object.keys(terms).filter((key) => !keys.includes(key)));
+    if (left && differ(terms, laid(terms, left)).length) Object.assign(back, { [k]: laid(terms, left) });
+  }
+  const books = after.entityBooks, { services } = books ?? {};
+  if (books && services && Object.keys(back).length) after.entityBooks = { ...books, services: { ...services, desks: services.desks.map((d) => (d.id === id ? { ...d, ...back } : d)) } };
+  const now = desksOf(after).find((x) => x.id === id);
+  // What no rule had decided is the player's as it stands, named or not.
+  if (!now || !last || (!was.own && last.policy.mode === 'manual')) return;
+  const seen = seenSigned(after, now), said = [...all].filter((k) => !seen.includes(k));
+  for (const kind of ['service', 'desk'] as const) { const own = said.filter((k) => k.startsWith('terms.') === (kind === 'desk')); say(after, controlOf(kind, id), own.length ? own : undefined); }
+}
+/** The same of an office's boxes, whose rent alone a rule holds. Given to a rule by their own order, they have the rent it says: their page shows no other. */
+function namesRent(before: GameState, after: GameState, terms: Boxes[number]['terms']) {
+  const was = before.entityBooks?.boxes?.find((b) => b.terms.office === terms.office), shown = was && boxTermsByHand(before, { ...was, terms: { ...was.terms, mode: terms.mode } }), books = after.entityBooks;
+  if (!was || !shown || !books?.boxes) return;
+  const keys = named({ ...shown, office: 0 }, { ...terms, office: 0 });
+  if (!keys.includes('rent')) after.entityBooks = { ...books, boxes: books.boxes.map((b) => (b.terms.office === terms.office ? { ...b, terms: { ...b.terms, rent: was.terms.rent } } : b)) };
+  else if (terms.rent === was.terms.rent && (was.own !== undefined || was.terms.mode !== 'manual' || shown.rent !== was.terms.rent)) say(after, controlOf('boxes', terms.office), true);
 }
 function handOver(s: GameState, row: ChangeEntry): ChangeEntry {
   const [, kind, id] = row.control.split('.'), mode: ControlMode = s.settings.modes.staffing, to = (value: object): ChangeEntry => ({ ...row, to: JSON.stringify(value) });
   if (!isKept(row)) return row;
   if (kind === 'service') {
     const kept = JSON.parse(String(row.to)) as Kept['service'], d = desksOf(s).find((x) => x.id === Number(id));
-    return d ? to({ ...kept, policy: serviceHanded(s, { policy: kept.policy, history: d.history }, mode) }) : row;
+    return d ? to({ ...kept, policy: kept.policy.mode === mode ? kept.policy : unsigned(s, { ...d, policy: kept.policy }, mode) }) : row;
   }
   if (kind === 'boxes') {
     const kept = JSON.parse(String(row.to)) as Kept['boxes'];
-    return kept.contract ? to({ contract: { ...kept.contract, terms: { ...kept.contract.terms, mode } } }) : row;
+    return kept.contract ? to({ ...kept, contract: { ...kept.contract, terms: { ...kept.contract.terms, mode } } }) : row;
   }
   return row;
 }

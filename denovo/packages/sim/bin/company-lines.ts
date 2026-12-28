@@ -5,7 +5,7 @@
 import {bankConfig,PLATFORMS,PLATFORM_TIERS,type BankConfig,type BusinessTerms,type EntityOrder} from '@denovo/config';
 import type {DecisionPatch,EngineAssets,GameState} from '../src/index';
 import {creditFiles} from '../src/businesses/agency';
-import {deskAt,woundDown} from '../src/businesses/companies';
+import {deskAt,discharged} from '../src/businesses/companies';
 import {exposure,profile} from '../src/businesses/powers';
 import {sub as bankCorporation,company as corporation} from './community';
 import {company as municipal} from './capital-markets';
@@ -81,7 +81,7 @@ export function companyBench(config:BankConfig=bankConfig,moving=false,assets?:E
  /** Winds it down and plays until nothing is left to do. */
  function wind(s:GameState,id:number,most=60){
   if(caseOf(s,id).status!=='runoff'){sign(s,b.act(s,'runoff',id));b.play(s);}
-  for(let k=0;!woundDown(s,caseOf(s,id),s.meta.monthIndex);k++){if(k>most)throw Error('Never wound down '+caseOf(s,id).terms.line);b.play(s);}
+  for(let k=0;!discharged(s,caseOf(s,id),s.meta.monthIndex);k++){if(k>most)throw Error('Never wound down '+caseOf(s,id).terms.line);b.play(s);}
   return s;
  }
  const settled=(s:GameState,id:number)=>child(s,id).history.at(-1)?.order??null;

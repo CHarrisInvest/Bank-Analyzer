@@ -1,6 +1,6 @@
 import type { ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, LoanAction, LoanActionKind, LoanStage, MaterialLoansView, MaterialLoanView } from '@denovo/sim';
-import { Button, Checkbox, DataTable, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatMonthShort, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
+import { Button, Checkbox, DataTable, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatMonth, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
 import { useMemo, useState } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { ModeControl } from '../components/ModeControl';
@@ -307,7 +307,7 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
         <Panel title={loan.borrower}>
           <div className={table.stack} onFocus={() => setTopic('materialLoans')}>
             <Figures>
-              <Figure label="Loan" value={`${loan.productName}, made ${formatMonthShort({ year: loan.made.year, month: loan.made.monthOfYear })}`} />
+              <Figure label="Loan" value={`${loan.productName}, made ${formatMonth({ year: loan.made.year, month: loan.made.monthOfYear })}`} />
               <Figure label={loan.family === 'cre' || loan.family === 'residential' ? 'Property' : 'Line of business'} value={loan.county ? `${loan.kind}, ${loan.county}` : loan.kind} />
               <Figure label="Owed" value={`${formatMoney(loan.balance)} of ${formatMoney(loan.lent)} lent, at ${formatPercent(loan.rate)}`} title={formatMoneyFull(loan.balance)} />
               <Figure label="Status" value={stageName(loan)} />

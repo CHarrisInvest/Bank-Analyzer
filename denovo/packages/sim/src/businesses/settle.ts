@@ -1,3 +1,5 @@
+import { DEALER_FAILED, dealersFailed } from '../shocks/companies';
+import { endsIn } from './agreement';
 import {swapDesk} from './swaps';
 import {ownerBills,ownerFree,servicesCredit,servicesDesk,servicesHeld,servicesOrderBar,servicesSupport} from './data-services';
 import {underwritingDesk} from './capital-markets';
@@ -6,7 +8,9 @@ import {capitalBar,insurerBars,insurerDesk,seizedAt,shortfall,supports} from './
 import {heldForPolicyholders} from './insurer-capital';
 import {awaitingCommunity,communityDesk,earmarked,overWelfareLimit,ownerBar,wanting} from './community';
 import {insurersMoney,keptFor,placesOf,titleCompanyBars,titleCompanyDesk,titleCompanySupport,titleOrderBar} from './title-company';
-import {openingPaid,owedBefore,woundDown} from './companies';
+import {processorEnds} from './merchant';
+import {openingPaid,owedBefore,discharged} from './companies';
+import { replacedByOwn } from './card-desks';
 import {syndicationDesk} from './syndications';
 import {trustDesk} from './securitization';
 import {supervisedPrograms} from '../game/compliance';
@@ -36,12 +40,12 @@ import { trial } from '../corporate/payout';
 import { emptyFlows } from '../corporate/history';
 import type { ValidationResult } from '../game/decisions';
 import type { GameState } from '../game/state';
-import { currentConsent, deliberate, type Proposal } from '../governance/consent';
+import { currentConsent, deliberate, type Proposal, type Relief } from '../governance/consent';
 import type { RegionalModel } from '../regional/model';
 import { coverage, closeEntities, form, taxDue, type EntityBooks, type Subsidiary } from './books';
 import { log, mandate } from './lifecycle';
 import { exposure, isParent, powers, profile, schedule, standingBars } from './powers';
-import { ANOTHER_MONTH, NOT_FILLED_IN, NOT_YET_OPEN, refused } from './refusals';
+import { ANOTHER_MONTH, NOT_FILLED_IN, NOT_YET_OPEN, refused, worded } from './refusals';
 
 export function fundingProposal(c: Catalog, b: BusinessCase, order: EntityOrder): Proposal {
   const p = profile(c, b.terms.line);
@@ -78,18 +82,21 @@ export function runoffFunding(c:Catalog,s:GameState,b:BusinessCase,o:EntityOrder
  * What a company of any line still has once it has wound down goes back to its owner:
  * earnings kept and capital paid in alike, on a fresh order the board approves. By then it holds nothing,
  * owes nothing and works for nobody, so neither its registration nor a holding company's standing is asked
- * for again, and a broker-dealer has no net capital left to protect (9.17.4). Tax it owes stays behind.
+ * for again, and a broker-dealer has no net capital left to protect (9.17.4). Tax it owes stays behind. It goes home past a
+ * restriction on the owner, its default, or a bank short of capital: money that comes in makes none of them worse.
  */
 export function homeward(s: GameState, b: BusinessCase, o: EntityOrder) {
   return (
     o.action === 'distribute' &&
     b.status === 'runoff' &&
-    woundDown(s, b, o.month) &&
+    discharged(s, b, o.month) &&
     seizedAt(s, b.id) === undefined &&
     !!s.entityBooks?.children.some((x) => x.scope === b.id)
   );
 }
 
+/** Whether an order would pay for a swap line that is not set up yet, under an agreement whose dealer has failed: it could never sign anything. */
+const paysForNothing = (s: GameState, b: BusinessCase, o: EntityOrder) => !!b.terms.swap && (o.action === 'commit' || o.action === 'capitalize') && !s.entityBooks?.swaps?.some((d) => d.id === b.id) && dealersFailed(s).has(b.terms.swap.dealer);
 function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: EntityOrder, signing = false, quote = Number(s.rates[c.config.authority.books.benchmark])) {
   const b = s.businesses.cases.find((x) => x.id === o.id);
   const home=!!b&&homeward(s,b,o),cure=b&&(home||runoffFunding(c,s,b,o));
@@ -113,8 +120,9 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
       licenseExpiry(b,o.month)<=o.month+1&&(o.action==='commit'||!s.entityBooks?.children.some(x=>x.scope===b.id))))||
     (!cure&&b.terms.swap&&o.action==='commit'&&(!b.terms.swap.accepted||!b.terms.swap.approved||!b.terms.swap.isda||
       !b.terms.swap.csa||b.terms.swap.expires<=o.month+1||s.entityBooks?.swaps?.some(d=>d.id===b.id)))||
+    (!cure&&paysForNothing(s,b,o))||
     (!cure&&b.terms.arranger&&(!b.terms.arranger.accepted||!b.terms.arranger.approved||b.terms.arranger.expires<=o.month+1||s.entityBooks?.trusts?.some(d=>d.id===b.id)))||
-    (!cure&&b.terms.merchant&&(!b.terms.merchant.accepted||(s.entityBooks?.services?.desks.find(d=>d.id===o.id)?.history.at(-1)?.merchant?.carry.expires??b.terms.merchant.expires)<=o.month+1))||
+    (!cure&&b.terms.merchant&&(!b.terms.merchant.accepted||processorEnds(b,s.entityBooks?.services?.desks.find(d=>d.id===o.id),o.month)<=o.month+1))||
     (b.terms.platform&&(!b.terms.platform.accepted||s.entityBooks?.services?.desks.some(d=>
       d.pool==='programs'&&d.completed===undefined&&s.businesses.cases.some(other=>other.id===d.id&&
       (other.terms.line==='hsa_custodian')===(b.terms.line==='hsa_custodian')))))||
@@ -129,11 +137,11 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
     b.terms.route.mode === 'buy' ||
     (!cure&&b.terms.lease?.vendor&&b.terms.lease.vendor.expires<=o.month+1)||
     (!cure&&b.terms.agency&&(agencyBars(s,b).length||licenseExpiry(b,o.month)<=o.month+1))||
-    (!cure&&b.terms.wealth&&(wealthBars(c,s,b).length||b.terms.wealth.expires<=o.month+1))||
-    (b.terms.cards&&s.entityBooks?.services?.desks.some(d=>d.issuing))||
-    (b.terms.issuing && (!b.terms.issuing.accepted||b.terms.issuing.expires<=o.month+1||
+    (!cure&&b.terms.wealth&&(wealthBars(c,s,b).length||(endsIn(b)??0)<=o.month+1))||
+    replacedByOwn(s.entityBooks?.services?.desks,b)||
+    (b.terms.issuing && (!b.terms.issuing.accepted||(endsIn(b)??0)<=o.month+1||
       (b.terms.issuing.conversion&&!s.businesses.cases.some(x=>x.id===b.terms.issuing?.conversion?.agent&&x.status==='effective'&&!x.pending&&x.terms.cards?.issuer===b.terms.issuing.conversion.issuer))))||
-    (b.terms.cards && (!b.terms.cards.accepted || b.terms.cards.expires<=o.month+1)) ||
+    (b.terms.cards && (!b.terms.cards.accepted || (endsIn(b)??0)<=o.month+1)) ||
     b.effective === null ||
     b.effective >= o.month ||
     b.reviews.some((r) => !r.granted) ||
@@ -205,6 +213,7 @@ function whyNot(c: Catalog, regional: RegionalModel | null, s: GameState, o: Ent
   if (b.status !== 'effective') return 'It is not at work.';
   if (b.effective >= month) return 'It was approved this month. Money goes to it from the next.';
   if (o.action === 'commit' && set) return 'It is set up already.';
+  if (paysForNothing(s, b, o)) return DEALER_FAILED;
   const [bar] = powers(c, regional, s, p, b.terms.route.mode);
   if (bar) return bar;
   if (p.entity === 'bank') return o.action === 'commit' ? (o.amount !== cost ? 'Setting it up is paid in one sum: exactly what was signed.' : (accountsTaken(s, b.terms) ?? NOT_READY)) : 'It is part of the bank, and has no cash or capital of its own.';
@@ -269,7 +278,7 @@ export function submitEntities(
   for (const order of parsed.data) {
     const b = permitted(c, regional, s, order, true);
     if (!b) return reject(whyNot(c, regional, s, order));
-    const m = deliberate(c, s, fundingProposal(c, b, order), true, relieves(c, s, b, order));
+    const m = deliberate(c, s, fundingProposal(c, b, order), true, lets(c, s, b, order));
     if (!m.accepted) return reject(m.reason);
     minutes.push({ ...m, effective: null, withdrawn: false });
   }
@@ -302,6 +311,9 @@ function entry(
 const relieves = (c: Catalog, s: GameState, b: BusinessCase, o: EntityOrder) =>
   standingBars(c, s).length > 0 && supports(c, s, b, o);
 
+/** What the board is asked to look past for an order: a bank short of capital, for an insurer's legal minimum; every restriction on the owner, for what is left in a company that has wound down. */
+const lets = (c: Catalog, s: GameState, b: BusinessCase, o: EntityOrder): Relief => (homeward(s, b, o) ? 'home' : relieves(c, s, b, o));
+
 /** What of the holding company's standing at the last close stops every order between it, the bank and their companies, in plain words. */
 export function parentBars(s: GameState, relief = false): string[] {
   const review = s.organization.parent?.review;
@@ -315,13 +327,13 @@ export function parentBars(s: GameState, relief = false): string[] {
     ...(review.liquidityShort || review.bankLiquidityShort ? ['The group is short of liquid assets'] : []),
   ];
 }
-/** Why money a company could spare would not be let go home now, or nothing: the standing of the holding company and of the bank, and the board. */
+/** Why money a company could spare would not be let go home now, or nothing: the standing of the holding company and of the bank for one still there, and the board. */
 export function homeBar(c: Catalog, s: GameState, b: BusinessCase): string {
-  const [group] = parentBars(s), cap = s.bank.capital;
+  const order: EntityOrder = { month: s.meta.monthIndex, id: b.id, action: 'distribute', amount: 1 }, over = homeward(s, b, order), [group] = over ? [] : parentBars(s), cap = over ? null : s.bank.capital;
   if (group) return group + '. The money waits in the company and goes home once that is cured.';
   if (cap && (!cap.wellCapitalized || cap.deNovoLeverageShortfall)) return 'The bank is under well capitalized. The money waits in the company and goes home once the bank is back.';
-  const m = deliberate(c, s, fundingProposal(c, b, { month: s.meta.monthIndex, id: b.id, action: 'distribute', amount: 1 }), true);
-  return m.accepted ? '' : 'The board does not consent: ' + m.reason + '.';
+  const m = deliberate(c, s, fundingProposal(c, b, order), true, lets(c, s, b, order));
+  return m.accepted ? '' : 'The board does not consent: ' + worded(c, s, m.reason) + '.';
 }
 /**
  * The most the board lets a company's owner put into it in one order now (its rule on size and on its own confidence), and the
@@ -632,16 +644,16 @@ export function settleEntities(
     return { o, b, p, m };
   });
   function attempt() {
-    const relief = votes.every(({ o, b }) => relieves(c, s, b, o));
+    const relief = votes.every(({ o, b }) => relieves(c, s, b, o)), home = votes.every(({ o, b }) => homeward(s, b, o));
     // As an order is signed, the month's own results are nobody's knowledge: it is refused for what the holding company's standing already bars,
     // and for what the order itself would do to capital, never because the month is expected to bring the bank or the group under a line.
     const stands = safe(c, s, month, undefined, relief);
-    if (purse ? parentBars(s, relief).length : !stands) return 'Pre-action capital or supervisory restriction';
+    if (!home && (purse ? parentBars(s, relief).length : !stands)) return 'Pre-action capital or supervisory restriction';
     if (overWelfareLimit(c, s, books?.pending ?? [])) return 'Public welfare limit';
     for (const { o, b, p, m } of votes) {
       const held = m && !homeward(s, b, o) && capitalBar(c, s, b, o, quote);
       if (held) return held;
-      if (!m || o.month !== month || !currentConsent(c, s, m, p, relieves(c, s, b, o)) || !permitted(c, regional, s, o, false, quote))
+      if (!m || o.month !== month || !currentConsent(c, s, m, p, lets(c, s, b, o)) || !permitted(c, regional, s, o, false, quote))
         return 'Authority unavailable';
       if (o.action === 'commit') {
         if(b.terms.syndication)draft.syndications=[...(draft.syndications??[]),syndicationDesk(c,b,month,s.settings.modes.staffing,draft.syndications?.find(d=>d.id===b.converts)?.rule)];
@@ -709,6 +721,7 @@ export function settleEntities(
       const reason = apply(c, copy, x, o, register, s.bank.capital?.totalCapital ?? 0, homeward(s, b, o), quote, purse);
       if (reason) return reason;
     }
+    if (home) return null;
     const test = {
       ...copy,
       bank: { ...copy.bank, ledger: workingCopy(copy.bank.ledger) },

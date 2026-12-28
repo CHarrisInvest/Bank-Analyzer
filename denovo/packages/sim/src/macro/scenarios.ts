@@ -5,7 +5,7 @@
  */
 import { derivedRng } from '../core/rng';
 import type { MacroLayout } from './layout';
-import { consensusPath, perceivedEconomy } from './outlook';
+import { consensusFrom, perceivedEconomy } from './outlook';
 import { cloneMacro, projectPath, reshapePath, type MacroPath, type PathStart } from './path';
 import type { MacroModel, MacroState } from './state';
 
@@ -54,10 +54,9 @@ function rateTenors(layout: MacroLayout): { readonly series: number; readonly mo
   return [...short.map((series) => ({ series, months: 0 })), ...[at.mortgage30y, at.bbbYield].map((series) => ({ series, months: LONG_MONTHS })), ...layout.yieldAt.map((series, i) => ({ series, months: layout.tenors[i] as number }))];
 }
 
-/** The consensus for the months asked: the survey's own path, which must be the one taken on the month before `start`. */
-function consensus(state: MacroState, start: PathStart, months: number): MacroPath {
-  const path = consensusPath(state.outlook);
-  if (path.start !== start.month) throw new RangeError(`the consensus in hand is for month ${path.start} on, not ${start.month}`);
+/** The consensus for the months asked. */
+function consensus(model: MacroModel, state: MacroState, start: PathStart, months: number): MacroPath {
+  const path = consensusFrom(model, state, start);
   if (months > path.months) throw new RangeError(`the consensus runs ${path.months} months ahead; ${months} were asked for`);
   return months === path.months ? path : { start: path.start, months, values: path.values.subarray(0, months * (path.values.length / path.months)), inRecession: path.inRecession.subarray(0, months) };
 }
@@ -89,7 +88,7 @@ export function scenarioPath(model: MacroModel, state: MacroState, start: PathSt
       return move.short + ((move.long - move.short) * (months - twist.shortMonths)) / (twist.longMonths - twist.shortMonths);
     };
     // No rate is taken below its floor, as in a parallel move of the forecast's own.
-    return reshapePath(model, consensus(state, start, months), (row, ahead) => {
+    return reshapePath(model, consensus(model, state, start, months), (row, ahead) => {
       for (const { series, months: tenor } of rates) row[series] = Math.max(Math.min(row[series] as number, config.curve.lowestYield), (row[series] as number) + shiftAt(tenor, ahead));
     });
   }
@@ -102,7 +101,7 @@ export function scenarioPath(model: MacroModel, state: MacroState, start: PathSt
       if (proportional && shock.change <= -1) throw new RangeError(`${shock.series} cannot fall by all of its value or more`);
       return { ...shock, at, proportional, ramp: shock.shape === 'ramp' ? Math.max(1, shock.rampMonths ?? 12) : 1 };
     });
-    return reshapePath(model, consensus(state, start, months), (row, ahead) => {
+    return reshapePath(model, consensus(model, state, start, months), (row, ahead) => {
       for (const shock of shocks) {
         const applied = shock.change * Math.min(1, (ahead + 1) / shock.ramp);
         row[shock.at] = shock.proportional ? (row[shock.at] as number) * (1 + applied) : (row[shock.at] as number) + applied;
@@ -111,7 +110,7 @@ export function scenarioPath(model: MacroModel, state: MacroState, start: PathSt
   }
   switch (scenario) {
     case 'consensus':
-      return consensus(state, start, months);
+      return consensus(model, state, start, months);
     case 'model':
       return projectPath(model, state, start, months);
     case 'ratesUp':
@@ -119,7 +118,7 @@ export function scenarioPath(model: MacroModel, state: MacroState, start: PathSt
       const shift = scenario === 'ratesUp' ? outlook.scenarios.ratesShift : -outlook.scenarios.ratesShift;
       const rates = rateSeries(layout);
       // A parallel move, except that no rate is taken below its floor.
-      return reshapePath(model, consensus(state, start, months), (row) => {
+      return reshapePath(model, consensus(model, state, start, months), (row) => {
         for (const series of rates) row[series] = Math.max(Math.min(row[series] as number, config.curve.lowestYield), (row[series] as number) + shift);
       });
     }

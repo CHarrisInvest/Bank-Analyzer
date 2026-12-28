@@ -187,7 +187,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
 
       <Panel title="Trade ticket">
         <div className={table.stack} onFocus={() => setTopic(TOPIC_OF[ticket.kind])}>
-          <SegmentedControl label="Kind of trade" value={ticket.kind} onValueChange={(kind) => (setTopic(TOPIC_OF[kind]), setTicket((t) => ({ ...t, kind, from: null, to: null })))} options={KINDS} />
+          <SegmentedControl label="Kind of trade" value={ticket.kind} onValueChange={(kind) => (setTopic(TOPIC_OF[kind]), setTicket((t) => ({ ...t, kind, from: null, to: null })))} options={KINDS} wraps />
           {ticket.kind === 'release' ? (
             <p className={table.muted}>
               Makes everything the bank holds to maturity available for sale, {formatMoney(view.totals.heldToMaturity.carried)} today, marked to market from then on: the {gainOrLoss(view.totals.heldToMaturity.unrealized)} not yet in any account comes into equity. The bank may

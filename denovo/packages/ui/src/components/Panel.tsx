@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { cx } from './cx';
+import { Under, useHeadingLevel } from './HeadingLevel';
 import styles from './Panel.module.css';
 
 export interface PanelProps {
@@ -12,24 +13,25 @@ export interface PanelProps {
   readonly children: ReactNode;
 }
 
-/** A ruled region of the page. Panels sit side by side separated by ledger rules, not shadows. */
+/** A ruled region of the page, headed at the level it stands at. Panels sit side by side separated by ledger rules, not shadows. */
 export function Panel({ title, actions, flush, className, children }: PanelProps) {
   const id = useId();
+  const Title = `h${useHeadingLevel()}` as const;
   return (
     <section className={cx(styles.panel, className)} aria-labelledby={title ? id : undefined}>
       {title || actions ? (
         <header className={styles.header}>
           {title ? (
-            <h3 id={id} className={styles.title}>
+            <Title id={id} className={styles.title}>
               {title}
-            </h3>
+            </Title>
           ) : (
             <span />
           )}
           {actions ? <div className={styles.actions}>{actions}</div> : null}
         </header>
       ) : null}
-      <div className={cx(styles.body, flush && styles.flush)}>{children}</div>
+      <div className={cx(styles.body, flush && styles.flush)}>{title ? <Under>{children}</Under> : children}</div>
     </section>
   );
 }

@@ -221,7 +221,7 @@ describe('a closing followed by its page alone, month by month (Stage 35, F1a)',
     expect(spare(low)).toBeLessThan(6_100_000);
     const pay = need(engine.payIn(s, id)), text = payTexts(pay, false).join(' ');
     expect(pay).toMatchObject({ held: 'cash', ends: null, payments: null, hands: null, later: [], way: { untold: 'owner' } });
-    expect(text).toMatch(/Its owner can spare no more than \$(59|60),\d{3}(\.\d\d)? now\. No end can be told yet: as things stand its owner will not have the money/);
+    expect(text).toMatch(/Its owner can spare no more than \$(59|60),\d{3}(\.\d\d)? now\. No end can be told yet: played on as things stand, its owner could not pay in all it needs in time\. It may be able to pay in more than that shows\./);
     expect(text).not.toMatch(/It will need more|about \$[\d,]+ in |, the last in|payments/);
     // "What waits" on its page has one sum, and none after it; Home has none to pay.
     expect(page(s, id, pay).waits.match(/is to pay in/g)).toHaveLength(1);

@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { DecisionPage } from '../../components/DecisionPage';
 import { NOTED } from '../../components/noted';
 import { NumberField, asPercent, readPercent } from '../../components/NumberField';
-import { monthNameAt, monthShortAt, share } from '../../figures';
+import { monthNameAt, share } from '../../figures';
 import { CAPITAL_CATEGORY_NAMES, CHARTER_NAMES, LOAN_FAMILY_NAMES } from '../../labels';
 import { ACTION_NAMES, APPLICATION_LABELS, BAR_TEXT, EXAMINER_NAMES, ODDS_PART_NAMES, WINDOW_TEXT, craRatingName, ratingText } from '../../regulation';
 import { useGame } from '../../state/game';
@@ -141,8 +141,8 @@ function Editor({ view, decisions, plan }: { readonly view: ApplicationsView; re
                       {APPLICATION_LABELS[entry.kind]}
                       <div className={table.under}>{entry.label}</div>
                     </th>
-                    <td>{monthShortAt(now, entry.filed)}</td>
-                    <td>{`Pending: due ${monthShortAt(now, entry.decides)}`}</td>
+                    <td>{monthNameAt(now, entry.filed)}</td>
+                    <td>{`Pending: due ${monthNameAt(now, entry.decides)}`}</td>
                     <td className={cx(table.num, table.figure)}>
                       {share(entry.odds)}
                       {entry.barred ? <span className={table.under}>{BAR_TEXT[entry.barred]}</span> : null}
@@ -156,8 +156,8 @@ function Editor({ view, decisions, plan }: { readonly view: ApplicationsView; re
                       {APPLICATION_LABELS[entry.kind]}
                       <div className={table.under}>{entry.label}</div>
                     </th>
-                    <td>{monthShortAt(now, entry.filed)}</td>
-                    <td className={entry.granted ? undefined : table.outside}>{`${entry.granted ? 'Granted' : 'Refused'}, ${monthShortAt(now, entry.decided)}`}</td>
+                    <td>{monthNameAt(now, entry.filed)}</td>
+                    <td className={entry.granted ? undefined : table.outside}>{`${entry.granted ? 'Granted' : 'Refused'}, ${monthNameAt(now, entry.decided)}`}</td>
                     <td className={table.num}>{share(entry.odds)}</td>
                     <td className={table.num}>{formatMoney(entry.cost)}</td>
                   </tr>

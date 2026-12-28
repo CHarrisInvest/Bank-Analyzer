@@ -2,7 +2,7 @@ import { enforcementConfig } from '@denovo/config';
 import type { ApplicationsView, CapitalView, CraView, EnforcementView, FailuresView, InsuranceView, SupervisionView, ThresholdsView, BusinessPlanView } from '@denovo/sim';
 import { Figure, Figures, Panel, cx, formatMoney, formatNumber, formatPercent } from '@denovo/ui';
 import { NOTED } from '../../components/noted';
-import { monthNameAt, monthShortAt, share } from '../../figures';
+import { monthNameAt, share } from '../../figures';
 import { ACTION_TERMS, CAPITAL_CATEGORY_NAMES, THRESHOLD_PHRASES, monthsText } from '../../labels';
 import { ACTION_NAMES, ACTION_REASONS, ASSESSMENT_TERM_NAMES, categoryText, craRatingName, EXAMINER_NAMES, GROWTH_HOLDER_NAMES, PRICING_NAMES, ratingText } from '../../regulation';
 import { useGame } from '../../state/game';
@@ -178,7 +178,7 @@ function Status({ capital, supervision, enforcement, cra, insurance, thresholds,
               <tbody>
                 {enforcement.history.map((event, i) => (
                   <tr key={i}>
-                    <th scope="row">{monthShortAt(now, event.month)}</th>
+                    <th scope="row">{monthNameAt(now, event.month)}</th>
                     <td>{ACTION_NAMES[event.action]}</td>
                     <td>{ACTION_REASONS[event.reason]}</td>
                   </tr>

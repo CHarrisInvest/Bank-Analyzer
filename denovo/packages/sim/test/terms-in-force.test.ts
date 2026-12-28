@@ -111,10 +111,10 @@ describe('what a change of terms is told to do', () => {
     expect(need(asked.lines[0]).changes).toContainEqual({ what: 'growth', from: { set: 12, runs: 0 }, to: { set: 12, runs: 12 } });
     b.sign(s, need(asked.patch));
     expect(rowOf(s, id)).toMatchObject({ mode: 'manual', set: { growth: 12 }, inForce: { growth: 12 } });
-    // Taken by hand and nothing else asked, it goes on with what was in force, and that is told.
+    // 28 December 2026: taken by hand by itself and nothing else asked, it takes on more again at the pace it was set to, as its page says it may (it was held at 0 until then), and that is told.
     const t = engine.load(played('delegated', 'held'));
     b.sign(t, need(engine.changeTerms(t, [id], { growth: { to: 12 } }).patch));
-    expect(need(engine.changeTerms(t, [id], { mode: 'manual' }).lines[0]).changes).toContainEqual({ what: 'growth', from: { set: 12, runs: 0 }, to: { set: 0, runs: 0 } });
+    expect(need(engine.changeTerms(t, [id], { mode: 'manual' }).lines[0]).changes).toContainEqual({ what: 'growth', from: { set: 12, runs: 0 }, to: { set: 12, runs: 12 } });
   });
 });
 

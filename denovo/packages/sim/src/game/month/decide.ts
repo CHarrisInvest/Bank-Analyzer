@@ -103,6 +103,8 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const modes = state.settings.modes;
         const fundingMode = state.settings.modes.funding;
         const depositMode = state.settings.modes.depositPricing;
+        // Staffing taken back by hand: an order that names a policy is the hand's, and what was in force stays. Read beside the month's signed orders, which the list below replaces.
+        const kept = followHand(catalog, state);
         // A forecast reads no change list, and so draws none up.
         state.changes = ctx.mode !== 'stochastic' ? [] : diffDecisions(catalog, state.decisions, next, {
           signals,
@@ -125,6 +127,7 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           ...(modes.marketing !== 'manual' ? { paybackCeiling: marketingRuleOf(catalog, modes.marketing, state.settings).paybackCeiling } : {}),
           ...(modes.technology !== 'manual' ? { refreshMonths: refreshMonths(config.policies.technology, technologyRuleOf(catalog, modes.technology, state.settings)) } : {}),
         });
+        if (ctx.mode === 'stochastic') state.changes.push(...kept);
         // Loan products added and dropped are the player's own doing in every mode: begun this month, opened this month, or stopped.
         const lead = config.player.loanProductLaunch.leadMonths;
         catalog.loans.forEach((p, i) => {
@@ -137,8 +140,6 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (next.depositRatesCapped) state.alerts.push({ kind: 'depositRatesCapped', severity: 'amber', month: ctx.month });
         // What Phase 7's department heads and policies flag and do not do (26 §2): a score near the floor on fees, branches that contribute too little. In the game alone.
         if (ctx.mode === 'stochastic') flagOperations(catalog, markets, state, ctx.month);
-        // An order that names a policy, signed in the month staffing is taken back by hand, is the hand's.
-        followHand(catalog, state);
         state.decisions = next;
         lockPrimary(parts, work, state, ctx);
         if (desk) decideIndustry();

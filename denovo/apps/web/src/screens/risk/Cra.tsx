@@ -1,12 +1,12 @@
 import { CRA_TESTS, craConfig, lineProductsUi, type CraMeasure, type CraRating } from '@denovo/config';
 import type { CraView, DecisionPatch, DecisionsView } from '@denovo/sim';
-import { Figure, Figures, Panel, cx, formatMoney, formatMultiple, formatNumber } from '@denovo/ui';
+import { Figure, Figures, Panel, cx, formatMoney, formatMultiple, formatNumber, formatShareSet } from '@denovo/ui';
 import { useMemo } from 'react';
 import { DecisionPage } from '../../components/DecisionPage';
 import { NOTED } from '../../components/noted';
 import { NumberField, asPercent, readPercent } from '../../components/NumberField';
 import { RuleStatus } from '../../components/PolicyPanel';
-import { monthNameAt, monthShortAt, share } from '../../figures';
+import { monthNameAt, share } from '../../figures';
 import { CRA_MEASURES, CRA_SIZE_NAMES, CRA_TEST_LABELS, craRatingName, scoreText, testRatingFor } from '../../regulation';
 import { CRA_SIZE_PHRASES } from '../../labels';
 import { useGame } from '../../state/game';
@@ -37,7 +37,7 @@ export function Development({ programs }: { readonly programs: CraView['programs
   const { development: set, standard, developmentBooked: booked, bookedLevel, developmentLevel: counts, developmentExpected: expected, developmentCost: cost } = programs;
   const { lines: count, outside } = lineProductsUi.development;
   const rows = [
-    { what: 'The level set, in force', level: set, amount: (set / standard) * expected },
+    { what: 'The level set, in force', asked: true, level: set, amount: (set / standard) * expected },
     { what: 'On the books: loans, deposits and tax credit funds', level: bookedLevel, amount: booked },
     { what: 'What counts for the rating', level: counts, amount: (counts / standard) * expected },
   ];
@@ -59,12 +59,12 @@ export function Development({ programs }: { readonly programs: CraView['programs
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ what, level, amount }) => (
+          {rows.map(({ what, asked, level, amount }) => (
             <tr key={what}>
               <th scope="row" className={table.wrap}>
                 {what}
               </th>
-              <td className={table.num}>{share(level)}</td>
+              <td className={table.num}>{asked ? formatShareSet(level) : share(level)}</td>
               <td className={table.num}>{formatMoney(amount)}</td>
             </tr>
           ))}
@@ -245,7 +245,7 @@ function Editor({ view, decisions }: { readonly view: CraView; readonly decision
             </div>
           )}
           <Figures className={NOTED}>
-            <Figure label="Outreach, in force" value={`${share(programs.outreach)} of what is expected`}>
+            <Figure label="Outreach, in force" value={`${formatShareSet(programs.outreach)} of what is expected`}>
               <span>{`Costs ${formatMoney(programs.outreachCost)} a year`}</span>
             </Figure>
             <Figure label="What outreach does to lending" value={formatMultiple(programs.lean)}>
@@ -270,7 +270,7 @@ function Editor({ view, decisions }: { readonly view: CraView; readonly decision
             <tbody>
               {view.history.map((entry) => (
                 <tr key={entry.month}>
-                  <th scope="row">{monthShortAt(now, entry.month)}</th>
+                  <th scope="row">{monthNameAt(now, entry.month)}</th>
                   <td>{CRA_SIZE_NAMES[entry.size]}</td>
                   <td>{craRatingName(entry.ratings.rating)}</td>
                 </tr>

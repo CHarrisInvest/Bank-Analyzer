@@ -102,7 +102,11 @@ export async function looksRight(page: Page, name: string, known: RegExp | null 
     // A table says that it goes on past its edge once it has been measured again.
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     await page.evaluate(() => Promise.allSettled(document.getAnimations().map((one) => one.finished)));
-    told.push(...(await faults(page)).filter((fault) => !known?.test(fault)).map((fault) => `${name}, ${theme}${size ? `, text at ${size}` : ''}: ${fault}`));
+    // It has at most two seconds for it: one still out of reach then is told.
+    const late = Date.now() + 2_000;
+    let found = await faults(page);
+    while (found.some((fault) => fault.endsWith(' out of reach of the keyboard')) && Date.now() < late) found = await faults(page);
+    told.push(...found.filter((fault) => !known?.test(fault)).map((fault) => `${name}, ${theme}${size ? `, text at ${size}` : ''}: ${fault}`));
   }
   await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
   expect.soft(told).toEqual([]);

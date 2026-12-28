@@ -120,9 +120,17 @@ export function review(engine: Engine, state: GameState, patch: DecisionPatch, n
       market: path.trading?.at(-1),
     };
   }
+  /** One month of a path, by what a decision on capital turns on. */
+  const point = (path: Forecast, at: number) => {
+    const x = path.common?.find((one) => one?.month === at);
+    return x ? { cash: x.bankCash, capital: x.bankCet1, leverage: x.leverage, spare: x.downstream } : null;
+  };
+  const last = Math.max(...[base, changed].flatMap((path) => (path.common ?? []).flatMap((x) => (x ? [x.month] : []))));
   return {
     ...terms,
     projection: {
+      /** Each month of both paths side by side; a path that ends earlier has nothing after that. */
+      path: (last >= state.meta.monthIndex ? Array.from({ length: last - state.meta.monthIndex + 1 }, (_, i) => state.meta.monthIndex + i) : []).map((month) => ({ month, applied: point(base, month), proposed: point(changed, month) })),
       impact: impactBetween(base, changed),
       applied: close(base),
       proposed: close(changed),

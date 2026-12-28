@@ -55,8 +55,10 @@ function voters(state: GameState, kind: Action) {
   return entity;
 }
 /** `relief` is money for an insurer's policyholders up to its legal minimum (9.29.41): the bank's own want of capital, which is what cost the holding company its standing, does not stop it. */
+/** `'home'`: what is left in a company that has wound down going back to its owner. No restriction on the owner, nor want of capital at the bank, stops money that comes in: only the board's own confidence is asked. */
+export type Relief = boolean | 'home';
 /** `paid`: what the proposal costs has been paid already, so nobody has to have it in cash again, and no equity is put at risk by it. */
-export function deliberate(catalog: Catalog, state: GameState, p: Proposal, authorized: boolean, relief = false, paid = false) {
+export function deliberate(catalog: Catalog, state: GameState, p: Proposal, authorized: boolean, relief: Relief = false, paid = false) {
   const r = catalog.config.governance;
   const month = state.meta.monthIndex;
   const { kind, cost } = p;
@@ -75,7 +77,7 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
     const mix = fundingMix(catalog, bank, rates, collateralPosition(catalog, bank, rates));
     capacity = Math.max(0, Math.floor(mix.liquidAssets - mix.totalAssets * state.settings.liquidityLimits.liquidity));
   }
-  const review = state.organization.parent?.review;
+  const review = state.organization.parent?.review, home = relief === 'home';
   const register = p.issuer ? state.organization.entities.find(e => e.id === p.issuer) : voters(state, kind);
   if (!register) throw Error("Missing issuer");
   const major = requiresBoard(catalog, p, equity);
@@ -87,13 +89,13 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
   let decision: 'approved' | 'counter' | 'refused' = 'approved',
     reason = 'Within mandate';
   let counter: string | null = null;
-  if (!authorized || state.status !== 'active' || !Number.isSafeInteger(cost) || cost < 0 || !p.terms || equity <= 0) {
+  if (!authorized || state.status !== 'active' || !Number.isSafeInteger(cost) || cost < 0 || !p.terms || (equity <= 0 && !home)) {
     decision = 'refused';
     reason = 'No valid player mandate or positive capital';
   } else if (kind === 'support' && (p.amount ?? 0) > (review?.capacity ?? 0)) {
     decision = 'refused';
     reason = 'Lacks unencumbered parent cash';
-  } else if (!corrective && ((!p.common || kind!=='raise') && ((stressed && kind !== 'bhc' && !relief) || review?.restricted) || sentiment < hurdle || (!paid && cost > capacity))) {
+  } else if (!corrective && ((!p.common || kind!=='raise') && ((stressed && kind !== 'bhc' && !relief) || (review?.restricted && !home)) || sentiment < hurdle || (!paid && cost > capacity))) {
     decision = 'refused';
     reason = 'Restore capital, cash or board confidence before expanding';
   } else if (major && !corrective && (quality < r.concern || exposure > r.costLimit || (p.earnBack ?? 0) > r.earnBack)) {
@@ -139,7 +141,7 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
 }
 export type Minute = ReturnType<typeof deliberate> & { effective: number | null; withdrawn: boolean };
 
-export function currentConsent(catalog: Catalog, state: GameState, m: Minute, p: Proposal, relief = false, paid = false) {
+export function currentConsent(catalog: Catalog, state: GameState, m: Minute, p: Proposal, relief: Relief = false, paid = false) {
   if (
     !m.accepted ||
     m.decision !== 'approved' ||

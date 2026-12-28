@@ -1,4 +1,4 @@
-import { STOPPED, stopped } from '../shocks/interrupted';
+import { stopReason } from '../shocks/interrupted';
 import {
   mortgageBook,
   mortgageOrder,
@@ -192,10 +192,11 @@ export function lockMortgage(c: Catalog, s: GameState) {
     h.sell = Number(chosen.loanSales.mortgageShare[p]);
     h.hedge = hedgingOpen(c, fundingStandingOf(c, s)) ? (mode === 'delegated' ? 1 : pol.hedge) : 0;
     const constrained = mode !== 'manual' && (!s.bank.capital?.wellCapitalized || s.runs.player.months > 0);
+    const halt = stopReason(s, d.id);
     if (!live) h.reason = b.status;
     else if (!chosen.loanOffered[p]) h.reason = 'Product closed';
     else if (constrained) h.reason = 'Capital or run';
-    else if (stopped(s, d.id)) h.reason = STOPPED;
+    else if (halt !== null) h.reason = halt;
     else if (!h.processors) h.reason = 'Waiting for processing';
     else if (pol.channel === 'correspondent' && (!request?.purchase || h.sell !== 1))
       h.reason = 'Dated purchase and sale authority required';

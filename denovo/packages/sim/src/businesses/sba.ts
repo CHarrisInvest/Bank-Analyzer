@@ -1,4 +1,4 @@
-import { STOPPED, stopped } from '../shocks/interrupted';
+import { stopReason } from '../shocks/interrupted';
 import { sbaOrder, sbaRow, type SbaDesk, type SbaPosition, type SbaOrder } from '@denovo/config';
 import { credit, debit, post } from '../accounting/ledger';
 import { cashBalance } from '../bank/bank';
@@ -97,6 +97,7 @@ export function lockSba(c: Catalog, s: GameState, forecast = false) {
         x.late > q.delinquency * x.stock ||
         x.arrears > q.delinquency * x.held,
     );
+    const halt = stopReason(s, d.id);
     if (b.status !== 'effective') h.reason = b.status;
     else if (
       !chosen.loanOffered.some(
@@ -108,7 +109,7 @@ export function lockSba(c: Catalog, s: GameState, forecast = false) {
       )
     )
       h.reason = 'Commercial lending';
-    else if (stopped(s, d.id)) h.reason = STOPPED;
+    else if (halt !== null) h.reason = halt;
     else if (!h.seats) h.reason = 'Awaiting team';
     else if (
       !s.bank.capital?.wellCapitalized ||

@@ -97,22 +97,14 @@ describe('a step of the trees in full', () => {
     expect(stateText(stepIn(steps, 'institutional'), now)).toBe('The bank cannot take it up now. This must be mended first.');
   });
 
-  it('says of a line closed for good, and of all that stands on it, that it is, and asks for nothing first (finding R3)', () => {
+  it('says of a line that was closed and is over that it may be taken up again, and of what works through it that it needs one at work', () => {
     const over = structuredClone(strong), terms = need(b.engine.launchProposal(strong, 'treasury', 'build')).terms;
     over.businesses = { ...over.businesses, next: 2, cases: [{ id: 1, terms, jurisdiction: over.setup.homeState, vote: false, signed: 0, consent: 0, filed: 0, earliest: 1, effective: 1, reviews: [], extended: false, status: 'runoff', pending: null }] };
-    const all = stepsOf(b.engine, over), lockbox = stepIn(all, 'lockbox'), { text } = read(lockbox);
-    expect(all.filter((step) => step.gone).length).toBeGreaterThan(5);
-    for (const step of all.filter((one) => one.gone)) {
-      expect(stateName(step)).toBe('Closed for good');
-      expect(stateText(step, now)).toBe('The bank cannot take it up any more.');
-      for (const stop of stopsOfStep(step.missing)) expect([stop.mend, stop.to, stop.final]).toEqual([null, null, true]);
-    }
-    expect(text).not.toMatch(/Not yet|Not there yet|first|mended/);
-    // The bank never had a lockbox: it cost nothing to start, and nothing a month.
-    expect(text).not.toMatch(/cost to start|To start it|Each month|What it takes/);
-    expect(text).toContain('Closed to the bank for good');
-    plain(text);
-    expect(standsShort(lockbox)).toContain('(closed for good)');
+    const all = stepsOf(b.engine, over);
+    expect([stepIn(all, 'treasury'), stepIn(all, 'lockbox')]).toEqual([stepIn(steps, 'treasury'), stepIn(steps, 'lockbox')]);
+    expect(stepIn(all, 'treasury').state).toBe('open');
+    expect(stopsOfStep(stepIn(all, 'lockbox').missing)).toEqual([{ says: 'It needs Treasury management at work first.', mend: 'Start that line first, and wait until it is at work.', to: '#/play/businesses/catalog?line=treasury' }]);
+    expect(JSON.stringify(all)).not.toMatch(/for good/i);
   });
 
   it('is found by its tree, and by what could be taken up now', () => {

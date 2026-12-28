@@ -44,7 +44,7 @@ it('counts the merchants’ money as neither the bank’s cash nor a claim on it
  expect(signed(0).ok).toBe(true);
  expect(signed(1)).toMatchObject({ok:false,issues:[{control:'entityOrders',reason:'Insufficient free cash'}]});
 });
-it('stops a company’s money while a group past the small companies’ exemption is a cent short of the least capital, and not at it',()=>{
+it('says a group past the small companies’ exemption is short a cent under the least capital and not at it, and what is left in a company that is over goes home from both',()=>{
  const b=companyBench(),{engine,c}=b,s=b.opening(),id=need(b.authorize(s,lineOf('settlement'))[0]);
  b.form(s,id);b.sign(s,b.act(s,'runoff',id));b.play(s);
  const parent=need(s.organization.parent),review=need(parent.review),cap=need(s.bank.capital);
@@ -63,5 +63,6 @@ it('stops a company’s money while a group past the small companies’ exemptio
  expect([need(at.organization.parent?.review).plan.deficient,need(short.organization.parent?.review).plan.deficient]).toEqual([false,true]);
  expect(parentBars(at)).toEqual([]);expect(b.entity(at,id)).toMatchObject({distributionCeiling:left,distributionBar:''});expect(home(at)).toBe(true);
  expect(parentBars(short)).toEqual(['The group is short of capital']);
- expect(b.entity(short,id)).toMatchObject({distributionCeiling:0,waiting:left,distributionBar:expect.stringContaining('The group is short of capital') as string});expect(home(short)).toBe(false);
+ // 27 December 2026 (row 31): it waited until then.
+ expect(b.entity(short,id)).toMatchObject({distributionCeiling:left,waiting:0,distributionBar:''});expect(home(short)).toBe(true);
 });

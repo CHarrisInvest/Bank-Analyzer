@@ -1,49 +1,16 @@
-import { bankConfig, corporateRecordsUi, measures, offeringSchema, ratings } from '@denovo/config';
-import { createEngine, money, type DecisionPatch, type Engine, type GameState } from '@denovo/sim';
+import { corporateRecordsUi, measures, offeringSchema, ratings } from '@denovo/config';
+import type { Engine, GameState } from '@denovo/sim';
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as tables from '../src/screens/corporate/record-tables';
 import type { ReportTable } from '../src/screens/corporate/report-words';
 import { need } from '../../../packages/sim/bin/company-lines';
 import { review } from '../../../packages/sim/src/corporate/scorecard';
 import { BUSINESS_GAMES, marketAssets } from './business-games';
+import { listed, rareTables, recordTables as all } from './listed-game';
 
 /** The records of Corporate in words (Stage 35, F1b): no figure without a name and a unit, no code of the engine's. */
-/** A bank listed on an exchange that gives guidance, pays a dividend, borrows and is rated. */
-async function listed() {
-  const engine = createEngine(bankConfig, { assets: await marketAssets(), checkInvariants: true });
-  const game = engine.newGame({ seed: 'APPLICATIONS-1', bankName: 'Orchard Valley Community Bank', homeState: 'CA', countyDeposits: 2e9, commonStock: money.fromDollars(10e6), surplus: money.fromDollars(230e6), preOpeningCosts: money.fromDollars(1.5e6) });
-  const give = (patch: DecisionPatch) => { const result = engine.submitDecisions(game, patch); if (!result.ok) throw new Error(JSON.stringify([Object.keys(patch), game.meta.monthIndex, result.issues])); };
-  const play = (months: number) => engine.advance(game, { target: { months }, stopOn: [] });
-  play(3);
-  give({ common: { action: 'list', authorized: true, issuer: 1, tier: 'national', price: 0, shares: 0, minimum: 0, settle: 5 } });
-  give({ rating: { action: 'request', entity: 1, authorized: true } });
-  play(2);
-  const wanted: readonly (readonly [number, DecisionPatch])[] = [
-    [5, { instrument: { action: 'issue', entity: 1, authorized: true, kind: 'sub', rate: 'hybrid', months: 120, amount: money.fromDollars(10e6), callable: true, minimum: 100 } }],
-    [6, { dividend: { action: 'policy', entity: 1, authorized: true, lag: 0, seekExcess: true, mode: 'policy', policy: { kind: 'fixed', cents: 1 }, limit: money.fromDollars(100_000) } }],
-    [18, { disclosure: { issuer: 1, action: 'issue', year: 2028, authorized: true, ranges: { eps: [25, 32], expense: [0.01, 0.06] } } }],
-    [17, { budget: { growth: 0.05, roa: 0.002, expenseRatio: 0.05 } }],
-  ];
-  const refused: string[] = [];
-  while (game.meta.monthIndex < 27) {
-    for (const [month, patch] of wanted) if (month === game.meta.monthIndex) try { give(patch); } catch (error) { refused.push(String(error)); }
-    if (game.meta.monthIndex === 8) give({ common: { action: 'employee', authorized: true, issuer: 1, shares: 1000, price: need(engine.common(game).prices.find((one) => one.action === 'employee')?.quote).price, minimum: 1, settle: 10 } });
-    play(1);
-  }
-  if (refused.length > 0) throw new Error(refused.join(' '));
-  return { engine, game };
-}
-const all = (engine: Engine, s: GameState): ReportTable[] => {
-  const c = engine.common(s), v = engine.valuation(s), t = engine.trading(s), d = engine.distributions(s), f = engine.instruments(s), g = engine.governance(s), r = engine.ratings(s), p = engine.capitalPlanning(s, 12);
-  return [
-    ...tables.accessTables(c.access), ...tables.orderTables(c), ...tables.lossTables(c.bankLimits, c.parentLimits), ...tables.valueTables(v.current), ...tables.peerTables(v.reports), ...tables.pastValueTables(v), ...tables.registerTables(c.registers), ...tables.marketTables(t.rows), ...tables.votingTables(t),
-    ...tables.expectationTables(t), ...tables.disclosureTables(t), ...tables.releaseTables(t), ...d.mandates.flatMap(tables.mandateTables), ...tables.limitTables(d.limits), ...tables.limitTables(engine.distributions(s, 100_000_00).limits), ...tables.payoutTables(d.orders), ...tables.changeTables(d.bank.events), ...tables.holderTables(d.company),
-    ...tables.issueTables(f.issues), ...tables.holdingTables(f.holdings), ...tables.decisionTables(f.orders), ...tables.serviceTables(f.events), ...tables.journalTables(f.postings), ...(p?.current ? tables.bridgeTables(p.current) : []), ...(p ? [...tables.pendingTables(p.options), ...tables.indicationTables(p.options.common)] : []),
-    ...tables.scoreTables(r.bank), ...tables.methodTables(), ...tables.coverageTables(r.bank.events), ...tables.planTables(g), ...g.minutes.flatMap(tables.ballotTables), ...tables.quarterTables(g.quarters), ...tables.awardTables(g.evaluations), ...tables.noticeTables(g.events),
-  ];
-};
 let games: readonly { readonly engine: Engine; readonly game: GameState }[] = [];
-beforeAll(async () => { const assets = await marketAssets(); games = [await listed(), BUSINESS_GAMES.ownerOwes(assets), BUSINESS_GAMES.insured(assets)]; }, 100_000);
+beforeAll(async () => { const assets = await marketAssets(); games = [listed(assets), BUSINESS_GAMES.ownerOwes(assets), BUSINESS_GAMES.insured(assets)]; }, 100_000);
 
 function check(table: ReportTable) {
   for (const row of table.rows) for (const [name, value] of Object.entries(row)) {
@@ -69,13 +36,7 @@ it('names every figure and code, and gives every figure of money, share and date
   expect([...seen].filter((title) => !filled.has(title)).sort()).toEqual(['Campaigns by shareholders', 'Common orders waiting', 'Financing waiting', 'How guidance has held', 'Notes of other banks it holds', 'When the holding company’s debt must be down']);
 });
 it('names what is rare: a campaign, orders that wait, guidance against what came, another bank’s notes, debt over its limit', () => {
-  const as = <T,>(value: unknown) => value as T, rare = [
-    tables.campaignTable(as([{ month: 20, until: 26, issuer: 1, demand: 'cost review', relative: -0.2, supporters: 0.3 }])),
-    ...tables.pendingTables(as({ authorized: [{ terms: { action: 'followOn', issuer: 2, shares: 1000, price: 500, minimum: 1, settle: 9 }, clearance: 'pending', reason: 'Awaiting review' }], instruments: [{ id: 1, command: { action: 'buyBond', entity: 1, amount: 100_000_00 }, filed: 3, due: 5, status: 'pending', reason: 'Awaiting review' }] })),
-    ...tables.expectationTables(as({ guidance: null, latest: { consensus: null, credibility: { trust: 0.5, adjustment: 0, scores: [{ issued: 4, results: [{ measure: 'eps', lo: 25, hi: 32, actual: 30, inRange: true, score: 1 }, { measure: 'loans', lo: 0.01, hi: 0.02, actual: 0.03, inRange: false, score: 0 }] }] } } })),
-    ...tables.holdingTables(as([{ id: 1, issuer: 3, name: 'Nearby bank 4', failed: false, bought: 3, due: 123, par: 100_000_00, cost: 98_000_00, mark: 97_000_00, accrued: 100, grade: 5, coupon: 0.05, yield: 0.055, duration: 7.1234, convexity: 0.6 }])),
-    ...tables.bridgeTables(as({ assets: 1, capital: 1, oci: 1, deducted: 1, groupCapital: 1, bank: { buffer: 0.1, requiredBuffer: 0.025 }, group: null, debt: { since: 3, reduceBy: 100, retireBy: 200, excessive: true, late: false, debt: 5, debtToEquity: 1.2, headroom: 0 } })),
-  ].filter((table) => table.rows.length > 0);
+  const rare = rareTables();
   rare.forEach(check);
   const text = JSON.stringify(rare);
   for (const one of ['A review of costs', 'A further public offering', 'Buy a bank’s note', 'Within it', 'BBB', 'Down by']) expect(text).toContain(one);
@@ -156,5 +117,82 @@ it('what a value is made of adds up: earnings before and after tax, and what sha
     expect(at('The bank before tax') + at('Its tax') + at('The holding company, before tax') + at('Its tax there') + at('Preferred dividends')).toBe(at('Earnings used'));
     const rates = asks?.rows.map((row) => Number(row['Rate'])) ?? [];
     expect(rates.slice(0, -1).reduce((a, b) => a + b, 0)).toBeCloseTo(rates.at(-1) ?? 0, 10);
+  }
+});
+/**
+ * What each column of each table holds, written by hand from what its name says: a month, an amount in cents, a share, or a count, which is written
+ * plainly. The tables say the same of themselves, and a wrong word there prints cents as dollars or a share as a sum (STATUS item 145).
+ */
+const HOLDS: Readonly<Record<string, Readonly<Partial<Record<'date' | 'money' | 'percent' | 'count', readonly string[]>>>>> = {
+  'Registration and its cost by month': { date: ['Month'], money: ['Exchange', 'Filings', 'Audit', 'Counsel', 'Investor relations', 'Insurance', 'Committees', 'Officers', 'Staff', 'Attestation', 'Large filer', 'One-time', 'In all', 'Shares in public hands'], count: ['Records'] },
+  'Terms and proceeds of common orders': { date: ['Settles'], money: ['Price', 'Least', 'Gross', 'Fees', 'Tax', 'Net'], count: ['Order', 'Shares', 'Asked for', 'Filled'] },
+  'Who took the shares': { count: ['Order', 'Asked for', 'Received'] },
+  'What each order did to a share': { money: ['Tangible book before', 'Tangible book after', 'Earnings before', 'Earnings after'], percent: ['Dilution'], count: ['Order', 'Shares before', 'Shares after'] },
+  'What each order did to the owners': { date: ['Month'], money: ['Paid in'], percent: ['Held before', 'Held after', 'Change'], count: ['Shares'] },
+  'Limits on older tax losses': { date: ['Since'], money: ['Owners’ value', 'Limit a year', 'Older federal losses', 'Federal used this year', 'Federal room left', 'Older state losses', 'State used this year', 'State room left'] },
+  'What it earns in a normal year': { money: ['Amount'] },
+  'What shareholders ask for': { percent: ['Rate'] },
+  'From earnings to a value': { money: ['Amount'] },
+  'Its growth': { percent: ['Rate'] },
+  'Banks it is compared with': { date: ['Quarter to', 'Published'], money: ['Their fees a year'], percent: ['Return on tangible equity', 'Without the fees of the five with most', 'Median return on assets', 'Return on all their assets without those fees', 'Of them, from the five with most'], count: ['Banks', 'With usable figures'] },
+  'Values by month': { date: ['Month'], money: ['Earnings used', 'Book value', 'Value of all shares', 'Value of a share'], percent: ['Asked for'] },
+  'Appraisals': { date: ['Month'], money: ['Price of a share', 'Value of all shares'], percent: ['Discount'], count: ['Shares'] },
+  'Owners at each change': { date: ['Month'], percent: ['Held'], count: ['Records', 'Shares'] },
+  'The market in its shares by month': { date: ['Month'], money: ['Price', 'Fair value', 'Market value', 'Dividend'], percent: ['Turnover', 'Spread', 'Months’ return', 'From results', 'From guidance', 'From ratings', 'From indexes'], count: ['Shares', 'Volume'] },
+  'Who may vote': { percent: ['Of the votes'], count: ['Shares'] },
+  'Campaigns by shareholders': { date: ['Begun', 'Until'], percent: ['Return against banks'] },
+  'Yearly meetings': { date: ['Month', 'Votes as of'], percent: ['Took part'] },
+  'Guidance in force': { money: ['From, a share', 'To, a share'], percent: ['From, a year', 'To, a year'] },
+  'What analysts expect': { date: ['Through'], money: ['Earnings per share'], percent: ['Net interest income', 'Expenses', 'Loans', 'Deposits'] },
+  'How guidance has held': { date: ['Given'], money: ['From, a share', 'To, a share', 'Came to, a share'], percent: ['Marks', 'From, a year', 'To, a year', 'Came to, a year'] },
+  'How far analysts trust it': { percent: ['Share'] },
+  'Guidance given': { date: ['Month'], money: ['From, a share', 'To, a share'], percent: ['From, a year', 'To, a year'] },
+  'Results as released': { date: ['Released', 'Through'], money: ['Net income', 'For common stock', 'Earnings per share', 'Expected', 'Surprise'], percent: ['Net interest income', 'Expenses', 'Loans', 'Deposits'] },
+  'What the news did to the price': { date: ['Month'], percent: ['Results', 'Guidance', 'Trust in guidance'] },
+  'What limits it': { money: ['Bank', 'Holding company'] },
+  'Capital once it is paid': { percent: ['Bank', 'Holding company'] },
+  'What each dividend was measured on': { date: ['Asked for', 'Decided', 'Good until'], money: ['Amount', 'A share', 'Earnings'], percent: ['Of earnings'], count: ['Order'] },
+  'Who each dividend went to': { money: ['Amount'], count: ['Order', 'Shares'] },
+  'Changes of the quarterly dividend': { date: ['Month'], money: ['A share before', 'A share since'] },
+  'What shareholders were paid by year': { money: ['Earnings', 'Ordinary', 'Special', 'Paid', 'Kept', 'Ordinary, a share', 'Special, a share'], percent: ['Of earnings'] },
+  'How each contract was priced': { date: ['Issued'], money: ['Asked for', 'Raised', 'Fees', 'Net'], percent: ['Benchmark', 'Spread', 'Coupon'], count: ['Contract', 'Months'] },
+  'What each contract has bought back, owes and missed': { date: ['Payment missed', 'Dividend passed over', 'Last dividend'], money: ['Bought in the market', 'Bought by tender', 'Interest owed', 'Issue costs still to spread'], count: ['Contract'] },
+  'Notes of other banks it holds': { date: ['Bought', 'Due'], money: ['Face', 'Cost', 'Worth now', 'Interest owed'], percent: ['Coupon', 'Yield'] },
+  'Terms of each financing decision': { date: ['Asked for in'], money: ['Asked for', 'Raised', 'Fees', 'Net'], percent: ['Benchmark', 'Spread', 'Coupon'], count: ['Order', 'Months'] },
+  'What happened to each contract': { date: ['Month'], count: ['Contract'] },
+  'What each contract booked': { date: ['Month'], money: ['Amount'], count: ['Contract'] },
+  'Behind the ratios': { money: ['Amount'] },
+  'Buffers and debt': { percent: ['Share'] },
+  'When the holding company’s debt must be down': { date: ['Owed since', 'Down by', 'Repaid by'] },
+  'Common orders waiting': { date: ['Settles'], money: ['Price', 'Least'] },
+  'Financing waiting': { date: ['Asked for in', 'Due'], money: ['Amount'] },
+  'What common stock might fetch': { money: ['Price of a share', 'Value of all shares'], percent: ['Discount', 'Fees'] },
+  'Points by factor': { count: ['Points', 'At most', 'Since the rating before'] },
+  'What the agency read': {  },
+  'The scale': { count: ['Points it takes'] },
+  'What each factor counts': { count: ['Points at most'] },
+  'From no points to all of them': {  },
+  'Ratings asked for and paid': { date: ['Month'], money: ['Amount'] },
+  'Plans the board approved': { date: ['Approved', 'From'], percent: ['Growth', 'Return on assets', 'Expenses, of assets'] },
+  'Targets by quarter': { date: ['Quarter'], money: ['Assets', 'Income', 'Expenses'] },
+  'What the board weighed': { money: ['Amount'] },
+  'How shareholders voted': { count: ['Shares'] },
+  'What the board’s confidence is made of': { date: ['Quarter'], count: ['Carried from the quarter before', 'Capital', 'Profitability', 'Shareholders’ return', 'Risk', 'Growth to plan', 'Carrying the plan out', 'No surprises', 'The holding company', 'Confidence'] },
+  'Against plan and other banks': { date: ['Quarter'], money: ['Assets', 'Planned assets', 'Expenses', 'Planned expenses', 'Book value', 'Paid out'], percent: ['Return on assets of banks like it', 'Equity of banks like it'], count: ['Findings open'] },
+  'Your awards by year': { date: ['Judged', 'Paid in'], money: ['Earnings', 'To beat', 'Award', 'Paid'], count: ['Months'] },
+  'What the board raised': { date: ['Month'] },
+};
+it('gives each column the unit of what it holds, and a count none', () => {
+  const played = games.flatMap(({ engine, game }) => all(engine, game)), titles = new Set(played.map((table) => table.title));
+  /** Tables with a column for each payer there is: a bank without a holding company has one. */
+  const payers = new Set(['What limits it', 'Capital once it is paid']);
+  expect([...titles].sort()).toEqual(Object.keys(HOLDS).sort());
+  for (const { title, units, rows } of played) {
+    const holds = need(HOLDS[title]), { count = [], ...given } = holds;
+    const want = Object.fromEntries(Object.entries(given).flatMap(([unit, names]) => names.filter((name) => !payers.has(title) || rows.length === 0 || rows.some((row) => name in row)).map((name) => [name, unit])));
+    if (!payers.has(title) || rows.length > 0) expect(units, title).toEqual(want);
+    // A figure without a unit is a count, and one of those named.
+    const plain = new Set(rows.flatMap((row) => Object.entries(row).filter(([name, value]) => typeof value === 'number' && units[name] === undefined).map(([name]) => name)));
+    for (const name of plain) expect(count, `${title}: ${name}`).toContain(name);
   }
 });

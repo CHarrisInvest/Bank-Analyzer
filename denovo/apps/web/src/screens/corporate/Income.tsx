@@ -1,6 +1,7 @@
 import { governanceConfig, instruments, type DividendCommand, type InstrumentCommand, type Issue } from '@denovo/config';
 import { Panel } from '@denovo/ui';
 import { useState } from 'react';
+import { companyText } from '../../business-words';
 import { useAsk } from '../../state/use-ask';
 import { changeTables, coded, decisionTables, holderTables, holdingTables, issueTables, journalTables, limitTables, mandateTables, notes, payoutTables, serviceTables } from './record-tables';
 import { Records } from './Records';
@@ -18,6 +19,7 @@ import {
   useFields,
   words,
   type View,
+  WHY,
 } from './display';
 import type { Context } from './Workspace';
 import { Ticket } from './Ticket';
@@ -219,13 +221,14 @@ export function Dividends(ctx: Context) {
                     Statutory: l.statutory,
                     Buffer: l.allowance,
                     Review: l.nonObjection ? 'Required' : '—',
-                    Restrictions: l.reasons.join(', '),
+                    Restrictions: l.reasons.map(companyText).join(' '),
                   }))}
                   units={{ 'Free cash': 'money', Retained: 'money', Board: 'money', Statutory: 'money', Buffer: 'money' }}
+                  wide={{ Restrictions: WHY }}
                 />
                 {v.limits.map((l) => (
                   <p key={l.entity}>
-                    {entityName(l.entity)}: {l.reasons.join(', ') || 'Amount and payment dates still subject to review.'}
+                    {entityName(l.entity)}: {l.reasons.map(companyText).join(' ') || 'Amount and payment dates still subject to review.'}
                   </p>
                 ))}
                 <Records title="How each limit is reached" note={notes.limits} tables={() => limitTables(v.limits)} />
@@ -237,16 +240,17 @@ export function Dividends(ctx: Context) {
                   title="Distributions"
                   rows={orders.toReversed().map((o) => ({
                     Order: o.id,
-                    Status: o.status,
+                    Status: coded(o.status),
                     Amount: o.amount,
                     Requested: o.requested,
-                    Review: o.review?.result,
+                    Review: o.review ? coded(o.review.result) : null,
                     Declared: o.declared,
                     Due: o.due,
                     Paid: o.paid,
-                    Reason: o.reason,
+                    Reason: companyText(o.reason),
                   }))}
                   units={{ Amount: 'money', Requested: 'date', Declared: 'date', Due: 'date', Paid: 'date' }}
+                  wide={{ Reason: WHY }}
                 />
                 <Records title="Reviews and who was paid" tables={() => payoutTables(orders)} />
                 <Grid
@@ -470,7 +474,7 @@ export function Debt(ctx: Context) {
                   .filter((o) => o.status === 'pending')
                   .map((o) => (
                     <p key={o.id}>
-                      Pending #{o.id} ({words(o.command.action)}). {o.reason}
+                      Waiting: {coded(o.command.action).toLowerCase()}. {companyText(o.reason)}
                     </p>
                   ))}
                 {active ? (
@@ -544,10 +548,11 @@ export function Debt(ctx: Context) {
                     Filed: o.filed,
                     Due: o.due,
                     Amount: o.command.amount,
-                    Status: o.status,
-                    Reason: o.reason,
+                    Status: coded(o.status),
+                    Reason: companyText(o.reason),
                   }))}
                   units={{ Filed: 'date', Due: 'date', Amount: 'money' }}
+                  wide={{ Reason: WHY }}
                 />
                 <Records title="Terms of each decision" tables={() => decisionTables(orders)} />
                 <Records title="What happened to each contract" tables={() => serviceTables(v.events)} />

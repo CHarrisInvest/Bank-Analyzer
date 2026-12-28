@@ -2,7 +2,7 @@
 import type { BusinessPlanView, PlanFigure, PostMortemView } from '@denovo/sim';
 import { Figure, Figures, Panel, cx, formatMoney, formatPercent } from '@denovo/ui';
 import { NOTED } from '../components/noted';
-import { monthNameAt, monthShortAt, share } from '../figures';
+import { monthNameAt, share } from '../figures';
 import { CAPITAL_CATEGORY_NAMES, CHARTER_NAMES, monthsText } from '../labels';
 import { ACTION_NAMES, APPLICATION_LABELS, FAILURE_CAUSE_NAMES, FAILURE_REASON_NAMES, POST_MORTEM_EVENT_NAMES, signed } from '../regulation';
 import { FINDING_NAMES, MODEL_NAMES } from '../labels';
@@ -88,7 +88,7 @@ export function PostMortem({ view }: { readonly view: PostMortemView }) {
   const shell = useGame((s) => s.shell);
   if (!shell) return null;
   const now = shell.month;
-  const at = (period: number) => monthShortAt(now, period);
+  const at = (period: number) => monthNameAt(now, period);
   const first = view.path[0];
   const last = view.path[view.path.length - 1];
   const detail = (event: PostMortemView['timeline'][number]): string => {

@@ -1,7 +1,7 @@
 /** A business's own page: whether it may work, is paid for, staffed and running and can take more; its last month; and what it waits for. */
 import { businessesUi } from '@denovo/config';
-import type { MonthRef, PayIn } from '@denovo/sim';
-import { Figure, Figures, Panel, cx } from '@denovo/ui';
+import type { CatalogLine, MonthRef, PayIn } from '@denovo/sim';
+import { Figure, Figures, Panel, Under, cx } from '@denovo/ui';
 import { useParams } from '@tanstack/react-router';
 import { useEffect, useState, type RefObject } from 'react';
 import type { Stop } from '../../business-words';
@@ -64,14 +64,14 @@ export function Answers({ view, business, pay = null }: Omit<Props, 'now'> & { /
   );
 }
 
-export function Waits({ view, business, now, pay = null }: Props & { /** What a company short of money lacks. */ readonly pay?: PayIn | null }) {
+export function Waits({ view, business, now, pay = null, line: again = null }: Props & { /** What a company short of money lacks. */ readonly pay?: PayIn | null; /** Of one that is over: its line as the catalog has it now. */ readonly line?: CatalogLine | null }) {
   // One that is over waits for nothing: what became of it is told, and whether its line may be proposed again.
   if (business.standing.finished) {
     const { line } = business.terms, since = view.cases.some((other) => other.id > business.id && other.terms.line === line);
     return (
       <Panel title="What became of it">
         <div className={table.stack}>
-          <p>{outcomeTexts(business, view.month, since).join(' ')}</p>
+          <p>{outcomeTexts(business, view.month, since, again).join(' ')}</p>
         </div>
       </Panel>
     );
@@ -193,6 +193,8 @@ function Page({ onWithdrawn, ...props }: Props & { readonly onWithdrawn: NonNull
   const { business } = props;
   // What it lacks is found by playing it forward: asked for a company alone, and once for as long as the game stands as it does.
   const pay = useView((engine) => (business.entity ? engine.payIn(business.id) : Promise.resolve(null)), [business.id, Boolean(business.entity)]);
+  // Whether a line that is over may be had again is the catalog's to say.
+  const { finished } = business.standing, again = useView(async (engine) => (finished ? ((await engine.businessCatalog()).lines.find((one) => one.id === business.terms.line) ?? null) : null), [business.id, finished]);
   const name = lineName(business.terms.line), arrived = useArrival(business.id);
   const bank = useGame((s) => s.shell?.bankName);
   // The browser's tab names the business once it is read.
@@ -205,7 +207,7 @@ function Page({ onWithdrawn, ...props }: Props & { readonly onWithdrawn: NonNull
       <Head {...props} arrived={arrived} />
       <div className={styles.columns}>
         <div className={styles.column}>
-          {business.standing.finished ? <Waits {...props} /> : <Answers {...props} pay={pay} />}
+          {finished ? <Waits {...props} line={again?.id === business.terms.line ? again : null} /> : <Answers {...props} pay={pay} />}
           {business.standing.finished && !business.standing.seized ? <SendHome business={business} now={props.now} /> : null}
           {/* The desk of one that is over goes on being closed each month with nothing in it: that is no last month of its own. */}
           {business.standing.finished ? null : <LastMonth {...props} />}
@@ -252,7 +254,9 @@ export function BusinessPage() {
       {!view || !now ? (
         <p role="status">Reading the business.</p>
       ) : business ? (
-        <Page view={view} business={business} now={now} onWithdrawn={(text, order) => setTold({ id, text, desk: order.patch.business?.action === 'convert' ? order.patch.business.id : null })} />
+        <Under>
+          <Page view={view} business={business} now={now} onWithdrawn={(text, order) => setTold({ id, text, desk: order.patch.business?.action === 'convert' ? order.patch.business.id : null })} />
+        </Under>
       ) : told?.id === id ? (
         <Withdrawn text={told.text}>
           <p>

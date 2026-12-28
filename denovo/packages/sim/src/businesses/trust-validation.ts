@@ -1,3 +1,4 @@
+import { asOf } from './agreement';
 import { past } from '../macro/state';
 import { tierOf } from '../game/technology';
 import type { GameState } from '../game/state';
@@ -113,7 +114,7 @@ export function invalidTrust(
   k: number,
 ) {
   const t = h.trust,
-    terms = b.terms.trust;
+    terms = b.terms.trust && asOf(b.terms.trust, b, h.month);
   if (!t || !terms) return !!t !== !!terms;
   const prior = prev?.trust ?? (packet ? d.trustOpening : undefined);
   if (!!d.trustOpening !== (packet && (d.history[0]?.month ?? 0) > d.paid + 1)) return true;

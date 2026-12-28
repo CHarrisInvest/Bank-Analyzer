@@ -246,6 +246,8 @@ export function breakEvens(parts: EngineParts, s: GameState): BreakEvenRow[] {
     const none = (why: NoBreakEven): BreakEvenRow[] => [{ id: b.id, line: b.terms.line, host: host?.id ?? null, measure: null, now: null, reached: false, at: null, distance: null, most: null, why, over: null, common: false }];
     if (b.status === 'runoff') return none('closing');
     if (!openingPaid(s, b)) return none('early');
+    // A service grows no more once the desk that has it winds down.
+    if (host?.status === 'runoff') return none('closing');
     const found = studyOf(parts, s, b, host);
     return found ? [rowOf(b, host?.id ?? null, found)] : none(standing(c, null, s, b).close ? 'unknown' : 'early');
   });

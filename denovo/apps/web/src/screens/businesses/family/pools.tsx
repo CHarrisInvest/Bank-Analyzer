@@ -1,7 +1,7 @@
 /** Equipment leasing and securitization (12_business_lines.md §4.3; Stage 35, E6): the leases with their ends and what they are counted on to bring then; and the loans that can be sold in an issue, the notes it is cut into, what the month would make of it, and how each issue has paid. */
 import { bankConfig, companiesLike, companyKey, poolsUi, type POOL_TOPICS } from '@denovo/config';
 import type { LeasesView, MonthRef, PoolDeal, PoolLot, PoolStock } from '@denovo/sim';
-import { Button, Checkbox, Field, Figure, Figures, Panel, SegmentedControl, Select, cx } from '@denovo/ui';
+import { Button, Checkbox, Field, Figure, Figures, Panel, SegmentedControl, Select, cx, SubHeading } from '@denovo/ui';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { ModeControl } from '../../../components/ModeControl';
 import { asPercent, NumberField } from '../../../components/NumberField';
@@ -235,7 +235,7 @@ function IssueForm({ plan, view, now, put, onProduct, explain, ahead }: { readon
       </div>
       {!plan.issue ? null : (
         <section className={table.noteBlock} aria-label="What the month would make of it">
-          <h4 className={styles.caption}>{`${monthNameAt(now, now.period)}, as things stand`}</h4>
+          <SubHeading className={styles.caption}>{`${monthNameAt(now, now.period)}, as things stand`}</SubHeading>
           {!ahead ? <p role="status">Being worked out</p> : fails ? (
             <p className={table.outside}>{`It would not go through. ${fails}${ahead.failed > 0 ? ` The lawyers and the rating would cost ${short(ahead.failed)} all the same.` : ''}`}</p>
           ) : (

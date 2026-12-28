@@ -1,3 +1,4 @@
+import { issuingDesk } from '../businesses/card-desks';
 import {merchantAppeal} from '../businesses/merchant';
 import {treasuryEffect} from '../businesses/treasury';
 /**
@@ -433,7 +434,7 @@ export function measureSatisfaction(catalog: Catalog, markets: MarketModel | nul
     put(r, 'rate', scaled >= 0 ? scaled * drivers.rate.most : -scaled * drivers.rate.least);
     const weight = feeWeight[r] as number;
     put(r, "fees",(weight > 0 ? (feePoints[r] as number) / weight : 0)+(r===RETAIL?0:treasuryEffect(state)*catalog.config.treasury.points));
-    const own=state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1)?.issuing;
+    const own=issuingDesk(state.entityBooks?.services?.desks)?.history.at(-1)?.issuing;
     const issued=own?.books[r];
     const impact=own&&issued?.active?catalog.config.issuing.points*Math.min(1,issued.active/Math.max(1,Number(counted[r])))*
       (Number(own.policy.reward.kind!=='none')-Number(own.disrupted)-Number(own.policy.annual>0)-Number(issued.requested>issued.purchases+catalog.tiers)):0;

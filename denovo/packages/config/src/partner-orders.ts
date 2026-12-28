@@ -6,22 +6,27 @@
 import type { ServiceEdits, ServicePolicy } from './service';
 
 /** The orders of the families whose agreement can be made longer, by the key a patch holds them under. */
-export const RENEWALS = ['syndications', 'underwriting', 'swaps', 'securitization', 'community', 'merchant'] as const;
-export interface AgreementOrder {
-  readonly by: (typeof RENEWALS)[number];
+export const RENEWALS = ['syndications', 'underwriting', 'swaps', 'securitization', 'community', 'merchant', 'business'] as const;
+type Family = (typeof RENEWALS)[number];
+interface Named<By extends Family, Company> {
+  readonly by: By;
   /** The business, by its number, and the company as its agreement names it: nobody else can be put in its place. */
   readonly id: number;
-  readonly company: string;
+  readonly company: Company;
   /** The desk's own terms, which every order of a service desk carries; null for the others. */
   readonly policy: ServicePolicy | null;
 }
+/** A card program, a trust department or a wealth business makes its agreement longer itself, whether or not an outside company is part of it. */
+export type AgreementOrder = Named<Exclude<Family, 'business'>, string> | Named<'business', string | null>;
 type Line = ServiceEdits['lines'][number];
 /** An order for one service desk, which carries the desk's terms as they stand. */
 const forDesk = (id: number, policy: ServicePolicy, order: Omit<Line, 'id' | 'policy'>): { service: Omit<ServiceEdits, 'month'> } => ({ service: { lines: [{ id, policy, ...order }] } });
 
 /** What an agreement of the bank's becomes: the same, to a later month of the game. */
-export function renewAgreement({ by, id, company, policy }: AgreementOrder, expires: number) {
+export function renewAgreement(order: AgreementOrder, expires: number) {
   const accepted = true as const, verified = true as const;
+  if (order.by === 'business') return { business: { action: 'extend' as const, id: order.id, company: order.company, expires, accepted } };
+  const { by, id, company, policy } = order;
   switch (by) {
     case 'syndications': return { syndications: { id, renew: { panel: company, expires, accepted } } };
     case 'underwriting': return { underwriting: { id, renew: { clearing: company, expires, accepted } } };

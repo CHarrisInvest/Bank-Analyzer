@@ -3,7 +3,7 @@ import { openBusinesses } from './business-saves';
 import { corporateSave } from './corporate-fixture';
 import { looksRight, still } from './looks';
 import { openOn } from './loan-saves';
-import { openSave, prepare } from './support';
+import { firstHeading, openSave, prepare } from './support';
 import { marketAssets, type BusinessGame } from '../test/business-games';
 import { closingGame } from '../test/closing-game';
 import { buildMarketFixtureData } from '../test/fixture-data';
@@ -45,7 +45,7 @@ const PAGES: readonly (readonly [BusinessGame, readonly number[], readonly strin
 /** Goes to a screen and waits until it has all it asks the engine for. */
 async function show(page: Page, path: string): Promise<void> {
   await page.evaluate((to) => { location.hash = to; }, `#/play/${path}`);
-  await expect(page.getByRole('main').getByRole('heading', { level: 3 }).first()).toBeVisible();
+  await expect(firstHeading(page)).toBeVisible();
   await still(page);
 }
 
@@ -89,7 +89,7 @@ for (const what of ['queued', 'short', 'later'] as const)
     await openOn(page, buildMarketFixtureData(true), engine, game);
     await show(page, `businesses/line/${String(id)}`);
     const main = page.getByRole('main');
-    await expect(main).toContainText({ queued: 'Customers still wait to be served, and they come first', short: 'No end can be told yet: as things stand its owner will not have the money', later: 'Pay in nothing this month.' }[what]);
+    await expect(main).toContainText({ queued: 'Customers still wait to be served, and they come first', short: 'No end can be told yet: played on as things stand, its owner could not pay in all it needs in time', later: 'Pay in nothing this month.' }[what]);
     await looksRight(page, what);
     await show(page, 'home');
     await expect(main).toContainText(/It is winding down and owes \$[\d,]+\. Its page says what to do this month\./);

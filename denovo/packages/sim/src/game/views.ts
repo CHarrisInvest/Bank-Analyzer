@@ -1,3 +1,4 @@
+import { issuingDesk } from '../businesses/card-desks';
 import { linesForecast, type LinesForecast } from '../businesses/forecast-lines';
 import { heldApart } from '../businesses/held-apart';
 import {brokerAvailable} from '../businesses/brokerage-books';
@@ -787,7 +788,7 @@ export function decisionsView(catalog: Catalog, state: GameState, signals?: Poli
       const index = benchmarkRate(rates, p.rate.benchmark);
       const market = index + Math.min(cap, p.rate.spread + tierAdd);
       const quote = (dispersions: number) => Math.max(p.rate.floor ?? 0, index + Math.min(cap, p.rate.spread + tierAdd + dispersions * standin.loans.rateDispersion));
-      const issued=p.id.startsWith('credit_card_')?state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1):undefined;
+      const issued=p.id.startsWith('credit_card_')?issuingDesk(state.entityBooks?.services?.desks)?.history.at(-1):undefined;
       const statement=issued?.issuing?.books.find(b=>b.id===p.id);
       const offered = settings.loanOffered[i] === true||(p.id==='ndfi_fund_finance'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.ndfi?.input.eligible))||(p.id==='abl'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.abl?.input.eligible))||(p.id==='ndfi_warehouse'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.warehouse?.input.eligible))||(p.id==='loans_to_depositories'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.interbank?.input.renew))||(p.id==='securities_based'&&brokerAvailable(state,'credit'))||!!(issued?.authority&&statement&&state.businesses.cases.some(b=>b.status==='effective'&&b.terms.issuing&&(p.id==='credit_card_business'?b.terms.issuing.businessShare>0:b.terms.issuing.businessShare<1)));
       const opens = settings.loanOpens[i] as number;

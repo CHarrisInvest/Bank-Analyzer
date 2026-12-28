@@ -33,7 +33,8 @@ export function readable({ kind, choices, decimals = 0, elects }: LaunchField, v
   const figure = Number(value);
   switch (kind) {
     case 'money': return dollars(figure);
-    case 'percent': return formatPercent(figure, { kind: 'ratio', decimals: Number.isInteger(Math.round(figure * 1e6) / 1e4) ? decimals : Math.max(1, decimals) });
+    // With every decimal it was given: 9.45% is not signed as 9.5%.
+    case 'percent': return formatPercent(figure, { kind: 'ratio', decimals: Math.max(decimals, asPercent(figure).split('.')[1]?.length ?? 0) });
     case 'bps': return `${digits(figure)} bps`;
     case 'months': return months(figure);
     case 'multiple': return figure === 1 ? 'The same' : `${digits(figure)} times`;
@@ -92,8 +93,6 @@ export function firstCapital(text: string | null, usual: number, least: number):
   const cents = text === null ? usual : text.trim() === '' ? NaN : Math.round(Number(text.replace(/[\s,$]/g, '')) * 100);
   return cents >= least ? { cents } : { cents, problem: `Enter ${dollars(least)} or more.` };
 }
-/** Before it is signed, of a line the bank may have once: that its closing is for good, with whatever works through it. */
-export const onceText = (line: string): string => launchForm.once[authority.profiles.some((profile) => profile.addonOf === line) ? 'with' : 'alone'];
 /** Of a service the treasury desk works itself, beside its people: the desk's customers, what it has room for while it still gains them, and how many so many people would serve. */
 export function laneText({ customers, ready, each, needed, team }: ServiceLane, people: number): string {
   if (!each) return '';

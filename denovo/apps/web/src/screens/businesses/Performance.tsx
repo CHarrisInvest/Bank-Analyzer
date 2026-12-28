@@ -4,7 +4,7 @@ import type { MonthRef, PerformanceCut, PerformanceGap, PerformanceRequest, Perf
 import { Button, cx, DataTable, EMPTY_VIEW, Field, Figure, Figures, formatMoney, formatPercent, Panel, Select, TimeSeriesChart, type DataColumn, type TableView } from '@denovo/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { NOTED } from '../../components/noted';
-import { monthNameAt, monthShortAt } from '../../figures';
+import { monthNameAt } from '../../figures';
 import { useGame } from '../../state/game';
 import { useAsk } from '../../state/use-ask';
 import { TableScroll } from '../../components/TableScroll';
@@ -101,7 +101,7 @@ export function PartDetail({ row, view, now, onBack }: { readonly row: Named | n
         {months.length > 1 ? (
           <TimeSeriesChart
             label={`${name}, month by month`}
-            x={months.map((month) => monthShortAt(now, month.month))}
+            x={months.map((month) => monthNameAt(now, month.month))}
             series={[
               { label: 'Revenue', slot: 0, values: months.map((month) => month.revenue / 100) },
               { label: 'Net income', slot: 1, values: months.map((month) => month.net / 100) },

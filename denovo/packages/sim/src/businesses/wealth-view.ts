@@ -4,6 +4,7 @@
  * came to, and its months beside each other. Every figure is the desk's own record, or read where the month reads it. Reads alone:
  * nothing in the month reads this file, and nothing of it is saved. Money in cents.
  */
+import { asOf } from './agreement';
 import { brokerProgram, BROKER_SERVICES, type BrokeragePolicy, type BrokerService, type BusinessCase, type BusinessTerms } from '@denovo/config';
 import { kindOfSegment } from '../game/customers';
 import type { Catalog } from '../bank/catalog';
@@ -18,6 +19,7 @@ import { clientMonths, handing, payrollOf, slumpOf, type ClientMonth, type Handi
 import type { Desk, ServiceClose } from './service';
 import { spanOf, type AssetFlows } from './trust-view';
 import { providerDue } from './wealth';
+import { termsByHand } from './who-decides';
 
 export interface WealthClients {
   /** How their assets are looked after: `delivered` accounts came over from the outside broker. */
@@ -133,7 +135,7 @@ function brokerageOf(c: Catalog, s: GameState, b: BusinessCase, d: Desk): Broker
   const rests = restsOf(b, d);
   const from = d.team.producers >= c.config.service.pools.wealth.minimum ? month : due.length ? Math.max(month, ...due) : month + (b.terms.route.mode === 'liftout' ? staffMonths : producerMonths);
   return {
-    policy: { ...d.brokerage }, ran: r ? { ...r.policy } : null, cap: (w?.inputs.broker?.sofr ?? 0) * c.config.brokerage.competition,
+    policy: { ...(termsByHand(s, d).brokerage ?? d.brokerage) }, ran: r ? { ...r.policy } : null, cap: (w?.inputs.broker?.sofr ?? 0) * c.config.brokerage.competition,
     rests, services: BROKER_SERVICES.flatMap((service) => {
       const at = plan.find((x) => x.product === service), live = !!r?.live.some((x) => x.product === service);
       return at ? [{ service, live, ready: live || rests ? null : from + Math.max(0, at.ready - d.paid - 1 - worked), adoption: at.adoption }] : [];
@@ -169,7 +171,7 @@ export function wealthDetail(c: Catalog, s: GameState, b: BusinessCase): WealthV
     large: total > 0 ? sum(rows.filter((r) => r.ticket > 1), (r) => r.ending) / total : 0,
     flows: year.length > 0 ? { last: wealthFlows(rows), year: spanOf(year) } : null,
     score: w ? { now: w.score, neutral: c.config.satisfaction.neutral, complaints: w.complaints } : null,
-    terms: { schedule: t.schedule, equity: t.equity, fund: t.fund, model: t.model, expires: t.expires }, fundsFrom: t.fund + t.model > 0 && month < opens && b.status === 'effective' && d.exit === undefined ? opens : null, price: c.config.service.pricing[d.policy.pricing],
+    terms: { schedule: t.schedule, equity: t.equity, fund: t.fund, model: t.model, expires: asOf(t, b).expires }, fundsFrom: t.fund + t.model > 0 && month < opens && b.status === 'effective' && d.exit === undefined ? opens : null, price: c.config.service.pricing[d.policy.pricing],
     owed: w?.claim ?? 0, atRisk: w?.attrition ?? 0, slump: slumpOf(c, w?.broker ? w.broker.equities + w.broker.pending : total, w?.broker ? 1 : t.equity),
     look: review && looks !== undefined && month <= looks ? { month: looks, least: review.minimumAssets, held: w?.providerAssets ?? 0, leaves: providerDue(s, b) } : null,
     brokerage: brokerageOf(c, s, b, d), dealer: dealerOf(c, s, b, d),

@@ -2,7 +2,7 @@
 import { bankConfig, syndicationsUi, tiersConfig, type PurchaseRule, type SyndicationPolicy } from '@denovo/config';
 import type { LedCredit, LoanMarketView, SyndicationMonth, SyndicationsView } from '@denovo/sim';
 import { why } from '../../../business-words';
-import { readPercent } from '../../../components/NumberField';
+import { asPercent, readPercent } from '../../../components/NumberField';
 import type { FamilyFigure } from '../FamilyFigures';
 import { count, rowsOf, short } from './rows';
 
@@ -24,7 +24,7 @@ export function planTerms(policy: SyndicationPolicy, draft: TermsDraft): { reado
   const part = draft.hold === undefined ? policy.hold : readPercent(draft.hold, { min: LEAST_HOLD * 100, max: 100 }), fee = draft.fee === undefined ? policy.fee : readPercent(draft.fee, { min: FEES.least * 100, max: FEES.most * 100 });
   return {
     policy: { mode: draft.mode ?? policy.mode, lead: draft.lead ?? policy.lead, hold: part ?? policy.hold, fee: fee ?? policy.fee },
-    problems: { ...(part === null ? { hold: `Enter a figure from ${typed(LEAST_HOLD)}% to 100%.` } : {}), ...(fee === null ? { fee: `Enter a figure from ${typed(FEES.least)}% to ${typed(FEES.most)}%, the usual fee.` } : {}) },
+    problems: { ...(part === null ? { hold: `Enter a figure from ${asPercent(LEAST_HOLD)}% to 100%.` } : {}), ...(fee === null ? { fee: `Enter a figure from ${asPercent(FEES.least)}% to ${asPercent(FEES.most)}%, the usual fee.` } : {}) },
   };
 }
 export interface RuleDraft { readonly amount?: string; readonly grade?: number; readonly diligence?: string; readonly concentration?: string }
@@ -37,8 +37,8 @@ export function planRule(rule: PurchaseRule, draft: RuleDraft): { readonly rule:
 }
 /** How far a policy lets the rule go, beside each of its limits. */
 export const BOUNDS = bankConfig.syndications.purchase;
-export const ruleText = (rule: PurchaseRule): string => `Up to ${typed(rule.amount)}% of what the law lets the bank lend one borrower, ${gradeName(rule.grade).toLowerCase()} credit or stronger, ${rule.diligence === 'none' ? 'no look first' : `a ${lookName(rule.diligence).toLowerCase()} look first`}, and ${typed(rule.concentration)}% of capital in all.`;
-export const shownPercent = typed;
+export const ruleText = (rule: PurchaseRule): string => `Up to ${asPercent(rule.amount)}% of what the law lets the bank lend one borrower, ${gradeName(rule.grade).toLowerCase()} credit or stronger, ${rule.diligence === 'none' ? 'no look first' : `a ${lookName(rule.diligence).toLowerCase()} look first`}, and ${asPercent(rule.concentration)}% of capital in all.`;
+export const shownPercent = (value: number): string => asPercent(value);
 
 /** Why the desk would lead nothing in the coming month; nothing where it may. */
 export const standstillText = (view: Pick<SyndicationsView, 'standstill'>): string | null => (view.standstill === '' ? null : `It leads no new loans as things stand. ${why(view.standstill)}${view.standstill === 'Capital' ? ` ${words.capital}` : ''}`);

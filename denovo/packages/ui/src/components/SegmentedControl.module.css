@@ -5,6 +5,17 @@
   border-radius: var(--radius-control);
 }
 
+/* Choices that do not fit side by side go on under the first. */
+.wraps {
+  flex-wrap: wrap;
+  max-width: 100%;
+  height: auto;
+}
+
+.wraps .option {
+  min-height: calc(var(--control-size, var(--control-height)) - 2px);
+}
+
 .option {
   position: relative;
   display: flex;

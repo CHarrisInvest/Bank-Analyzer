@@ -1,3 +1,4 @@
+import { barMet } from './line-history';
 import { interrupted } from '../shocks/interrupted';
 import {monthChanges} from '../game/kept';
 import {inventory as swapInventory,registration} from './swap-book';
@@ -18,7 +19,7 @@ import {servicesQuote,servicesView} from './data-services-economics';
 import {underwritingValuation} from './capital-markets-economics';
 import {communityView} from './community-view';
 import {dividendRoom,earmarked,wanting} from './community';
-import {costAt,deskAt,owedBefore,woundDown} from './companies';
+import {costAt,deskAt,owedBefore,discharged} from './companies';
 import {homeBar,mostAtOnce,submitEntities} from './settle';
 import {closersOf,dividendCeiling,dueOf,owedAt,titleCompanyBars,type Desk as TitleCompanyDesk} from './title-company';
 import {openFiles,sum as total} from './title-company-book';
@@ -53,7 +54,7 @@ import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
 import { exposure, liquidity, powers, profile, readiness } from './powers';
 import { moneyOf } from './restart';
-import { finished, hostOf, standing } from './standing';
+import { finished, standing } from './standing';
 
 import { leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { periodRecord, type Ledger } from '../accounting/ledger';
@@ -133,7 +134,7 @@ function subsidiary(c: Catalog, s: GameState, id: number, markets?: MarketModel 
   const processor = s.businesses.cases.find((b) => b.id === id && b.terms.dataServices), served = s.entityBooks?.dataServices?.find((d) => d.id === id);
   // An insurer pays out only what is over the player's own margin on its required minimum.
   const spare = company?.required ? Math.max(0, company.surplus - Math.ceil(margin * company.required)) : Infinity;
-  const seized = seizedAt(s, id) !== undefined, wound = !!b && !seized && woundDown(s, b, month);
+  const seized = seizedAt(s, id) !== undefined, wound = !!b && !seized && discharged(s, b, month);
   // At work it needs its cash for the month ahead first: as much as the last one cost where the line has no closer reckoning of its own.
   const ahead = b?.status === 'effective' ? costAt(s.entityBooks, id) : 0;
   // A company that has wound down gives back all it has; a broker-dealer at work, nothing.
@@ -309,7 +310,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
       line: c.terms.line,
       status: c.status,
       /** There once nothing of it is left: many a desk is closed each month after that too, with nothing in it. */
-      ...(c.status === 'runoff' && finished(s, c, hostOf(catalog, s, c)) ? { over: true as const } : {}),
+      ...(c.status === 'runoff' && finished(s, c) ? { over: true as const } : {}),
       earliest: c.earliest,
       effective: c.effective,
       ...(c.relicensing?{relicensing:c.relicensing}:{}),
@@ -318,6 +319,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
 }
 
 import {cardYears} from './cards';
+import {termsByHand} from './who-decides';
 export function businessView(
   catalog: Catalog,
   regional: RegionalModel | null,
@@ -471,7 +473,7 @@ export function businessView(
         const h=processor?.history.at(-1);
         constraints.funding=!!processor&&!servicesBehind(state,c.id);
         constraints.staffing=!!h?.book.people;
-        constraints.operational=!!h&&!h.input.reason;
+        constraints.operational=!!h&&!h.input.reason&&!interrupted(state, c.id);
         constraints.capacity=Math.max(0,service.capacity.accounts-service.capacity.spoken);
         constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.staffing&&constraints.capacity>0;
       }
@@ -498,7 +500,7 @@ export function businessView(
         const h=sba.history.at(-1);
         constraints.staffing=!!h?.seats;
         constraints.funding=(cash??0)>0&&h?.reason!=='Liquidity';
-        constraints.operational=!!h&&!h.reason;
+        constraints.operational=!!h&&!h.reason&&!interrupted(state, c.id);
         constraints.capacity=h?.capacity??0;
         constraints.intake=constraints.authority&&!!h?.capacity&&!h.reason&&h.lender;
       }
@@ -507,7 +509,7 @@ export function businessView(
         const h=servicing.history.at(-1);
         constraints.staffing=!!h?.seats;
         constraints.funding=!!h&&!h.unpaid&&h.reason!=='Advance liquidity';
-        constraints.operational=!!h&&!h.reason;
+        constraints.operational=!!h&&!h.reason&&!interrupted(state, c.id);
         constraints.capacity=h?.capacity??0;
         constraints.intake=constraints.authority&&!!h?.room;
       }
@@ -545,7 +547,7 @@ export function businessView(
         const h = mortgage.history.at(-1);
         constraints.funding = (cash ?? 0) > 0;
         constraints.staffing = !!h?.processors;
-        constraints.operational = !!h && !h.reason;
+        constraints.operational = !!h && !h.reason && !interrupted(state, c.id);
         constraints.capacity = h?.capacity ?? 0;
         constraints.intake =
           constraints.authority &&
@@ -633,7 +635,7 @@ export function businessView(
             movement:desk?.history.at(-1)?.movement,bankInterest:desk?.history.at(-1)?.dealerExpense}}:{}),
           ...(program?{brokerage:{
             ownership:desk?.ownership??null,
-            policy:desk?.brokerage??program.policy,
+            policy:(desk&&termsByHand(state,desk).brokerage)??desk?.brokerage??program.policy,
             schedule:desk?commissioning(catalog.config,program,desk.paid).map(a=>({...a,
               remaining:Math.max(0,a.ready-desk.paid-1-(desk.history.at(-1)?.wealth?.inputs.broker?.operating??0)-Number(!!desk.history.at(-1)?.wealth?.broker?.enabled))
             })):[],
@@ -724,7 +726,7 @@ export function businessView(
         cash,
         exposure: exposure(c.terms.route),
         constraints,
-        bars,
+        bars: bars.map((bar) => barMet(catalog, state, c, bar)),
         // One shape for every line: what bars it, its next date and its last close.
         standing: standing(catalog, regional, state, c),
       };

@@ -1,8 +1,11 @@
 import { Field, TextField } from '@denovo/ui';
 import type { ReactNode } from 'react';
+import { asPercent, asReckoned } from '../typed-figures';
 
-/** A share as the text of a percent field: 0.125 as "12.5". */
-export const asPercent = (value: number) => String(Math.round(value * 1000) / 10);
+export { asPercent, asReckoned };
+
+/** The share such a field of percent holds: the one in force, with all its decimals, while the field still says it. */
+export const heldShare = (typed: number | null, inForce: number): number | null => (typed !== null && asReckoned(typed * 100) === asReckoned(inForce * 100) ? inForce : typed);
 
 /**
  * What a field of percent holds, as a share: "12.5" as 0.125. Null where it is not a number, or
@@ -11,7 +14,8 @@ export const asPercent = (value: number) => String(Math.round(value * 1000) / 10
 export function readPercent(text: string, range?: { readonly min: number; readonly max: number }): number | null {
   const value = Number(text);
   if (text.trim() === '' || !Number.isFinite(value)) return null;
-  return range && (value < range.min || value > range.max) ? null : value / 100;
+  // The ends are shares times a hundred, with a tail of their own: 0.07 comes to a little over 7.
+  return range && (value < range.min - 1e-9 || value > range.max + 1e-9) ? null : value / 100;
 }
 
 export interface NumberFieldProps {

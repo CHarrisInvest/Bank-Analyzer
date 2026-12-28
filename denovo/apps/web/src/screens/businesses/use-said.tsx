@@ -25,3 +25,25 @@ export function useSaid(now: MonthRef, stands: boolean) {
     ),
   };
 }
+
+/**
+ * What was just signed is no draft left unsaved. The engine has it, but the page is drawn from its last answer until the next is in: the form
+ * still holds the order, or draws up another by itself. `settled` says so until the draft is changed from there. `draft` is the draft as text.
+ */
+export function useSettled(draft: string) {
+  // The draft as the form was left by the signing; null until it is drawn again.
+  const [left, setLeft] = useState<{ readonly draft: string | null } | null>(null), latest = useRef(draft);
+  if (left?.draft === null) setLeft({ draft });
+  useEffect(() => {
+    latest.current = draft;
+  });
+  return {
+    settled: left !== null && (left.draft === null || left.draft === draft),
+    /** The engine has taken `signed`. True where nothing was changed while it answered, so that the form may be cleared. */
+    settle(signed: string): boolean {
+      const same = latest.current === signed;
+      setLeft({ draft: same ? null : signed });
+      return same;
+    },
+  };
+}

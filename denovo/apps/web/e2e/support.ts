@@ -85,6 +85,9 @@ export async function settle(page: Page): Promise<void> {
 /** A section's link in the rail. */
 export const rail = (page: Page, section: string) => page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: new RegExp(`^${section}`) });
 
+/** The heading of the first panel or step of a page: the page has it once it has been drawn. Its level is by what stands over it. */
+export const firstHeading = (page: Page) => page.getByRole('main').locator('section > header > :is(h2, h3), section > h3').first();
+
 /** Every control of the page open now: it has a name, the keyboard can get to it, and with `decides` the guidance panel explains each that sets something. */
 export async function walkPage(page: Page, name: string, decides: boolean): Promise<void> {
   const guide = page.getByRole('complementary', { name: 'Guidance' });
@@ -136,7 +139,7 @@ export async function walkSection(page: Page, section: string, tabs: readonly st
     if (decides) {
       await expect(guide).toBeVisible();
     } else {
-      await expect(page.getByRole('main').getByRole('heading', { level: 3 }).first()).toBeVisible();
+      await expect(firstHeading(page)).toBeVisible();
       await expect(guide).toHaveCount(0);
       await expect(page.getByRole('main').getByRole('button', { name: 'Discard changes' })).toHaveCount(0);
     }

@@ -18,9 +18,9 @@ export interface ProfitRequest extends ReportRequest {
 /** What the management accounts say where a month's rows do not add up to its statements: nothing of that span may then be shown. */
 export class UntiedError extends Error {}
 type Case = GameState['businesses']['cases'][number];
-/** Whether a row is work an outside company runs for the bank under this agreement. */
-const through = (b: Case, r: Row) =>
-  r.entity > 0 && (r.product === 'business.' + b.id || (b.terms.platform&&r.line===b.terms.line&&['hsa','baas_program'].includes(r.product)) || (b.terms.ndfi&&r.product==='ndfi_fund_finance') || (b.terms.abl&&r.product==='abl') || (b.terms.warehouse&&r.product==='ndfi_warehouse') || (b.terms.correspondent&&r.line===b.terms.line&&['correspondent_due_to','loans_to_depositories'].includes(r.product)) || (b.terms.wealth?.network?.brokerage&&r.line==='networking'&&['sweep_brokerage','securities_based'].includes(r.product)));
+/** Whether a row is what a business of this line brings on the bank's own books, beside its own row. */
+const brings = (b: Case, r: Row) =>
+  r.entity > 0 && ((b.terms.platform&&r.line===b.terms.line&&['hsa','baas_program'].includes(r.product)) || (b.terms.ndfi&&r.product==='ndfi_fund_finance') || (b.terms.abl&&r.product==='abl') || (b.terms.warehouse&&r.product==='ndfi_warehouse') || (b.terms.correspondent&&r.line===b.terms.line&&['correspondent_due_to','loans_to_depositories'].includes(r.product)) || (b.terms.wealth?.network?.brokerage&&r.line==='networking'&&['sweep_brokerage','securities_based'].includes(r.product)));
 export function contribution(rows: Row[], months: number, coe: number | null) {
   const sum = (key: keyof Row) => rows.reduce((v, r) => v + Number(r[key]), 0);
   const net = sum('net'),
@@ -171,11 +171,20 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
           ? r.entity === 2
           : true;
   const partnered = s.businesses.cases.filter((b) => b.terms.route.mode === 'partner' && b.signed <= to);
+  const closedIn = new Map<Row, number>(), opened = new Map((s.entityBooks?.services?.desks ?? []).map((d) => [d.id, d.paid]));
+  /** The agreement under which an outside company runs a row's work. What a line brings on the bank's books is of the business in it that month: the last one set up by then, where the bank has had several. */
+  const agreementOf = (r: Row): Case | undefined => {
+    const own = partnered.find((b) => r.entity > 0 && r.product === 'business.' + String(b.id));
+    if (own) return own;
+    const bringing = s.businesses.cases.filter((b) => brings(b, r) && opened.has(b.id)), month = closedIn.get(r) ?? to;
+    const b = bringing.findLast((one) => Number(opened.get(one.id)) < month) ?? bringing[0];
+    return b && partnered.includes(b) ? b : undefined;
+  };
   // What is taken out so that nothing counts twice stands by itself in every cut: beside its company's own product it would cancel that company's result.
   const key = (r: Row) => {
     if (r.entity === 0) return 'eliminations';
     if (dimension === 'partner') {
-      const b = partnered.find((x) => through(x, r));
+      const b = agreementOf(r);
       return b ? 'partner.' + b.id : 'unassigned';
     }
     if (dimension === 'channel') return r.line === 'mortgage' && r.segment ? r.segment : 'unassigned';
@@ -188,6 +197,7 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
     const revenue = allocate(facts, 'revenue').filter(relevant);
     const rwa = allocate(facts, 'rwa').filter(relevant);
     const method = request.method ?? h.method;
+    for (const r of [...revenue, ...rwa]) closedIn.set(r, h.month);
     return { month: h.month, method, revenue, rwa, rows: method === 'revenue' ? revenue : rwa };
   });
   const rows = series.flatMap((h) => h.rows);
@@ -228,6 +238,7 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
     throw new UntiedError('Management close does not tie to statements');
   const prior = s.management.history[from - 1];
   const previous = prior ? allocate(unpack(c, prior), request.method ?? prior.method).filter(relevant) : [];
+  if (prior) for (const r of previous) closedIn.set(r, prior.month);
   const health = Array.from(new Set(rows.map(key)), (name) => {
     const select = (r: Row) => key(r) === name;
     const trend = series.map((h) => ({
@@ -372,7 +383,7 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
           }))
         : null,
     partners: partnered.flatMap((b) => {
-      const records = rows.filter((r) => through(b, r));
+      const records = rows.filter((r) => agreementOf(r) === b);
       return records.length && b.terms.route.mode === 'partner'
         ? [{ id: b.id, counterparty: b.terms.route.counterparty, ...contribution(records, months, coe) }]
         : [];

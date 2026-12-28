@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { LimitsEffect } from '../components/LimitsEffect';
 import { ModeControl } from '../components/ModeControl';
-import { NumberField, asPercent, readPercent } from '../components/NumberField';
+import { NumberField, asPercent, asReckoned, readPercent } from '../components/NumberField';
 import { PolicyPanel, RuleStatus } from '../components/PolicyPanel';
 import { SetAll } from '../components/SetAll';
 import { askForecaster } from '../engine/forecast-client';
@@ -90,9 +90,9 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
   const limitError = view.limits.some((limit) => limitOf(limit) === null) ? 'Enter the most a move may take off, from 1% to 100%.' : undefined;
   const { assumptions } = view;
   const segments = assumptions.segments.filter((segment) => segment.balance > 0 || draft.life[segment.id] !== undefined);
-  const lifeText = (s: (typeof segments)[number]) => draft.life[s.id] ?? String(Math.round(s.lifeYears * 100) / 100);
-  const risingText = (s: (typeof segments)[number]) => draft.rising[s.id] ?? s.betaRising.toFixed(2);
-  const fallingText = (s: (typeof segments)[number]) => draft.falling[s.id] ?? s.betaFalling.toFixed(2);
+  const lifeText = (s: (typeof segments)[number]) => draft.life[s.id] ?? asReckoned(s.lifeYears);
+  const risingText = (s: (typeof segments)[number]) => draft.rising[s.id] ?? asReckoned(s.betaRising, 2);
+  const fallingText = (s: (typeof segments)[number]) => draft.falling[s.id] ?? asReckoned(s.betaFalling, 2);
   const lifeOf = (s: (typeof segments)[number]) => {
     const value = Number(lifeText(s));
     return lifeText(s).trim() !== '' && Number.isFinite(value) && value >= assumptions.lifeYearsLowest && value <= assumptions.lifeYearsHighest ? value : null;
@@ -124,9 +124,9 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
       const years = lifeOf(s);
       const up = beta(risingText(s));
       const down = beta(fallingText(s));
-      if (years !== null && Math.abs(years - s.lifeYears) > 0.005) life[s.id] = years;
-      if (up !== null && Math.abs(up - s.betaRising) > 0.005) rising[s.id] = up;
-      if (down !== null && Math.abs(down - s.betaFalling) > 0.005) falling[s.id] = down;
+      if (years !== null && asReckoned(years) !== asReckoned(s.lifeYears)) life[s.id] = years;
+      if (up !== null && asReckoned(up) !== asReckoned(s.betaRising)) rising[s.id] = up;
+      if (down !== null && asReckoned(down) !== asReckoned(s.betaFalling)) falling[s.id] = down;
     }
     const assumed = { ...(Object.keys(life).length > 0 ? { lifeYears: life } : {}), ...(Object.keys(rising).length > 0 ? { betaRising: rising } : {}), ...(Object.keys(falling).length > 0 ? { betaFalling: falling } : {}) };
     if (Object.keys(assumed).length > 0) next.depositAssumptions = assumed;

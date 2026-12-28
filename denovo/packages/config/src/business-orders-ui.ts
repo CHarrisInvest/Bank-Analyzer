@@ -21,11 +21,11 @@ export const businessOrdersUiSchema = versioned(1, {
   acts: z.record(z.enum(['renew', 'restart', 'cancel', 'convert', 'offer', 'runoff']), z.strictObject({ name: sentence, sign: sentence, topic: z.string() })),
   closing: z.strictObject({
     starts: sentence,
-    /** Whether the line may be started again after it; the second where other lines are part of it; and what a handover puts at risk where it may not. */
+    /** Whether the line may be started again after it; the second where other lines are part of it. */
     again: sentence,
-    once: sentence,
-    onceWith: sentence,
-    handed: sentence,
+    againWith: sentence,
+    /** What becomes of the services of a desk that is handed over. */
+    handsOver: sentence,
     /** `{after}` is how many months its people are paid for once their work is over, which each line's own closing decides. */
     people: z.strictObject({ stay: sentence.includes('{after}'), leave: sentence.includes('{after}'), outside: sentence }),
     /** `{owner}` is who owns the company. */
@@ -58,6 +58,8 @@ export const businessOrdersUiSchema = versioned(1, {
   decided: z.record(z.enum(CONTROL_MODES), sentence),
   pricing: z.record(z.enum(['discount', 'standard', 'premium']), sentence),
   posture: z.record(z.enum(STAFF_POSTURES), sentence),
+  /** Who has it take nobody new though its pace allows some. */
+  nobody: z.strictObject({ delegated: sentence, policy: sentence }),
   /** What the customers of each kind of desk are counted in. */
   counted: z.record(z.enum(deskPools), sentence),
 }).superRefine((words, ctx) => {

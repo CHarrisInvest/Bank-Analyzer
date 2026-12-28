@@ -46,6 +46,7 @@ import type { Provider, CountyPool } from './demand';
 import type {CardClose} from './cards';
 import { profile } from './powers';
 import { ANOTHER_MONTH, firstOf, NOT_FILLED_IN, refused } from './refusals';
+import type { Own } from './own-terms';
 import { serviceHanded, takenBack } from './who-decides';
 
 export interface Team {
@@ -79,6 +80,7 @@ export interface Desk {
   ownership?: { month: number; existing: number | null };
   modules?:Interface[];
   terms?:TreasuryTerms;
+  own?:OwnTerms;
   transfer?:Transfer;
   changed?:number;
   id: number;
@@ -92,6 +94,8 @@ export interface Desk {
   hires: { due: number; team: Team }[];
   history: ServiceClose[];
 }
+/** The player's own terms, each kept beside what a rule had in force while that goes on by hand (`who-decides.ts`): its clients', and the pace or posture that was held. */
+export type OwnTerms = Partial<Readonly<Record<'policy' | 'terms' | 'issuing' | 'brokerage', Own>>>;
 export interface Services {
   advisers?: Provider[];
   desks: Desk[];

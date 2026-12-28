@@ -79,7 +79,7 @@ describe('what a wound-down subsidiary has left',()=>{
    expect(view()).toMatchObject({cash:0,distributionCeiling:0});
   });
  }
- it('comes home though the holding company has lost the standing the line needed, but waits while the bank is short of capital',()=>{
+ it('comes home though the holding company has lost the standing the line needed, and while the bank is short of capital',()=>{
   const s=wind(banker());
   s.cra.ratings[0]=CRA_RATINGS.indexOf('needsToImprove')+1;
   muni.play(s);
@@ -89,11 +89,11 @@ describe('what a wound-down subsidiary has left',()=>{
   const held=engine.load(engine.save(s));
   sign(s,send(s,'distribute',left));play(s);
   expect(cash(s)).toBe(0);
-  // Nor for an agreement the bank is under. While the bank is short of capital the board passes nothing, this included.
+  // Nor for an agreement the bank is under, nor while the bank is short of capital (27 December 2026, row 31: it waited for that until then).
   held.enforcement.action=ENFORCEMENT_ACTIONS.indexOf('formal');
   const short=engine.load(engine.save(held));
   short.bank.capital={...need(short.bank.capital),wellCapitalized:false};
-  expect(allowed(short,send(short,'distribute',left))).toBe(false);
+  expect(allowed(short,send(short,'distribute',left))).toBe(true);
   sign(held,send(held,'distribute',left));muni.play(held);
   expect(cash(held)).toBe(0);
  });

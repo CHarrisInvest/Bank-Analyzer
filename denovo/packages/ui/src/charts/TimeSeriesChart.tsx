@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
+import { monthOnAxis } from '../format/format';
 import { useUi } from '../theme/UiProvider';
 import { COLORS, DATA_COLORS, FONTS } from '../tokens/tokens';
 import { ChartFrame, ChartTooltip, type ChartTable, type LegendItem } from './ChartFrame';
@@ -26,7 +27,7 @@ export interface TimeBand {
 export interface TimeSeriesChartProps {
   /** Names the chart for screen readers and the table view. */
   readonly label: string;
-  /** One label a point, oldest first: "Jul 2026". */
+  /** One label a point, oldest first: "July 2026", which stands shorter under the axis. */
   readonly x: readonly string[];
   readonly series: readonly TimeSeries[];
   /** A range drawn as a wash behind the lines. */
@@ -40,6 +41,8 @@ export interface TimeSeriesChartProps {
   /** The first point of a projection: a rule is drawn before it. */
   readonly splitAt?: number;
   readonly note?: string;
+  /** The table behind the chart, where it holds more than the lines do: the first column the same points. */
+  readonly table?: ChartTable;
 }
 
 const hexToRgba = (hex: string, alpha: number) => {
@@ -54,7 +57,7 @@ const HAIR = 2;
 function roomFor(ctx: CanvasRenderingContext2D, labels: readonly string[], font: string): number {
   ctx.save();
   ctx.font = font;
-  const widest = labels.reduce((most, text) => Math.max(most, ctx.measureText(text).width), 0);
+  const widest = labels.reduce((most, text) => Math.max(most, ctx.measureText(monthOnAxis(text)).width), 0);
   ctx.restore();
   return Math.max(EDGE, Math.ceil(widest / 2) + HAIR);
 }
@@ -63,7 +66,7 @@ function roomFor(ctx: CanvasRenderingContext2D, labels: readonly string[], font:
  * Lines over time, for long series (01_architecture.md §3: uPlot). One y axis. A crosshair finds
  * the month and the readout lists every series at it; the arrow keys move it too.
  */
-export function TimeSeriesChart({ label, x, series, band, format, xHeader = 'Month', height = 260, baseline, splitAt, note }: TimeSeriesChartProps) {
+export function TimeSeriesChart({ label, x, series, band, format, xHeader = 'Month', height = 260, baseline, splitAt, note, table: more }: TimeSeriesChartProps) {
   const { theme } = useUi();
   const host = useRef<HTMLDivElement>(null);
   const plot = useRef<uPlot | null>(null);
@@ -109,7 +112,7 @@ export function TimeSeriesChart({ label, x, series, band, format, xHeader = 'Mon
           gap: 10,
           size: 34,
           incrs: [1, 2, 3, 6, 12, 24, 36, 60, 120],
-          values: (_u, splits) => splits.map((value) => latest.current.x[Math.round(value)] ?? ''),
+          values: (_u, splits) => splits.map((value) => monthOnAxis(latest.current.x[Math.round(value)] ?? '')),
         },
         { ...axis, size: 64, values: (_u, splits) => splits.map((value) => latest.current.format(value)) },
       ],
@@ -191,7 +194,7 @@ export function TimeSeriesChart({ label, x, series, band, format, xHeader = 'Mon
 
   const legend: LegendItem[] = [...series.map((s) => ({ label: s.label, slot: s.slot, ...(s.dashed ? { dashed: true } : {}) })), ...(band ? [{ label: band.label, slot: band.slot, band: true }] : [])];
   const show = (value: number | null | undefined) => (value === null || value === undefined || !Number.isFinite(value) ? '' : format(value));
-  const table: ChartTable = {
+  const table: ChartTable = more ?? {
     columns: [xHeader, ...series.map((s) => s.label), ...(band ? [`${band.label}, low`, `${band.label}, high`] : [])],
     rows: x.map((name, i) => [name, ...series.map((s) => show(s.values[i])), ...(band ? [show(band.low[i]), show(band.high[i])] : [])]),
   };

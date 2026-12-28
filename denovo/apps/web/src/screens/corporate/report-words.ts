@@ -40,7 +40,13 @@ export interface ReportTable {
   readonly rows: readonly Readonly<Record<string, Cell>>[];
   readonly units: Readonly<Record<string, Unit>>;
   readonly totals?: readonly string[];
+  /** Columns whose headings are longer than most, in px with text at its usual size: the heading, its unit and the arrow of a sort. */
+  readonly wide?: Readonly<Record<string, number>>;
 }
+
+/** How wide a column of these tables is, in px with text at its usual size: by what it holds, and wider where `wide` says so. */
+export const columnWidth = (name: string, kind: Unit, wide: Readonly<Record<string, number>> = {}): number =>
+  Math.max(wide[name] ?? 0, name === 'Field' ? 410 : name === 'Value' || name === 'Line' ? 330 : kind === 'text' ? 208 : kind === 'money' ? 175 : kind === 'date' ? 136 : 128);
 
 /** The pages there are for these books. A company of the group files no schedule of a bank and has no shares of the market's. */
 export function pagesOf(scope: Scope): Page[] {

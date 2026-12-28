@@ -1,3 +1,4 @@
+import { endsIn } from './agreement';
 import { interrupted } from '../shocks/interrupted';
 import {deskCash} from './service';
 import {dealerStanding,checkDealer} from './dealer';
@@ -10,7 +11,7 @@ import type { MonthWork } from '../game/month/parts';
 import type { GameState } from '../game/state';
 import { LATE, LATE_SLOTS, lateIn } from '../kernels/loan-grid';
 import type { Desk, ServiceClose } from './service';
-import type { BrokerInputs } from './brokerage';
+import { brokerSays, type BrokerInputs } from './brokerage';
 
 const product = (c: Catalog) => c.loans.findIndex((l) => l.id === 'securities_based');
 const deposit = (c: Catalog) => c.deposits.findIndex((l) => l.id === 'sweep_brokerage');
@@ -50,8 +51,7 @@ export function brokerInputs(
     }
   }
   if (JSON.stringify(policy) !== JSON.stringify(prev?.wealth?.broker?.policy)) {
-    const message =
-      'Sweep ' + policy.rate + ', credit LTV ' + policy.ltv + ', research ' + (policy.free ? 'free' : 'paid');
+    const message = brokerSays(policy);
     s.changes.push({
       month: h.month,
       area: 'staffing',
@@ -94,7 +94,7 @@ export function brokerInputs(
     runoff: d.exit !== undefined,
     eligible: brokeredAllowed(c, s.bank.capital, waiverHeld(s, h.month)),
     room: Math.min(Number.MAX_SAFE_INTEGER, old + Math.floor(Math.max(0, work.hold.borrowRoom))),
-    ...(d.bank?exposure(c,s):{debt:0,paying:0,deficiency:0,owned:{cash:0,liquid:deskCash(c,s,d),equity:capital?.equity??0,...(receipt?{receipt}:{})}}),
+    ...(d.bank?(!prev||d===custodian(s,true)?exposure(c,s):{debt:0,paying:0,deficiency:0}):{debt:0,paying:0,deficiency:0,owned:{cash:0,liquid:deskCash(c,s,d),equity:capital?.equity??0,...(receipt?{receipt}:{})}}),
   };
 }
 export function placeSweep(c: Catalog, s: GameState, d: Desk, h: ServiceClose, work: MonthWork) {
@@ -119,17 +119,19 @@ export function placeSweep(c: Catalog, s: GameState, d: Desk, h: ServiceClose, w
     book = s.bank.deposits,
     plan = work.depositPlan;
   const cell = i * c.depositSegments.length + c.depositSegments.findIndex((a) => a.id === 'wholesale');
-  // Two custodians, one bank product. Reserve incremental room separately.
-  const other=s.entityBooks?.services?.desks.find(x=>x.brokerage&&x.id!==d.id);
-  const prior=other?.history.at(-1);
-  const booked=prior?.month===h.month?prior.wealth?.broker:undefined;
+  // Two custodians, one bank product, and those of either kind that are over. Reserve incremental room separately.
+  const others=(s.entityBooks?.services?.desks??[]).flatMap(x=>{
+    const last=x.brokerage&&x.id!==d.id?x.history.at(-1):undefined,now=last?.month===h.month?last.wealth?.broker:undefined;
+    return now?[{now,weight:now.sweep+(x.history.at(-2)?.wealth?.broker?.sweep??0)}]:[];
+  });
+  const booked=others.length>0,sum=(of:(x:(typeof others)[number])=>number)=>others.reduce((n,x)=>n+of(x),0);
   const opening=d.history.at(-1)?.wealth?.broker?.sweep??0;
-  const delta=r.sweep+(booked?.sweep??0)-Number(book.balance[i]);
+  const delta=r.sweep+sum(x=>x.now.sweep)-Number(book.balance[i]);
   if ((!booked&&(plan.inflow[cell]||plan.outflow[cell]))||plan.shiftOut[cell]||plan.shiftInto[cell])
     throw Error('Duplicate sweep');
-  const a=opening+r.sweep,b=booked?booked.sweep+(other?.history.at(-2)?.wealth?.broker?.sweep??0):0;
-  book.rate[i] = booked&&b?(a*r.policy.rate+b*booked.policy.rate)/(a+b):r.policy.rate;
-  book.sweepUninsured = r.uninsured+(booked?.uninsured??0);
+  const a=opening+r.sweep,b=sum(x=>x.weight);
+  book.rate[i] = b?(a*r.policy.rate+sum(x=>x.weight*x.now.policy.rate))/(a+b):r.policy.rate;
+  book.sweepUninsured = r.uninsured+sum(x=>x.now.uninsured);
   plan.inflow[cell] = Math.max(0, delta);
   plan.outflow[cell] = Math.max(0, -delta);
   work.hold.borrowRoom = Math.max(0, work.hold.borrowRoom - Math.max(0, r.sweep-opening-(d.bank?-1:1)*(h.movement?.basis.placed??0)));
@@ -166,9 +168,9 @@ export function placeSweep(c: Catalog, s: GameState, d: Desk, h: ServiceClose, w
     });
   }
 }
-function current(s: GameState) {
-  return s.entityBooks?.services?.desks.find((d) => d.bank&&d.brokerage)?.history.at(-1);
-}
+/** The brokerage the bank opened last through an outside broker, or the group's own last broker-dealer: the one whose clients' cash and loans the bank's books hold, from the first month it closed. One before it is over, and holds none. */
+export const custodian = (s: GameState, bank: boolean): Desk | undefined => s.entityBooks?.services?.desks.findLast((d) => d.bank === bank && d.brokerage && d.history.length > 0);
+const current = (s: GameState) => custodian(s, true)?.history.at(-1);
 // All extensions go through ordinary capital, shared funding and credit.
 // Use the grid's current debt after any contractual balloon payments.
 export function requestLine(c: Catalog, s: GameState, x: Closings, room: number) {
@@ -276,10 +278,13 @@ function readBooks(c: Catalog, s: GameState, h: ServiceClose) {
   };
 }
 export type CustodyClose = ReturnType<typeof readBooks>;
+/** What the bank's books hold for a brokerage's clients: nothing for one that is over and has another after it. */
+const custodyOf=(c:Catalog,s:GameState,d:Desk,h:ServiceClose):CustodyClose=>d===custodian(s,true)?readBooks(c,s,h):
+  {sweep:0,expense:0,concentration:0,debt:0,deficiency:0,call60:0,call90:0,unused:0,interest:0,cured:0,originated:0,paid:0,allowance:0,reserve:0,provision:0,charged:0,recovered:0,liquidated:0,pending:0,outstanding:false};
+const expenseOf=(c:Catalog,s:GameState,d:Desk)=>d===custodian(s,false)?dealerExpense(c,s):0;
 export function dealerExpense(c:Catalog,s:GameState){
- const desks=s.entityBooks?.services?.desks;
  const amount=(bank:boolean)=>{
-   const d=desks?.find(d=>d.bank===bank&&d.brokerage);
+   const d=custodian(s,bank);
    const r=d?.history.at(-1)?.wealth?.broker;
    return ((r?.sweep??0)+(d?.history.at(-2)?.wealth?.broker?.sweep??0))*(r?.policy.rate??0);
  };
@@ -287,12 +292,16 @@ export function dealerExpense(c:Catalog,s:GameState){
  return a?Math.round(Number(s.bank.deposits.interest[deposit(c)])*a/(a+b)):0;
 }
 export function recordCustody(c: Catalog, s: GameState) {
-  const dealer=s.entityBooks?.services?.desks.find(d=>!d.bank&&d.brokerage)?.history.at(-1);
-  if(dealer?.dealer)dealer.dealerExpense=dealerExpense(c,s);
-  const h = current(s);
-  if (h?.wealth?.broker) {
-    h.custody = readBooks(c, s, h);
-    realize(h.wealth, h.custody.liquidated);
+  for(const d of s.entityBooks?.services?.desks??[]){
+    if(!d.brokerage)continue;
+    const h=d.history.at(-1);
+    if(!d.bank){
+      if(h?.dealer)h.dealerExpense=expenseOf(c,s,d);
+      continue;
+    }
+    if(!h?.wealth?.broker)continue;
+    h.custody=custodyOf(c,s,d,h);
+    realize(h.wealth,h.custody.liquidated);
   }
 }
 // Sales in the credit phase remove securities from the same client
@@ -357,7 +366,7 @@ export function invalidCustody(c: Catalog, s: GameState, d: Desk, h: ServiceClos
   if (!d.brokerage) return !!x || !!r||!!h.dealer;
   if(!d.bank)return !!x||checkDealer(c,h,prev)||!a||
     (h.month===d.paid+1&&(a.operating||a.owned?.receipt))||
-    (h===d.history.at(-1)&&h.dealerExpense!==dealerExpense(c,s))||
+    (h===d.history.at(-1)&&h.dealerExpense!==expenseOf(c,s,d))||
     (d.completed!==undefined&&h.month>=d.completed&&!!(r?.pending||r?.margin||r?.sweep||r?.dealerLoss))||a.runoff!==(d.exit!==undefined&&h.month>=d.exit)||
     (a.initialFile&&a.existing!==brokerProgram(s.businesses.cases.find(b=>b.id===d.id)?.terms.wealth)?.sweep?.existing)||
     (a.initialFile&&prev?.wealth?.broker?.fileUsed)||(h===d.history.at(-1)&&a.sofr!==s.rates.sofr);
@@ -408,7 +417,7 @@ export function invalidCustody(c: Catalog, s: GameState, d: Desk, h: ServiceClos
     !Number.isSafeInteger(a.room)
   )
     return true;
-  if (h === d.history.at(-1)) {
+  if (h === d.history.at(-1) && d === custodian(s, true)) {
     const g = s.bank.loans.grid.securedLine;
     if (
       !g ||
@@ -439,7 +448,7 @@ export function invalidCustody(c: Catalog, s: GameState, d: Desk, h: ServiceClos
   return (
     h === d.history.at(-1) &&
     (
-      JSON.stringify(x) !== JSON.stringify(readBooks(c, s, h)))
+      JSON.stringify(x) !== JSON.stringify(custodyOf(c, s, d, h)))
   );
 }
 export function brokerAvailable(s: GameState, product: 'credit' | 'sweep') {
@@ -457,7 +466,7 @@ export function brokerAvailable(s: GameState, product: 'credit' | 'sweep') {
     b?.status === 'effective' &&
     !b.pending &&
     !interrupted(s, b.id) &&
-    s.meta.monthIndex < (b.terms.wealth?.expires ?? 0) &&
+    s.meta.monthIndex < (endsIn(b) ?? 0) &&
     (product !== 'credit' || (!h?.custody?.deficiency && !h?.wealth?.broker?.bankCalls)) &&
     (product !== 'sweep' || h?.wealth?.inputs.broker?.eligible) &&
     h?.wealth?.broker?.live.some((a) => a.product === product)

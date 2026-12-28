@@ -1,3 +1,4 @@
+import { issuingDesk } from '../businesses/card-desks';
 import {brokerAvailable} from '../businesses/brokerage-books';
 /**
  * Read model of the origination funnel for Lending > Pricing and standards, Tier allocation and
@@ -206,7 +207,7 @@ export function lendingView(catalog: Catalog, calendar: Calendar, regional: Regi
   const closedByFamily = new Float64Array(catalog.families.length);
   const effects = noTermEffects();
   const products = catalog.loans.map((p, i): LendingProductView => {
-    const issued=p.id.startsWith('credit_card_')?state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1):undefined;
+    const issued=p.id.startsWith('credit_card_')?issuingDesk(state.entityBooks?.services?.desks)?.history.at(-1):undefined;
     const statement=issued?.issuing?.books.find(b=>b.id===p.id);
     const offered = settings.loanOffered[i] === true||(p.id==='securities_based'&&brokerAvailable(state,'credit'))||!!(issued?.authority&&statement&&state.businesses.cases.some(b=>b.status==='effective'&&b.terms.issuing&&(p.id==='credit_card_business'?b.terms.issuing.businessShare>0:b.terms.issuing.businessShare<1)));
     const rows = (values: ArrayLike<number>) => Array.from({ length: T }, (_, t) => (values[i * T + t] as number) / CENTS);

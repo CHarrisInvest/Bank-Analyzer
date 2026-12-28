@@ -53,19 +53,17 @@ export function Stops({ stops }: { readonly stops: readonly Stop[] }) {
   );
 }
 
-/** Why the bank cannot propose a line: its own past in it first, with who refused it and from when it may be asked again, or that it is closed for good; then what is to be mended. */
+/** Why the bank cannot propose a line: its own past in it first, with who refused it and from when it may be asked again; then what is to be mended. */
 export function Closed({ line, heading = true }: { readonly line: Pick<CatalogLine, 'bars' | 'held'>; /** Left out where the panel round it says it. */ readonly heading?: boolean }) {
   const now = useGame((s) => s.shell?.month.period) ?? 0;
-  const { held } = line, all = stopsOf(line.bars.filter((bar) => bar !== held?.why)), final = all.some((stop) => stop.final);
-  // Where one thing closes it for good, nothing else is left to mend.
-  const stops = final ? all.filter((stop) => stop.final) : all;
-  const past = held && heldTexts(held, now), waits = past || final ? 'This stands in the way as well.' : 'This must be mended first.';
+  const { held } = line, stops = stopsOf(line.bars.filter((bar) => bar !== held?.why));
+  const past = held && heldTexts(held, now), waits = past ? 'This stands in the way as well.' : 'This must be mended first.';
   return (
     <>
       {past ? (
         <p>
           {heading ? <strong>{past.title}</strong> : null} {past.says.join(' ')}{' '}
-          {held.what === 'once' || held.what === 'refused' ? null : (
+          {held.what === 'refused' ? null : (
             <a className={styles.link} href={pageLink(held.business)}>
               {`Go to ${lineName(held.line)}`}
             </a>
@@ -73,7 +71,7 @@ export function Closed({ line, heading = true }: { readonly line: Pick<CatalogLi
         </p>
       ) : (
         <p>
-          {heading ? <strong>{final ? 'Closed to the bank for good.' : 'Closed to the bank now.'}</strong> : null} {final ? '' : stops.length > 1 ? 'Each of these must be mended first.' : waits}
+          {heading ? <strong>Closed to the bank now.</strong> : null} {stops.length > 1 ? 'Each of these must be mended first.' : waits}
         </p>
       )}
       {past && stops.length > 0 ? <p>{stops.length > 1 ? 'Each of these stands in the way as well.' : waits}</p> : null}

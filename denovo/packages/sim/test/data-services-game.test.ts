@@ -287,6 +287,8 @@ describe('a month on both books',()=>{
  it('has an outage of its own and the bank’s in one month without a loss twice',()=>{
   const kinds=Object.fromEntries(Object.entries(bankConfig.incidents.kinds).map(([k,v])=>[k,'annual' in v?{...v,annual:.99}:v])) as unknown as typeof bankConfig.incidents.kinds;
   const hard=bench({...with_({outage:{annual:.99}}),incidents:{...bankConfig.incidents,kinds}}),s=hard.working(terms,undefined,'PROC-1');
+  // 27 December 2026 (STATUS item 104): an incident of the bank's own in the month before stops it from signing, as it stops every line. None has been, here.
+  s.incidents.tail=0;
   hard.send(s,{signs:ask(s,{accounts:60000}).map(paper)});
   let both=0,mine=0;
   for(let i=0;i<30;i++){

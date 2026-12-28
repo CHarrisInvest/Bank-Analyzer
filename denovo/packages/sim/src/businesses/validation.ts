@@ -1,3 +1,4 @@
+import { asOf, invalidRenewals } from './agreement';
 import {invalidSwaps} from './swaps';
 import {bankerBars,invalidUnderwriting} from './capital-markets';
 import {invalidInsurers} from './insurer';
@@ -11,17 +12,19 @@ import {dealerStanding} from './dealer';
 import {brokerProgram} from '@denovo/config';
 import {supervisedPrograms} from '../game/compliance';
 import {invalidEquipment} from './lease-validation';
-import {invalidLicenses,discharged} from './agency-license';
+import {invalidLicenses} from './agency-license';
+import {discharged} from './companies';
 import {matchesCarriers} from './agency';
 import {invalidSba} from './sba-validation';
 import {mortgageProblem} from './mortgage';
 import {managementProblem} from './profit';
 import { entityProblem } from './entity-validation';
-import { businessBookSchema } from '@denovo/config';
+import { businessBookSchema, type BusinessCase } from '@denovo/config';
 import { openPeriod } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import { AGREEMENTS, agreedUntil, available, mandate, proposal } from './lifecycle';
+import { servicesOpen } from './line-history';
 import { schedule } from './powers';
 
 /** Keep the active contract and its review evidence, plus outstanding
@@ -66,6 +69,8 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
   for (const r of state.applications.decided) ids.add(r.id);
   for (const r of state.organization.cases) ids.add(r.id);
   const lines = new Set<string>();
+  /** Whether nothing was left, as this one was signed, of any the bank had in its line before. */
+  const clear = (c: BusinessCase) => !b.cases.some(x => x.id < c.id && x.terms.line === c.terms.line && !['cancelled','refused'].includes(x.status) && (!discharged(state, x, projection ? next : c.signed) || servicesOpen(catalog, state, x).length > 0));
   let last = 0;
   for (const c of b.cases) {
     const p = catalog.config.authority.profiles.find(p => p.id === c.terms.line);
@@ -76,6 +81,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
     if(offMarket(catalog,state,c))return invalid;
     if(c.terms.insurer&&c.terms.insurer.state!==c.jurisdiction)return invalid;
     if(c.relicensing&&invalidLicenses(catalog,state,c,next,ids))return invalid;
+    if(invalidRenewals(state,c,next,projection||tick))return invalid;
     if(c.terms.wealth?.dealer&&c.status==='effective'&&(dealerStanding(catalog,state,c.id)?.excess??0)<0)return invalid;
     if(c.status==='effective'&&bankerBars(catalog,state,c).length)return invalid;
     if(c.status==='effective'&&(standingOf(catalog,state.entityBooks,c.id)?.excess??0)<0)return invalid;
@@ -103,20 +109,18 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
       const upgrade=c.terms.merchant?.upgradeFrom;
       if(upgrade&&(upgrade!==source?.id||c.terms.route.mode==='buy'||
         source.terms.merchant?.model!==(c.terms.merchant?.model==='iso'?'referral':'iso')))return invalid;
-      if(!source||source.id>=c.id||(source.terms.line!==p.id&&!(source.terms.line==='privateBanking'&&p.id==='networking'&&!lines.has(p.id)))||(!upgrade&&(source.terms.route.mode==='partner'||c.terms.route.mode!=='partner'||(source.terms.merchant&&c.terms.merchant?.model!=='referral')))||
+      if(!source||source.id>=c.id||(source.terms.line!==p.id&&!(source.terms.line==='privateBanking'&&p.id==='networking'&&clear(c)))||(!upgrade&&(source.terms.route.mode==='partner'||c.terms.route.mode!=='partner'||(source.terms.merchant&&c.terms.merchant?.model!=='referral')))||
         ![...(state.entityBooks?.communities??[]),
           ...(state.entityBooks?.titleCompanies??[]),
           ...(state.entityBooks?.services?.desks.filter(d=>d.bank||source.terms.merchant||source.terms.agency)??[]),...(state.entityBooks?.syndications??[]),...(state.entityBooks?.underwriters??[]),...(state.entityBooks?.insurers??[]),...(state.entityBooks?.swaps??[]),...(state.entityBooks?.trusts??[]),...(state.entityBooks?.leases??[]),...(state.entityBooks?.sba??[]),...(state.mortgages??[]),...(state.entityBooks?.servicing??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
         b.cases.some(other=>other.id<c.id&&other.converts===source.id))return invalid;
+      if(source.terms.trust&&JSON.stringify(c.terms.trust)!==JSON.stringify(asOf(source.terms.trust,source,c.signed)))return invalid;
       // The partner's application carries the desk's agreement as it stood: a renewal given in the month of the conversion is seen only until that month is played.
       const kind=AGREEMENTS.find(k=>source.terms[k]),from=kind&&source.terms[kind],held=kind&&c.terms[kind],until=agreedUntil(state,source);
       if(from&&(!held||JSON.stringify({...held,expires:0})!==JSON.stringify({...from,expires:0})||
         held.expires<until||c.signed===next&&held.expires!==until))return invalid;
-    }else if (lines.has(p.id)&&(!(c.terms.community||
-      c.terms.titleCompany||
-      c.terms.dataServices||
-      c.terms.syndication||c.terms.insurer||c.terms.underwriter||c.terms.swap||c.terms.arranger||c.terms.merchant||c.terms.platform||c.terms.agency||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.lease||c.terms.correspondent)||b.cases.some(x=>x.id<c.id&&x.terms.line===p.id&&
-      !['cancelled','refused'].includes(x.status)&&!discharged(state,x,c.signed)))) return invalid;
+    // A business of a line comes after another only once nothing was left of that one, nor of a service of it (`heldBy`).
+    }else if (lines.has(p.id)&&!clear(c)) return invalid;
     if (!['cancelled','refused'].includes(c.status)) lines.add(p.id);
     if (c.filed === null) {
       if (c.status !== 'queued' && c.status !== 'cancelled') return invalid;

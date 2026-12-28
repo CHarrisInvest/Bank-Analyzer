@@ -228,3 +228,40 @@ describe('a desk that is suspended for it does nothing itself either while the c
     else expect([mine.limit, mine.operational]).toEqual([0, false]);
   }, 60_000);
 });
+
+/** Its own incidents stop a line as a company it relies on does (STATUS item 104): each does what it has, takes nothing new, and takes up its work again by itself. */
+describe('an incident of the bank’s own stops, for the month after it,', () => {
+  type Row = { readonly reason: string; readonly capacity?: number; readonly room?: number } | undefined;
+  const office = async () => { const m = await import('../bin/servicing'); return { s: m.funded(), engine: m.engine }; };
+  const LINES: Readonly<Record<string, readonly [open: () => Promise<{ readonly s: GameState; readonly engine: Engine }>, row: (s: GameState) => Row, line: string]>> = {
+    'mortgage banking': [office, (s) => s.mortgages?.[0]?.history.at(-1), 'mortgage'],
+    servicing: [office, (s) => s.entityBooks?.servicing?.[0]?.history.at(-1), 'servicing'],
+    'loans the SBA guarantees': [async () => { const m = await import('../bin/sba'); return { s: m.launch(), engine: m.engine }; }, (s) => s.entityBooks?.sba?.[0]?.history.at(-1), 'sba'],
+    'a processor of the group': [async () => { const { companyBench, lineOf } = await import('../bin/company-lines'), b = companyBench(), s = b.opening(), [id = 0] = b.authorize(s, lineOf('processing')); b.form(s, id); b.open(s, id); return { s, engine: b.engine }; },
+      (s) => s.entityBooks?.dataServices?.[0]?.history.at(-1)?.input, 'processing'],
+  };
+  it.each(Object.keys(LINES))('%s', async (name) => {
+    const [open, row, line] = need(LINES[name]), { s, engine } = await open(), play = (x: GameState) => engine.advance(x, { target: { months: 1 }, stopOn: [] });
+    for (let i = 0; i < 8; i++) play(s);
+    s.incidents.tail = 0;
+    const item = (x: GameState) => need(engine.businesses(x).cases.find((one) => one.terms.line === line)), twin = structuredClone(s);
+    s.incidents.tail = 1;
+    // What the page tells of the month to come is what the month then does.
+    expect(item(s).standing.interrupted).toBe(true);
+    const packet = engine.forecast(engine.loadForecast(engine.forecastPacket(s)), { months: 2 });
+    expect(packet).toEqual(engine.forecast(s, { months: 2 }));
+    for (const x of [s, twin]) play(x);
+    expect(need(row(s)).reason).toBe('Service interruption');
+    expect(need(row(twin)).reason).not.toBe('Service interruption');
+    if (line === 'mortgage') expect(need(row(s)).capacity).toBe(0);
+    if (line === 'servicing') expect(need(row(s)).room).toBe(0);
+    const [note] = s.changes.filter((change) => change.control.startsWith(`business.${line}`) && String(change.to).includes('Service interruption'));
+    expect(note, 'told in the change list').toBeDefined();
+    expect(item(s).standing.interrupted).toBe(false);
+    // Beside the same game without it, a month later nothing holds it any more.
+    engine.load(engine.save(s));
+    play(s);
+    expect(item(s).status).toBe('effective');
+    expect(need(row(s)).reason).not.toBe('Service interruption');
+  }, 60_000);
+});

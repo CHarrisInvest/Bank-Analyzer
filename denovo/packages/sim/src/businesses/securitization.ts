@@ -1,3 +1,4 @@
+import { issuingDesk } from './card-desks';
 import {found,upheld,type Finding} from './findings';
 import { interrupted } from '../shocks/interrupted';
 import {takenBack} from './who-decides';
@@ -131,7 +132,7 @@ export function lockTrusts(c:Catalog,s:GameState){
    !d.seats?'Hiring':s.runs.player.months?'Funding interruption':!s.bank.capital?.wellCapitalized?'Capital':'';
   const capacity=reason?0:Math.floor(physical*pace);
   const seats=d.seats,monitor=d.deals.length*q.monitor;
-  const cost=(d.exit===undefined||d.exit===month?q.fixed+seats*q.specialist*(d.exit===month?2:1):0)+monitor+
+  const cost=(d.exit===undefined||d.exit===month?q.fixed+seats*q.specialist*(d.exit===month?1+c.config.profit.leavingMonths:1):0)+monitor+
    (d.exit===undefined&&review?q.review:0)+(d.deals.length>seats?q.step:0);
   if(d.exit!==undefined)d.seats=0;
   d.history.push({month,seats,mode,policy:{...d.policy},physical,capacity,reason,queue:0,stock:0,cost,paid:0,unpaid:0,
@@ -157,7 +158,7 @@ export function costTrusts(c:Catalog,s:GameState){
   const sub=s.entityBooks?.children.find(x=>x.scope===d.id),owed=h.cost+(d.history.at(-2)?.unpaid??0);
   h.paid=sub?Math.max(0,Math.min(owed,deskCash(c,s,d)+(d.history.at(-2)?.unpaid??0))):owed;
   h.unpaid=owed-h.paid;
-  const payroll=h.seats*c.config.securitization.specialist*(d.exit===h.month?2:1);
+  const payroll=h.seats*c.config.securitization.specialist*(d.exit===h.month?1+c.config.profit.leavingMonths:1);
   journal(c,(sub??s.bank).ledger,d,h,'opex')('trust.office',[
     ['8110',payroll],[c.config.authority.books.expense,h.cost-payroll],[c.roles.cash,-h.paid],[c.roles.accruedExpenses,h.paid-h.cost]]);
  }
@@ -185,7 +186,7 @@ function remove(c:Catalog,s:GameState,a:Assignment){
   b.deferredFees[p]=Number(b.deferredFees[p])-t.fees;
   b.sales.deferredCosts[p]=Number(b.sales.deferredCosts[p])-t.costs;
   if(t.kind==='card'){
-   const r=s.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1)?.issuing;
+   const r=issuingDesk(s.entityBooks?.services?.desks)?.history.at(-1)?.issuing;
    const line=r?.books.find(x=>x.id===t.product);
    if(!line||!r)throw Error('Missing issuer');
    line.assigned=(line.assigned??0)+t.amount;line.balance-=t.amount;
@@ -206,7 +207,7 @@ export function position(id:number,x:Deal){
 }
 export function syncPositions(c:Catalog,s:GameState){
  const positions=s.bank.trustPositions=(s.entityBooks?.trusts??[]).flatMap(d=>d.deals.map(x=>position(d.id,x)));
- const desk=s.entityBooks?.services?.desks.find(d=>d.issuing),h=desk?.history.at(-1);
+ const desk=issuingDesk(s.entityBooks?.services?.desks),h=desk?.history.at(-1);
  if(h?.issuing)for(const b of h.issuing.books){
   const pooled=positions.reduce((n,x)=>n+(x.product===b.id?x.stock:0),0);
   if(!pooled&&!b.assigned)continue;
@@ -427,7 +428,7 @@ export function invalidTrusts(c:Catalog,s:GameState,packet:boolean,tick:boolean)
       h.receipts.some(r=>r.opening.pool.late&&!h.order?.successor?.acceptsArrears)))return true;
    const review=h.policy.mode==='delegated'&&!h.policy.override||h.policy.review;
    const monitor=h.receipts.length*q.monitor;
-   const payroll=h.seats*q.specialist*(d.exit===m?2:1);
+   const payroll=h.seats*q.specialist*(d.exit===m?1+c.config.profit.leavingMonths:1);
    const expense=(d.exit===undefined||d.exit>=m?q.fixed+payroll:0)+monitor+
     ((d.exit===undefined||m<d.exit)&&review?q.review:0)+(h.receipts.length>h.seats?q.step:0);
    if(h.mode!==h.policy.mode||!absPolicy.safeParse(h.policy).success||!review&&!h.finding||

@@ -299,6 +299,11 @@
   min-height: 320px;
 }
 
+/* With larger text the list is as tall as its rows ask, and the step scrolls. */
+.countyStep:has([data-grown]) {
+  flex: none;
+}
+
 .countyCard {
   align-self: start;
   /* Level with the table, below the state filter. */

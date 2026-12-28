@@ -2,6 +2,7 @@
  * Where a business stands, in one shape for every line: what bars it, whether its opening is paid for, whether it has
  * finished, its next date and its last close. A read model for the screens alone (Stage 35): nothing in the month reads it.
  */
+import { endsIn } from './agreement';
 import type { BusinessCase } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
@@ -12,11 +13,11 @@ import { team } from './capital-markets';
 import { seizedAt } from './insurer';
 import { team as communityTeam } from './community';
 import { insurerPeople } from './insurer-view';
-import { deskAt, deskDone, openingPaid, woundDown } from './companies';
+import { deskAt, discharged, openingPaid } from './companies';
 import { AGREEMENTS, agreedUntil, barsNow } from './lifecycle';
 import { holdsOf, type Hold } from './holds';
-import { closesForGood, refusalOf, type Refusal } from './line-history';
-import { profile } from './powers';
+import { barMet, hostOf, refusalOf, servicesOpen, type Refusal } from './line-history';
+export { hostOf };
 import { restartOf, type Restart } from './restart';
 
 export interface NextDate {
@@ -36,6 +37,8 @@ export interface LastClose {
   /** Whether the bank's systems and its compliance programs carry it; null for a line that does not ask. */
   readonly systems: boolean | null;
   readonly compliance: boolean | null;
+  /** What had stopped its work in that month, where its line keeps that and no reason: the head office was shut, a company it relies on was down, or an incident of the bank's own. */
+  readonly halted?: 'headOffice' | 'company' | 'incident';
 }
 export interface Standing {
   readonly bars: readonly string[];
@@ -56,8 +59,8 @@ export interface Standing {
   readonly restart: Restart | null;
   /** For a proposal that was refused: who refused it, what it cost, and from when it may be made again. */
   readonly refusal: Refusal | null;
-  /** Whether its line may be proposed again once this one is closed and nothing is left of it; if not, closing it is for good. */
-  readonly again: boolean;
+  /** For one that is closed: its services that are not, nor withdrawn, by their numbers. Until they are, its line is not open to a new one. */
+  readonly services: readonly number[];
   /** What keeps an open one from taking on anything new in the coming month, though nothing is wrong with it: the bank's standing, its owner's, or what is set. */
   readonly holds: readonly Hold[];
   /** Its state has taken it over: it never starts again, and nothing goes into it or comes home. */
@@ -85,6 +88,16 @@ interface Close {
   readonly unpaid?: number;
   readonly technology?: boolean;
   readonly compliance?: boolean;
+  readonly cards?: { readonly disrupted: boolean };
+  readonly issuing?: { readonly disrupted: boolean };
+  readonly agency?: { readonly inputs?: { readonly interrupted: boolean } };
+  readonly trust?: { readonly inputs?: { readonly incident: boolean } };
+  readonly wealth?: { readonly inputs?: { readonly incident: boolean } };
+}
+/** The desks that share the service desks' books write down that a month was interrupted, and by what the shocks of that month say: they are kept until their month is over. */
+function haltedBy(state: GameState, id: number, { month, cards, issuing, agency, trust, wealth }: Close): Pick<LastClose, 'halted'> {
+  if (!(cards?.disrupted || issuing?.disrupted || agency?.inputs?.interrupted || trust?.inputs?.incident || wealth?.inputs?.incident)) return {};
+  return { halted: downFor(state, id, month).length > 0 ? 'company' : stopped(state, id, month) ? 'headOffice' : 'incident' };
 }
 
 /**
@@ -112,6 +125,7 @@ function lastClose(catalog: Catalog, state: GameState, c: BusinessCase): LastClo
     unpaid: close.unpaid ?? 0,
     systems: close.technology ?? null,
     compliance: close.compliance ?? null,
+    ...haltedBy(state, id, close),
   };
 }
 
@@ -142,8 +156,11 @@ function runsOut(state: GameState, c: BusinessCase): NextDate | null {
   if (terms.insurer || terms.titleCompany) return { what: 'license', month: licenseExpiry(c, state.meta.monthIndex), review: null };
   const agreement = (month: number | undefined): NextDate | null => (month === undefined ? null : { what: 'agreement', month, review: null });
   if (AGREEMENTS.some((key) => terms[key])) return agreement(agreedUntil(state, c));
-  if (terms.merchant) return agreement(state.entityBooks?.services?.desks.find((desk) => desk.id === c.id)?.history.at(-1)?.merchant?.carry.expires ?? terms.merchant.expires);
-  return agreement((terms.ndfi ?? terms.abl ?? terms.warehouse ?? terms.correspondent ?? terms.trust ?? terms.wealth ?? terms.issuing ?? terms.cards ?? terms.lease?.vendor)?.expires);
+  if (terms.merchant) {
+    const desk = state.entityBooks?.services?.desks.find((one) => one.id === c.id);
+    return agreement((desk?.merchant?.action === 'renew' ? desk.merchant.expires : undefined) ?? desk?.history.at(-1)?.merchant?.carry.expires ?? terms.merchant.expires);
+  }
+  return agreement((terms.ndfi ?? terms.abl ?? terms.warehouse ?? terms.correspondent ?? terms.lease?.vendor)?.expires ?? endsIn(c));
 }
 
 function nextDate(state: GameState, c: BusinessCase): NextDate | null {
@@ -167,33 +184,17 @@ function nextDate(state: GameState, c: BusinessCase): NextDate | null {
   }
 }
 
-/** How many months more its people are paid for as they leave: a team paid from the staffing plan's figures by its severance, the rest one month, as each line's own closing pays them. */
-export const severanceOf = (catalog: Catalog, t: BusinessCase['terms']): number => (t.lease || t.arranger || t.swap || t.syndication ? 1 : catalog.config.staffing.hiring.severanceMonths);
+/** How many months more its people are paid for as they leave: a team paid from the staffing plan's figures by its severance, the rest by `leavingMonths` of profit.json, as each line's own closing pays them. */
+export const severanceOf = (catalog: Catalog, t: BusinessCase['terms']): number => (t.lease || t.arranger || t.swap || t.syndication ? catalog.config.profit.leavingMonths : catalog.config.staffing.hiring.severanceMonths);
 
-/** The business whose desk an add-on is part of: an add-on of an add-on works on the first one's. */
-export function hostOf(catalog: Catalog, state: GameState, c: BusinessCase): BusinessCase | undefined {
-  const { addonOf } = profile(catalog, c.terms.line);
-  const host = addonOf ? state.businesses.cases.findLast((other) => other.terms.line === addonOf && other.effective !== null) : undefined;
-  return host && (hostOf(catalog, state, host) ?? host);
-}
-
-/**
- * Whether nothing of it is left: refused, withdrawn, or wound down. A service of treasury management ends with the month it is
- * told to; one of the trust department keeps its clients until the department has none.
- */
-export function finished(state: GameState, c: BusinessCase, host: BusinessCase | undefined): boolean {
-  const month = state.meta.monthIndex;
-  if (c.status === 'refused' || c.status === 'cancelled' || woundDown(state, c, month)) return true;
-  if (c.status !== 'runoff' || state.entityBooks?.children.some((child) => child.scope === c.id)) return false;
-  if (!openingPaid(state, c)) return true;
-  return host ? !host.terms.trust || finished(state, host, undefined) : deskDone(state, c, month);
-}
+/** Whether nothing of it is left: refused, withdrawn, or closed and over by its own books. */
+export const finished = (state: GameState, c: BusinessCase): boolean => c.status === 'refused' || c.status === 'cancelled' || discharged(state, c, state.meta.monthIndex);
 
 export function standing(catalog: Catalog, regional: RegionalModel | null, state: GameState, c: BusinessCase): Standing {
   const host = hostOf(catalog, state, c);
-  const done = finished(state, c, host);
+  const done = finished(state, c);
   return {
-    bars: done ? [] : [...new Set(barsNow(catalog, regional, state, c))],
+    bars: done ? [] : [...new Set(barsNow(catalog, regional, state, c).map((bar) => barMet(catalog, state, c, bar)))],
     opened: openingPaid(state, c),
     finished: done,
     host: host?.id ?? null,
@@ -204,10 +205,10 @@ export function standing(catalog: Catalog, regional: RegionalModel | null, state
     close: lastClose(catalog, state, host ?? c),
     restart: done ? null : restartOf(catalog, regional, state, c),
     refusal: refusalOf(catalog, state, c),
+    services: c.status === 'runoff' ? servicesOpen(catalog, state, c).map((one) => one.id) : [],
     holds: done || !openingPaid(state, c) ? [] : holdsOf(state, host ?? c, catalog),
     seized: seizedAt(state, c.id) !== undefined,
     severance: severanceOf(catalog, (host ?? c).terms),
-    again: !closesForGood(state, c),
     joins: done || c.status !== 'effective' ? null : joining(state, host?.id ?? c.id),
   };
 }

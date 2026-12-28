@@ -2,6 +2,7 @@ import * as RadixDialog from '@radix-ui/react-dialog';
 import { useRef, type ReactNode, type RefObject } from 'react';
 import { Button } from './Button';
 import styles from './Dialog.module.css';
+import { InWindow } from './HeadingLevel';
 import { CloseIcon } from './icons';
 
 export interface DialogProps {
@@ -52,7 +53,7 @@ export function Dialog({ open, onOpenChange, title, description, footer, width =
             </RadixDialog.Close>
           </header>
           {description ? <RadixDialog.Description className={styles.description}>{description}</RadixDialog.Description> : null}
-          {children ? <div className={styles.body}>{children}</div> : null}
+          {children ? <div className={styles.body}><InWindow>{children}</InWindow></div> : null}
           {footer ? <footer className={styles.footer}>{footer}</footer> : null}
         </RadixDialog.Content>
       </RadixDialog.Portal>

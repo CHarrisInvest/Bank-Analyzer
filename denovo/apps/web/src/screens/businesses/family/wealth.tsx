@@ -1,7 +1,7 @@
 /** The investment program, private banking and the registered advisers (12_business_lines.md §4.4; Stage 35, E7): whose clients they are, what moved their assets, the services of a program and their terms, its people and its months; the handing on of its clients; and what a launch costs. */
 import { launchForm, wealthUi } from '@denovo/config';
 import type { BrokerageView, DealerView, DeliveryView, MonthRef, WealthView } from '@denovo/sim';
-import { Figure, Figures, Panel, cx } from '@denovo/ui';
+import { Figure, Figures, Panel, cx, SubHeading } from '@denovo/ui';
 import { useEffect, useState } from 'react';
 import { NOTED } from '../../../components/noted';
 import { TableScroll } from '../../../components/TableScroll';
@@ -20,7 +20,7 @@ import type { Business } from '../words';
 import { ClientOrders, Flows, handingOrder, HowItWorks, Months } from './clients';
 import { clientsText, hadClients, headsText, short } from './clients-words';
 import { capitalRows, comesText, deliveryBar, deliveryOrder, deliveryTexts, flowTexts, memberText, standingText } from './dealer-words';
-import { endingText } from './trust-words';
+import { AgreementEnd, OwnRenewal } from './agreement';
 import {
   advisersText, apartText, feesText, fundsText, howOf, isServiceField, lookText, policyForm, productText, recordBar, recordTexts, runsText, scoreText, serviceFields, serviceHolds, serviceName, serviceState, wealthTeamTexts,
 } from './wealth-words';
@@ -241,7 +241,12 @@ export function NetCapital({ dealer, now }: { readonly dealer: DealerView; reado
 
 export function WealthOrders({ business, now }: FamilyProps) {
   const view = useFamily('wealth', business.id);
-  return view ? <ClientOrders business={business.id} now={now} orders={[...serviceOrders(business, view, now), ...(view.dealer ? [deliveryAct(business, view.dealer.delivery, now)] : []), handingOrder(business.id, now, view.handing, ['networking', 'brokerDealer'].includes(view.line) ? 'Broker' : 'Investment adviser', view.partner?.name ?? null)]} /> : null;
+  return view ? (
+    <>
+      <OwnRenewal business={business.id} now={now} />
+      <ClientOrders business={business.id} now={now} orders={[...serviceOrders(business, view, now), ...(view.dealer ? [deliveryAct(business, view.dealer.delivery, now)] : []), handingOrder(business.id, now, view.handing, ['networking', 'brokerDealer'].includes(view.line) ? 'Broker' : 'Investment adviser', view.partner?.name ?? null)]} />
+    </>
+  ) : null;
 }
 
 export function WealthPanels({ business, now }: FamilyProps) {
@@ -292,7 +297,7 @@ export function WealthPanels({ business, now }: FamilyProps) {
               </Figure>
             ) : null}
             <Figure label="Its agreement runs until" value={monthNameAt(now, terms.expires)}>
-              {endingText(business.terms)}
+              <AgreementEnd business={business} />
             </Figure>
           </Figures>
         </Panel>
@@ -310,7 +315,7 @@ export function WealthTerms(props: TermsProps) {
       <TermFields {...props} fields={plain} />
       {services.length > 0 ? (
         <section aria-label="Services beside plain trading" className={table.stack}>
-          <h4>Services beside plain trading</h4>
+          <SubHeading>Services beside plain trading</SubHeading>
           <p className={table.muted}>{words.launch.broker}</p>
           <TermFields {...props} fields={services} />
         </section>

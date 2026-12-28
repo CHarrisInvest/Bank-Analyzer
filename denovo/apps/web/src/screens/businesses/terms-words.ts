@@ -48,8 +48,8 @@ const OWNERS: Record<ReturnType<typeof ownerOf>, string> = { bank: 'the bank', b
 export function closingTexts(view: BusinessesView, business: Business): string[] {
   const { closing } = words, { line, route } = business.terms, { standing } = business, owner = ownerOf(view, line);
   const money = owner === 'bank' ? closing.money.bank : closing.money.company.replace('{owner}', OWNERS[owner]);
-  // Whether the line may ever be started again is the game's own rule, and told before the order is signed.
-  const parts = view.profiles.some((profile) => profile.addonOf === line), last = standing.again ? closing.again : parts ? closing.onceWith : closing.once;
+  // When the line may be started again is the game's own rule, and told before the order is signed.
+  const last = view.profiles.some((profile) => profile.addonOf === line) ? closing.againWith : closing.again;
   if (!standing.opened) return ['It was never set up, so nobody is served and nobody is paid off.', ...(business.entity ? [money] : []), last];
   const family = closing.families[familyOf(line)], host = view.cases.find((other) => other.id === standing.host);
   if (host) return [closing.starts, closing.part[familyOf(host.terms.line) as 'treasury'] ?? family?.serves ?? '', last];

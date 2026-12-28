@@ -1,5 +1,5 @@
 import { businessesUi, riskLinesUi } from '@denovo/config';
-import type { GameState, MonthRef } from '@denovo/sim';
+import type { Engine, GameState, MonthRef } from '@denovo/sim';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { need } from '../../../packages/sim/bin/company-lines';
@@ -37,5 +37,15 @@ describe('the pages of a storm', () => {
     expect(says({ ...p, businesses: p.businesses.filter((one) => one.line === 'muniDealer') })).not.toContain(asks.noteDown);
     const empty = says({ ...p, businesses: [], relied: none.map((row) => ({ ...row, stops: [] })) });
     expect([empty.includes(asks.noteDown), empty.includes(alone)]).toEqual([false, false]);
+  }, 60_000);
+  it('of a card program say what a storm had stopped, once it is over and the last month closed still shows it', async () => {
+    const over = (e: Engine, s: GameState) => { const one = need(e.businesses(s).cases.find((c) => c.terms.line === 'agentCards')); return s.entityBooks?.services?.desks.find((d) => d.id === one.id)?.history.at(-1)?.cards?.disrupted === true && !one.standing.interrupted; };
+    const { engine, game } = need(stormGame(await stormAssets(), 'STORM-3', over)), view = engine.businesses(game), cards = need(view.cases.find((c) => c.terms.line === 'agentCards'));
+    // What stood in the month it was stopped in, by the record of the storms: the head office was shut, or a company was down.
+    const { month } = need(cards.standing.close), shut = (game.shocks?.headOffice ?? []).some((row) => row.month < month && month < row.until), down = (game.shocks?.suppliers ?? []).some((row) => row.month < month && month < row.until && row.name === cards.terms.cards?.issuer);
+    expect(shut || down).toBe(true);
+    const { why } = need(answersOf(view, cards).find((row) => row.asks === 'Working'));
+    expect(why).toBe(down ? businessesUi.halted.company : businessesUi.halted.headOffice);
+    expect(why).not.toBe(businessesUi.unknownReason);
   }, 60_000);
 });

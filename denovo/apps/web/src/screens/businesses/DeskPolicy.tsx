@@ -171,7 +171,7 @@ function Editor({ row, service, now }: { readonly row: DeskTerms; readonly servi
                 force={
                   <>
                     {(inForce.growth ?? 0).toLocaleString('en-US')}
-                    {held ? <span className={styles.what}>Its head takes nobody new for now.</span> : null}
+                    {held ? <span className={styles.what}>{words.nobody[service.policy.mode === 'delegated' ? 'delegated' : 'policy']}</span> : null}
                     {then('growth')}
                   </>
                 }

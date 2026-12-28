@@ -125,6 +125,6 @@ describe('what a team is told to cost', () => {
     expect(beside).toMatch(/^The outside dealer leads, and 2 people of the bank’s stay beside it/);
   });
   it('keeps a client’s number, which is its name', () => {
-    expect([clientName('muniDealer', 12003), clientName('investmentBank', 12003)]).toEqual(['Municipal issuer 12003', 'Client 12003']);
+    expect([clientName('muniDealer', 12003), clientName('investmentBank', 12003)]).toEqual(['Municipal issuer 3 of July 2027', 'Client 3 of July 2027']);
   });
 });

@@ -2403,7 +2403,10 @@ $69,900.64 funding, $37,454.21 provision and $1,155,146.30 expense gives
 −$179,763.42. Reconcile the two allocations to `statement` and `change`,
 and compare `facilities`, `spending`, `pools`, `duties` and `collateral`.
 Five specialist seats include two in leasing. The equipment share of
-commercial marketing is $251.70. Month 63 interrupts new production.
+commercial marketing is $251.70. Month 63 interrupts new production; since 28 December 2026 (9.36.15)
+of mortgage banking, servicing and guaranteed lending too: that month
+mortgage capacity is nothing and pretax income −$655,582.07, where it was
+−$649,167.60. At 150 the guaranteed principal held is $162,453.59.
 Servicing adds $895,073.16 at 67 while equipment runs off.
 
 `unfunded` at 150 retains $262,248.82 of SBA principal and $251,762.31
@@ -9197,3 +9200,26 @@ pnpm --filter @denovo/web exec playwright test e2e/journeys.spec.ts e2e/interrup
 | With F and G joined | Run 52050073304: 10,370 unit tests of 481 files and 239 browser tests, each once. Its comparison of the recorded examples named two figures as unknown to it, both added here; set beside Stage 34 by hand: nothing changed or lost |
 | Looked at | 72 screens outside Businesses and 90 pages of businesses in 38 games, both themes; Windows Edge is the owner's |
 | Reviews | The closing form by itself; three fresh reviewers over F to H; rechecks of each correction by fresh reviewers; a last one over the joined whole, PASS. Reports in the evidence of `phase-9-checkpoints` |
+
+### Stage 36, first part, verification
+
+Phase 9 Stage 36, first part, 28 December 2026: what was built before the acceptance. The acceptance's own evidence follows it. No command is new.
+
+```sh
+pnpm exec vitest run packages/sim/test/agreement-renewals.test.ts packages/sim/test/starting-again.test.ts packages/sim/test/line-history.test.ts apps/web/test/two-lives.test.ts apps/web/test/left-services.test.tsx apps/web/test/line-names.test.ts
+pnpm exec vitest run packages/sim/test/terms-by-hand.test.ts packages/sim/test/rule-and-back.test.ts packages/sim/test/one-term.test.ts packages/sim/test/exits-all-lines.test.ts packages/sim/test/leaving-pay.test.ts packages/sim/test/outlook.test.ts
+pnpm exec vitest run packages/ui/test/table-focus.test.tsx apps/web/test/record-tables.test.ts apps/web/test/held-choices.test.tsx apps/web/test/alert-names.test.ts apps/web/test/corporate-words.test.ts apps/web/test/word-lists.test.ts apps/web/test/change-reasons.test.ts apps/web/test/percent-fields.test.ts apps/web/test/had-again.test.ts
+pnpm --filter @denovo/web exec playwright test e2e/starting-again.spec.ts e2e/every-screen.spec.ts e2e/focus-kept.spec.ts e2e/percent-fields.spec.ts e2e/corporate-words.spec.ts e2e/taken-back.spec.ts e2e/just-signed.spec.ts
+pnpm sim:run --batch-a
+pnpm sim:run --dealer-example
+```
+
+| Check | Result |
+|---|---|
+| The whole chain, on GitHub | Run 52324225264, tree `6b0cf530`: 11,134 unit tests in 521 files, 394 browser tests, each once, 14 of 14 steps, 45 examples; both pins of the standard game |
+| Runs before it | Eleven, on the joined versions between: 52171490598 (one test named the save's version), 52184273803 (passed whole), 52185806895 and 52203948816 (the focus of a long table, a fault of the screen, traced and mended), 52195732463 (passed whole), 52202080273 (a test that read a list before it was drawn anew), 52209033031, 52214776440 and 52222665990 (every test passed), 52229493055 (one failure of 388, `pools.spec.ts`: a race after signing, 40 of 40 repeats passed in run 52231639608; then traced to the screen and mended, held by `just-signed.spec.ts`) |
+| Random play on GitHub | 24 games with renewals, closings, handovers and second lives, 130 to 200 months each or to the bank's end, saved and loaded each month: run 52171903947 on the first joined version, and again in 52229493055. After that only two screens' words and warnings changed (`apps/web`), so neither these nor W13 were run again |
+| W13, machine idle, three runs each in turn, against Stage 35 | Mean month 657 → 665 ms (medians), slowest quarter-end 954 → 959, forecast 122 → 122, preview 141 → 138. The save of the standard game 27.3 MB |
+| Batch A and the owned broker-dealer | Moved by incidents that stop four more lines (9.36.15). With that rule taken out Batch A's whole output is as at Stage 35, and the broker-dealer's but for two new fields of a view |
+| Looked at | 296 states before and after at 1280 and 1440, 100%: place, size and color of every text the same but for columns widened on purpose. Every screen with a table at 200% in both themes. Windows Edge is the owner's |
+| Reviews | Every report, by fresh reviewers, in the evidence of `phase-9-checkpoints` (`s36-…`) |
