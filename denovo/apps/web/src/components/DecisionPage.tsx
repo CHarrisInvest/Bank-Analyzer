@@ -66,10 +66,24 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
     return () => setPendingDraft(null);
   }, [pending, applyLabel, setPendingDraft]);
   // Applying and discarding disable the button that was pressed, and the focus would fall to the top of the page: the line that says what is left to apply takes it.
+  // It stands beside the button and is seen where the page is, which stays there: the browser would scroll from a bar held at the window's foot to its place at the end of the controls.
   const actions = useRef<HTMLDivElement>(null), left = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
-    if (!dirty && actions.current?.contains(document.activeElement)) left.current?.focus();
+    if (!dirty && actions.current?.contains(document.activeElement)) left.current?.focus({ preventScroll: true });
   }, [dirty]);
+  // On a narrow page, or with larger text, the bar is held nowhere. What goes from over it with the draft, or once the engine has answered, may take the line out of the window: it is brought back while it has the focus.
+  useEffect(() => {
+    const over = actions.current?.parentElement;
+    if (!over || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      const line = left.current, page = line?.closest('main > *');
+      if (!line || !page || document.activeElement !== line) return;
+      const at = line.getBoundingClientRect(), seen = page.getBoundingClientRect();
+      if (at.top < seen.top || at.bottom > seen.bottom) line.scrollIntoView({ block: 'nearest' });
+    });
+    observer.observe(over);
+    return () => observer.disconnect();
+  }, []);
   const view = closed || impact.pending ? null : impact.view;
   const closure = view?.baseline.failure || view?.changed.failure;
   // Changes too small to show are shown as none.

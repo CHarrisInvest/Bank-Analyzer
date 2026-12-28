@@ -18,7 +18,9 @@ function follow(engine: Engine, s: GameState, months: number, assets?: EngineAss
   // Some of the examples are played on figures of their own, which the app does not have.
   if (!opened.ok) return false;
   for (let k = 0; k <= months; k++) {
-    const { alerts } = k === 0 ? opened.value.shell : host.advance({ target: { months: 1 }, stopOn: [] }).snapshot.shell;
+    const run = k === 0 ? null : host.advance({ target: { months: 1 }, stopOn: [] }), { alerts } = run?.snapshot.shell ?? opened.value.shell;
+    // The window that sums up a run tells the news of its months by the same names.
+    if (run) expect(run.recap.alerts.map(alertText)).toEqual(alerts.filter((alert) => alert.month === s.meta.monthIndex).map(alertText));
     if (k > 0) engine.advance(s, { target: { months: 1 }, stopOn: [] });
     expect(alerts.map((alert) => alert.policy)).toEqual(s.alerts.map((alert) => alert.policy));
     for (const [i, alert] of alerts.entries()) {
@@ -67,6 +69,22 @@ describe('the name an alert gives a business', () => {
     for (const one of [first, second]) { both.businesses.events.push({ id: one, month, message: same }); both.alerts.push({ month, kind: 'organization', severity: 'amber', policy: same }); }
     expect(follow(engine, both, 0)).toBe(true);
     expect(seen.get('brokerDealer')).toContain('Wealth');
+  }, 60_000);
+  it('is the same in the summary of a run of many months, two of a family closing in it among the rest', () => {
+    const b = companyBench(), { engine } = b, game = b.opening(), ids = b.authorize(game, lineOf('ria'), lineOf('brokerDealer'));
+    for (const id of ids) b.form(game, id);
+    for (const id of ids) b.open(game, id);
+    b.play(game, 1);
+    for (const id of ids) engine.submitDecisions(game, { business: { id, month: game.meta.monthIndex, action: 'runoff' } });
+    const host = createHost({ checkInvariants: false }), from = game.meta.monthIndex;
+    expect(host.loadGame(engine.save(game, '2026-12-27T00:00:00.000Z')).ok).toBe(true);
+    const { recap } = host.advance({ target: { months: 8 }, stopOn: [] });
+    engine.advance(game, { target: { months: 8 }, stopOn: [] });
+    // What each business was told, by the engine's own list of it.
+    const told = game.businesses.events.filter((event) => event.month >= from).map(({ id, month, message }) => `${String(month)} ${need(businessesUi.lines[need(game.businesses.cases.find((one) => one.id === id)).terms.line]).name} ${message}`);
+    const alerts = recap.alerts.filter((alert) => alert.kind === 'organization' && told.some((one) => one.startsWith(`${String(alert.month)} `) && one.endsWith(` ${alert.policy ?? ''}`)));
+    for (const alert of alerts) expect(told).toContain(`${String(alert.month)} ${alertText(alert).split(': ')[0] ?? ''} ${alert.policy ?? ''}`);
+    expect(new Set(alerts.map((alert) => alert.line))).toEqual(new Set(['ria', 'brokerDealer']));
   }, 60_000);
   it('is its family’s where only the sentence is known, and none is named twice', () => {
     const says = 'Wealth advisor left. Service interrupted. 80.00 mandates, score 58.67, fees 4500000 cents';

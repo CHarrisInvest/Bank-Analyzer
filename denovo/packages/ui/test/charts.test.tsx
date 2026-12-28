@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ChartFrame, ColumnChart, Gauge, PointChart, tableHeight, TimeSeriesChart, UiProvider, DENSITY } from '../src/index';
-import { layOut, wrap } from '../src/charts/axis-labels';
+import { asDrawn, layOut, wrap } from '../src/charts/axis-labels';
 import { grownHeight } from '../src/table/height';
 
 beforeAll(() => {
@@ -166,6 +166,9 @@ describe('the names under a chart once the text has grown', () => {
     const { every, first, lines } = layOut(['Small', 'Local governments', 'Wealthy', 'Larger'], 60, 8, measure, 3);
     expect([every, first, lines]).toEqual([2, 1, [[], ['Local', 'governments'], [], ['Larger']]]);
     for (const line of lines.flat()) expect(measure(line)).toBeLessThanOrEqual(2 * 60 - 8);
+  });
+  it('are measured by the widest digit, as a chart draws every digit', () => {
+    expect(['$1.00M', '+10.0%', 'Q1 2026', 'Small'].map(asDrawn)).toEqual(['$8.88M', '+88.8%', 'Q8 8888', 'Small']);
   });
   it('are one where there is no room at all', () => {
     expect(layOut(['One', 'Two'], 0, 8, measure).every).toBe(2);

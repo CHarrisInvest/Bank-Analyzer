@@ -280,19 +280,25 @@ export function DataTable<T>({
 
   // One cell is the tab stop; arrow keys move it (the grid pattern).
   const [active, setActive] = useState<{ row: number; column: number }>({ row: HEADER_ROW, column: 0 });
-  const focusWanted = useRef(false);
+  /** The cell a key asked for, until it has the focus: its row may still have to be scrolled to and drawn, and a drawing asked for before the key may come first. */
+  const wanted = useRef<{ readonly row: number; readonly column: number } | null>(null);
   const activeRow = Math.min(active.row, modelRows.length - 1);
   const activeColumn = Math.min(active.column, Math.max(0, shown.length - 1));
   const moveTo = useCallback(
     (row: number, column: number) => {
       const nextRow = Math.max(HEADER_ROW, Math.min(modelRows.length - 1, row));
       const nextColumn = Math.max(0, Math.min(shown.length - 1, column));
-      focusWanted.current = true;
+      wanted.current = { row: nextRow, column: nextColumn };
       if (nextRow >= 0) virtualizer.scrollToIndex(nextRow);
       setActive({ row: nextRow, column: nextColumn });
     },
     [modelRows.length, shown.length, virtualizer],
   );
+  // A cell that takes the focus, by a key or a click, is the one in use, and none is waited for any longer.
+  const arrived = (row: number, column: number) => {
+    wanted.current = null;
+    setActive({ row, column });
+  };
   // Reveals a cell's column beyond the pinned name.
   const revealColumn = (cell: HTMLElement) => {
     const box = viewportRef.current;
@@ -308,7 +314,8 @@ export function DataTable<T>({
   useEffect(() => {
     const show = () => {
       const cell = document.activeElement;
-      if (!(cell instanceof HTMLElement) || !viewportRef.current?.contains(cell)) return;
+      // A cell a key has asked for since comes before it.
+      if (wanted.current || !(cell instanceof HTMLElement) || !viewportRef.current?.contains(cell)) return;
       const { row, column } = cell.dataset;
       if (Number(row ?? HEADER_ROW) >= 0) virtualizer.scrollToIndex(Number(row));
       cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -322,17 +329,26 @@ export function DataTable<T>({
     return () => cancelAnimationFrame(frame);
   }, [scale, virtualizer]);
   useEffect(() => {
-    if (!focusWanted.current) return;
+    if (!wanted.current) return;
     let tries = 0;
     let frame = 0;
     const focus = () => {
-      const cell = viewportRef.current?.querySelector<HTMLElement>(`[data-row="${activeRow}"][data-column="${activeColumn}"]`);
+      const box = viewportRef.current, on = document.activeElement;
+      if (!wanted.current || !box) return;
+      // The player has gone on to something beside the table.
+      if (on && !on.contains(box) && !box.contains(on)) {
+        wanted.current = null;
+        return;
+      }
+      // The list may have grown shorter since.
+      const row = Math.min(wanted.current.row, modelRows.length - 1), column = Math.min(wanted.current.column, Math.max(0, shown.length - 1));
+      const cell = box.querySelector<HTMLElement>(`[data-row="${row}"][data-column="${column}"]`);
       if (cell) {
-        focusWanted.current = false;
-        cell.focus({ preventScroll: activeRow >= 0 });
+        wanted.current = null;
+        cell.focus({ preventScroll: row >= 0 });
         // The virtualizer handles vertical movement within the table; one taller than the window moves the page with it.
-        if (activeRow >= 0) cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-        if (activeColumn > 0) revealColumn(cell);
+        if (row >= 0) cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        if (column > 0) revealColumn(cell);
       } else if (tries++ < 5) {
         // The row has been scrolled to but not drawn yet.
         frame = requestAnimationFrame(focus);
@@ -378,40 +394,43 @@ export function DataTable<T>({
     const mod = event.ctrlKey || event.metaKey;
     const target = event.target as HTMLElement;
     if (target.dataset.row === undefined) return;
+    // A key acts on the cell that shows the focus; an arrow pressed while the cell before is still being drawn goes on from that one.
+    const row = Number(target.dataset.row), column = Number(target.dataset.column);
+    const { row: fromRow, column: fromColumn } = wanted.current ?? { row, column };
     switch (event.key) {
       case 'ArrowDown':
-        moveTo(activeRow + 1, activeColumn);
+        moveTo(fromRow + 1, fromColumn);
         break;
       case 'ArrowUp':
-        moveTo(activeRow - 1, activeColumn);
+        moveTo(fromRow - 1, fromColumn);
         break;
       case 'ArrowRight':
-        moveTo(activeRow, activeColumn + 1);
+        moveTo(fromRow, fromColumn + 1);
         break;
       case 'ArrowLeft':
-        moveTo(activeRow, activeColumn - 1);
+        moveTo(fromRow, fromColumn - 1);
         break;
       case 'PageDown':
-        moveTo(Math.max(0, activeRow) + page, activeColumn);
+        moveTo(Math.max(0, fromRow) + page, fromColumn);
         break;
       case 'PageUp':
-        moveTo(Math.max(0, activeRow - page), activeColumn);
+        moveTo(Math.max(0, fromRow - page), fromColumn);
         break;
       case 'Home':
-        moveTo(mod ? 0 : activeRow, 0);
+        moveTo(mod ? 0 : fromRow, 0);
         break;
       case 'End':
-        moveTo(mod ? modelRows.length - 1 : activeRow, shown.length - 1);
+        moveTo(mod ? modelRows.length - 1 : fromRow, shown.length - 1);
         break;
       case 'Enter':
       case ' ': {
-        if (activeRow === HEADER_ROW) {
-          const column = shown[activeColumn];
-          if (column) toggleSort(column, event.shiftKey);
+        if (row === HEADER_ROW) {
+          const sorted = shown[column];
+          if (sorted) toggleSort(sorted, event.shiftKey);
         } else {
-          const row = modelRows[activeRow];
-          if (row && onChoose && (event.key === ' ' || !onSelect)) choose(row.id);
-          else if (row) onSelect?.(row.id, row.original);
+          const at = modelRows[row];
+          if (at && onChoose && (event.key === ' ' || !onSelect)) choose(at.id);
+          else if (at) onSelect?.(at.id, at.original);
         }
         break;
       }
@@ -422,11 +441,11 @@ export function DataTable<T>({
         break;
       case 'c':
       case 'C': {
-        if (!mod || activeRow < 0 || window.getSelection()?.toString()) return;
-        const row = modelRows[activeRow];
-        const column = shown[activeColumn];
-        if (!row || !column) return;
-        copy(display(column, column.value(row.original)), 'Copied the cell');
+        if (!mod || row < 0 || window.getSelection()?.toString()) return;
+        const at = modelRows[row];
+        const copied = shown[column];
+        if (!at || !copied) return;
+        copy(display(copied, copied.value(at.original)), 'Copied the cell');
         break;
       }
       default:
@@ -559,7 +578,7 @@ export function DataTable<T>({
                   tabIndex={(activeRow === HEADER_ROW || !activeDrawn) && activeColumn === c ? 0 : -1}
                   data-row={HEADER_ROW}
                   data-column={c}
-                  onFocus={() => setActive({ row: HEADER_ROW, column: c })}
+                  onFocus={() => arrived(HEADER_ROW, c)}
                   onClick={(event) => toggleSort(column, event.shiftKey)}
                 >
                   <span className={styles.text}>
@@ -610,7 +629,7 @@ export function DataTable<T>({
                       tabIndex={activeRow === item.index && activeColumn === c ? 0 : -1}
                       data-row={item.index}
                       data-column={c}
-                      onFocus={() => setActive({ row: item.index, column: c })}
+                      onFocus={() => arrived(item.index, c)}
                     >
                       {c === 0 && onChoose ? (
                         <span className={cx(styles.box, selected && styles.boxChosen)} aria-hidden="true">

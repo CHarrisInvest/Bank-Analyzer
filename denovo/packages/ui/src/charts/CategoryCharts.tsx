@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { cx } from '../components/cx';
 import { useUi } from '../theme/UiProvider';
 import { typeSizePx } from '../tokens/tokens';
-import { layOut, type Measure } from './axis-labels';
+import { asDrawn, layOut, type Measure } from './axis-labels';
 import { ChartFrame, ChartTooltip, type ChartTable } from './ChartFrame';
 import styles from './charts.module.css';
 
@@ -59,7 +59,7 @@ function useGrownText(): [React.RefObject<HTMLSpanElement>, { readonly size: num
   if (size <= typeSizePx('legend', density) * 1.02) return [ref, null];
   const pen = document.createElement('canvas').getContext('2d'), style = ref.current ? getComputedStyle(ref.current) : null;
   if (pen && style) pen.font = `600 ${style.fontSize} ${style.fontFamily}`;
-  return [ref, { size, measure: (text) => (pen ? pen.measureText(text).width : text.length * size * 0.6) }];
+  return [ref, { size, measure: (text) => (pen ? pen.measureText(asDrawn(text)).width : text.length * size * 0.6) }];
 }
 
 /** The names along the bottom, each over as many lines as it takes, the first one's middle at `x`. */

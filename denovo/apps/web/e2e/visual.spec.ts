@@ -176,7 +176,7 @@ for (const theme of THEMES) {
     await visit(page,'Corporate','Board');
     await page.getByText('Change credit ceiling').click();
     await page.getByLabel('Nonperforming loans (%)').fill('25');
-    await page.getByText(/Excessive delinquency/).scrollIntoViewIfNeeded();
+    await page.getByText(/It would let too many loans fall behind/).scrollIntoViewIfNeeded();
     await shot(page,'corporate-counter',setup);
     await visit(page,'Corporate','Ratings');
     await page.getByText('Request coverage').click();

@@ -1,6 +1,6 @@
 import { BUSINESS_MODELS, CHARTERS, ECONOMIC_VOLATILITIES, LOAN_FAMILIES, MANAGEMENT_STYLES, PLATFORM_TIERS, PLATFORMS, capitalConfig, enforcementConfig, gameConfig, loanProducts, newGameConfig, officesConfig, operationsConfig, playerDefaults, taxConfig, technologyConfig, type BusinessModel, type Charter, type EconomicVolatility, type ManagementStyle, type Platform, type PlatformTier, type Tenure } from '@denovo/config';
 import type { PlanYear } from '@denovo/sim';
-import { Button, DataTable, Field, Figure, Figures, Panel, Seal, Select, Slider, TextField, Under, cx, formatCount, formatMoney, formatMoneyFull, formatNumber, formatPercent, type DataColumn } from '@denovo/ui';
+import { Button, DataTable, Field, Figure, Figures, Panel, Seal, Select, Slider, TextField, Under, cx, formatCount, formatMoney, formatMoneyFull, formatNumber, formatPercent, useUi, type DataColumn } from '@denovo/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { nameProblem, suggestNames, type CountyOption, type GameData } from '../../data/assets';
@@ -114,11 +114,11 @@ const COUNTY_COLUMNS: readonly DataColumn<CountyOption>[] = [
 ];
 
 const ALL_STATES = 'all';
-/** What the window leaves the list of counties with text at its usual size, a hair under it: the bars, the heading and the choice of a state take the rest. */
-const COUNTY_ROOM = 'max(320px, calc(100dvh - 266px))';
+/** What the window leaves the list of counties with text at its usual size, a hair under it: the bars, the heading and the choice of a state take the rest. In a low window it is as tall as the county's figures beside it make it, which goes by the density. */
+const COUNTY_ROOM = { compact: 'max(392px, calc(100dvh - 266px))', comfortable: 'max(438px, calc(100dvh - 266px))', touch: 'max(566px, calc(100dvh - 266px))' };
 
 function CountyStep({ data, selected, onSelect }: { readonly data: GameData; readonly selected: CountyOption; readonly onSelect: (idx: number) => void }) {
-  const [state, setState] = useState(ALL_STATES);
+  const [state, setState] = useState(ALL_STATES), { density } = useUi();
   const rows = useMemo(() => (state === ALL_STATES ? data.counties : data.counties.filter((c) => c.state === state)), [data, state]);
   return (
     <div className={styles.countyStep}>
@@ -136,7 +136,7 @@ function CountyStep({ data, selected, onSelect }: { readonly data: GameData; rea
             filterPlaceholder="Filter counties"
             emptyText="No county matches the filter."
             height="100%"
-            usualHeight={COUNTY_ROOM}
+            usualHeight={COUNTY_ROOM[density]}
           />
         </div>
       </div>

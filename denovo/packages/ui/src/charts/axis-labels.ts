@@ -2,6 +2,9 @@
 
 export type Measure = (text: string) => number;
 
+/** A text as it is to be measured: a chart draws every digit as wide as the widest, which the pen that measures does not. */
+export const asDrawn = (text: string): string => text.replace(/\d/g, '8');
+
 export interface AxisLabels {
   /** One name in how many is written, from `first` on. */
   readonly every: number;

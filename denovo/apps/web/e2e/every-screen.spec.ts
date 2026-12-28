@@ -77,7 +77,7 @@ test('the counties of a new bank, and the headings of its steps', async ({ page 
   await page.getByLabel('Seed').fill('E2E-1');
   await next(page);
   await expect(page.getByRole('grid', { name: 'Counties' })).toBeVisible();
-  for (const [width, height] of [[1280, 800], [1440, 900]] as const) {
+  for (const [width, height] of [[1280, 600], [1280, 680], [1280, 800], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
     const { clientHeight, header, row } = await page.getByRole('grid', { name: 'Counties' }).evaluate((grid) => { const [head, first] = [...grid.querySelectorAll<HTMLElement>('[role="row"]')]; return { clientHeight: grid.clientHeight, header: head?.offsetHeight ?? 0, row: first?.offsetHeight ?? 1 }; });
     const seen = Math.floor((clientHeight - header) / row);
