@@ -925,7 +925,10 @@ function reasonText(change: Pick<ChangeEntry, 'mode' | 'reason'>): string | null
         ? `The bank would last ${now} days of its stress scenario, short of the ${asked} the board asks for.`
         : reason.item === 'concentration'
           ? `${now} of deposits are with the depositors who hold the largest accounts, over the ${asked} the board allows.`
-          : `Liquid assets are ${now} of assets, under the ${asked} the board asks for.`;
+          : value < limit
+            ? `Liquid assets are ${now} of assets, under the ${asked} the board asks for.`
+            : // The rule acts too on what is left once next month's brokered certificates are paid.
+              `Liquid assets would fall under the ${asked} the board asks for once the brokered certificates that come due are paid.`;
     }
     case 'borrowedOvernight':
       return `The bank owed ${formatMoney(value / 100)} overnight: a member of the Home Loan Bank has another lender to turn to.`;

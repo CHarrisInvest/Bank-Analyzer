@@ -1,9 +1,0 @@
-# Last recheck of piece 3 A, after correction round 2
-You are a fresh, independent reviewer. Your copy: SP/side/rv13 (HEAD 2434a8d9; index = all pieces joined, all corrections). Port 5200. The round itself: `git diff a1fbb9e8b19bec028ce76ff804ae3d2e0c8590d9`. The rules of SP/s36/review-P1.md hold (never mend; ONE process at once; grading; copy put back). Read SP/s36/checklist-3.md rows 21 to 25, 30, 31, rv9-report.md, fix8.md, then fx8-handoff.md; docs/spec/26_automation_and_delegation.md §1; OWNER_DECISIONS 9.34.72, 9.34.73. Scripts in SP/s36/rv9, rv6 and fx8 (copy, never edit).
-1. rv9's blocking finding and own cards' ratchet, the title company's and the insurer's: gone? By its scripts and your own natural games.
-2. The rule, term by term, against a model of your own (not fx8's): rounds of head, rule and hand; staffing or the desk alone; orders of one term, several, all as shown; withdrawn; the same month in both orders; a stopped, closing, handed-over, started-again desk; saved and loaded each month; a forecast beside the game. For every service desk, the title company and the insurer. No sound save refused, no term lost, doubled or told wrongly.
-3. The page beside the engine: what the form shows is what is in force; what signing it untouched does; what the change list says of it.
-4. `suspended` and `restarting` of the recorded games differ: is the difference only what the rule asks, month by month? All others and the pins bit for bit the same.
-5. At least 8 deliberate errors in what the round changed; changed tests as strict as before.
-**After you nobody mends**: what is serious goes to the owner, whose other course for row 22 is to leave the rule as it was before this work. So grade exactly: BLOCKING only what harms a player or a save in a state that ordinary play reaches, and say how often and how much; no taste.
-Report SP/s36/rv13-report.md, at most 35 lines. Final message: PASS or FAIL and at most eight lines.

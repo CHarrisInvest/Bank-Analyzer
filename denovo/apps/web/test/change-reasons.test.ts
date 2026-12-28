@@ -1,5 +1,5 @@
 import { feesConfig } from '@denovo/config';
-import type { ChangeEntry, ChangeReason } from '@denovo/sim';
+import { fundingCalls, fundingReason, type ChangeEntry, type ChangeReason, type FundingSignals } from '@denovo/sim';
 import { describe, expect, it } from 'vitest';
 import { changeLine, rateRuleReason } from '../src/labels';
 
@@ -58,6 +58,32 @@ describe('the reason for a change', () => {
     expect([84, 90].map((value) => why('platformAged', { value, limit: 84 }))).toEqual(['The platform is 84 months old, the age the policy refreshes at (84).', 'The platform is 90 months old, past the 84 the policy refreshes at.']);
     expect(why('bankGrown', { value: 50_010_000_000, limit: 50_000_000_000 })).toBe('The bank’s assets, in dollars of its opening, have reached the $500M the house names for it.');
     expect(why('bankGrown', { value: 52_000_000_000, limit: 50_000_000_000 })).toBe('The bank’s assets, $520M in dollars of its opening, are past the $500M the house names for it.');
+  });
+  it('says of liquid assets over the limit what the certificates that come due would take from them, and of those under it where they stand', () => {
+    const rule = { joinHomeLoanBank: true, useNetwork: true, bidForPublicFunds: false }, plan = { order: [{ step: 'brokered' as const, use: true }], brokeredMonths: 12, lot: 100_000 };
+    const quiet: FundingSignals = { liquidityRatio: 0.6, liquidityFloor: 0.46, liquidShort: 0, liquidShortOnceDue: 0, survivalDays: 360, survivalLimit: 90, survivalShort: 0, concentration: 0.1, concentrationLimit: 0.25, borrowedOvernight: 0, member: true, lenderOpen: true, networkOpen: true, inNetwork: false, advanceRoom: 0, certificateRoom: 1e12 };
+    /** What the change list says of the rule's own call, for a bank of $100M with these liquid assets and certificates due next month, in cents. */
+    const line = (liquid: number, due: number, floor = 0.46) => {
+      const assets = 10_000_000_000, short = (of: number, has: number) => Math.max(0, Math.ceil(floor * of - has));
+      const signals = { ...quiet, liquidityFloor: floor, liquidityRatio: liquid / assets, liquidShort: short(assets, liquid), liquidShortOnceDue: short(assets - due, liquid - due) }, reason = fundingReason(fundingCalls(rule, signals, plan).why, signals);
+      return reason && why(reason.code, reason);
+    };
+    const once = 'Liquid assets would fall under the 46% the board asks for once the brokered certificates that come due are paid.';
+    // $46.3M of $100M; with $2M of certificates paid, $44.3M of $98M: 45.2%.
+    expect(line(4_630_000_000, 200_000_000)).toBe(once);
+    // A cent over the limit is over it, and stands at 46% as it is rounded; the limit itself is not under it.
+    expect(line(4_600_000_001, 200_000_000)).toBe(once);
+    expect(line(4_600_000_000, 200_000_000)).toBe(once);
+    expect(line(5_300_000_000, 200_000_000, 0.5275)).toBe('Liquid assets would fall under the 52.75% the board asks for once the brokered certificates that come due are paid.');
+    // Under it already, it is told as it stands, whatever comes due; and with room left once they are paid, the rule does nothing.
+    expect(line(4_570_000_000, 200_000_000)).toBe('Liquid assets are 45.7% of assets, under the 46% the board asks for.');
+    expect(line(4_599_000_000, 0)).toBe('Liquid assets are 45.99% of assets, under the 46% the board asks for.');
+    expect(line(4_900_000_000, 200_000_000)).toBeNull();
+    // The days and the depositors are acted on only where they stand outside.
+    for (const signals of [{ ...quiet, survivalDays: 89, survivalShort: 1 }, { ...quiet, concentration: 0.2501 }]) {
+      const reason = fundingReason(fundingCalls(rule, signals, plan).why, signals);
+      expect(reason && why(reason.code, reason)).toMatch(/^The bank would last 89 days .*, short of the 90 |^25\.01% of deposits .*, over the 25% /);
+    }
   });
   it('tells what was owed overnight in dollars: the engine reports it in cents', () => {
     expect(why('borrowedOvernight', { value: 200_000_000 })).toBe('The bank owed $2.00M overnight: a member of the Home Loan Bank has another lender to turn to.');

@@ -25,6 +25,7 @@ import { boardText, firstCapital, isCompany, laneText, payerOf, reachedText, rea
 import { Closed, Stops } from './LineDetail';
 import { Facts, TermFields, drawUp, type Changes, type TermsProps } from './TermFields';
 import { useArrival } from './use-chosen';
+import { useSettled } from './use-said';
 import { catalogLink, catalogPath, dollars, hasText, isPurchase, lineName, pageLink, reviewName, stageOf, type Business, type BusinessesView, type Line } from './words';
 
 const { routes } = businessesUi;
@@ -412,6 +413,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
   const answer = useView(async (engine) => (way ? { way, proposal: await engine.launchProposal(id, way) } : null), [id, way]);
   const proposal = answer?.way === way ? (answer?.proposal ?? null) : null;
   const changes = (way && drafts[way]) ?? NOTHING;
+  const drawn = JSON.stringify([picked, changes, money]), { settled, settle } = useSettled(drawn);
   const draft = useMemo(() => (proposal ? drawUp(proposal.terms, changes, now.period) : null), [proposal, changes, now.period]);
   const held = draft ? termsHold(draft.terms) : true;
   // Whatever form drew them up, terms better than the usual are not signed.
@@ -441,14 +443,16 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
     setBusy(true);
     const result = await submit({ business: { action: 'launch', id: view.next, month: now.period, terms: sound } }, revision);
     setBusy(false);
-    if (result.ok) onSigned(view.next);
+    if (!result.ok) return;
+    settle(drawn);
+    onSigned(view.next);
   };
   const guidance: GuidanceTopic | undefined = typeof topic === 'string' ? undefined : { what: topic.what, affects: topic.affects, peers: launchForm.peers, ...(topic.risks ? { risks: topic.risks } : {}) };
   // Once it is reckoned, on the terms as drafted: a longer way to full pace serves fewer in the first month.
   const lane = review?.lane ?? proposal?.lane;
   const Family = FAMILY_TERMS[id] ?? TermFields;
   const form: Omit<TermsProps, 'fields'> | null = draft && { terms: draft.terms, changes, problems: draft.problems, now: now.period, set: change, explain: setTopic, ...(lane?.each && 'producers' in draft.terms.route ? { beside: { 'route.producers': laneText(lane, draft.terms.route.producers) } } : {}) };
-  const fields = draft && proposal ? fieldsOf(draft.terms, proposal.terms) : [], drafted = Object.keys(changes).length > 0, unsaved = drafted || money !== null || reached > 0;
+  const fields = draft && proposal ? fieldsOf(draft.terms, proposal.terms) : [], drafted = Object.keys(changes).length > 0, unsaved = !settled && (drafted || money !== null || reached > 0);
   const waiting = <p role="status">Drawing up the terms.</p>;
   return (
     <DecisionPage
