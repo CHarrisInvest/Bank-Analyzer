@@ -14,7 +14,7 @@ jobs:
   # Says which parts were asked for, so that a part nobody wants takes no machine.
   plan:
     runs-on: ubuntu-latest
-    outputs: { tests: '${{ steps.p.outputs.tests }}', plays: '${{ steps.p.outputs.plays }}', chain: '${{ steps.p.outputs.chain }}', steps: '${{ steps.p.outputs.steps }}', play: '${{ steps.p.outputs.play }}', errors: '${{ steps.p.outputs.errors }}', long: '${{ steps.p.outputs.long }}', longs: '${{ steps.p.outputs.longs }}' }
+    outputs: { tests: '${{ steps.p.outputs.tests }}', plays: '${{ steps.p.outputs.plays }}', chain: '${{ steps.p.outputs.chain }}', steps: '${{ steps.p.outputs.steps }}', play: '${{ steps.p.outputs.play }}', errors: '${{ steps.p.outputs.errors }}', long: '${{ steps.p.outputs.long }}', longs: '${{ steps.p.outputs.longs }}', relay: '${{ steps.p.outputs.relay }}' }
     steps:
       - uses: actions/checkout@v7
         with: { sparse-checkout: .github }
@@ -28,6 +28,7 @@ jobs:
           echo "tests=$(cat tests.txt 2>/dev/null || echo yes)" >> "$GITHUB_OUTPUT"
           N=$(grep -c . probes/play.txt 2>/dev/null || echo 0); [ "$N" -gt 12 ] && N=12; [ "$N" -lt 1 ] && N=1
           echo "plays=$(seq 0 $((N-1)) | jq -cs .)" >> "$GITHUB_OUTPUT"
+          echo "relay=$(cat relay.txt 2>/dev/null)" >> "$GITHUB_OUTPUT"
           [ -s long.txt ] && echo long=yes >> "$GITHUB_OUTPUT" || echo long=no >> "$GITHUB_OUTPUT"
           echo "longs=$(cut -f1 long.txt 2>/dev/null | jq -Rcs 'split("\n")|map(select(.!=""))|if length==0 then ["none"] else . end')" >> "$GITHUB_OUTPUT"
           [ -s probes/play.txt ] && echo play=yes >> "$GITHUB_OUTPUT" || echo play=no >> "$GITHUB_OUTPUT"
@@ -135,6 +136,17 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: 'long-${{ matrix.id }}', path: 'denovo/.verify/long-*', include-hidden-files: true, retention-days: 30 }
+  # Prints the kept output of an earlier run's long diagnostics into this job's log.
+  relay:
+    needs: plan
+    if: needs.plan.outputs.relay != ''
+    runs-on: ubuntu-latest
+    permissions: { contents: read, actions: read }
+    steps:
+      - *checkout
+      - uses: actions/download-artifact@v8
+        with: { run-id: '${{ needs.plan.outputs.relay }}', github-token: '${{ github.token }}', pattern: 'long-*', merge-multiple: true, path: denovo/.relay }
+      - run: ls -la .relay && bash ../.github/suite/pack.sh .relay/*
   summary:
     if: always()
     needs: [plan, static, unit, examples, play, errors, chain]
