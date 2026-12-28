@@ -5,7 +5,7 @@ import { Checkbox, Figure, Figures, Panel, cx } from '@denovo/ui';
 import { useEffect, useState } from 'react';
 import { stopOf } from '../../../business-words';
 import { ModeControl } from '../../../components/ModeControl';
-import { NumberField } from '../../../components/NumberField';
+import { asPercent, NumberField } from '../../../components/NumberField';
 import { NOTED } from '../../../components/noted';
 import { TableScroll } from '../../../components/TableScroll';
 import { monthNameAt } from '../../../figures';
@@ -32,13 +32,12 @@ import { asDollars, fill } from './lending-words';
 const words = communityUi;
 type Topic = (typeof COMMUNITY_TOPICS)[number];
 
-/** A name that may take a second line, its number never by itself on it. */
+/** A name that may take a second line, the month it asked in: neither that nor its number stands apart from its word. */
 const named = (name: string) => {
-  const at = name.indexOf(' ');
+  const at = name.indexOf(' of ');
   return (
     <span>
-      {name.slice(0, at + 1)}
-      <span className={styles.whole}>{name.slice(at + 1)}</span>
+      <span className={styles.whole}>{name.slice(0, at)}</span> <span className={styles.whole}>{name.slice(at + 1)}</span>
     </span>
   );
 };
@@ -63,7 +62,7 @@ export function Offers({ view, now, chosen, ahead, refused = false, onChoose }: 
             return (
               <tr key={one.offer}>
                 <th scope="row" className={table.lead}>
-                  {onChoose ? <Checkbox checked={picked} onCheckedChange={(on) => onChoose(one.offer, on)} label={named(offerName(one))} /> : <span className={styles.whole}>{offerName(one)}</span>}
+                  {onChoose ? <Checkbox checked={picked} onCheckedChange={(on) => onChoose(one.offer, on)} label={named(offerName(one))} /> : named(offerName(one))}
                   <span className={styles.what}>{words.kinds[one.kind]}</span>
                 </th>
                 <td className={table.num}>{short(one.part)}</td>
@@ -160,7 +159,7 @@ export function CommunityOrders({ business, now }: FamilyProps) {
                     <NumberField label={words.topics.each.label} prefix="$" value={draft.each ?? asDollars(policy.each)} onChange={(each) => put({ each })} hint={words.terms.each} error={problems.each} />
                   </div>
                   <div onFocusCapture={() => setTopic('spread')}>
-                    <NumberField label={words.topics.spread.label} suffix="%" value={draft.spread ?? String(Math.round(policy.spread * 1e4) / 100)} onChange={(spread) => put({ spread })} hint={words.terms.spread} error={problems.spread} />
+                    <NumberField label={words.topics.spread.label} suffix="%" value={draft.spread ?? asPercent(policy.spread)} onChange={(spread) => put({ spread })} hint={words.terms.spread} error={problems.spread} />
                   </div>
                 </div>
                 <div onFocusCapture={() => setTopic('bounds')}>
@@ -207,7 +206,7 @@ export function Holdings({ view, now }: { readonly view: Pick<CommunityDeskView,
                 return (
                   <tr key={one.id}>
                     <th scope="row" className={table.lead}>
-                      {offerName({ kind: one.kind, offer: one.id })}
+                      {named(offerName({ kind: one.kind, offer: one.id }))}
                       <span className={styles.what}>{`${words.kinds[one.kind]}, since ${monthNameAt(now, one.opened)}`}</span>
                     </th>
                     <td className={table.num}>{short(one.balance)}</td>

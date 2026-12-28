@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { directionOf, formatBps, formatCount, formatFiscalYear, formatMoney, formatMoneyFull, formatMonth, formatMonthShort, formatMultiple, formatNumber, formatPercent, formatQuarter } from '../src/index';
+import { directionOf, formatBps, formatCount, formatFiscalYear, formatMoney, formatMoneyFull, formatMonth, formatMultiple, formatNumber, formatPercent, formatQuarter, formatShareSet } from '../src/index';
+import { monthOnAxis } from '../src/format/format';
 
 describe('money', () => {
   it('uses magnitude suffixes with three significant digits', () => {
@@ -57,6 +58,11 @@ describe('rates, ratios and other numbers', () => {
     expect(formatPercent(0.012, { signed: true, kind: 'ratio' })).toBe('+1.2%');
   });
 
+  it('gives a share somebody set as many decimals as it was given, and two at the most', () => {
+    expect([0.6, 0.095, 0.0945, 0.07, 0.29, 0, 1 / 3, -0.0125].map((value) => formatShareSet(value))).toEqual(['60%', '9.5%', '9.45%', '7%', '29%', '0%', '33.33%', '−1.25%']);
+    expect([0.09, 0.0945].map((value) => formatShareSet(value, 1))).toEqual(['9.0%', '9.45%']);
+  });
+
   it('labels basis points', () => {
     expect(formatBps(0.0025)).toBe('25 bps');
     expect(formatBps(-0.00125, { decimals: 1 })).toBe('−12.5 bps');
@@ -78,7 +84,8 @@ describe('dates', () => {
   it('writes months, quarters and fiscal years as the spec does', () => {
     const july = { year: 2026, month: 7 };
     expect(formatMonth(july)).toBe('July 2026');
-    expect(formatMonthShort(july)).toBe('Jul 2026');
+    // Under a chart's axis alone it is shorter; what is no month stays as it is.
+    expect([formatMonth(july), 'May 2027', 'Q3 2026', '2028', 'May', 'Opening'].map(monthOnAxis)).toEqual(['Jul 2026', 'May 2027', 'Q3 2026', '2028', 'May', 'Opening']);
     expect(formatQuarter(july)).toBe('Q3 2026');
     expect(formatQuarter({ year: 2027, month: 12 })).toBe('Q4 2027');
     expect(formatFiscalYear(july)).toBe('FY2026');

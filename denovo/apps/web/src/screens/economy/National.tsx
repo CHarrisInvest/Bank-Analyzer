@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { TALL_LIST_HEIGHT } from '../../components/table-room';
 import { useView } from '../../state/use-view';
 import styles from './Economy.module.css';
-import { GROUP_LABELS, Guidance, INDICATORS, Unavailable, bps, drivenSentence, monthAfter, monthLabel, monthShortLabel, monthsFrom, note, plain, points, quarterLabel, rate, share } from './shared';
+import { GROUP_LABELS, Guidance, INDICATORS, Unavailable, bps, drivenSentence, monthAfter, monthLabel, monthsFrom, note, plain, points, quarterLabel, rate, share } from './shared';
 
 type Format = (typeof economyUiConfig.indicators)[number]['format'];
 
@@ -49,7 +49,7 @@ function columns(): DataColumn<Row>[] {
     { id: 'label', header: 'Indicator', value: (row) => row.label, width: 270, hideable: false },
     { id: 'group', header: 'Group', value: (row) => row.group, width: 200 },
     { id: 'value', header: 'Latest', kind: 'number', width: 110, value: (row) => row.value, render: (row) => value(row.format, row.value), exportValue: (row) => value(row.format, row.value), description: 'The latest published figure.' },
-    { id: 'asOf', header: 'For', value: (row) => row.asOf.period, render: (row) => monthShortLabel(row.asOf), exportValue: (row) => monthShortLabel(row.asOf), width: 100, description: 'The month the latest figure describes.' },
+    { id: 'asOf', header: 'For', value: (row) => row.asOf.period, render: (row) => monthLabel(row.asOf), exportValue: (row) => monthLabel(row.asOf), width: 136, description: 'The month the latest figure describes.' },
     changeColumn('month', 'Over a month', (row) => row.monthBefore, 'The change from the month before: in points for rates and growth, as a share for amounts.'),
     changeColumn('year', 'Over a year', (row) => row.yearBefore, 'The change from a year before.'),
     { id: 'consensus', header: 'Survey, in a year', kind: 'number', width: 140, value: (row) => row.consensus, render: (row) => value(row.format, row.consensus), exportValue: (row) => value(row.format, row.consensus), description: 'What the consensus survey expects twelve months from now.' },
@@ -153,7 +153,7 @@ export function NationalScreen() {
             <ul className={styles.news}>
               {view.news.slice(0, 6).map((item, i) => (
                 <li key={i}>
-                  <span className={styles.when}>{monthShortLabel(item.when)}</span>
+                  <span className={styles.when}>{monthLabel(item.when)}</span>
                   <span>{newsLine(item)}</span>
                 </li>
               ))}

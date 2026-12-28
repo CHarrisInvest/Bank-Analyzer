@@ -347,10 +347,10 @@ describe('the board', () => {
       expect(row['To beat'], String(row.Judged)).toBe(sum(quarters.map((month) => Math.max(Number(need(targets.find((one) => one.Quarter === month)).Income), Math.round((assets(month) * roa) / 4)))));
     }
     const [last] = rows, paid = rows.find((row) => Number(row.Award) > 0);
-    for (const row of rows) expect(row.Award).toBe(row.Reason === 'Eligible' ? Math.round((Number(row.Earnings) - Number(row['To beat'])) * incentiveShare) : 0);
+    for (const row of rows) expect(row.Award).toBe(row.Reason === 'Earnings were over what the award asks.' ? Math.round((Number(row.Earnings) - Number(row['To beat'])) * incentiveShare) : 0);
     expect([Number(need(paid).Award) > 0, Number(need(last).Earnings) > 0]).toEqual([true, true]);
-    expect(need(tables.awardTables([{ month: 5, months: 6, earnings: 700, hurdle: 600, award: 50, paid: 40, settled: 6, reason: 'Eligible' }] as never)[0]).rows).toEqual([{ Judged: 5, Months: 6, Earnings: 700, 'To beat': 600, Award: 50, Paid: 40, 'Paid in': 6, Reason: 'Eligible' }]);
-    expect(rowsOf(tables.noticeTables(g().events), 'What the board raised')).toEqual(s.governance.events.map((one) => ({ Month: one.month, What: one.message })).toReversed());
+    expect(need(tables.awardTables([{ month: 5, months: 6, earnings: 700, hurdle: 600, award: 50, paid: 40, settled: 6, reason: 'Eligible' }] as never)[0]).rows).toEqual([{ Judged: 5, Months: 6, Earnings: 700, 'To beat': 600, Award: 50, Paid: 40, 'Paid in': 6, Reason: 'Earnings were over what the award asks.' }]);
+    expect(rowsOf(tables.noticeTables(g().events), 'What the board raised')).toEqual(s.governance.events.map((one) => ({ Month: one.month, What: { 'Annual meeting completed. Director slate and compensation supported.': 'The annual meeting backed the directors and their pay.' }[one.message] ?? one.message })).toReversed());
     // A rating was asked for in month 30 and its fee is paid that month and a year later.
     expect(rowsOf(tables.coverageTables(engine.ratings(s).bank.events), 'Ratings asked for and paid')).toEqual([{ Month: 42, What: 'Yearly fee', Amount: engine.ratings(s).annualFee }, { Month: 30, What: 'Yearly fee', Amount: engine.ratings(s).annualFee }, { Month: 30, What: 'Rating asked for', Amount: 0 }]);
   });

@@ -136,6 +136,33 @@ describe('what the engine writes of a business', () => {
     expect(businessChange({ control: 'business.swaps.1', to: 'runoff capacity 0 cents, review true' }).to).toBe('It is winding down.');
     expect(businessChange({ control: 'business.trust.2', to: 'suspended capacity 0 cents' }).to).toBe('It is stopped.');
   });
+  it('tells what came to nothing in a word, or leaves it out, and never counts to 0', () => {
+    const none: readonly (readonly [sentence: string, says: string])[] = [
+      ['baas_sponsor queue 0.00, refused 0.00', 'Sponsor bank: Nobody waits to be served, and nobody was turned away.'],
+      ['abl queue 3.00, refused 0.00', 'Asset-based lending: 3 customers waiting to be served.'],
+      ['treasury queue 0.00, refused 16.20', 'Treasury management: 16 customers turned away.'],
+      ['ria queue 0.00, refused 0.00 — cash short', 'Registered adviser of the holding company: It is short of cash.'],
+      ['merchant queue 4.50, refused 2.00 — cash short', 'Merchant services in the bank: 4.5 customers waiting to be served, 2 turned away. It is short of cash.'],
+      // Less than a tenth of a customer is no nothing.
+      ['treasury queue 0.02, refused 0.00', 'Treasury management: Fewer than 0.1 customers waiting to be served.'],
+      ['treasury hiring → 1 producers, standard, intake room 0.00', 'Treasury management: No room for new customers. It aims at 1 person to bring in business, at the usual price. It is hiring.'],
+      ['Wealth Service interrupted. 0.00 mandates, score 62.90, fees 0 cents', 'Wealth management: Service was interrupted. It has no clients.'],
+      ['Trust 0.00 mandates, 0 client cents, reversals 0', 'Trust department: It has no clients.'],
+      ['Agent cards activated 0.00, compensation 0 cents', 'Agent card program: No new cards in use.'],
+      ['Agency placed 0 cents, renewals 0.00, refunds 0 cents, complaints 0.00', 'Insurance agency: No premium placed and no policy renewed.'],
+      ['Agency placed 30 cents, renewals 0.00, refunds 0 cents, complaints 0.00', 'Insurance agency: $0.30 of premium placed.'],
+      ['investmentBank #5 Worked 0 mandates: bought 0 cents, placed 0 as agent. Sales closed 1, fallen through 0. Fees 130000000, kept 0. Trading 0 cents.', 'Investment bank: 1 company sold. $1.30M of fees.'],
+      ['muniDealer #1 Closed 2 issues for 300000000 cents, fee 2000000, kept 0. Trading 0 cents.', 'Municipal dealer in the bank: 2 issues of $3.00M closed for $20.0K of fees.'],
+      ['syndications #9 Led 0 credits, placed 0 cents for a fee of 0. Participants lost 500000 and took 0 in kind.', 'Syndications: $5.00K lost by the other banks.'],
+      ['The rule proposes nothing: suspended. Proposes 0 of 0 parts on offer for 0 cents. The player signed 0, of which 0 outside the rule. The rule advises: nothing is bought without the player’s order.', 'Syndications: The rule proposes nothing. It is stopped. No parts are on offer. You signed for none. The rule only advises.'],
+    ];
+    for (const [sentence, says] of none) expect.soft(eventText(sentence)).toBe(says);
+  });
+  it('names whoever asked a desk by its kind and the month it asked in', () => {
+    // 14001 is the first that asked for month 14 of the game, September 2027; 12003 the third of July 2027.
+    expect(eventText('cdc #7 Took community development fund 14001, housing tax credit fund 14004. Paid out 5000000 cents.')).toMatch(/: Took community development fund 1 of September 2027, housing tax credit fund 4 of September 2027\. Paid out \$50\.0K\.$/);
+    expect(businessChange({ control: 'business.underwriting.1', to: 'Inside the player’s bounds. Signed municipal issuer 12003 for 300000000 cents (order)' }).to).toBe('It works inside your bounds. It signed municipal issuer 3 of July 2027 for $3.00M (your order).');
+  });
   it('says what each sum of a processor’s client banks was paid for', () => {
     expect(eventText('processing #1 Client bank 3 was given notice as the business closes 4302756 cents. Client bank 1 was given notice as the business closes. Client bank 2 gave notice in the downturn 100000 cents. Client bank 4 failed, bills lost. Client bank 5 failed, bills lost 200000 cents. Client bank 6 conversion slipped a month 300000 cents')).toBe(
       'Processing for other banks: Client bank 3 was given notice as the business closes, and its deposit of $43.0K went back. Client bank 1 was given notice as the business closes. Client bank 2 gave notice in the downturn and has left, owing $1.00K for the months it had signed for. Client bank 4 failed. Client bank 5 failed, bills lost $2.00K. Client bank 6 conversion slipped a month, at a cost of $3.00K.',
@@ -173,7 +200,7 @@ describe('the month’s change list', () => {
   it('names a business by its line wherever its control does', () => {
     for (const { id } of authority.profiles) for (const control of [`business.${id}`, `business.${id}.service`]) expect(businessChange({ control, to: 'runoff' }).what, control).toMatch(new RegExp(`^${businessesUi.lines[id]?.name}`));
     expect(businessChange({ control: 'business.trust', to: 'trust #4 runoff' }).what).toBe('Trust department');
-    expect(businessChange({ control: 'business.trust.2', to: 'Hiring capacity 0 cents' })).toEqual({ what: 'Securitization desk', from: null, to: 'Room to sell $0 of loans. Nobody has been hired for it yet.' });
+    expect(businessChange({ control: 'business.trust.2', to: 'Hiring capacity 0 cents' })).toEqual({ what: 'Securitization desk', from: null, to: 'No room to sell loans. Nobody has been hired for it yet.' });
     expect(isBusinessChange({ control: 'depositRate.savings' })).toBe(false);
   });
 

@@ -4,7 +4,7 @@ import type { InsurerView, MonthRef } from '@denovo/sim';
 import { Button, Checkbox, Field, Figure, Figures, Panel, Select, cx } from '@denovo/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ModeControl } from '../../../components/ModeControl';
-import { asPercent, NumberField } from '../../../components/NumberField';
+import { asPercent, NumberField, readPercent } from '../../../components/NumberField';
 import { NOTED } from '../../../components/noted';
 import { TableScroll } from '../../../components/TableScroll';
 import { useCountyNames } from '../../../data/county-names';
@@ -148,7 +148,7 @@ export function InsurerOrders({ business, now }: FamilyProps) {
   const offer = offers.find((one) => one.reinsurer === who && one.retention === layer?.retention && one.limit === layer.limit);
 
   const terms = view?.policy && view.handed ? draftTerms(view.policy, view.handed, draft) : null, bar = rows?.find((one) => one.id === business.id)?.takes.mode ?? null;
-  const placed = able.find((one) => String(one.id) === agency) ?? appointed ?? able[0], portion = part ?? asPercent(placed && placed.share > 0 ? placed.share : 0.5), given = /^\d*\.?\d+%?$/.test(portion.trim()) && parseFloat(portion) <= 100 ? Math.round(parseFloat(portion) * 10) / 1000 : null;
+  const placed = able.find((one) => String(one.id) === agency) ?? appointed ?? able[0], portion = part ?? asPercent(placed && placed.share > 0 ? placed.share : 0.5), given = readPercent(portion.replace(/%\s*$/, ''), { min: 0, max: 100 });
   let problem: string | null = null, order: Order | null = null;
   if (view && kind === 'terms' && terms) {
     problem = Object.values(terms.problems)[0] ?? (terms.policy.mode !== view.policy?.mode ? bar : null);

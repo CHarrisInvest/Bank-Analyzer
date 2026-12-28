@@ -1,4 +1,5 @@
 /** The records behind Corporate's pages as tables, every figure with its name and unit (`ui/corporate-records.json`; Stage 35, F1b). They took the place of the engine's data printed as it is kept, in cents. Pure: the amounts are the engine's. */
+import { companyText } from '../../business-words';
 import { coaConfig, corporateRecordsUi, ratings, trading } from '@denovo/config';
 import type { Engine } from '@denovo/sim';
 import { formatMoneyFull, formatMultiple } from '@denovo/ui';
@@ -200,7 +201,7 @@ export const decisionTables = (orders: Finance['orders']): ReportTable[] => [{
   title: 'Terms of each financing decision', units: { ...units('date', 'Asked for in'), ...PRICED },
   rows: orders.toReversed().map((o) => ({ Order: o.id, Instruction: coded(o.command.action), Kind: 'kind' in o.command ? coded(o.command.kind) : '', Rate: 'rate' in o.command ? coded(o.command.rate) : '', Months: 'months' in o.command ? o.command.months : null, 'Asked for in': o.filed, 'Asked for': o.command.amount, ...priced(o.quote), 'Other bank': o.bond?.name ?? '' })),
 }];
-export const serviceTables = (events: Finance['events']): ReportTable[] => [{ title: 'What happened to each contract', units: { Month: 'date' }, rows: events.toReversed().map((e) => ({ Month: e.month, Contract: e.id, What: e.detail.replace(/^(\w+) (settled|denied)\b/, (_, code: string, end: string) => `${coded(code)} ${end}`) })) }];
+export const serviceTables = (events: Finance['events']): ReportTable[] => [{ title: 'What happened to each contract', units: { Month: 'date' }, wide: { What: 480 }, rows: events.toReversed().map((e) => ({ Month: e.month, Contract: e.id, What: companyText(e.detail) })) }];
 const ACCOUNTS = new Map(coaConfig.accounts.map((a) => [a.code, a.name]));
 const accountName = (code: string): string => ACCOUNTS.get(code) ?? code;
 export const journalTables = (rows: Finance['postings']): ReportTable[] => [{ title: 'What each contract booked', units: { Month: 'date', Amount: 'money' }, rows: rows.toReversed().map((p) => ({ Month: p.month, Contract: p.id, 'Debited to': accountName(p.debit), 'Credited to': accountName(p.credit), Amount: p.amount })) }];
@@ -213,8 +214,8 @@ export const bridgeTables = (row: Path): ReportTable[] => [
   { title: 'When the holding company’s debt must be down', units: units('date', 'Owed since', 'Down by', 'Repaid by'), rows: row.debt && (row.debt.excessive || row.debt.late) ? [{ 'Owed since': row.debt.since, 'Down by': row.debt.reduceBy, 'Repaid by': row.debt.retireBy, Late: yes(row.debt.late) }] : [] },
 ];
 export const pendingTables = ({ authorized, instruments }: Pick<Plan['options'], 'authorized' | 'instruments'>): ReportTable[] => [
-  { title: 'Common orders waiting', units: { Settles: 'date', ...units('money', 'Price', 'Least') }, rows: authorized.map((o) => ({ Action: act(o.terms.action), Issuer: who(o.terms.issuer), Shares: o.terms.shares, Price: o.terms.price, Least: o.terms.minimum, Settles: o.terms.settle, Review: o.clearance === null ? '' : coded(o.clearance), Reason: o.reason })) },
-  { title: 'Financing waiting', units: { ...units('date', 'Asked for in', 'Due'), ...units('money', 'Amount') }, rows: instruments.map((o) => ({ Order: o.id, Instruction: coded(o.command.action), Issuer: who(o.command.entity), 'Asked for in': o.filed, Due: o.due, Amount: o.command.amount, Status: coded(o.status), Reason: o.reason })) },
+  { title: 'Common orders waiting', wide: { Reason: 420 }, units: { Settles: 'date', ...units('money', 'Price', 'Least') }, rows: authorized.map((o) => ({ Action: act(o.terms.action), Issuer: who(o.terms.issuer), Shares: o.terms.shares, Price: o.terms.price, Least: o.terms.minimum, Settles: o.terms.settle, Review: o.clearance === null ? '' : coded(o.clearance), Reason: companyText(o.reason) })) },
+  { title: 'Financing waiting', wide: { Reason: 420 }, units: { ...units('date', 'Asked for in', 'Due'), ...units('money', 'Amount') }, rows: instruments.map((o) => ({ Order: o.id, Instruction: coded(o.command.action), Issuer: who(o.command.entity), 'Asked for in': o.filed, Due: o.due, Amount: o.command.amount, Status: coded(o.status), Reason: companyText(o.reason) })) },
 ];
 export const indicationTables = (common: Plan['options']['common']): ReportTable[] => [{
   title: 'What common stock might fetch', units: { ...units('money', 'Price of a share', 'Value of all shares'), ...units('percent', 'Discount', 'Fees') },
@@ -267,5 +268,5 @@ export const quarterTables = (quarters: Governance['quarters']): ReportTable[] =
     { title: 'Against plan and other banks', units: { Quarter: 'date', ...units('money', 'Assets', 'Planned assets', 'Expenses', 'Planned expenses', 'Book value', 'Paid out'), ...units('percent', 'Return on assets of banks like it', 'Equity of banks like it') }, wide: { 'Return on assets of banks like it': 270, 'Equity of banks like it': 200 }, rows: all.map((q) => ({ Quarter: q.month, Assets: q.assets, 'Planned assets': q.target.assets, Expenses: q.expenses, 'Planned expenses': q.target.expenses, 'Book value': q.book, 'Paid out': q.distributions, 'Banks like it': q.peers?.count ?? null, 'Return on assets of banks like it': q.peers?.roa ?? null, 'Equity of banks like it': q.peers?.equity ?? null, 'Findings open': q.findings })) },
   ];
 };
-export const awardTables = (rows: Governance['evaluations']): ReportTable[] => [{ title: 'Your awards by year', units: { ...units('date', 'Judged', 'Paid in'), ...units('money', 'Earnings', 'To beat', 'Award', 'Paid') }, rows: rows.toReversed().map((e) => ({ Judged: e.month, Months: e.months, Earnings: e.earnings, 'To beat': e.hurdle, Award: e.award, Paid: e.paid, 'Paid in': e.settled, Reason: e.reason })) }];
-export const noticeTables = (events: Governance['events']): ReportTable[] => [{ title: 'What the board raised', units: { Month: 'date' }, rows: events.toReversed().map((e) => ({ Month: e.month, What: e.message })) }];
+export const awardTables = (rows: Governance['evaluations']): ReportTable[] => [{ title: 'Your awards by year', wide: { Reason: 420 }, units: { ...units('date', 'Judged', 'Paid in'), ...units('money', 'Earnings', 'To beat', 'Award', 'Paid') }, rows: rows.toReversed().map((e) => ({ Judged: e.month, Months: e.months, Earnings: e.earnings, 'To beat': e.hurdle, Award: e.award, Paid: e.paid, 'Paid in': e.settled, Reason: companyText(e.reason) })) }];
+export const noticeTables = (events: Governance['events']): ReportTable[] => [{ title: 'What the board raised', units: { Month: 'date' }, wide: { What: 480 }, rows: events.toReversed().map((e) => ({ Month: e.month, What: companyText(e.message) })) }];

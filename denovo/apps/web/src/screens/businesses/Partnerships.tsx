@@ -3,7 +3,7 @@ import { bankConfig, bidFor, declineProgram, partnershipsUi, renewAgreement, ren
 import type { AgreementRow, MonthRef, OfferRow, PartnershipsView, ProgramProposal } from '@denovo/sim';
 import { Button, Panel, cx, SubHeading } from '@denovo/ui';
 import { useState, type ReactNode } from 'react';
-import { NumberField, readPercent } from '../../components/NumberField';
+import { NumberField, asPercent, readPercent } from '../../components/NumberField';
 import { SignedOrders, Withdrawn } from '../../components/SignedOrders';
 import { termText } from '../../figures';
 import { monthName } from '../../labels';
@@ -76,7 +76,7 @@ const LEAST_FEE = bankConfig.baas.fees.discount;
 export function ProgramForm({ proposal, sign, onSigned, draw }: { readonly proposal: ProgramProposal; readonly sign: string; readonly onSigned: () => void; readonly draw: typeof bidFor | typeof renewProgram }) {
   const { proposed, ceiling, minimum, order } = proposal;
   const [fee, setFee] = useState((proposed.fee / 100).toFixed(2));
-  const [part, setPart] = useState(String(Math.round(proposed.share * 10_000) / 100));
+  const [part, setPart] = useState(asPercent(proposed.share));
   const cents = Math.round(Number(fee.replace(/[\s$]/g, '')) * 100), feeHolds = fee.trim() !== '' && Number.isFinite(cents) && cents >= LEAST_FEE && cents <= ceiling;
   const share = readPercent(part, { min: Math.round(minimum * 10_000) / 100, max: 100 });
   const feeRange = `${feeText(LEAST_FEE)} to ${feeText(ceiling)}`, partRange = `${percentText(minimum)} to 100%`;

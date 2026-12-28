@@ -4,6 +4,7 @@ import type { BreakEvenRow, IssueRoom, IssuesCounted, LaunchProposal, MonthAhead
 import { formatMoney, formatPercent } from '@denovo/ui';
 import { why } from '../../../business-words';
 import { monthNameAt, share, termText } from '../../../figures';
+import { askedIn } from '../../../game-months';
 import type { FamilyFigure } from '../FamilyFigures';
 import { distanceShort } from '../health-words';
 
@@ -15,7 +16,7 @@ const count = (value: number): string => value.toLocaleString('en-US', { maximum
 export const feeRate = (value: number): string => formatPercent(value, { kind: 'ratio', decimals: 2 });
 
 /** A client keeps the number the change list calls it by: it has no other name. */
-export const clientName = (line: string, issuer: number): string => words.clients[deskKind(line)].replace('{number}', String(issuer));
+export const clientName = (line: string, issuer: number): string => words.clients[deskKind(line)].replace('{number}', askedIn(issuer));
 type Asked = Pick<UnderwritingOffer, 'kind' | 'security' | 'months'>;
 /** What a client asks for, with how long it runs: "Revenue bonds, 10 years". */
 export function workText({ kind, security, months }: Asked): string {

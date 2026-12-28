@@ -13,7 +13,7 @@ async function look(page: Page, name: string) { if (process.env['DENOVO_LOOK']) 
 test('a line that is over waits for a service of it, leads to that one, and is open once it is closed too', async ({ page }) => {
   const game = await openBusinesses(page, 'twice'), treasury = nameOf('treasury'), box = game.businesses.cases.find((one) => one.terms.line === 'lockbox')?.id ?? 0;
   await goToBusiness(page, game, 'treasury');
-  await expect(region(page, 'What became of it')).toContainText('It has wound down, and nothing is left of it. The line may be started again, as a new proposal, once every service that worked through it is closed too.');
+  await expect(region(page, 'What became of it')).toContainText('It has wound down, and nothing is left of it. The line cannot be proposed now. The business the bank had in this line is over, but a service that worked through it is not.');
   await plain(page);
   await look(page, 'treasury-over');
   await go(page, 'businesses/catalog?line=treasury');

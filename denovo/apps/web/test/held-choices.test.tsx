@@ -31,9 +31,9 @@ describe('a record table of Corporate', () => {
     renderToStaticMarkup(<Grid title="Records" rows={[row]} units={{ Month: 'date', Amount: 'money', Share: 'percent' }} totals={['Amount']} />);
     const { columns } = given.last as DataTableProps<Row>, written = columns.map((column) => [column.header, column.unit ?? '', column.format?.(column.value(row)) ?? String(column.value(row))]);
     // Month 25 is 25 after July 2026: August 2028.
-    expect(written).toEqual([['Owner', '', 'Institutions'], ['Month', '', 'Aug 2028'], ['Amount', '$', '$123,456.78'], ['Share', '%', '6.25%'], ['Shares', '', '1500']]);
+    expect(written).toEqual([['Owner', '', 'Institutions'], ['Month', '', 'August 2028'], ['Amount', '$', '$123,456.78'], ['Share', '%', '6.25%'], ['Shares', '', '1500']]);
     // A file has the same in the unit over it, and the sum is of what is a sum.
-    expect(columns.map((column) => column.exportValue?.(row) ?? column.value(row))).toEqual(['Institutions', 'Aug 2028', 123_456.78, 6.25, 1500]);
+    expect(columns.map((column) => column.exportValue?.(row) ?? column.value(row))).toEqual(['Institutions', 'August 2028', 123_456.78, 6.25, 1500]);
     expect(columns.flatMap((column) => (column.total === undefined ? [] : [column.id]))).toEqual(['Amount']);
   });
 });

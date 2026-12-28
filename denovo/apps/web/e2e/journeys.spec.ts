@@ -356,7 +356,8 @@ test('takes back a change made to several businesses at once: each has the terms
     if ((await changes.count()) > 0) await page.keyboard.press('Escape');
     await expect(changes).toHaveCount(0, { timeout: 500 });
   }).toPass({ timeout: 5_000 });
-  expect(await Promise.all(both.map((line) => row(line).innerText()))).toEqual(before);
+  // The list is drawn anew a moment after the last order has gone.
+  await expect.poll(() => Promise.all(both.map((line) => row(line).innerText()))).toEqual(before);
 });
 
 test('a company its state takes over: every screen says so, it asks for nothing more, and nothing comes home from it', async ({ page }) => {
@@ -432,7 +433,7 @@ test('a review refused in the month its answer falls due: every screen that told
   await expect(stands(page)).toContainText('Refused');
   const became = region(page, 'What became of it');
   await expect(became).toContainText(`turned it down in ${due}.`);
-  const paid = /Filing it cost (\$[\d,]+)/.exec(await became.innerText())?.[1] ?? '', again = /from ([A-Z][a-z]+ 20\d\d)/.exec(await became.innerText())?.[1] ?? '';
+  const paid = /Filing it cost (\$[\d,]+)/.exec(await became.innerText())?.[1] ?? '', again = /before ([A-Z][a-z]+ 20\d\d)/.exec(await became.innerText())?.[1] ?? '';
   await expect(orders(page)).toHaveCount(0);
   await plain(page);
   await go(page, 'risk/applications');

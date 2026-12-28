@@ -271,7 +271,7 @@ for (const theme of THEMES) {
 
     await visit(page, 'Bank');
     await shot(page, 'balance-sheet', setup);
-    await page.getByRole('button', { name: /^Interest-bearing balances at the Federal Reserve, Oct 2026/ }).click();
+    await page.getByRole('button', { name: /^Interest-bearing balances at the Federal Reserve, October 2026/ }).click();
     await expect(page.getByRole('dialog').getByRole('table')).toBeVisible();
     await shot(page, 'ledger-entries', setup);
     await page.keyboard.press('Escape');

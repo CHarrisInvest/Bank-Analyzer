@@ -2,7 +2,7 @@ import type { FedView } from '@denovo/sim';
 import { Figure, Figures, Gauge, Panel, TimeSeriesChart } from '@denovo/ui';
 import { useView } from '../../state/use-view';
 import styles from './Economy.module.css';
-import { Guidance, MONTH_NAMES, Unavailable, bps, monthLabel, monthShortLabel, monthsFrom, note, points, rate, share } from './shared';
+import { Guidance, MONTH_NAMES, Unavailable, bps, monthLabel, monthsFrom, note, points, rate, share } from './shared';
 
 /** The lean in words: the gauge never speaks by position alone. */
 function toneReading(tone: number): string {
@@ -105,7 +105,7 @@ export function FedScreen() {
             <ul className={styles.news}>
               {view.decisions.slice(0, 10).map((decision, i) => (
                 <li key={i}>
-                  <span className={styles.when}>{monthShortLabel(decision.when)}</span>
+                  <span className={styles.when}>{monthLabel(decision.when)}</span>
                   <span>
                     {decision.to > decision.from ? 'Raised' : 'Cut'} {bps(Math.abs(decision.to - decision.from)).replace('+', '')}, to {rate(decision.to)} to {rate(decision.to + (view.range.upper - view.range.lower))}
                     {decision.emergency ? ', between meetings' : ''}

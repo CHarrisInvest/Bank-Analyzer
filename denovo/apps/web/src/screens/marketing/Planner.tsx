@@ -13,7 +13,7 @@ import { NOTED } from '../../components/noted';
 import { RuleStatus } from '../../components/PolicyPanel';
 import { useCountyNames } from '../../data/county-names';
 import type { NetworkScreen } from '../../engine/api';
-import { monthShortAt, share } from '../../figures';
+import { monthNameAt, share } from '../../figures';
 import { MARKETING_CHANNEL_NAMES, MARKETING_ROLE_NAMES, MARKETING_TARGET_NAMES } from '../../labels';
 import { useGame } from '../../state/game';
 import { useDecision, useDraft, useTopics, useWhoDecides } from '../../state/use-decision';
@@ -97,7 +97,7 @@ function PlannerEditor({ decisions, network }: { readonly decisions: DecisionsVi
 
   const setLine = (at: number, change: Partial<LineDraft>) => setDraft((d) => ({ ...d, lines: lines.map((line, i) => (i === at ? { ...line, ...change } : line)) }));
   const counties = [...new Set([...(network?.counties.map((c) => c.county) ?? []), ...own.focus])];
-  const monthOptions = (open: string) => [{ value: OPEN, label: open }, ...Array.from({ length: AHEAD }, (_, k) => ({ value: String(now.period + k), label: monthShortAt(now, now.period + k) }))];
+  const monthOptions = (open: string) => [{ value: OPEN, label: open }, ...Array.from({ length: AHEAD }, (_, k) => ({ value: String(now.period + k), label: monthNameAt(now, now.period + k) }))];
   const monthly = read.reduce((total, entry) => total + (entry.line?.monthly ?? 0), 0);
   /** Lines that spend the simple settings' budget as its emphasis would: each channel of it aimed at what it fits best. */
   const fromSimple = (): LineDraft[] => {
@@ -204,8 +204,8 @@ function PlannerEditor({ decisions, network }: { readonly decisions: DecisionsVi
                           countyName(Number(line.county))
                         )}
                       </td>
-                      <td>{byHand ? <Select aria-label={`${n}: first month`} value={line.from} onValueChange={(from) => setLine(i, { from })} options={monthOptions('Now')} /> : line.from === OPEN ? 'Now' : monthShortAt(now, Number(line.from))}</td>
-                      <td>{byHand ? <Select aria-label={`${n}: last month`} value={line.to} onValueChange={(to) => setLine(i, { to })} options={monthOptions('No end')} /> : line.to === OPEN ? 'No end' : monthShortAt(now, Number(line.to))}</td>
+                      <td>{byHand ? <Select aria-label={`${n}: first month`} value={line.from} onValueChange={(from) => setLine(i, { from })} options={monthOptions('Now')} /> : line.from === OPEN ? 'Now' : monthNameAt(now, Number(line.from))}</td>
+                      <td>{byHand ? <Select aria-label={`${n}: last month`} value={line.to} onValueChange={(to) => setLine(i, { to })} options={monthOptions('No end')} /> : line.to === OPEN ? 'No end' : monthNameAt(now, Number(line.to))}</td>
                       <td>
                         {byHand ? (
                           <Button variant="quiet" aria-label={`Remove line ${String(i + 1)}`} onClick={() => setDraft((d) => ({ ...d, lines: lines.filter((_, at) => at !== i) }))}>
@@ -336,7 +336,7 @@ function CampaignsEditor({ view, decisions }: { readonly view: MarketingView; re
           <Figures className={NOTED}>
             {campaigns.map((line, i) => (
               <Figure key={i} label={`${MARKETING_CHANNEL_NAMES[line.channel] ?? line.channel}, ${line.target ? (MARKETING_TARGET_NAMES[line.target] ?? line.target).toLowerCase() : 'the bank’s own customers'}`} value={`${formatMoney(line.monthly)} a month`}>
-                <span>{`${line.from >= 0 ? monthShortAt(now, line.from) : 'Now'} to ${line.to >= 0 ? monthShortAt(now, line.to) : 'no end'}`}</span>
+                <span>{`${line.from >= 0 ? monthNameAt(now, line.from) : 'Now'} to ${line.to >= 0 ? monthNameAt(now, line.to) : 'no end'}`}</span>
               </Figure>
             ))}
           </Figures>

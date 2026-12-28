@@ -6,7 +6,7 @@
 import { bankConfig, businessesUi, homeUi, type ControlMode, type DecisionArea } from '@denovo/config';
 import type { DecisionPatch, DeskTerms, MonthRef, PayIn, TermsPlan } from '@denovo/sim';
 import { formatMoneyFull } from '@denovo/ui/format';
-import { plain, tell } from './business-words';
+import { companyText, tell } from './business-words';
 import { monthNameAt } from './figures';
 import type { EngineApi, NamedAlert } from './engine/api';
 import { alertText, AREA_NAMES } from './labels';
@@ -16,7 +16,6 @@ const words = homeUi, ENDING = Object.values(businessesUi.ending);
 const fill = (text: string, values: Readonly<Record<string, string>>): string => text.replace(/\{([a-z]+)\}/g, (all, key: string) => values[key] ?? all);
 const capital = (text: string): string => text.replace(/^./, (first) => first.toUpperCase());
 const lowered = (text: string): string => text.replace(/^./, (first) => first.toLowerCase());
-const ended = (text: string): string => (text === '' || /[.!?]$/.test(text) ? text : `${text}.`);
 
 /* ---- what waits, and what is dated ---- */
 
@@ -121,7 +120,7 @@ export const outcomeOf = ({ decision, accepted, withdrawn, about = [] }: Pick<Mi
 export function minuteText({ kind, decision, reason, accepted, withdrawn, about = [] }: Minute): string {
   const { board } = words, what = proposedText({ kind, about }), known = board.reasons.find((one) => one.code === reason);
   const says = fill(board[outcomeOf({ decision, accepted, withdrawn, about })], { what });
-  return withdrawn ? says : [says, known ? known.says : ended(capital(plain(reason)))].filter(Boolean).join(' ');
+  return withdrawn ? says : [says, known ? known.says : companyText(reason)].filter(Boolean).join(' ');
 }
 /** One minute of the board's own record: what was put to it, what came of it in a few words, and Home's sentence of it. */
 export function minuteRow({ proposal: { kind }, decision, reason, accepted, withdrawn, about, holds }: Omit<Minute, 'kind' | 'about'> & { /** The board's approval still stands, and what it was given for waits for it. */ readonly holds: boolean; readonly proposal: Pick<Minute, 'kind'>; readonly about: Decision['about'] }): { readonly asked: string; readonly outcome: string; readonly says: string; /** On what an approval holds, while it does. */ readonly again: string | null } {
@@ -142,7 +141,7 @@ const companyOf = (entity: number | string | null | undefined): string => (entit
 const statusText = (status: string): string => words.company.status[status] ?? (words.company.status.other as string);
 /** A key of the engine's as words: "exchangeOffer" is "exchange offer". */
 export const keyText = (key: string): string => key.replace(/_|(?=[A-Z])/g, ' ').toLowerCase();
-const because = (reason: string | null | undefined): string => (reason ? ` ${ended(capital(plain(reason)))}` : '');
+const because = (reason: string | null | undefined): string => (reason ? ` ${companyText(reason)}` : '');
 
 export interface CompanyLine {
   readonly says: string;

@@ -37,6 +37,8 @@ export interface LastClose {
   /** Whether the bank's systems and its compliance programs carry it; null for a line that does not ask. */
   readonly systems: boolean | null;
   readonly compliance: boolean | null;
+  /** What had stopped its work in that month, where its line keeps that and no reason: the head office was shut, a company it relies on was down, or an incident of the bank's own. */
+  readonly halted?: 'headOffice' | 'company' | 'incident';
 }
 export interface Standing {
   readonly bars: readonly string[];
@@ -86,6 +88,16 @@ interface Close {
   readonly unpaid?: number;
   readonly technology?: boolean;
   readonly compliance?: boolean;
+  readonly cards?: { readonly disrupted: boolean };
+  readonly issuing?: { readonly disrupted: boolean };
+  readonly agency?: { readonly inputs?: { readonly interrupted: boolean } };
+  readonly trust?: { readonly inputs?: { readonly incident: boolean } };
+  readonly wealth?: { readonly inputs?: { readonly incident: boolean } };
+}
+/** The desks that share the service desks' books write down that a month was interrupted, and by what the shocks of that month say: they are kept until their month is over. */
+function haltedBy(state: GameState, id: number, { month, cards, issuing, agency, trust, wealth }: Close): Pick<LastClose, 'halted'> {
+  if (!(cards?.disrupted || issuing?.disrupted || agency?.inputs?.interrupted || trust?.inputs?.incident || wealth?.inputs?.incident)) return {};
+  return { halted: downFor(state, id, month).length > 0 ? 'company' : stopped(state, id, month) ? 'headOffice' : 'incident' };
 }
 
 /**
@@ -113,6 +125,7 @@ function lastClose(catalog: Catalog, state: GameState, c: BusinessCase): LastClo
     unpaid: close.unpaid ?? 0,
     systems: close.technology ?? null,
     compliance: close.compliance ?? null,
+    ...haltedBy(state, id, close),
   };
 }
 

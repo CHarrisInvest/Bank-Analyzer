@@ -2,7 +2,7 @@
 import { bankConfig, companiesLike, companyKey, swapsUi, tiersConfig, type SwapOrder } from '@denovo/config';
 import type { MonthAhead, MonthRef, SwapLoan, SwapMonth, SwapPairRow, SwapsView } from '@denovo/sim';
 import { why } from '../../../business-words';
-import { readPercent } from '../../../components/NumberField';
+import { asPercent, readPercent } from '../../../components/NumberField';
 import type { FamilyFigure } from '../FamilyFigures';
 import { nameOf } from '../partnership-words';
 import { count, rowsOf, short } from './rows';
@@ -34,12 +34,12 @@ export function planSwaps(view: Pick<SwapsView, 'id' | 'dealer' | 'most' | 'loan
 }
 export interface TermsDraft { readonly mode?: SwapPolicy['mode']; readonly fee?: string; readonly utilization?: string; readonly review?: boolean }
 const typed = (value: number, places = 100): string => String(Math.round(value * 100 * places) / places);
-export const shownFee = (fee: number): string => typed(fee);
+export const shownFee = (fee: number): string => asPercent(fee);
 export function planTerms(policy: SwapPolicy, draft: TermsDraft): { readonly policy: SwapPolicy; readonly problems: { readonly fee?: string; readonly utilization?: string } } {
   const fee = draft.fee === undefined ? policy.fee : readPercent(draft.fee, { min: FEES.least * 100, max: FEES.most * 100 }), utilization = draft.utilization === undefined ? policy.utilization : readPercent(draft.utilization, { min: 0, max: 100 });
   return {
     policy: { mode: draft.mode ?? policy.mode, fee: fee ?? policy.fee, utilization: utilization ?? policy.utilization, review: draft.review ?? policy.review, override: false },
-    problems: { ...(fee === null ? { fee: `Enter a figure from ${typed(FEES.least)}% to ${typed(FEES.most)}%, the usual fee.` } : {}), ...(utilization === null ? { utilization: 'Enter a figure from 0% to 100%.' } : {}) },
+    problems: { ...(fee === null ? { fee: `Enter a figure from ${asPercent(FEES.least)}% to ${asPercent(FEES.most)}%, the usual fee.` } : {}), ...(utilization === null ? { utilization: 'Enter a figure from 0% to 100%.' } : {}) },
   };
 }
 /** The dealers who could take a swap over: any but the desk's own, whether the agreement names it or its key. */

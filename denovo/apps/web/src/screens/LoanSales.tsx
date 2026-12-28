@@ -1,6 +1,6 @@
 import type { ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, LoanSalesView, MortgageSaleView, NoteSaleView, PoolSaleView } from '@denovo/sim';
-import { Checkbox, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
+import { Checkbox, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatPercent, formatShareSet } from '@denovo/ui';
 import { useMemo } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { ModeControl } from '../components/ModeControl';
@@ -149,7 +149,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
               onChange={(cap) => setDraft((d) => ({ ...d, cap }))}
             />
           </div>
-          <Checkbox checked={whenShort} onCheckedChange={(checked) => setDraft((d) => ({ ...d, whenShort: checked }))} label={`Also sell every new mortgage while loans are more than ${share(band.band.high)} of deposits and capital, the top of your band`} />
+          <Checkbox checked={whenShort} onCheckedChange={(checked) => setDraft((d) => ({ ...d, whenShort: checked }))} label={`Also sell every new mortgage while loans are more than ${formatShareSet(band.band.high)} of deposits and capital, the top of your band`} />
         </div>
       </PolicyPanel>
       <RuleStatus>{status}</RuleStatus>

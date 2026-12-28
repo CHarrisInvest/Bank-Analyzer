@@ -2,7 +2,7 @@ import { CAMELS_COMPONENTS, EXAM_METRICS, examsConfig } from '@denovo/config';
 import type { FindingView, SupervisionView } from '@denovo/sim';
 import { Figure, Figures, Panel, cx, formatMoney, formatNumber } from '@denovo/ui';
 import { NOTED } from '../../components/noted';
-import { monthNameAt, monthShortAt } from '../../figures';
+import { monthNameAt } from '../../figures';
 import { FINDING_NAMES } from '../../labels';
 import { COMPONENT_NAMES, EXAMINER_NAMES, FINDING_STATUS, METRICS, ratingText, scoreText } from '../../regulation';
 import { useGame } from '../../state/game';
@@ -25,11 +25,11 @@ function FindingRows({ findings, now }: { readonly findings: readonly FindingVie
             {findingName(finding.kind)}
           </th>
           <td className={finding.status === 'pastDue' ? table.outside : undefined}>{FINDING_STATUS[finding.status]}</td>
-          <td>{finding.opened !== null ? monthShortAt(now, finding.opened) : monthShortAt(now, finding.found)}</td>
-          <td>{finding.deadline !== null ? monthShortAt(now, finding.deadline) : ''}</td>
+          <td>{finding.opened !== null ? monthNameAt(now, finding.opened) : monthNameAt(now, finding.found)}</td>
+          <td>{finding.deadline !== null ? monthNameAt(now, finding.deadline) : ''}</td>
           <td className={table.prose}>
             {finding.status === 'met' && finding.closed !== null
-              ? `Met in ${monthShortAt(now, finding.closed)}`
+              ? `Met in ${monthNameAt(now, finding.closed)}`
               : finding.holdsNow
                 ? finding.needsMonths > 1
                   ? `Holds: ${String(finding.heldMonths)} of the ${String(finding.needsMonths)} months it must`
@@ -91,7 +91,7 @@ function Exams({ view }: { readonly view: SupervisionView }) {
                   .slice(-4)
                   .map((report) => (
                     <th key={report.month} scope="col" className={table.num}>
-                      {`Exam of ${monthShortAt(now, report.month)}`}
+                      {`Exam of ${monthNameAt(now, report.month)}`}
                     </th>
                   ))}
               </tr>

@@ -119,7 +119,7 @@ test('founds a bank, plays it, and finds the game again after a reload', async (
   const assets = await lastCell('Total assets').textContent();
   expect(assets).toMatch(/^\d{2},\d{3},\d{3}$/);
   await expect(lastCell('Total liabilities and equity')).toHaveText(assets ?? '');
-  await page.getByRole('button', { name: /^Common stock, Aug 2026.*Show entries/ }).click();
+  await page.getByRole('button', { name: /^Common stock, August 2026.*Show entries/ }).click();
   await expect(page.getByRole('dialog', { name: /Common stock, account 3110/ })).toContainText('No entries were posted');
   await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'Income statement' }).click();
@@ -257,7 +257,7 @@ test('shows the economy as published, with what is driving it, by keyboard as we
   await expect(page.getByRole('heading', { name: 'The economy as of October 2026' })).toBeVisible();
   // Unemployment is published a month late.
   const unemployment = page.getByRole('row', { name: /^Unemployment rate/ });
-  await expect(unemployment).toContainText('Sep 2026');
+  await expect(unemployment).toContainText('September 2026');
   await expect(page.getByRole('heading', { name: 'What is driving this' })).toBeVisible();
   await expect(page.getByText(/The unemployment rate (rose|fell|did not move)/)).toBeVisible();
   // Another indicator is chosen from the table with the keyboard.

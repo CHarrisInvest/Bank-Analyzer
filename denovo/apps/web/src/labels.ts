@@ -1,13 +1,12 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
 import type { ApplicationKind, CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, DepositType, EconomicVolatility, FundingStep, HedgedItem, HedgeInstrument, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, PcaCategory, SecuritySector, SpareCashUse } from '@denovo/config';
-import { applicationsConfig, depositBehaviorConfig, enforcementConfig, feesConfig, officesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, technologyConfig, tiersConfig, workoutsConfig } from '@denovo/config';
+import { applicationsConfig, corporateRecordsUi, homeUi, depositBehaviorConfig, enforcementConfig, feesConfig, officesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, technologyConfig, tiersConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition, ValidationResult } from '@denovo/sim';
-import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui/format';
+import { formatMoney, formatMonth, formatPercent, formatShareSet } from '@denovo/ui/format';
 import { businessChange, eventText, isBusinessChange, refusalReason, type LineOf } from './business-words';
 import type { LoadFailure, NamedAlert } from './engine/api';
 
 export const monthName = (m: MonthRef) => formatMonth({ year: m.year, month: m.monthOfYear });
-export const monthShort = (m: MonthRef) => formatMonthShort({ year: m.year, month: m.monthOfYear });
 
 export const MODE_NAMES: Record<ControlMode, string> = { manual: 'Manual', policy: 'Policy', delegated: 'Delegated' };
 
@@ -848,7 +847,7 @@ function reasonText(change: Pick<ChangeEntry, 'mode' | 'reason'>): string | null
   const reason = change.reason;
   if (!reason) return null;
   const loans = reason.ratio === undefined ? 'The bank has no funding to lend yet' : `Loans are ${share(reason.ratio)} of deposits and capital`;
-  const band = `${share(reason.low ?? 0)} to ${share(reason.high ?? 0)}`;
+  const band = `${formatShareSet(reason.low ?? 0)} to ${formatShareSet(reason.high ?? 0)}`;
   switch (reason.code) {
     case 'followedMarket':
       return 'Followed the rates paid in the bank’s markets.';
@@ -873,35 +872,35 @@ function reasonText(change: Pick<ChangeEntry, 'mode' | 'reason'>): string | null
     case 'creditEased':
       return `${late(reason.value)} of these loans are 30 days late or more, back toward the usual ${late(reason.limit)}.`;
     case 'returnBelowFloor':
-      return reason.value === undefined ? `A new loan returned less than the floor of ${share(reason.limit ?? 0)} a year on its capital.` : `A new loan returned ${formatPercent(reason.value, { kind: 'ratio', decimals: 1 })} a year on its capital, under the floor of ${share(reason.limit ?? 0)}.`;
+      return reason.value === undefined ? `A new loan returned less than the floor of ${formatShareSet(reason.limit ?? 0)} a year on its capital.` : `A new loan returned ${formatPercent(reason.value, { kind: 'ratio', decimals: 1 })} a year on its capital, under the floor of ${formatShareSet(reason.limit ?? 0)}.`;
     case 'returnAboveFloor':
-      return `A loan priced a level cheaper would still meet the floor of ${share(reason.limit ?? 0)} a year on its capital.`;
+      return `A loan priced a level cheaper would still meet the floor of ${formatShareSet(reason.limit ?? 0)} a year on its capital.`;
     case 'pipelineFull':
       return `Approved loans were waiting ${(reason.value ?? 0).toFixed(1)} months of what the bank’s lenders close: the weaker credit tiers are given up first.`;
     case 'pipelineCleared':
       return 'The bank’s lenders have caught up with the loans approved: the weaker credit tiers are taken again.';
     case 'mortgagesOverCap':
-      return `Mortgages that could have been sold are ${share(reason.value ?? 0)} of assets, over the ${share(reason.limit ?? 0)} the rule holds.`;
+      return `Mortgages that could have been sold are ${share(reason.value ?? 0)} of assets, over the ${formatShareSet(reason.limit ?? 0)} the rule holds.`;
     case 'mortgagesUnderCap':
-      return `Mortgages that could have been sold are ${share(reason.value ?? 0)} of assets, within the ${share(reason.limit ?? 0)} the rule holds.`;
+      return `Mortgages that could have been sold are ${share(reason.value ?? 0)} of assets, within the ${formatShareSet(reason.limit ?? 0)} the rule holds.`;
     case 'loanGrade':
       return reason.value === undefined ? 'The grade on its file is one the rule acts on.' : `Its file carries the grade ${loanGradePhrase(reason.value)}, which the rule acts on.`;
     case 'outsideLiquidityLimit':
       return reason.item === 'survivalDays'
         ? `The bank would last ${String(Math.round(reason.value ?? 0))} days of its stress scenario, short of the ${String(Math.round(reason.limit ?? 0))} the board asks for.`
         : reason.item === 'concentration'
-          ? `${share(reason.value ?? 0)} of deposits are with the depositors who hold the largest accounts, over the ${share(reason.limit ?? 0)} the board allows.`
-          : `Liquid assets are ${share(reason.value ?? 0)} of assets, under the ${share(reason.limit ?? 0)} the board asks for.`;
+          ? `${share(reason.value ?? 0)} of deposits are with the depositors who hold the largest accounts, over the ${formatShareSet(reason.limit ?? 0)} the board allows.`
+          : `Liquid assets are ${share(reason.value ?? 0)} of assets, under the ${formatShareSet(reason.limit ?? 0)} the board asks for.`;
     case 'borrowedOvernight':
       return `The bank owed ${formatMoney(reason.value ?? 0)} overnight: a member of the Home Loan Bank has another lender to turn to.`;
     case 'rateRiskOutside':
-      return `${rateMoveText(reason.item)} would take ${late(-(reason.value ?? 0))} off ${rateMeasureText(reason.item)}, more than the ${share(reason.limit ?? 0)} the board allows.`;
+      return `${rateMoveText(reason.item)} would take ${late(-(reason.value ?? 0))} off ${rateMeasureText(reason.item)}, more than the ${formatShareSet(reason.limit ?? 0)} the board allows.`;
     case 'hedgeWorksAgainst':
-      return `${rateMoveText(reason.item)} would take ${late(-(reason.value ?? 0))} off ${rateMeasureText(reason.item)}, more than the ${share(reason.limit ?? 0)} the board allows, and this swap adds to it.`;
+      return `${rateMoveText(reason.item)} would take ${late(-(reason.value ?? 0))} off ${rateMeasureText(reason.item)}, more than the ${formatShareSet(reason.limit ?? 0)} the board allows, and this swap adds to it.`;
     case 'hedgesOverBand':
-      return `Hedges had come to ${share(reason.value ?? 0)} of ${HEDGED_ITEM_NAMES[reason.item ?? ''] ?? 'what they are set against'}, over the ${share(reason.limit ?? 0)} the rule hedges at most.`;
+      return `Hedges had come to ${share(reason.value ?? 0)} of ${HEDGED_ITEM_NAMES[reason.item ?? ''] ?? 'what they are set against'}, over the ${formatShareSet(reason.limit ?? 0)} the rule hedges at most.`;
     case 'hedgesUnderBand':
-      return `${share(reason.value ?? 0)} of ${HEDGED_ITEM_NAMES[reason.item ?? ''] ?? 'what the bank holds at fixed rates'} was hedged, under the ${share(reason.limit ?? 0)} the rule keeps hedged.`;
+      return `${share(reason.value ?? 0)} of ${HEDGED_ITEM_NAMES[reason.item ?? ''] ?? 'what the bank holds at fixed rates'} was hedged, under the ${formatShareSet(reason.limit ?? 0)} the rule keeps hedged.`;
     case 'programWeak':
       return `The program stands at ${share(reason.value ?? 0)} of what the bank’s size and complexity call for, under the standard examiners expect: it is run higher until it stands there again.`;
     case 'programRestored':
@@ -935,7 +934,7 @@ function reasonText(change: Pick<ChangeEntry, 'mode' | 'reason'>): string | null
     case 'vendorBetter':
       return `A vendor does it better than the bank would: ${(reason.limit ?? 0).toFixed(2)} against ${(reason.value ?? 0).toFixed(2)}.`;
     case 'officeWorn':
-      return `The office is worth ${share(reason.value ?? 0)} of new to customers as it has aged, under the ${share(reason.limit ?? 0)} the rule remodels at.`;
+      return `The office is worth ${share(reason.value ?? 0)} of new to customers as it has aged, under the ${formatShareSet(reason.limit ?? 0)} the rule remodels at.`;
   }
 }
 
@@ -1047,18 +1046,22 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'backOffice') what = `${BACK_OFFICE_NAMES[id] ?? id}`;
   else if (head === 'complianceProgram') what = `${(PROGRAM_NAMES[id] ?? id).replace(/^./, (first) => first.toUpperCase())} program, of what the bank’s size and complexity call for`;
   else if (head === 'rating') what = (id==='1'?'Bank':'Parent')+' rating coverage';
-  else if (head === 'instrument') what = 'Financing instruction';
+  else if (head === 'instrument') what = 'Order for debt or preferred stock';
+  else if (head === 'board') what = `The board: ${homeUi.board.what[id as keyof typeof homeUi.board.what] ?? 'a proposal of yours'}`;
   else if (head === 'dividend') what = 'Ordinary dividend requested under the signed formula';
   else what = SETTING_NAMES[change.control] ?? change.control;
 
   const show = (value: number | string | boolean): string => {
     if (head === 'dividend') return formatMoney(Number(value)/100);
+    // The engine keeps the terms the board agreed to, and the key of an order: what was agreed is under Corporate.
+    if (head === 'board') return 'Agreed to';
+    if (head === 'instrument' || head === 'rating') return corporateRecordsUi.codes[String(value)] ?? String(value);
     switch (change.unit) {
       case 'rate':
         return formatPercent(value as number);
       case 'share':
         if (head === 'marketing' && rest[0] === 'weight') return `${(value as number).toFixed(2)} of the emphasis’s`;
-        return formatPercent(value as number, { kind: 'ratio' });
+        return formatShareSet(value as number, 1);
       case 'cents':
         return formatMoney(value as number);
       case 'days':

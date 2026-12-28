@@ -311,15 +311,15 @@ test('says of a line refused who refused it and when it may be asked again, and 
   const game = await openBusinesses(page, 'refused');
   await goToBusiness(page, game, 'trust');
   const became = page.getByRole('region', { name: 'What became of it' });
-  await expect(became).toContainText(/turned it down in [A-Z][a-z]+ 20\d\d\. Filing it cost \$[\d,]+, which does not come back\. It may be proposed again from [A-Z][a-z]+ 20\d\d, as a new proposal\./);
+  await expect(became).toContainText(/turned it down in [A-Z][a-z]+ 20\d\d\. Filing it cost \$[\d,]+, which does not come back\. It may not be proposed again before [A-Z][a-z]+ 20\d\d\./);
   await plain(page);
-  const again = /from ([A-Z][a-z]+ 20\d\d)/.exec(await became.innerText())?.[1] ?? '';
+  const again = /before ([A-Z][a-z]+ 20\d\d)/.exec(await became.innerText())?.[1] ?? '';
   await page.getByRole('link', { name: 'Its line in the catalog' }).press('Enter');
   const detail = page.getByRole('region', { name: nameOf('trust'), exact: true });
   await expect(detail).toContainText(`Closed to the bank until ${again}.`);
   await expect(detail).not.toContainText('This must be mended first.');
   await goToBusiness(page, game, 'treasury');
-  await expect(became).toContainText('It has wound down, and nothing is left of it. The line may be started again, as a new proposal.');
+  await expect(became).toContainText('It has wound down, and nothing is left of it. The line may be started again now, as a new proposal.');
   await page.getByRole('link', { name: 'Its line in the catalog' }).press('Enter');
   await expect(page.getByRole('region', { name: nameOf('treasury'), exact: true })).not.toContainText('for good');
   // What works through it waits for the next one.
@@ -334,10 +334,10 @@ test('tells when a line may be started again before its closing is signed, and w
   const game = await openBusinesses(page, 'desks');
   await goToBusiness(page, game, 'treasury');
   await orders(page).getByRole('button', { name: 'Close it' }).press('Enter');
-  await expect(orders(page)).toContainText('Once nothing is left of it, and every service that works through it is closed too, the line may be started again, as a new proposal.');
+  await expect(orders(page)).toContainText('The line may be started again, as a new proposal, only once nothing is left of it, and every service that works through it is closed, or withdrawn where it is not set up.');
   await goToBusiness(page, game, 'abl');
   await orders(page).getByRole('button', { name: 'Close it' }).press('Enter');
-  await expect(orders(page)).toContainText('Once nothing is left of it the line may be started again, as a new proposal.');
+  await expect(orders(page)).toContainText('The line may be started again, as a new proposal, only once nothing is left of it.');
   await plain(page);
 });
 

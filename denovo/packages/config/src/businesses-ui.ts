@@ -87,6 +87,8 @@ export const businessesUiSchema = versioned(1, {
    */
   reasons: z.array(translation.extend({ about: z.enum(['people', 'work', 'room']) })).min(1).refine(once, TWICE),
   unknownReason: sentence,
+  /** What had stopped its work in the month last closed, where that is over: a storm that shut the head office, a company it relies on, or an incident of the bank's own. */
+  halted: z.strictObject({ headOffice: sentence, company: sentence, incident: sentence }),
   /** The storm that shut the head office: of a business that stands still for it, of one it will stop as the month is played, and of those that start again by themselves where none asks for a restart. */
   headOffice: z.strictObject({ still: sentence, stops: sentence, alone: sentence }),
   /** What keeps an open business from taking on anything new, though nothing is wrong with it, and how it is mended. */
@@ -103,7 +105,7 @@ export const businessesUiSchema = versioned(1, {
     z.strictObject({ says: sentence, mend: sentence, to: z.string().regex(/^(agreement|\/play\/[a-z-]+\/[a-z-]+)$/).optional() }),
   ),
   /** What became of a business that is over, and whether its line may be proposed again. */
-  outcomes: z.strictObject({ reviewed: sentence, declined: sentence, cost: sentence, later: sentence, now: sentence, since: sentence, withdrawn: sentence, over: sentence, left: sentence.includes('{cash}'), kept: sentence.includes('{why}'), seized: sentence, again: sentence, againWith: sentence }),
+  outcomes: z.strictObject({ reviewed: sentence, declined: sentence, cost: sentence, later: sentence, now: sentence, since: sentence, withdrawn: sentence, over: sentence, left: sentence.includes('{cash}'), kept: sentence.includes('{why}'), seized: sentence, again: sentence, not: sentence.includes('{why}') }),
   /** The lines of business a projection names one by one, and the least change in a line's result it names, in dollars: a small one is the bank's common costs shared a little otherwise. */
   effect: z.strictObject({ shown: z.number().int().positive(), least: z.number().positive() }),
   /** What a projection of a business leaves out. */

@@ -7,7 +7,7 @@ import { ModeControl } from '../components/ModeControl';
 import { NumberField, asPercent, readPercent } from '../components/NumberField';
 import { PolicyPanel, RuleStatus } from '../components/PolicyPanel';
 import { SetAll } from '../components/SetAll';
-import { gainOrLoss, monthNameAt, monthShortAt, rate, readWhole, share, termText } from '../figures';
+import { gainOrLoss, monthNameAt, rate, readWhole, share, termText } from '../figures';
 import { INVEST_METHOD_NAMES, SECURITY_SECTOR_NAMES } from '../labels';
 import { nameOf } from '../names';
 import { useGame } from '../state/game';
@@ -53,11 +53,11 @@ const EMPTY: Draft = { mode: null, target: null, mix: null, method: null, maturi
 
 const money = (value: unknown) => formatMoney(value as number);
 
-function lotColumns(now: Parameters<typeof monthShortAt>[0]): readonly DataColumn<SecurityLotView>[] {
+function lotColumns(now: Parameters<typeof monthNameAt>[0]): readonly DataColumn<SecurityLotView>[] {
   return [
     { id: 'security', header: 'Security', value: (row) => nameOf(row.classId), width: 250, hideable: false },
     { id: 'designation', header: 'Held as', value: (row) => DESIGNATION_NAMES[row.designation], width: 150 },
-    { id: 'due', header: 'Comes due', kind: 'number', value: (row) => row.dueMonth, format: (v) => monthShortAt(now, v as number), width: 110, description: 'The month it repays; for a pool, the month of its last payment.' },
+    { id: 'due', header: 'Comes due', kind: 'number', value: (row) => row.dueMonth, format: (v) => monthNameAt(now, v as number), width: 136, description: 'The month it repays; for a pool, the month of its last payment.' },
     { id: 'par', header: 'Par', kind: 'number', value: (row) => row.par, format: money, width: 104, total: 'sum' },
     { id: 'coupon', header: 'Pays', kind: 'number', value: (row) => row.coupon, format: (v) => rate(v as number), width: 88, description: 'The average coupon of what is held in it.' },
     { id: 'yield', header: 'A new one yields', kind: 'number', value: (row) => row.marketYield, format: (v) => rate(v as number), width: 144 },
@@ -81,7 +81,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
   const allowedNow = (id: string) => draft.allowed[id] ?? classOf.get(id)?.allowed ?? false;
 
   // The rule.
-  const targetText = draft.target ?? (policy.targetCashShareOfAssets * 100).toFixed(1);
+  const targetText = draft.target ?? asPercent(policy.targetCashShareOfAssets, 1);
   const target = readPercent(targetText, { min: 0, max: 100 });
   const mixText: Readonly<Record<string, string>> = draft.mix ?? Object.fromEntries(policy.mix.map((entry) => [entry.classId, asPercent(entry.share)]));
   const bought = Object.keys(mixText);

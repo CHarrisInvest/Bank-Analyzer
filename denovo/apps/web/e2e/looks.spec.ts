@@ -89,7 +89,7 @@ for (const what of ['queued', 'short', 'later'] as const)
     await openOn(page, buildMarketFixtureData(true), engine, game);
     await show(page, `businesses/line/${String(id)}`);
     const main = page.getByRole('main');
-    await expect(main).toContainText({ queued: 'Customers still wait to be served, and they come first', short: 'No end can be told yet: as things stand its owner will not have the money', later: 'Pay in nothing this month.' }[what]);
+    await expect(main).toContainText({ queued: 'Customers still wait to be served, and they come first', short: 'No end can be told yet: played on as things stand, its owner could not pay in all it needs in time', later: 'Pay in nothing this month.' }[what]);
     await looksRight(page, what);
     await show(page, 'home');
     await expect(main).toContainText(/It is winding down and owes \$[\d,]+\. Its page says what to do this month\./);

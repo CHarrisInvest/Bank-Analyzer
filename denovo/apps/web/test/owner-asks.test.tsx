@@ -72,7 +72,7 @@ describe('bills of a company at work past their date', () => {
     const now = need(asked(s, id)[0]);
     expect(now.what).toBe(homeUi.waits.unpaidLater);
     expect(answerKey(now)).toBe(answerKey(before));
-    expect(payTexts(need(b.engine.payIn(s, id)), false).join(' ')).toContain('What it lacks can be paid in next month.');
+    expect(payTexts(need(b.engine.payIn(s, id)), false).join(' ')).toContain('As things stand its owner can pay in what it lacks next month.');
   });
   it('are paid by what the next month’s page proposes, where next month is named', () => {
     const s = b.engine.load(dry.bytes), { id, other } = dry;

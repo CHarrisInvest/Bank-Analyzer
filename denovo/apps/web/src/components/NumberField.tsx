@@ -1,8 +1,15 @@
 import { Field, TextField } from '@denovo/ui';
 import type { ReactNode } from 'react';
 
-/** A share as the text of a percent field: 0.125 as "12.5". */
-export const asPercent = (value: number) => String(Math.round(value * 1000) / 10);
+/**
+ * A share as the text of a percent field: 0.125 as "12.5", 0.0945 as "9.45", with every decimal it has, so that `readPercent` reads back the same
+ * share: what was typed, what is shown and what is compared are one value. Only the tail of the arithmetic is left out (0.07 as "7").
+ * `least`: the decimals written though they are zeros.
+ */
+export function asPercent(value: number, least = 0): string {
+  const text = String(Math.round(value * 1e12) / 1e10), decimals = text.split('.')[1]?.length ?? 0;
+  return decimals < least ? Number(text).toFixed(least) : text;
+}
 
 /**
  * What a field of percent holds, as a share: "12.5" as 0.125. Null where it is not a number, or
@@ -11,7 +18,8 @@ export const asPercent = (value: number) => String(Math.round(value * 1000) / 10
 export function readPercent(text: string, range?: { readonly min: number; readonly max: number }): number | null {
   const value = Number(text);
   if (text.trim() === '' || !Number.isFinite(value)) return null;
-  return range && (value < range.min || value > range.max) ? null : value / 100;
+  // The ends are shares times a hundred, with a tail of their own: 0.07 comes to a little over 7.
+  return range && (value < range.min - 1e-9 || value > range.max + 1e-9) ? null : value / 100;
 }
 
 export interface NumberFieldProps {

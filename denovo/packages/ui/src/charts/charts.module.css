@@ -217,6 +217,29 @@
   border-bottom: 0;
 }
 
+/* More columns than fit: their names wrap, and the first column stays while the others are scrolled. */
+.wide {
+  background: var(--surface-1);
+}
+
+.wide thead th {
+  min-width: 8.5rem;
+  vertical-align: bottom;
+  white-space: normal;
+}
+
+.wide th:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 0;
+  background: var(--surface-1);
+  white-space: nowrap;
+}
+
+.wide thead th:first-child {
+  z-index: 1;
+}
+
 .note {
   font-size: var(--text-legend);
   color: var(--ink-muted);

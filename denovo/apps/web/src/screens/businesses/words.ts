@@ -94,7 +94,7 @@ export const reviewName = (line: string, kind: keyof typeof words.reviews): stri
 /** The next date of a business, as "It may open" and its month. */
 export function nextOf(c: Business, now: number): Dated | null {
   const { next, refusal } = c.standing;
-  if (refusal && refusal.again > now) return { what: 'It may be proposed again', month: refusal.again };
+  if (refusal && refusal.again > now) return { what: 'The wait after its refusal ends', month: refusal.again };
   // A company its state winds up has no date of its own any more: its license may run out, and nothing hangs on it.
   if (!next || c.standing.seized) return null;
   if (next.what === 'review') return { what: next.review ? reviewName(c.terms.line, next.review) : words.stages.review.name, month: next.month };
@@ -223,6 +223,7 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
     if (close.systems === false) return row('Working', false, 'The bank’s digital platform is below the tier it needs.');
     if (close.compliance === false) return row('Working', false, 'The bank’s compliance programs are too weak for it.');
     if (c.status === 'suspended') return row('Working', false, 'It serves the customers it has and takes nothing new.');
+    if (close.halted) return row('Working', false, words.halted[close.halted]);
     return row('Working', false, reason || !held.staffing ? 'It cannot work until its people start.' : words.unknownReason);
   };
   // The bank never comes to own a purchase, so none of the rest is still to come.

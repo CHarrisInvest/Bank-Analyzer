@@ -334,8 +334,8 @@ describe('a company that winds down and owes, or is over and holds (findings R3-
     expect(answer(none, part, 'Funded')).toMatchObject({ answer: 'No', why: 'It has not paid $492,789 that is past its date, and lacks $400,000 of it.' });
   });
   it('is told what it holds and that it may go home, or why not; and nothing of the kind where nothing is left', () => {
-    const over = (entity: object | null, more: object = {}) => outcomeTexts(some({ status: 'runoff', entity, standing: { finished: true, ...more } }), 42, false).join(' ');
-    expect(over({ cash: 38_600_000 })).toBe('It has wound down: nobody is served and nothing is owed. It still holds $386,000. The line may be started again, as a new proposal.');
+    const over = (entity: object | null, more: object = {}) => outcomeTexts(some({ status: 'runoff', entity, standing: { finished: true, ...more } }), 42, false, { open: true, held: null, bars: [] }).join(' ');
+    expect(over({ cash: 38_600_000 })).toBe('It has wound down: nobody is served and nothing is owed. It still holds $386,000. The line may be started again now, as a new proposal.');
     expect(over({ cash: 0 })).toContain('nothing is left of it');
     expect(over({ cash: 38_600_000 }, { seized: true })).toContain('Nothing came home from it.');
     expect(over({ cash: 38_600_000, distributionBar: 'The group is short of capital. The money waits in the company and goes home once that is cured.' })).toContain('It still holds $386,000. None of that can go home now. The group is short of capital.');

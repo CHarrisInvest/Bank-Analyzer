@@ -340,6 +340,11 @@
     "alone": "The businesses that stand still for it take up their work again by themselves."
   },
   "unknownReason": "It took nothing new, and its own records do not say why.",
+  "halted": {
+    "headOffice": "A storm had shut the head office, and it stood still in the month last closed.",
+    "company": "A company it relies on was down, and it stood still in the month last closed.",
+    "incident": "An incident at the bank interrupted its work in the month last closed."
+  },
   "holds": {
     "dealer": { "says": "The swap dealer of its agreement has failed, and the agreement can name no other: started again or not, nothing new can be signed under it.", "mend": "Find another dealer for the swaps that stand open, or end them, and close the business. Once nothing is left of it the line may be started again with another dealer." },
     "ownCards": { "says": "The bank has cards of its own, and customers are sent to those: this program wins nobody new any more.", "mend": "Closing it ends what it costs." },
@@ -362,7 +367,7 @@
   "stands": {
     "renewable": { "says": "Its agreement has run out.", "mend": "Renew it, and start the business again the month after.", "to": "agreement" },
     "renewed": { "says": "Its agreement has run out, and its renewal is signed.", "mend": "Start the business again once the month is played." },
-    "endedAgain": { "says": "Its agreement has run out, and cannot be renewed.", "mend": "Close the business. Once nothing is left of it the line may be started again on a new agreement." },
+    "endedAgain": { "says": "Its agreement has run out, and cannot be renewed.", "mend": "Close the business. The line may be started again, on a new agreement, only once nothing is left of it." },
     "license": { "says": "Its license has run out.", "mend": "Its state has to grant a new one before it can work again." },
     "licenseFiled": { "says": "Its license has run out, and a new one is filed for.", "mend": "The answer is due in {month}." },
     "supplier": { "says": "{companies}, on which it relies, is down.", "mend": "Another company takes its place in {month}. Start the business again from then.", "to": "/play/businesses/partnerships" },
@@ -383,16 +388,16 @@
     "reviewed": "{review} turned it down in {month}.",
     "declined": "Its agreement was declined, or had run out, when it was to open.",
     "cost": "Filing it cost {amount}, which does not come back.",
-    "later": "It may be proposed again from {month}, as a new proposal.",
+    "later": "It may not be proposed again before {month}.",
     "now": "It may be proposed again now, as a new proposal.",
     "since": "It has been proposed again since.",
-    "withdrawn": "The proposal was withdrawn. It may be made again at any time.",
+    "withdrawn": "The proposal was withdrawn.",
     "over": "It has wound down, and nothing is left of it.",
     "left": "It has wound down: nobody is served and nothing is owed. It still holds {cash}.",
     "kept": "None of that can go home now. {why}",
     "seized": "Its state took it over and has wound it up. Nothing came home from it.",
-    "again": "The line may be started again, as a new proposal.",
-    "againWith": "The line may be started again, as a new proposal, once every service that worked through it is closed too."
+    "again": "The line may be started again now, as a new proposal.",
+    "not": "The line cannot be proposed now. {why}"
   },
   "effect": { "shown": 5, "least": 500 },
   "projection": "The projection has no other banks in it: those that seek the same customers stay as they are today, and take none of the steps they would take against the bank. Reviews are taken to be answered as they most likely will be. No failure, storm, exam finding or run is drawn, and no order is counted that you have yet to sign.",

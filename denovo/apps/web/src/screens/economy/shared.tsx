@@ -1,12 +1,11 @@
 /** What the Economy and Plan screens share: labels for months, the wording of changes, and the notes beside each figure. */
 import { economyUiConfig } from '@denovo/config';
 import type { EconomyMonth, IndicatorDriver } from '@denovo/sim';
-import { Panel, formatBps, formatMonth, formatMonthShort, formatNumber, formatPercent, formatQuarter, SubHeading } from '@denovo/ui';
+import { Panel, formatBps, formatMonth, formatNumber, formatPercent, formatQuarter, SubHeading } from '@denovo/ui';
 import type { ReactNode } from 'react';
 import styles from './Economy.module.css';
 
 export const monthLabel = (m: EconomyMonth) => formatMonth({ year: m.year, month: m.monthOfYear });
-export const monthShortLabel = (m: EconomyMonth) => formatMonthShort({ year: m.year, month: m.monthOfYear });
 export const quarterLabel = (m: EconomyMonth) => formatQuarter({ year: m.year, month: m.monthOfYear });
 
 /** The month `steps` after `first`. */
@@ -16,7 +15,7 @@ export function monthAfter(first: EconomyMonth, steps: number): EconomyMonth {
 }
 
 /** Short labels for a run of months, for a chart's axis and its table. */
-export const monthsFrom = (first: EconomyMonth, count: number): string[] => Array.from({ length: count }, (_, i) => monthShortLabel(monthAfter(first, i)));
+export const monthsFrom = (first: EconomyMonth, count: number): string[] => Array.from({ length: count }, (_, i) => monthLabel(monthAfter(first, i)));
 
 export const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
 

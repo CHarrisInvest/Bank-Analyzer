@@ -10,7 +10,7 @@ import { useMemo, useState } from 'react';
 import { DecisionPage } from '../../components/DecisionPage';
 import { ModeControl } from '../../components/ModeControl';
 import { NOTED } from '../../components/noted';
-import { NumberField } from '../../components/NumberField';
+import { NumberField, asPercent, readPercent } from '../../components/NumberField';
 import { PolicyPanel, RuleStatus } from '../../components/PolicyPanel';
 import { useCountyNames } from '../../data/county-names';
 import { useGameData } from '../../data/use-game-data';
@@ -59,9 +59,8 @@ function Editor({ view, decisions, network }: { readonly view: MarketingView; re
   const own = policy.own;
   const [adding, setAdding] = useState<string>(NONE);
   // Taken back by hand, the budget starts from what was in force (26 §1: no reset).
-  const budgetText = draft.budget ?? asBudget(who.takenBack ? policy.budget.inForce : own.budget);
-  const budgetValue = Number(budgetText);
-  const budget = budgetText.trim() !== '' && Number.isFinite(budgetValue) && budgetValue / 100 >= lowest - 1e-12 && budgetValue / 100 <= highest + 1e-12 ? budgetValue / 100 : null;
+  const budgetText = draft.budget ?? asPercent(who.takenBack ? policy.budget.inForce : own.budget);
+  const budget = readPercent(budgetText, { min: lowest * 100, max: highest * 100 });
   const emphasis = draft.emphasis ?? (who.takenBack ? policy.emphasisInForce : own.emphasis);
   const settings = draft.settings ?? (own.mode === 'advanced' ? 'advanced' : 'simple');
   const focus = draft.focus ?? own.focus;

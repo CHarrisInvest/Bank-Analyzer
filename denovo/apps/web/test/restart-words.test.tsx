@@ -74,8 +74,8 @@ describe('what a company short of money is told beside the order to pay it in', 
   it.each([
     ['what it holds does it', { amount: 0, proposed: 0, payments: 0, holds: 4_600_000 }, true, 'What it holds will do: nothing more needs to be paid in. It may then be started again'],
     ['a payment is signed', { amount: 0, proposed: 0, payments: 0, signed: 4_600_000, busy: true }, true, '$46,000 is signed for it this month, and is counted here.'],
-    ['a payment is signed that does not do it', { amount: 0, proposed: 0, payments: null, clears: null, restarts: false, signed: 100_000, busy: true, nextMonth: true }, true, 'That alone does not do it: the rest is for next month.'],
-    ['another company’s order is signed', { amount: 0, proposed: 0, payments: null, clears: null, restarts: false, busy: true, nextMonth: true }, true, 'What it lacks can be paid in next month.'],
+    ['a payment is signed that does not do it', { amount: 0, proposed: 0, payments: null, clears: null, restarts: false, signed: 100_000, busy: true, nextMonth: true }, true, 'That alone does not do it: as things stand its owner can pay in the rest next month.'],
+    ['another company’s order is signed', { amount: 0, proposed: 0, payments: null, clears: null, restarts: false, busy: true, nextMonth: true }, true, 'As things stand its owner can pay in what it lacks next month.'],
     ['the board lets no more in at once', { amount: 900_000, proposed: 900_000, payments: 7, held: 'board', clears: 49 }, true, 'no more than $9,000 at once. Paid each month, that does it after 7 payments.'],
     ['its owner has no more', { amount: 900_000, proposed: 900_000, payments: 7, held: 'cash', clears: 49 }, true, 'Its owner can spare no more than $9,000 now.'],
     ['nothing does it', { amount: 900_000, proposed: 900_000, payments: null, held: 'cash', clears: null, restarts: false }, true, 'does not do it.'],
@@ -98,7 +98,7 @@ describe('what is told of bills an owner cannot pay', () => {
     ['it pays them by itself', { ...none, payments: 0, clears: 42 }, null, null, ['What it takes in will pay them: nothing needs to be paid in.']],
     ['one payment does it', {}, waits.unpaid, waits.unpaidHere, ['paid in now.']],
     ['several do', { payments: 7, held: 'board' }, by(waits.months, false), by(waits.months, true), ['Paid each month, that does it after 7 payments.']],
-    ['orders are signed, and next month will do', { ...none, busy: true, next: true, nextMonth: true }, waits.unpaidLater, waits.unpaidLater, ['What it lacks can be paid in next month.']],
+    ['orders are signed, and next month will do', { ...none, busy: true, next: true, nextMonth: true }, waits.unpaidLater, waits.unpaidLater, ['As things stand its owner can pay in what it lacks next month.']],
     ['orders are signed, and only the months after the next will do', { ...none, busy: true, next: true }, by(waits.soon, false), by(waits.soon, true), [businessOrdersUi.payIn.busy, ways.soon]],
     ['some is signed for it, and only the months after the next bring the rest', { ...none, busy: true, signed: 100_000, next: true }, by(waits.soon, false), by(waits.soon, true), ['$1,000 is signed for it this month. That alone does not do it.', ways.soon]],
     ['the board lets no sum in, its confidence too low', { ...none, shut: DOUBT, next: false, closes: false }, by(waits.shut, false), by(waits.shut, true), [`Nothing can be paid in now. ${NO_SUM}`, ways.shut]],
@@ -151,17 +151,17 @@ describe('an order signed for a stopped business', () => {
 const refusal: Refusal = { reviews: [{ kind: 'plan', month: 30 }], cost: 2_500_000, again: 36 };
 describe('what became of a business that is over', () => {
   it.each([
-    ['refused', { refusal }, 32, false, [monthOfGame(30), '$25,000', `It may be proposed again from ${monthOfGame(36)}`]],
+    ['refused', { refusal }, 32, false, [monthOfGame(30), '$25,000', `It may not be proposed again before ${monthOfGame(36)}`]],
     ['refused', { refusal }, 36, false, ['It may be proposed again now']],
     ['refused', { refusal }, 40, true, ['It has been proposed again since.']],
     ['refused', { refusal: { reviews: [], cost: 0, again: 32 } }, 32, false, ['Its agreement was declined', 'again now']],
     ['cancelled', {}, 32, false, ['The proposal was withdrawn.']],
     ['cancelled', {}, 32, true, ['The proposal was withdrawn. It has been proposed again since.']],
-    ['runoff', {}, 32, false, ['The line may be started again, as a new proposal.']],
-    ['runoff', { services: [4] }, 32, false, ['once every service that worked through it is closed too']],
+    ['runoff', {}, 32, false, ['The line may be started again now, as a new proposal.']],
+    ['runoff', { services: [4] }, 32, false, ['The line cannot be proposed now.', 'or withdrawn where it was only proposed']],
     ['runoff', {}, 32, true, ['It has been proposed again since.']],
   ] as const)('says how it ended and whether it may be asked for again, case %#: %s %o in month %i', (status, standing, now, since, says) => {
-    const text = outcomeTexts(business(standing as Partial<Standing>, { status }), now, since).join(' ');
+    const text = outcomeTexts(business(standing as Partial<Standing>, { status }), now, since, { open: !('services' in standing), held: null, bars: 'services' in standing ? ['The business the bank had in this line is over, but a service of it is not. Close or withdraw every service of it first.'] : [] }).join(' ');
     plain(text);
     for (const part of says) expect(text).toContain(part);
   });
@@ -200,11 +200,11 @@ describe('the end of a line', () => {
   it.each([true, false])('is told before the order is signed, of one at work and of one never set up: set up %s', (opened) => {
     const says = (line: string) => closingTexts(view([{ id: 'treasury' }, { id: 'lockbox', addonOf: 'treasury' }, { id: 'abl' }]), business({ opened }, { line, status: 'effective' })).at(-1);
     expect([says('abl'), says('lockbox'), says('treasury')]).toEqual([businessOrdersUi.closing.again, businessOrdersUi.closing.again, businessOrdersUi.closing.againWith]);
-    expect(says('treasury')).toContain('every service that works through it is closed too');
+    expect(says('treasury')).toContain('every service that works through it is closed, or withdrawn where it is not set up.');
   });
-  it('is told of one that is over by whether a service of it is still open', () => {
-    const over = (services: readonly number[]) => outcomeTexts(business({ finished: true, services }, { line: 'treasury', status: 'runoff' }), 40, false);
-    expect([over([]), over([4])]).toEqual([[businessesUi.outcomes.over, businessesUi.outcomes.again], [businessesUi.outcomes.over, businessesUi.outcomes.againWith]]);
+  it('is told of one that is over by what the catalog has of its line, and not at all before that is known', () => {
+    const over = (line?: Parameters<typeof outcomeTexts>[3]) => outcomeTexts(business({ finished: true }, { line: 'treasury', status: 'runoff' }), 40, false, line);
+    expect([over(), over({ open: true, held: null, bars: [] }), over({ open: false, held: null, bars: ['pca'] })]).toEqual([[businessesUi.outcomes.over], [businessesUi.outcomes.over, businessesUi.outcomes.again], [businessesUi.outcomes.over, 'The line cannot be proposed now. The bank is short of capital and may not enter new lines of business.']]);
   });
 });
 

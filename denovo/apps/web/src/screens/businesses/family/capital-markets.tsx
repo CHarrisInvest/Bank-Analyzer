@@ -193,7 +193,7 @@ function Terms({ view, draft, put, explain, bar }: { readonly view: Underwriting
             <>
               {wrap('commitment', <NumberField label={topics.commitment.label} prefix="$" value={draft.commitment ?? dollars(policy.commitment)} onChange={(commitment) => put({ commitment })} hint={`One issue may take ${short(view.limits.issue)} at most, whatever is set.`} error={problems.commitment} />)}
               {wrap('inventory', <NumberField label={topics.inventory.label} prefix="$" value={draft.inventory ?? dollars(policy.inventory)} onChange={(inventory) => put({ inventory })} hint={`It holds ${short(view.limits.held)}, and may take ${short(view.limits.total)} at most, whatever is set.`} error={problems.inventory} />)}
-              {wrap('spread', <NumberField label={topics.spread.label} suffix="%" value={draft.spread ?? String(Math.round(policy.spread * 1e4) / 100)} onChange={(spread) => put({ spread })} hint="Of the size of the work." error={problems.spread} />)}
+              {wrap('spread', <NumberField label={topics.spread.label} suffix="%" value={draft.spread ?? asPercent(policy.spread)} onChange={(spread) => put({ spread })} hint="Of the size of the work." error={problems.spread} />)}
             </>
           ) : null}
           {wrap('utilization', <NumberField label={topics.utilization.label} suffix="%" value={draft.utilization ?? asPercent(policy.utilization)} onChange={(utilization) => put({ utilization })} hint="Of what the team can carry." error={problems.utilization} />)}

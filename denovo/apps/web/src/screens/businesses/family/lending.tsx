@@ -227,7 +227,7 @@ export function GuaranteedOrders({ business, now }: FamilyProps) {
                 <NumberField label={mine.topics.share.label} suffix="%" value={draft.share ?? asPercent(policy.share)} onChange={(part) => put({ share: part })} hint="Of the guaranteed part of each new loan." error={problems.share} />
               </div>
               <div onFocusCapture={() => setTopic('fee')}>
-                <NumberField label={mine.topics.fee.label} suffix="%" value={draft.fee ?? String(Math.round(policy.fee * 1e4) / 100)} onChange={(fee) => put({ fee })} hint={`From ${share(view.leastFee, 2)} to ${share(view.mostFee, 2)} a year of the part sold.`} error={problems.fee} />
+                <NumberField label={mine.topics.fee.label} suffix="%" value={draft.fee ?? asPercent(policy.fee)} onChange={(fee) => put({ fee })} hint={`From ${share(view.leastFee, 2)} to ${share(view.mostFee, 2)} a year of the part sold.`} error={problems.fee} />
               </div>
               <div onFocusCapture={() => setTopic('utilization')}>
                 <NumberField label={mine.topics.utilization.label} suffix="%" value={draft.utilization ?? asPercent(policy.utilization)} onChange={(utilization) => put({ utilization })} hint="Of what its people can do." error={problems.utilization} />

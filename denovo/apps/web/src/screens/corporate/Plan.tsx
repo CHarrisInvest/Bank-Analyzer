@@ -1,11 +1,12 @@
 import { Button, Panel } from '@denovo/ui';
 import { useState } from 'react';
+import { companyText } from '../../business-words';
 import { askForecaster } from '../../engine/forecast-client';
 import { useGame } from '../../state/game';
 import { useProjection } from '../../state/use-ask';
 import { bridgeTables, indicationTables, pendingTables } from './record-tables';
 import { Records } from './Records';
-import { Await, cash, css, entityName, Facts, Grid, pct, Pick, useDate, words } from './display';
+import { Await, cash, css, entityName, Facts, Grid, pct, Pick, useDate, WHY, words } from './display';
 
 export function Plan() {
   const [horizon, set] = useState('12');
@@ -82,7 +83,7 @@ export function Plan() {
                           Growth: m.growth,
                           'CET1 change': m.change,
                           Support: m.support,
-                          Action: m.actions.join(', '),
+                          Action: m.actions.map(companyText).join(' '),
                         }))}
                         units={{
                           Month: 'date',
@@ -93,6 +94,7 @@ export function Plan() {
                           'CET1 change': 'money',
                           Support: 'money',
                         }}
+                        wide={{ Action: WHY }}
                         selected={index}
                         select={select}
                       />
@@ -115,7 +117,7 @@ export function Plan() {
                             }}
                           />
                           <p>
-                            {selected?.actions.join('. ') ||
+                            {selected?.actions.map(companyText).join(' ') ||
                               'Check the binding ratio and payment restrictions before committing funds.'}
                           </p>
                           <Grid

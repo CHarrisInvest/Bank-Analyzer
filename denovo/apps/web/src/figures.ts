@@ -1,7 +1,7 @@
 /** How the Deposits, Treasury and Liquidity screens write their figures: one way for each kind, so that a figure reads the same on every screen. */
 import type { FundingView, MonthRef } from '@denovo/sim';
 import { formatMoney, formatPercent } from '@denovo/ui/format';
-import { monthName, monthShort } from './labels';
+import { monthName } from './labels';
 
 /** A share of something, to the whole percent unless more is asked for. */
 export const share = (value: number, decimals = 0) => formatPercent(value, { kind: 'ratio', decimals });
@@ -28,7 +28,6 @@ export function saveMonth(next: MonthRef, status: 'active' | 'failed' | 'removed
 }
 
 export const monthNameAt = (now: MonthRef, period: number) => monthName(monthAt(now, period));
-export const monthShortAt = (now: MonthRef, period: number) => monthShort(monthAt(now, period));
 
 /** A span of months as it reads in a sentence: "3 months", "1 year", "18 months", "5 years". */
 export function termText(months: number): string {
@@ -42,8 +41,8 @@ export function readBps(text: string): number | null {
   const value = Number(text.trim());
   return text.trim() !== '' && Number.isFinite(value) ? value / 10_000 : null;
 }
-/** A rate as the text of a field of basis points. */
-export const asBps = (value: number) => String(Math.round(value * 10_000));
+/** A rate as the text of a field of basis points, with every decimal it has: `readBps` reads the same rate back. */
+export const asBps = (value: number) => String(Math.round(value * 1e12) / 1e8);
 
 /** A field of a rate in percent: "3.25" as 0.0325, to the hundredth of a point. Null where it is not a number. */
 export function readRate(text: string): number | null {

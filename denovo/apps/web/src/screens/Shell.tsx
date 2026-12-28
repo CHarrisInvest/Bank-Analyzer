@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChangeList } from '../components/ChangeList';
 import { SignedOrders } from '../components/SignedOrders';
 import type { RecapPoint } from '../engine/api';
-import { AREA_NAMES, alertText, monthName, monthShort, STOP_TEXT } from '../labels';
+import { AREA_NAMES, alertText, monthName, STOP_TEXT } from '../labels';
 import { SECTIONS, isUnder, sectionOf } from '../sections';
 import { useGame } from '../state/game';
 import { useIntroduction } from '../state/introduction';
@@ -145,7 +145,7 @@ export function Shell() {
             <dd>{shell.leverageRatio === null ? 'After the first month' : formatPercent(shell.leverageRatio, { kind: 'ratio' })}</dd>
           </div>
           <div>
-            <dt>{shell.lastMonth ? `Net income, ${monthShort(shell.lastMonth.month)}` : 'Net income'}</dt>
+            <dt>{shell.lastMonth ? `Net income, ${monthName(shell.lastMonth.month)}` : 'Net income'}</dt>
             <dd>{shell.lastMonth ? formatMoney(shell.lastMonth.netIncome) : 'After the first month'}</dd>
           </div>
         </dl>
@@ -341,7 +341,7 @@ export function Shell() {
                 <ul className={styles.recapAlerts}>
                   {recap.alerts.map((a, i) => (
                     <li key={i}>
-                      <span className={styles.recapWhen}>{monthShort(a.when)}</span>
+                      <span className={styles.recapWhen}>{monthName(a.when)}</span>
                       {a.says}
                     </li>
                   ))}

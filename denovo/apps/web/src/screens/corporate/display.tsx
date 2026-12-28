@@ -1,7 +1,8 @@
 import { Button, DataTable, formatMoneyFull, tableHeight, useUi, type DataColumn } from '@denovo/ui';
 import { useState, type ReactNode } from 'react';
+import { companyText } from '../../business-words';
 import type { EngineApi } from '../../engine/api';
-import { monthShortAt, share } from '../../figures';
+import { monthNameAt, share } from '../../figures';
 import { useGame } from '../../state/game';
 import type { Answer } from '../../state/use-ask';
 import css from './Corporate.module.css';
@@ -22,7 +23,7 @@ export const words = (v: string) =>
         .replace(/^./, (x) => x.toUpperCase());
 export function useDate() {
   const now = useGame((s) => s.shell?.month);
-  return (m?: number | null) => (m === -1 ? 'Opening' : now && typeof m === 'number' ? monthShortAt(now, m) : '—');
+  return (m?: number | null) => (m === -1 ? 'Opening' : now && typeof m === 'number' ? monthNameAt(now, m) : '—');
 }
 export function Await<T>({ answer, children }: { answer: Answer<T>; children: (v: NonNullable<T>) => ReactNode }) {
   return answer.failed ? (
@@ -48,16 +49,18 @@ export function Facts({ items }: { items: Record<string, ReactNode> }) {
   );
 }
 export function counterText(v: string | null) {
-  if (!v?.startsWith('{')) return v;
+  if (!v?.startsWith('{')) return v ? companyText(v) : v;
   try {
     const changes: Record<string, unknown> = JSON.parse(v);
     return Object.entries(changes)
       .map(([k, value]) => words(k) + ' ' + (typeof value === 'number' ? pct(value) : String(value)))
-      .join('; ');
+      .join('; ') + '.';
   } catch {
     return v;
   }
 }
+/** The width of a column of sentences that say why. */
+export const WHY = 420;
 type Cell = string | number | null | undefined;
 type Row = Record<string, Cell>;
 type Units = 'money' | 'percent' | 'date' | 'number' | 'text';

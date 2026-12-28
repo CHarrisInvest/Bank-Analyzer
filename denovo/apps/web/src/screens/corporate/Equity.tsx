@@ -10,6 +10,7 @@ import {
 } from '@denovo/config';
 import { Button, Panel, formatMoneyFull } from '@denovo/ui';
 import { useState } from 'react';
+import { companyText } from '../../business-words';
 import { useAsk } from '../../state/use-ask';
 import { accessTables, coded, disclosureTables, expectationTables, indexNames, lossTables, marketTables, notes, orderTables, owner, pastValueTables, peerTables, registerTables, releaseTables, valueTables, votingTables } from './record-tables';
 import { Records } from './Records';
@@ -27,6 +28,7 @@ import {
   useFields,
   words,
   type View,
+  WHY,
 } from './display';
 import type { Context } from './Workspace';
 import { Ticket } from './Ticket';
@@ -173,7 +175,7 @@ export function CapitalActions(ctx: Context) {
                   }}
                 />
                 <p>
-                  {e.basis} Registration applies at {count(access.register)} records or a registered offering. A request to
+                  {companyText(e.basis)} Registration applies at {count(access.register)} records or a registered offering. A request to
                   exit requires fewer than {count(access.exit)}.
                 </p>
                 {ctx.active ? (
@@ -193,7 +195,7 @@ export function CapitalActions(ctx: Context) {
                 ) : null}
                 {pending ? (
                   <p>
-                    Pending #{pending.id} ({names[pending.terms.action]}) for {at(pending.terms.settle)}. {pending.reason}
+                    Waiting: {names[pending.terms.action]}, to settle in {at(pending.terms.settle)}. {companyText(pending.reason)}
                   </p>
                 ) : null}
               </div>
@@ -236,13 +238,14 @@ export function CapitalActions(ctx: Context) {
                     Action: names[o.terms.action],
                     Filed: o.filed,
                     Settlement: o.terms.settle,
-                    Status: o.status,
+                    Status: coded(o.status),
                     Clearance: o.clearance === null ? null : coded(o.clearance),
                     Filled: o.final?.filled,
                     Net: o.final?.net,
-                    Reason: o.reason,
+                    Reason: companyText(o.reason),
                   }))}
                   units={{ Filed: 'date', Settlement: 'date', Net: 'money' }}
+                  wide={{ Reason: WHY }}
                 />
                 <Records title="Terms, proceeds and owners" note={notes.signed} tables={() => orderTables(v)} />
                 <Records title="Limits on older tax losses" note={notes.tax} tables={() => lossTables(v.bankLimits, v.parentLimits)} />
@@ -283,11 +286,11 @@ export function Stock() {
                   }}
                 />
                 <p>
-                  {r ? (r.reason ? `${words(r.reason)}. ` : '') : 'Values become available after the first close. '} {x?.stale ? 'Stale observation. ' : ''}
+                  {r ? (r.reason ? `${companyText(r.reason)} ` : '') : 'Values become available after the first close. '} {x?.stale ? 'Stale observation. ' : ''}
                   {!x?.price ? 'No independent market print. ' : ''}Annual appraisals and modeled values are not trades.
                 </p>
                 <Records title="How the value is reached" note={notes.value} tables={() => valueTables(f.current)} />
-                <Records title="Banks it is compared with" note={f.comparison} tables={() => peerTables(f.reports)} />
+                <Records title="Banks it is compared with" note={companyText(f.comparison)} tables={() => peerTables(f.reports)} />
                 <Records title="Earlier values and appraisals" tables={() => pastValueTables(f)} />
               </div>
             </Panel>
@@ -335,7 +338,7 @@ export function Stock() {
                     'Index memberships': indexNames(x?.index.members ?? []),
                   }}
                 />
-                <p>{t.basis}</p>
+                <p>{companyText(t.basis)}</p>
                 <Grid
                   title="Split-adjusted history"
                   rows={v.adjusted.toReversed().map((h) => ({

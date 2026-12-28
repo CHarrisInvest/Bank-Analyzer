@@ -1,5 +1,5 @@
 import type { CapitalView, ComplianceView, CreditQualityView, DecisionsView, FundingView, LineRules } from '@denovo/sim';
-import { Figure, Figures, Panel, cx, formatMoney } from '@denovo/ui';
+import { Figure, Figures, Panel, cx, formatMoney, formatShareSet } from '@denovo/ui';
 import { NOTED } from '../../components/noted';
 import { dollarsOf, share, shareOrNone } from '../../figures';
 import { LOAN_KIND_NAMES } from '../../labels';
@@ -81,7 +81,7 @@ function Concentrations({ compliance, decisions, credit, capital, funding, rules
       <Panel title="The lending policy’s cap">
         <div className={table.stack}>
           <Figures className={NOTED}>
-            <Figure label="Cap on commercial real estate and construction, of the guidance" value={gate.inForce ? share(gate.inForce.concentrationCap) : 'Not in force'}>
+            <Figure label="Cap on commercial real estate and construction, of the guidance" value={gate.inForce ? formatShareSet(gate.inForce.concentrationCap) : 'Not in force'}>
               <span>{gate.inForce ? 'New loans of these kinds stop once the bank reaches it' : 'Lending is run by hand: nothing holds it to a cap'}</span>
             </Figure>
             <Figure label="Where the bank stands, of the guidance" value={share(Math.max(gate.commercialRealEstate, gate.construction))}>

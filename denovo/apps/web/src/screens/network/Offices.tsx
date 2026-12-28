@@ -11,7 +11,7 @@ import { useMemo } from 'react';
 import { DecisionPage } from '../../components/DecisionPage';
 import { ModeControl } from '../../components/ModeControl';
 import { NOTED } from '../../components/noted';
-import { NumberField } from '../../components/NumberField';
+import { NumberField, asPercent, readPercent } from '../../components/NumberField';
 import { PolicyPanel, RuleStatus } from '../../components/PolicyPanel';
 import type { NetworkScreen } from '../../engine/api';
 import { monthNameAt, share } from '../../figures';
@@ -77,9 +77,9 @@ function Editor({ view, decisions, applications }: { readonly view: NetworkScree
   const own = policy.queued.filter((entry) => !entry.ruled);
   const actionsChanged = JSON.stringify(orders) !== JSON.stringify(own.map(({ office, action, tenure }) => ({ office, action, ...(tenure && tenure !== 'lease' ? { tenure } : {}) })));
   const minimumText = draft.minimum ?? String(Math.round(policy.rule.minimumContribution));
-  const remodelText = draft.remodelAt ?? String(Math.round(policy.rule.remodelAt * 100));
+  const remodelText = draft.remodelAt ?? asPercent(policy.rule.remodelAt);
   const minimum = minimumText.trim() !== '' && Number.isFinite(Number(minimumText)) && Number(minimumText) >= policy.contributionRange.lowest && Number(minimumText) <= policy.contributionRange.highest ? Number(minimumText) : null;
-  const remodelAt = /^\d+$/.test(remodelText.trim()) && Number(remodelText) <= 100 ? Number(remodelText) / 100 : null;
+  const remodelAt = readPercent(remodelText, { min: 0, max: 100 });
   const minimumError = mode === 'policy' && minimum === null ? `Enter dollars a year from ${formatMoney(policy.contributionRange.lowest)} to ${formatMoney(policy.contributionRange.highest)}.` : undefined;
   const remodelError = mode === 'policy' && remodelAt === null ? 'Enter a share from 0% (never) to 100% of new.' : undefined;
   const patch = useMemo<DecisionPatch | null>(() => {
@@ -138,7 +138,7 @@ function Editor({ view, decisions, applications }: { readonly view: NetworkScree
       <PolicyPanel who={who} title="Your branch network policy">
         <div className={table.fields} onFocus={() => setTopic('networkRule')}>
           <NumberField label="The least a branch should contribute a year" hint="After transfer pricing. A branch open a year that contributes less is flagged each quarter." error={minimumError} prefix="$" value={minimumText} onChange={(text) => setDraft((d) => ({ ...d, minimum: text }))} />
-          <NumberField label="Remodel an office once its appeal falls to" hint="Of a new office’s. 0 never remodels." error={remodelError} suffix="%" inputMode="numeric" value={remodelText} onChange={(text) => setDraft((d) => ({ ...d, remodelAt: text }))} />
+          <NumberField label="Remodel an office once its appeal falls to" hint="Of a new office’s. 0 never remodels." error={remodelError} suffix="%" value={remodelText} onChange={(text) => setDraft((d) => ({ ...d, remodelAt: text }))} />
         </div>
       </PolicyPanel>
       <RuleStatus>{status}</RuleStatus>

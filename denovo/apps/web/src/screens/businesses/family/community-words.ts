@@ -3,6 +3,7 @@ import { bankConfig, COMMUNITY_FIGURES, COMMUNITY_MOVES, communityUi, type Commu
 import type { CommunityDeskView, CommunityHolding, CommunityMonth, CommunityOffer, CommunityTeam, MonthAhead, MonthRef } from '@denovo/sim';
 import { readPercent } from '../../../components/NumberField';
 import { monthAt, monthNameAt, share, termText } from '../../../figures';
+import { askedIn } from '../../../game-months';
 import type { FamilyFigure } from '../FamilyFigures';
 import { why as wordOf } from '../../../business-words';
 import { dollars } from '../words';
@@ -15,7 +16,7 @@ export type Ahead = NonNullable<NonNullable<MonthAhead['month']>['community']>;
 export const closeOf = (ahead: MonthAhead | null): Ahead | null => ahead?.month?.community ?? null;
 const lowered = (text: string) => text.replace(/^./, (first) => first.toLowerCase());
 /** By the number the change list gives it. */
-export const offerName = ({ kind, offer }: { readonly kind: CommunityOffer['kind']; readonly offer: number }): string => `${words.short[kind]} ${String(offer)}`;
+export const offerName = ({ kind, offer }: { readonly kind: CommunityOffer['kind']; readonly offer: number }): string => `${words.short[kind]} ${askedIn(offer)}`;
 export const why = (reason: string): string => words.reasons[reason] ?? wordOf(reason);
 const drawsText = (draws: number): string => (draws > 1 ? fill(words.offer.parts, { draws: String(draws), interval: headsText(bankConfig.community.loan.interval, 'month') }) : words.offer.once);
 

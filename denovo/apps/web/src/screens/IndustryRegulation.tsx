@@ -4,7 +4,7 @@ import type { CapitalView, CraView, EnforcementView, FailuresView, InsuranceView
 import { DataTable, Figure, Figures, Panel, formatMoney, formatNumber, type DataColumn } from '@denovo/ui';
 import { NOTED } from '../components/noted';
 import { LIST_HEIGHT } from '../components/table-room';
-import { monthShortAt, share } from '../figures';
+import { monthNameAt, share } from '../figures';
 import { CAPITAL_CATEGORY_NAMES } from '../labels';
 import { ACTION_NAMES, FAILURE_REASON_NAMES, PRICING_NAMES, RESOLUTION_NAMES, craRatingName } from '../regulation';
 import { useGame } from '../state/game';
@@ -27,10 +27,10 @@ type Closed = FailuresView['latest'][number] & { readonly when: string; readonly
 function Failures({ view }: { readonly view: FailuresView }) {
   const shell = useGame((s) => s.shell);
   const now = shell?.month ?? { period: 0, year: 2026, monthOfYear: 7 };
-  const rows: Closed[] = view.latest.map((entry) => ({ ...entry, when: monthShortAt(now, entry.month), buyerName: entry.buyer?.name ?? '' }));
+  const rows: Closed[] = view.latest.map((entry) => ({ ...entry, when: monthNameAt(now, entry.month), buyerName: entry.buyer?.name ?? '' }));
   const columns: readonly DataColumn<Closed>[] = [
     { id: 'name', header: 'Bank', value: (row) => row.name, width: 240, hideable: false },
-    { id: 'when', header: 'Closed', value: (row) => row.month, render: (row) => row.when, exportValue: (row) => row.when, width: 104 },
+    { id: 'when', header: 'Closed', value: (row) => row.month, render: (row) => row.when, exportValue: (row) => row.when, width: 136 },
     { id: 'reason', header: 'For want of', value: (row) => FAILURE_REASON_NAMES[row.reason], width: 120 },
     { id: 'assets', header: 'Assets', kind: 'number', value: (row) => row.assets, format: (v) => formatMoney(v as number), width: 112 },
     { id: 'kind', header: 'Resolved', value: (row) => `${RESOLUTION_NAMES[row.kind]}${row.lossShare ? ', with loss share' : ''}${row.systemic ? ', under the exception' : ''}`, width: 230 },
@@ -133,11 +133,11 @@ function Supervision({ supervision, enforcement, capital, cra, insurance, thresh
   const shell = useGame((s) => s.shell);
   const now = shell?.month ?? { period: 0, year: 2026, monthOfYear: 7 };
   const actions = enforcement.industry;
-  const rows: PublicAction[] = (actions?.public ?? []).map((entry) => ({ ...entry, when: monthShortAt(now, entry.since) }));
+  const rows: PublicAction[] = (actions?.public ?? []).map((entry) => ({ ...entry, when: monthNameAt(now, entry.since) }));
   const columns: readonly DataColumn<PublicAction>[] = [
     { id: 'name', header: 'Bank', value: (row) => row.name, width: 260, hideable: false },
     { id: 'action', header: 'Action', value: (row) => ACTION_NAMES[row.action], width: 180 },
-    { id: 'since', header: 'Since', value: (row) => row.since, render: (row) => row.when, exportValue: (row) => row.when, width: 112 },
+    { id: 'since', header: 'Since', value: (row) => row.since, render: (row) => row.when, exportValue: (row) => row.when, width: 136 },
     { id: 'assets', header: 'Assets', kind: 'number', value: (row) => row.assets, format: (v) => formatMoney(v as number), width: 120 },
   ];
   const fund = insurance.fund;

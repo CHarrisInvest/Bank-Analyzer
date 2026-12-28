@@ -33,7 +33,8 @@ export function readable({ kind, choices, decimals = 0, elects }: LaunchField, v
   const figure = Number(value);
   switch (kind) {
     case 'money': return dollars(figure);
-    case 'percent': return formatPercent(figure, { kind: 'ratio', decimals: Number.isInteger(Math.round(figure * 1e6) / 1e4) ? decimals : Math.max(1, decimals) });
+    // With every decimal it was given: 9.45% is not signed as 9.5%.
+    case 'percent': return formatPercent(figure, { kind: 'ratio', decimals: Math.max(decimals, asPercent(figure).split('.')[1]?.length ?? 0) });
     case 'bps': return `${digits(figure)} bps`;
     case 'months': return months(figure);
     case 'multiple': return figure === 1 ? 'The same' : `${digits(figure)} times`;
