@@ -61,7 +61,8 @@ export function lockWarehouse(parts: EngineParts, s: GameState, d: Desk, b: Busi
   if (!t) throw Error('Missing warehouse mandate');
   const cap = s.bank.capital, group = s.organization.parent?.review, chosen = decisionsOf(s);
   const value = cap?.totalCapital ?? 0;
-  const single = Math.floor(value * Math.min(q.house, c.config.material.lendingLimit.shareOfCapital * chosen.material.houseLimitShare));
+  // Capital may stand under nothing in a bank not closed yet (10 §10): the limits are then nothing.
+  const single = Math.max(0, Math.floor(value * Math.min(q.house, c.config.material.lendingLimit.shareOfCapital * chosen.material.houseLimitShare)));
   const prior = d.history.at(-1)?.warehouse;
   const disrupted = interrupted(s, d.id);
   const authorized = !!(a.authority && a.operational && a.staffing && a.funding && t.reviewed && t.accepted &&
@@ -90,7 +91,7 @@ export function lockWarehouse(parts: EngineParts, s: GameState, d: Desk, b: Busi
   const headroom = Math.min(cet1, total);
   const capital = Math.max(0, headroom);
   const eligible = authorized && cashRoom >= 0 && headroom >= 0 && leverage >= 0;
-  const aggregate = Math.floor(value * q.aggregate);
+  const aggregate = Math.max(0, Math.floor(value * q.aggregate));
   a.room = eligible ? Math.max(0, Math.floor(Math.min(a.room, cash / t.limit, capital / t.limit, aggregate / t.limit - a.opening))) : 0;
   if (disrupted) { a.limit = 0; a.operational = false; }
   if (!a.room) { a.portable = 0; a.transferred = !!d.history.at(-1)?.transferred; }

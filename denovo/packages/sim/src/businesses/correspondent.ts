@@ -75,7 +75,8 @@ export function lockBanks(c: Catalog, s: GameState, d: Desk, b: BusinessCase, a:
   const cap = s.bank.capital,
     group = s.organization.parent?.review,
     chosen = decisionsOf(s);
-  const capital = cap?.totalCapital ?? 0;
+  // Under nothing in a bank not closed yet (10 §10), its limits are nothing.
+  const capital = Math.max(0, cap?.totalCapital ?? 0);
   const single = Math.floor(
     capital *
     Math.min(q.house, c.config.material.lendingLimit.shareOfCapital * chosen.material.houseLimitShare),

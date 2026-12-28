@@ -1,1 +1,1 @@
-pnpm e2e e2e/all-screens.spec.ts e2e/after-signing.spec.ts e2e/on-its-way.spec.ts --repeat-each=5 --retries=0 --workers=2 --reporter=list,json
+pnpm e2e e2e/on-its-way.spec.ts e2e/after-signing.spec.ts e2e/just-signed.spec.ts --repeat-each=8 --retries=0 --workers=2 --reporter=list,json
