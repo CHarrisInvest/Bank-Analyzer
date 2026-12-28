@@ -14332,9 +14332,9 @@ Three pieces built on the owner's word before the acceptance (9.36.1–3). Units
 ### 2026-12-28 — Phase 9 Stage 36 — Acceptance
 
 Units A to F of row 36, judged against a checklist frozen before any result was read. The [record](phase_9_acceptance.md) carries the tables.
-[Decisions 9.36.24–41](OWNER_DECISIONS.md#phase-9-stage-36--acceptance). [Evidence](../../denovo/README.md#stage-36-verification).
+[Decisions 9.36.24–42](OWNER_DECISIONS.md#phase-9-stage-36--acceptance). [Evidence](../../denovo/README.md#stage-36-verification).
 
-**Judgment.** Phase 9 has what 9.P1 asks of it. Two sentences are not met: 23's "break-even curves match spec ranges", and the strict budget of a forecast on this session's machine. In long games with businesses a month's time is over its budget besides (item 161), and with several lines a forecast's too (item 120). Windows and the laptop are the owner's. The owner answered three questions on 28 December, "Handle questions as recommended": the strict chain whole on one machine of GitHub with this miss beside it, the break-even sentence as a listed exception, and Phase 9's Edge images in Phase 12 (9.36.24–26). Items 155 to 157, 120 and 161 still wait.
+**Judgment.** Phase 9 has what 9.P1 asks of it. Two sentences are not met: 23's "break-even curves match spec ranges", and the strict budget of a forecast, which the final chain missed on a machine of GitHub (163 ms, 150 allowed). In long games with businesses a month's time is over its budget besides (item 161), and with several lines a forecast's too (item 120). Windows and the laptop are the owner's. The owner answered three questions on 28 December, "Handle questions as recommended": the strict chain whole on one machine of GitHub with the session machine's miss beside it, the break-even sentence as a listed exception, and Phase 9's Edge images in Phase 12 (9.36.24–26). The miss in the chain itself came after and is open (9.36.42). Items 155 to 157, 120 and 161 wait besides.
 
 **Built.** No config changed.
 - One fault of the engine mended (9.36.38): a bank with less equity than is taken off its capital stopped the game where it had a desk of fund finance, asset-based or warehouse lending, and its save could not be opened. Since Stages 19 to 21. Two pages tell nothing where they told a limit under nothing. `capital-under-nothing.test.ts`.
@@ -14370,10 +14370,11 @@ Units A to F of row 36, judged against a checklist frozen before any result was 
 | Panel, 30 seeds of 20 years | 1,400 closures (Phase 8 1,387). Quiet years 1.1 on average (6 allowed), worst mild year 5, moderate 17 (50 allowed), sizes within 2.4 points (5) |
 | Ranges shown | 141 of 600 years over 1.5% return (198), 5 over 4.2% margin (7), none under |
 | Strict game, this session's machine | Month 1,209 ms, quarter-end 1,924, **forecast 210 (150)**, preview 275, save 27.3 MB |
-| The same on three GitHub machines | Forecast 146, 141, 116 ms; all within every budget |
+| The same on three GitHub machines | Forecast 146, 141, 116 ms, within the budgets |
 | W13, the first part's commit against the joined version | Mean month 968 → 936 ms, slowest quarter-end 1,404 → 1,338, forecast 169 → 172, preview 199 → 197 |
 | Standard game | `a6683bd91722f854` / `51a5881f26086403` at 24 and 120 months, as before |
 | First joined version on GitHub | Run 52362854115, tree `d672d063`: 11,313 unit tests in 522 files and 409 browser tests, each once; 45 examples as before |
 | Joined version after the review | Run 52379070271, tree `06977a19`, before round 2: 11,354 unit tests in 525 files and 412 browser tests, each once; 45 examples as before |
 | Strategies and panel played again on it | Run 52379085449: the same to the byte, but for the seconds printed |
-| Final chain, strict | TBD-CHAIN |
+| Final chain, strict, whole on one GitHub machine | **Failed.** Run 52392527989, tree `00e22c98`: 11 of the 12 steps it reached passed, 11,355 unit tests in 525 files among them, each once. The ten-year game: **forecast 163 ms (150)**, month 889, quarter-end 1,231, preview 193, save 27.3 MB. Open: 9.36.42 |
+| Web build and browser tests, not reached by the chain | TBD-REST |

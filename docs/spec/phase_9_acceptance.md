@@ -2,19 +2,24 @@
 
 ## Outcome
 
-Business Lines is built as 9.P1 asks, and the checks below pass on Linux, with the exceptions named here. No figure of config was tuned, and no budget, pin or test was loosened. One fault of the engine was found and mended ([B-1](#faults-of-the-engine)); no save version was raised.
+Business Lines is built as 9.P1 asks, and the checks below pass on Linux, with the exceptions named here. **The final strict chain failed on one step, the time of a forecast,** and the owner is asked about it. No figure of config was tuned, and no budget, pin or test was loosened. One fault of the engine was found and mended ([B-1](#faults-of-the-engine)); no save version was raised.
 
 Three things are not met:
 
 1. **"Break-even curves match spec ranges" (23) does not hold for the phase as a whole.** On their own costs 13 lines break even inside their band. With the bank's common costs only a few do. [Table](#a2-break-even-against-the-ranges).
-2. **The strict forecast budget is missed on this session's machine:** 165 to 210 ms in seven runs where 150 is allowed. Three machines of GitHub meet it with the same code. [Speed](#speed).
+2. **The strict forecast budget is not held.** The final chain, on one machine of GitHub, measured 163 ms where 150 is allowed, and ended there. This session's machine took 165 to 210 in seven runs. Four other machines met the budget, with 116 to 146. The code sits near its budget and passes or fails by the machine and the moment. [Speed](#speed).
 3. **Nothing here was seen on Windows Edge or on the owner's laptop.** [What only those machines can show](#c5-what-only-the-owners-machines-can-show).
 
-**The owner's answer**, 28 December 2026: "Handle questions as recommended". It covers these three and nothing else. Each is a row of the [decision register](OWNER_DECISIONS.md#phase-9-stage-36--acceptance):
+**Open, for the owner** (9.36.42). The miss in the chain is a new question. The answer below was given when three machines of GitHub had met the budget, and covers where the chain runs, not a miss in it. Either:
+
+- accept the miss as a listed exception and commit, the forecast's speed going to the laptop check of Phase 12. *Recommended:* this stage made nothing slower, every result is the same, and no budget is changed;
+- or hold the stage until the forecast is made faster by a redesign.
+
+**The owner's answer to three earlier questions**, 28 December 2026: "Handle questions as recommended". It covers these three and nothing else. Each is a row of the [decision register](OWNER_DECISIONS.md#phase-9-stage-36--acceptance):
 
 | Row | Decided |
 |---|---|
-| 9.36.24 | The final strict chain runs whole on one machine of GitHub, and the miss of this session's machine is recorded beside it |
+| 9.36.24 | The final strict chain runs whole on one machine of GitHub, and the miss of this session's machine is recorded beside it. It ran so and failed: 9.36.42 |
 | 9.36.25 | The sentence of 23 on break-even does not hold for the phase as a whole and is accepted as a listed exception. The figures go to Phase 12 |
 | 9.36.26 | The Windows Edge images of Phase 9's screens go to Phase 12 with the older ones |
 
@@ -40,8 +45,12 @@ Other findings still wait for the owner and hold up nothing. A syndications desk
 | [52362854115](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52362854115) | The suites on the first joined version, screens and lines | `d672d063` |
 | [52379070271](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52379070271) | The suites on the joined version with unit B and the review's mends | `06977a19` |
 | [52379085449](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52379085449) | The strategies and the panel again on that version | `06977a19` |
+| [52392527989](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52392527989) | The final strict chain, whole on one machine | `00e22c98` |
+| [52392543739](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52392543739) | Every unit test and the worked examples on the chain's tree | `00e22c98` |
 
-On the first joined version 11,313 unit tests in 522 files and 409 browser tests passed, each exactly once; lint, types and the web build passed; the 45 worked examples came out as at a1ee7088; and the 15 browser tests new by then passed five times over, 75 of 75. The review and unit B changed the tree after it. On the version with both: 11,354 unit tests in 525 files and 412 browser tests, each exactly once; lint, types and web build; the 45 examples as at a1ee7088; `on-its-way`, `after-signing` and `just-signed` eight times over, 112 of 112. Round 2 changed five files after it: correspondent banking's lock, put back as it was, and its page, one tool and two tests. The final chain runs every test on the reviewed tree: TBD-CHAIN.
+On the first joined version 11,313 unit tests in 522 files and 409 browser tests passed, each exactly once; lint, types and the web build passed; the 45 worked examples came out as at a1ee7088; and the 15 browser tests new by then passed five times over, 75 of 75. The review and unit B changed the tree after it. On the version with both: 11,354 unit tests in 525 files and 412 browser tests, each exactly once; lint, types and web build; the 45 examples as at a1ee7088; `on-its-way`, `after-signing` and `just-signed` eight times over, 112 of 112. Round 2 changed five files after it: correspondent banking's lock, put back as it was, and its page, one tool and two tests.
+
+**The final strict chain** ran on the reviewed tree `00e22c98`, whole on one machine (run [52392527989](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52392527989), Xeon Platinum 8573C, four CPUs, 21:48 to 23:30 UTC). `pnpm verify --acceptance` ended with exit 1 after 89.3 minutes. Of the 12 steps it reached 11 passed: lint, types, 11,355 unit tests in 525 files, each exactly once, both backtests, industry, stress, credit, runs, failures and operations. **The twelfth, the ten-year game, failed on the forecast alone.** The chain stops at a failed step, so the web build and the browser tests did not run in it. They run by themselves on the same code: TBD-REST. The checkpoints command after the chain ended with 0. All unit tests and the 45 worked examples passed on the same tree in run [52392543739](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52392543739) as well.
 
 ## Requirements and evidence
 
@@ -55,14 +64,14 @@ On the first joined version 11,313 unit tests in 522 files and 409 browser tests
 | B2 · Manual, Policy, Delegated on every line | `reserved-acts.test.ts`, 38 lines, a year under each; the older tests named in B2 | Held. Lines with no mode of their own follow loan pricing or mortgage sales and say so |
 | B3 · recovery; packets at 10, 20, 30 and 50 years | 15 long games and two more; `save`, `recovery`, `forecast-client` tests; on screen, C2 | Held, up to 21 credit years open. Item 60 closed |
 | B4 · long histories | `desk-1`, two coast games, insurers and processors, 240 to 300 months | Books held, saves under 40 MB, packets give the whole game's forecast. **Time is not held:** a month takes 8.2 s at year 20 with a syndications desk, 1.5 allowed (B-2), and the coast games' forecasts 222 to 288 ms, 150 allowed (item 120). Items 45, 94 and 106 closed; 15 stays |
-| B5 · no line active | `save.test.ts` and `economy-game.test.ts` pass on their pins as they stood; the standard game ends at `51a5881f26086403` on four machines | Held. Both backtests run in the final chain |
+| B5 · no line active | `save.test.ts` and `economy-game.test.ts` pass on their pins as they stood; the standard game ends at `51a5881f26086403` on four machines | Held. Both backtests passed in the final chain |
 | C1 · every screen, both themes, keyboard, contrast, 200% text | `all-screens.spec.ts` and the older suites; 302 of 462 pictures and both tours looked at | Held on Linux. Ten small faults found, nine mended, one left. Item 153 kept as it is |
 | C2 · recovery on screen | `on-its-way.spec.ts`, `after-signing.spec.ts` and older suites | Held. Item 154 closed. One older fault left (item 162) |
 | C3 · the production build | Two tours, 116 pictures each, no console error; bytes, times and memory | Within every budget of 01 §8 that Linux can show; memory close to its limit |
 | C4 · Structure and Home with debts | Seven openings of three groups | Under half a second at the median. Item 146 closed |
 | D1–D3 · six strategies and diagnostics | All commands exit 0; 60 years tie to the cent | Held but for the misses of [22 §5](#against-22-5) |
 | E1–E3 · the industry panel | One whole run, 7,200 months, reckoned again from its rows | All held gates met. Consolidation cannot be judged before Phase 10 |
-| S1 · strict budgets | The ten-year game, 15 samples a figure | Met on three GitHub machines, **missed here** (9.36.24) |
+| S1 · strict budgets | The ten-year game, 15 samples a figure | **Not held.** 163 ms in the final chain, where 150 are allowed, and 165 to 210 on this session's machine; 116 to 146 on four others. The other four figures are within their budgets everywhere. Open: 9.36.42 |
 | S2 · W13 | Three pairs, turn about, the first part's commit against the joined version | Passed. Medians of three runs each in turn on this idle machine, 28 December, 21:47 UTC: mean month 968 → 936 ms, slowest quarter-end 1,404 → 1,338, forecast 169.4 → 171.7 (+1.3%), preview 198.7 → 197.1. Hash `51a5881f26086403` and 27.3 MB in all six. All six runs end 1 on the strict 150 ms alone, before as after |
 | S3 · the bank with nine lines | [Item 120](STATUS.md#open-items) and B-2; the long games of B4 | Over the budget of a month. For the owner |
 
@@ -582,7 +591,7 @@ Under $100M, outside the gate, efficiency is over 5 points off in years 16 to 20
 
 ## Speed
 
-`pnpm sim:run --months 120 --budgets --strict`, the game standing at tree `53f00bdf`, each run alone on its machine, 15 samples for the forecast and the preview.
+`pnpm sim:run --months 120 --budgets --strict`, 15 samples for the forecast and the preview, nothing else running on the machine. The first five at tree `53f00bdf`; the chain's at `00e22c98`, as its twelfth step. The timed game runs none of the code changed between them.
 
 | Machine | Mean month, ms | Slowest quarter-end | Forecast | Preview | Save, MB | Exit |
 |---|---:|---:|---:|---:|---:|---:|
@@ -592,19 +601,20 @@ Under $100M, outside the gate, efficiency is over 5 points off in years 16 to 20
 | GitHub, EPYC 7763 | 905 | 1,229 | 141 | 168 | 27.3 | 0 |
 | GitHub, Xeon 6975P-C | 662 | 918 | 116 | 132 | 27.3 | 0 |
 | The session machine of the first part, same commit | 665 | 959 | 122 | 141 | 27.3 | 0 |
+| **GitHub, Xeon Platinum 8573C, the final chain** | 889 | 1,231 | **163, over** | 193 | 27.3 | 1 |
 
-The hash after 120 months is `51a5881f26086403` on all five. Later the same day the forecast took 179 to 185 ms here by a harness, and 165 to 173 in the six runs of W13. **The miss is of this machine, and the budget was not changed.** By the owner's word the final strict chain runs whole on one machine of GitHub, and this miss stands beside it (9.36.24).
+The hash after 120 months is `51a5881f26086403` on all six. The chain's fifteen forecasts took 152 to 199 ms, none of them under 150. Later the same day the forecast took 179 to 185 ms here by a harness, and 165 to 173 in the six runs of W13. **The budget is missed on two machines of six and was not changed.** This stage made nothing slower: by W13 the forecast moved by 1.3%, within what one machine varies. The code sits near its budget, and whether it passes depends on the machine and the moment. The chain was not run again to get another machine. What becomes of the miss is the owner's to say (9.36.42).
 
 **A faster engine was tried and not taken** (9.36.32). Seventeen files, every result the same to the last bit. On an idle machine three rounds turn about gave forecast medians of 184.8, 179.1 and 185.4 ms before and 191.0, 181.9 and 169.7 with it: no gain beyond the noise. The time is spread over some 1,500 functions, the largest of them 5%, and 150 ms is not in reach on this machine by such changes.
 
-**The bank with many lines** (item 120), and any bank with a syndications desk (B-2), passes 1,500 ms a month in long games on the supplied data: 2.2 to 2.7 s at year 10 and 4.4 to 8.2 s at year 20, on GitHub's machines with every invariant on. With several lines a forecast takes 222 to 288 ms in the coast games, where 150 are allowed; in `desk-1` it took 97 to 121. The save stays under 40 MB. The budgets are held on the standard bank, which has neither.
+**The bank with many lines** (item 120), and any bank with a syndications desk (B-2), passes 1,500 ms a month in long games on the supplied data: 2.2 to 2.7 s at year 10 and 4.4 to 8.2 s at year 20, on GitHub's machines with every invariant on. With several lines a forecast takes 222 to 288 ms in the coast games, where 150 are allowed; in `desk-1` it took 97 to 121. The save stays under 40 MB. The budgets are measured on the standard bank, which has neither.
 
 ## Exceptions and what is owed
 
 | What | Whose | Why it is safe to carry | How it closes |
 |---|---|---|---|
 | Break-even curves outside their bands (A2) | Accepted by the owner as an exception, 9.36.25; figures Phase 12 | Advice locks nothing (12 §1); each study tells the player before a launch | Each line's figures and band kept or changed in Phase 12 |
-| Strict forecast over 150 ms on this session's machine | Recorded beside the chain by the owner's word, 9.36.24 | Three other machines meet it with the same code; no budget moved | The strict chain, whole on one machine of GitHub, on the reviewed tree |
+| **Strict forecast over 150 ms**, in the final chain (163) and on this session's machine (165 to 210) | **The owner, open: 9.36.42** | Only time: every result is the same, and the stage made nothing slower. Four other machines meet it; no budget moved | The owner's word: a listed exception, with the speed measured on the laptop in Phase 12, or a faster forecast by a redesign first |
 | Windows Edge images, 462 (356 new); the laptop | Phase 12, on the owner's machines (9.36.26, 8.15.11) | Every screen was measured or looked at on Linux; no figure hangs on it | Images taken and compared on Edge, the laptop's checks recorded |
 | Syndications desk places nothing (155) | The owner, else Phase 12 | No cent is wrong; the line costs what its page shows | One of three ways out |
 | Processor's common costs (156); mortgage office's result (157) | The owner, else Phase 12 | Management accounts alone; rows still add up | The owner's word, or a change to the rule |
