@@ -1,9 +1,9 @@
 diff --git a/denovo/apps/web/e2e/corporate-words.spec.ts b/denovo/apps/web/e2e/corporate-words.spec.ts
 new file mode 100644
-index 00000000..d371453d
+index 00000000..eafe465b
 --- /dev/null
 +++ b/denovo/apps/web/e2e/corporate-words.spec.ts
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,66 @@
 +import { corporateRecordsUi, homeUi } from '@denovo/config';
 +import { expect, test, type Page } from '@playwright/test';
 +import { listed } from '../test/listed-game';
@@ -24,6 +24,7 @@ index 00000000..d371453d
 +for (const kind of ['a listed bank', 'a holding company'] as const)
 +  test(`no page of Corporate shows a sentence as the engine wrote it: ${kind}`, async ({ page }) => {
 +    test.setTimeout(120_000);
++    if (process.env.LOOK) await page.setViewportSize({ width: 1280, height: 3600 });
 +    await prepare(page, { markets: kind === 'a listed bank' });
 +    if (kind === 'a listed bank') {
 +      const { engine, game } = listed(await fixtureAssets(true));
@@ -31,7 +32,9 @@ index 00000000..d371453d
 +    } else await openGame(page, (await corporateSave('group')).bytes);
 +    for (const path of PAGES.filter((one) => one.startsWith('corporate/')).concat('home')) {
 +      await goTo(page, path);
-+      for (const summary of await main(page).locator('details:not([open]) > summary').all()) if (await summary.isVisible()) await summary.press('Enter');
++      // Every record is opened, one within another too: each one opened leaves the list of those that are closed.
++      const closed = main(page).locator('details:not([open]) > summary').filter({ visible: true });
++      for (let left = await closed.count(); left > 0; left = await closed.count()) { await closed.first().press('Enter'); await expect(closed).not.toHaveCount(left); }
 +      await settled(page);
 +      // A cell that is cut has the whole of it on hover, which is in the page.
 +      await expect(page.getByRole('navigation', { name: 'Corporate pages' })).toHaveCount(path === 'home' ? 0 : 1);
@@ -828,7 +831,7 @@ index f6fb55b1..8f844ed7 100644
 +/** A client that has no name but its kind and a number, which holds the month it asked in and its place among those of the month: 17001 as "1 of December 2027". */
 +export const askedIn = (number: number): string => (number < 1000 ? String(number) : `${String(number % 1000)} of ${monthOfGame(Math.floor(number / 1000))}`);
 diff --git a/denovo/apps/web/src/home-words.ts b/denovo/apps/web/src/home-words.ts
-index 50419922..53cfea43 100644
+index 50419922..deea9354 100644
 --- a/denovo/apps/web/src/home-words.ts
 +++ b/denovo/apps/web/src/home-words.ts
 @@ -6,7 +6,7 @@
@@ -840,7 +843,15 @@ index 50419922..53cfea43 100644
  import { monthNameAt } from './figures';
  import type { EngineApi, NamedAlert } from './engine/api';
  import { alertText, AREA_NAMES } from './labels';
-@@ -119,7 +119,7 @@ export const outcomeOf = ({ decision, accepted, withdrawn, about = [] }: Pick<Mi
+@@ -16,7 +16,6 @@ const words = homeUi, ENDING = Object.values(businessesUi.ending);
+ const fill = (text: string, values: Readonly<Record<string, string>>): string => text.replace(/\{([a-z]+)\}/g, (all, key: string) => values[key] ?? all);
+ const capital = (text: string): string => text.replace(/^./, (first) => first.toUpperCase());
+ const lowered = (text: string): string => text.replace(/^./, (first) => first.toLowerCase());
+-const ended = (text: string): string => (text === '' || /[.!?]$/.test(text) ? text : `${text}.`);
+ 
+ /* ---- what waits, and what is dated ---- */
+ 
+@@ -119,7 +118,7 @@ export const outcomeOf = ({ decision, accepted, withdrawn, about = [] }: Pick<Mi
  export function minuteText({ kind, decision, reason, accepted, withdrawn, about = [] }: Minute): string {
    const { board } = words, what = proposedText({ kind, about }), known = board.reasons.find((one) => one.code === reason);
    const says = fill(board[outcomeOf({ decision, accepted, withdrawn, about })], { what });
@@ -849,7 +860,7 @@ index 50419922..53cfea43 100644
  }
  /** One minute of the board's own record: what was put to it, what came of it in a few words, and Home's sentence of it. */
  export function minuteRow({ proposal: { kind }, decision, reason, accepted, withdrawn, about, holds }: Omit<Minute, 'kind' | 'about'> & { /** The board's approval still stands, and what it was given for waits for it. */ readonly holds: boolean; readonly proposal: Pick<Minute, 'kind'>; readonly about: Decision['about'] }): { readonly asked: string; readonly outcome: string; readonly says: string; /** On what an approval holds, while it does. */ readonly again: string | null } {
-@@ -140,7 +140,7 @@ const companyOf = (entity: number | string | null | undefined): string => (entit
+@@ -140,7 +139,7 @@ const companyOf = (entity: number | string | null | undefined): string => (entit
  const statusText = (status: string): string => words.company.status[status] ?? (words.company.status.other as string);
  /** A key of the engine's as words: "exchangeOffer" is "exchange offer". */
  export const keyText = (key: string): string => key.replace(/_|(?=[A-Z])/g, ' ').toLowerCase();
@@ -1710,7 +1721,7 @@ index 6c677924..5cc1fb11 100644
      case 'months': return months(figure);
      case 'multiple': return figure === 1 ? 'The same' : `${digits(figure)} times`;
 diff --git a/denovo/apps/web/src/screens/businesses/partnership-words.ts b/denovo/apps/web/src/screens/businesses/partnership-words.ts
-index 675f76ac..10251fc0 100644
+index 675f76ac..f0d9e2e8 100644
 --- a/denovo/apps/web/src/screens/businesses/partnership-words.ts
 +++ b/denovo/apps/web/src/screens/businesses/partnership-words.ts
 @@ -1,7 +1,7 @@
@@ -1718,7 +1729,7 @@ index 675f76ac..10251fc0 100644
  import { companyName, partnershipsUi } from '@denovo/config';
  import type { AgreementRow, MonthRef, OfferRow, ReliedRow } from '@denovo/sim';
 -import { formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
-+import { formatMoney, formatMoneyFull, formatPercent, formatShareSet } from '@denovo/ui';
++import { formatMoney, formatMoneyFull, formatShareSet } from '@denovo/ui';
  import { monthNameAt, termText } from '../../figures';
  import { dollars, lineName, pageLink } from './words';
  
@@ -3206,10 +3217,10 @@ index 90b66074..8c20f49c 100644
      "dealer": { "says": "The swap dealer of its agreement has failed, and the agreement can name no other: started again or not, nothing new can be signed under it.", "mend": "Find another dealer for the swaps that stand open, or end them, and close the business." },
      "ownCards": { "says": "The bank has cards of its own, and customers are sent to those: this program wins nobody new any more.", "mend": "Closing it ends what it costs." },
 diff --git a/denovo/packages/config/data/ui/corporate-records.json b/denovo/packages/config/data/ui/corporate-records.json
-index 5926eed2..9e153bc4 100644
+index 5926eed2..d1b8a52c 100644
 --- a/denovo/packages/config/data/ui/corporate-records.json
 +++ b/denovo/packages/config/data/ui/corporate-records.json
-@@ -37,6 +37,16 @@
+@@ -37,6 +37,17 @@
      "repurchase": "A repurchase of shares",
      "sale": "A sale of the bank",
      "cost review": "A review of costs",
@@ -3221,12 +3232,13 @@ index 5926eed2..9e153bc4 100644
 +    "parent liquidity": "The holding company’s cash",
 +    "source of strength": "Standing by the bank",
 +    "owner votes": "Votes of the owners",
++    "CEO": "CEO",
 +    "independent chair": "Independent chair",
 +    "outside": "Outside director",
      "policy": "By policy",
      "manual": "By hand",
      "delegated": "By a department head",
-@@ -143,6 +153,191 @@
+@@ -143,6 +154,191 @@
      "parentCashYears": "Years of its bills and interest the holding company has in cash",
      "profitable": "Months with a profit, of the months it has"
    },
@@ -3418,7 +3430,7 @@ index 5926eed2..9e153bc4 100644
    "notes": {
      "signed": "The full terms, as each order was signed, and what it brought.",
      "limits": "No dividend is declared that is over the earnings kept, over the cash it could pay with or over the board’s limit, as each stands in the month it would be declared. One within every figure here may still be refused. The capital ratios themselves stand under Bank > Capital and Reports > Regulatory reports.",
-@@ -151,7 +346,7 @@
+@@ -151,7 +347,7 @@
      "tax": "After a change of owners the tax law limits how much of older losses may be set against a year’s income.",
      "rating": "A bank is rated once a quarter. Its points give the rating the agency aims at: the first rating is that one at once, and later ones move toward it by steps. It rises one step at a time and never two quarters in a row: only where the quarter before left it as it was while the agency aimed higher already. From {worst} it goes to {distress} first, without that wait. It falls one step, or up to {steps} at once where it stands {gap} or more too high or banks are under stress. So a rating may stand under its points for some quarters. With under {months} months of results it is {short} at best. The holding company is rated one step under its points, and {penalty} more while it holds less than a year of its bills or cannot support the bank as it is asked to. A bank that fails, and bills or debts past their date, bring it to {worst} at once.",
      "points": "Half of the points for earnings are for the share of months with a profit. A weak economy takes off up to {economy} points, all of them where it stands {trend} under its trend, and failures of banks up to {sector}.",
@@ -3586,14 +3598,18 @@ index da359960..3b1f5061 100644
      rows: x.map((name, i) => [name, ...series.map((s) => show(s.values[i])), ...(band ? [show(band.low[i]), show(band.high[i])] : [])]),
    };
 diff --git a/denovo/packages/ui/src/charts/charts.module.css b/denovo/packages/ui/src/charts/charts.module.css
-index fc632d7e..e61d6e2a 100644
+index fc632d7e..b82c03ee 100644
 --- a/denovo/packages/ui/src/charts/charts.module.css
 +++ b/denovo/packages/ui/src/charts/charts.module.css
-@@ -217,6 +217,25 @@
+@@ -217,6 +217,29 @@
    border-bottom: 0;
  }
  
 +/* More columns than fit: their names wrap, and the first column stays while the others are scrolled. */
++.wide {
++  background: var(--surface-1);
++}
++
 +.wide thead th {
 +  min-width: 8.5rem;
 +  vertical-align: bottom;
