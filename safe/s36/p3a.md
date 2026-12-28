@@ -1,5 +1,0 @@
-# Piece 3 A: rows 21 to 25 and 30 of SP/s36/checklist-3.md
-Your copy: SP/side/p3a (HEAD 2434a8d9; its index holds piece 1 with its first corrections, under recheck by somebody else: not yours to change beyond your rows; `git diff` with no HEAD is your change). Port 5214. Read SP/s36/common.md first, checklist-3.md, STATUS open items 19, 29, 104, 118, 124, 133 whole, OWNER_DECISIONS 9.33.43, 9.34.72, 9.34.73, 9.35.22, 9.6.3, and SP/s36/fx1-handoff.md (its second default is row 21).
-Order: 21, 22, 23, 24, 25. Each by itself, small, at its root; the version of the save is 119 already and rises no further. Before a row, write what would differ in which games; after it, the hashes beside your index. If a row proves to need the owner or to be more than a small piece, leave it as it was, and say why.
-Others change apps/web and words at the same time (accessibility; the screens of rows 26 to 29): keep out of `height.ts`, DataTable, charts, Panel, NumberField, alerts and Corporate; change words of businesses only where your row asks it.
-Hand in SP/s36/p3a-handoff.md.
