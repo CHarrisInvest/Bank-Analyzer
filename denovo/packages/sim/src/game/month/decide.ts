@@ -104,7 +104,7 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const fundingMode = state.settings.modes.funding;
         const depositMode = state.settings.modes.depositPricing;
         // Staffing taken back by hand: an order that names a policy is the hand's, and what was in force stays. Read beside the month's signed orders, which the list below replaces.
-        followHand(catalog, state);
+        const kept = followHand(catalog, state);
         // A forecast reads no change list, and so draws none up.
         state.changes = ctx.mode !== 'stochastic' ? [] : diffDecisions(catalog, state.decisions, next, {
           signals,
@@ -127,6 +127,7 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           ...(modes.marketing !== 'manual' ? { paybackCeiling: marketingRuleOf(catalog, modes.marketing, state.settings).paybackCeiling } : {}),
           ...(modes.technology !== 'manual' ? { refreshMonths: refreshMonths(config.policies.technology, technologyRuleOf(catalog, modes.technology, state.settings)) } : {}),
         });
+        if (ctx.mode === 'stochastic') state.changes.push(...kept);
         // Loan products added and dropped are the player's own doing in every mode: begun this month, opened this month, or stopped.
         const lead = config.player.loanProductLaunch.leadMonths;
         catalog.loans.forEach((p, i) => {

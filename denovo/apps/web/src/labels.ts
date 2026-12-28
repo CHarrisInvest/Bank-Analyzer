@@ -2,7 +2,7 @@
 import type { ApplicationKind, CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, DepositType, EconomicVolatility, FundingStep, HedgedItem, HedgeInstrument, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, PcaCategory, SecuritySector, SpareCashUse } from '@denovo/config';
 import { applicationsConfig, corporateRecordsUi, homeUi, depositBehaviorConfig, enforcementConfig, feesConfig, officesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, technologyConfig, tiersConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition, ValidationResult } from '@denovo/sim';
-import { formatMoney, formatMonth, formatPercent, formatShareSet } from '@denovo/ui/format';
+import { formatMoney, formatMonth, formatNumber, formatPercent, formatShareSet } from '@denovo/ui/format';
 import { businessChange, eventText, isBusinessChange, refusalReason, type LineOf } from './business-words';
 import type { LoadFailure, NamedAlert } from './engine/api';
 
@@ -181,7 +181,7 @@ export const BACK_OFFICE_NAMES: Readonly<Record<string, string>> = { internalAud
 export const MARKETING_TARGET_NAMES: Readonly<Record<string, string>> = { checking: 'Checking accounts', savings: 'Savings accounts', certificates: 'Certificates', mortgage: 'Mortgages', cards: 'Agent cards', consumerLoans: 'Consumer loans', wealth: 'Wealthy households', smallBusiness: 'Small businesses', businessLoans: 'Business loans', commercial: 'Larger businesses' };
 const UPGRADE_NAMES = new Map(technologyConfig.upgrades.map((upgrade) => [upgrade.id, upgrade.name]));
 /** Each kind of operational incident, opening a sentence. */
-const HAZARD_PHRASES: Readonly<Record<string, string>> = {
+export const HAZARD_PHRASES: Readonly<Record<string, string>> = {
   hurricane: 'a hurricane',
   coastalFlood: 'a coastal flood',
   inlandFlood: 'a river flood',
@@ -287,7 +287,7 @@ export function alertText(alert: NamedAlert): string {
       return rateLimitText(alert);
     case 'rateAssumptionOff':
       return alert.policy === 'beta'
-        ? `Since the policy rate last turned the bank’s deposits have been repriced by ${(alert.ratio ?? 0).toFixed(2)} of its move, where the bank assumes ${(alert.assumed ?? 0).toFixed(2)}. Its measures of interest-rate risk rest on that assumption.`
+        ? `Since the policy rate last turned the bank’s deposits have been repriced by ${formatNumber(alert.ratio ?? 0, { decimals: 2 })} of its move, where the bank assumes ${(alert.assumed ?? 0).toFixed(2)}. Its measures of interest-rate risk rest on that assumption.`
         : `Over the last year ${formatPercent(alert.ratio ?? 0, { kind: 'ratio', decimals: 0 })} of the bank’s deposits without a term were withdrawn, where the lives it assumes have ${formatPercent(alert.assumed ?? 0, { kind: 'ratio', decimals: 0 })} leaving in a year. Its measures of interest-rate risk rest on that assumption.`;
     case 'hedgeRefused':
       return `Hedges of ${money(alert.amount)} were not written: a dealer writes a hedge for a bank with the capital to stand behind it, of at least ${formatMoney(hedgesConfig.smallestNotional * 100)}, and for no more than the bank has to hedge.`;
@@ -385,7 +385,7 @@ export function alertText(alert: NamedAlert): string {
       return `${alert.policy ?? 'A supplier'} has failed. Its work stops for ${months === 1 ? 'a month' : `${String(months)} months`}, and every line that relies on it takes on nothing new until a successor is in place. Some lines must then be restarted${(alert.amount ?? 0) > 0 ? `. Working around it cost the bank ${money(alert.amount)}` : ''}.`;
     }
     case 'feesAtRisk':
-      return `${SCORE_PHRASES[alert.policy ?? ''] ?? 'Customers’'} satisfaction stands at ${(alert.ratio ?? 0).toFixed(0)}, ${(alert.ratio ?? 0) < (alert.assumed ?? 0) ? 'under' : 'near'} the floor of ${(alert.assumed ?? 0).toFixed(0)} the department head holds fees to. It keeps the fees as they are: lower them, or set fees by policy, to win the customers back.`;
+      return `${SCORE_PHRASES[alert.policy ?? ''] ?? 'Customers’'} satisfaction stands at ${(alert.ratio ?? 0).toFixed(0)}, ${Math.round(alert.ratio ?? 0) < Math.round(alert.assumed ?? 0) ? 'under' : 'near'} the floor of ${(alert.assumed ?? 0).toFixed(0)} the department head holds fees to. It keeps the fees as they are: lower them, or set fees by policy, to win the customers back.`;
     case 'branchesShort': {
       const count = alert.ratio ?? 0;
       return `${count === 1 ? 'A branch contributes' : `${String(count)} branches contribute`} less than the ${money(alert.assumed)} a year it should after transfer pricing${count === 1 ? '' : `, the weakest ${money((alert.amount ?? 0) / 100)}`}. Closing, selling or moving a branch is your decision: see Network.`;
@@ -400,8 +400,9 @@ export function alertText(alert: NamedAlert): string {
         : `The bank’s growth is held by ${GROWTH_HOLDER_PHRASES[alert.policy ?? ''] ?? 'its regulator'}${alert.amount !== undefined ? `: its assets may come to no more than ${money(alert.amount)}` : ''}. It takes in no more new money, and borrows no more to lend, than that leaves room for.`;
     case 'planDeparture': {
       const away = alert.ratio ?? 0;
-      const assets = Math.abs(away) > 0 ? `its assets stand ${formatPercent(Math.abs(away), { kind: 'ratio' })} ${away >= 0 ? 'over' : 'under'} the plan’s` : '';
-      const funding = (alert.assumed ?? 0) > 0 ? `its wholesale funding for a term is ${formatPercent(alert.assumed ?? 0, { kind: 'ratio' })} of assets over the plan’s` : '';
+      // Only the part that shows as a departure is told.
+      const assets = Math.abs(away) >= 0.0005 ? `its assets stand ${formatPercent(Math.abs(away), { kind: 'ratio' })} ${away >= 0 ? 'over' : 'under'} the plan’s` : '';
+      const funding = (alert.assumed ?? 0) >= 0.0005 ? `its wholesale funding for a term is ${formatPercent(alert.assumed ?? 0, { kind: 'ratio' })} of assets over the plan’s` : '';
       return `The bank has departed from the business plan approved with its charter: ${[assets, funding].filter((part) => part !== '').join(', and ')}. Examiners judge management on how far it stands from the plan in its first three years.`;
     }
     case 'craReport': {
@@ -419,7 +420,7 @@ export function alertText(alert: NamedAlert): string {
       const [pricing = '', category = '0'] = (alert.policy ?? '').split(';');
       const rate = (value: number | undefined) => `${((value ?? 0) * 10_000).toFixed(1)} basis points`;
       const how = pricing === 'newSmall' ? `as a newly insured bank in risk category ${['I', 'II', 'III', 'IV'][Number(category) - 1] ?? 'I'}, from its capital and its last composite rating` : pricing === 'large' ? 'as a large bank, on the scorecard of its ratings and its ability to withstand stress' : 'on the established small bank’s scorecard of its financial measures and its ratings';
-      return `The FDIC now prices the bank’s deposit insurance at ${rate(alert.ratio)} a year on its assets less its tangible equity, ${(alert.ratio ?? 0) >= (alert.assumed ?? 0) ? 'up' : 'down'} from ${rate(alert.assumed)}: ${how}. The rate holds for the quarter.`;
+      return `The FDIC now prices the bank’s deposit insurance at ${rate(alert.ratio)} a year on its assets less its tangible equity, ${rate(alert.ratio) === rate(alert.assumed) ? 'as before' : `${(alert.ratio ?? 0) > (alert.assumed ?? 0) ? 'up' : 'down'} from ${rate(alert.assumed)}`}: ${how}. The rate holds for the quarter.`;
     }
     case 'thresholdCrossed': {
       const names = (alert.policy ?? '').split(',').filter((id) => id !== '').map((id) => THRESHOLD_PHRASES[id] ?? id);
@@ -464,7 +465,7 @@ export const ACTION_TERMS: Record<string, string> = {
 
 /** What holds the bank's growth, as a sentence names it. */
 /** What held new loans back while lending is automated (the engine's `GATE_HOLDS`). */
-const LENDING_HELD_PHRASES: Record<string, string> = {
+export const LENDING_HELD_PHRASES: Record<string, string> = {
   creditQuality: 'nonperforming loans exceeded the board limit',
   construction: 'construction and land lending had reached the cap the policy sets against the supervisors’ guidance',
   commercialRealEstate: 'commercial real estate lending had reached the cap the policy sets against the supervisors’ guidance',
@@ -477,7 +478,7 @@ export const GROWTH_HOLDER_PHRASES: Record<string, string> = { pca: 'prompt corr
 export const CAPITAL_TARGET_NAMES: Record<string, string> = { leverage: 'leverage ratio', cet1: 'common equity tier 1 ratio', total: 'total capital ratio' };
 
 /** What a hedge is set against, as a sentence names it. */
-const HEDGED_ITEM_NAMES: Record<string, string> = { fixedAssets: 'its loans at fixed rates and securities for sale', floatingAssets: 'what it holds at floating rates', funding: 'the funding whose cost follows the market' };
+export const HEDGED_ITEM_NAMES: Record<string, string> = { fixedAssets: 'its loans at fixed rates and securities for sale', floatingAssets: 'what it holds at floating rates', funding: 'the funding whose cost follows the market' };
 
 /** What a hedge is set against, as Treasury > Hedges names each, with the hedges that are written against it. */
 export const HEDGED_ITEM_LABELS: Record<HedgedItem, { readonly name: string; readonly with: string }> = {
@@ -651,7 +652,7 @@ export const MARKETING_CHANNEL_NAMES: Readonly<Record<string, string>> = { tv: '
 export const MARKETING_EMPHASIS_NAMES: Readonly<Record<string, string>> = { balanced: 'Balanced', depositGrowth: 'Deposit growth', loanGrowth: 'Loan growth', feeBusinesses: 'Fee businesses', brandBuilding: 'Brand building', defendRetain: 'Defend and retain' };
 const MARKETING_SETTING_NAMES: Readonly<Record<string, string>> = { mode: 'Marketing settings', budget: 'Marketing budget, a year over assets', emphasis: 'Marketing emphasis', focus: 'Counties marketing reaches beside the bank’s own', lines: 'Marketing budget lines', linesMonthly: 'Marketing budget lines, a month' };
 /** Whose satisfaction an alert is of. */
-const SCORE_PHRASES: Record<string, string> = { retail: 'Households’ and small businesses’', commercial: 'Larger businesses’, local governments’ and wealthy households’' };
+export const SCORE_PHRASES: Record<string, string> = { retail: 'Households’ and small businesses’', commercial: 'Larger businesses’, local governments’ and wealthy households’' };
 /** The controls of a fee schedule, as the player knows them. */
 export const FEE_CONTROL_NAMES: Record<string, string> = {
   maintenanceFee: 'monthly charge',
@@ -989,6 +990,7 @@ function effectText(change: ChangeEntry): string | null {
     if (Math.abs(effect.amount) < 500) return 'Little change in interest paid.';
     return `About ${formatMoney(Math.abs(effect.amount))} ${effect.amount > 0 ? 'more' : 'less'} interest a year on today’s balances.`;
   }
+  if (Math.abs(effect.amount) < 0.005) return 'Little change in new loans.';
   return `About ${share(Math.abs(effect.amount))} ${effect.amount > 0 ? 'more' : 'fewer'} new loans.`;
 }
 

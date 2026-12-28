@@ -1,3 +1,4 @@
+import { DEALER_FAILED, dealersFailed } from '../shocks/companies';
 import { endsIn } from './agreement';
 import {swapDesk} from './swaps';
 import {ownerBills,ownerFree,servicesCredit,servicesDesk,servicesHeld,servicesOrderBar,servicesSupport} from './data-services';
@@ -94,6 +95,8 @@ export function homeward(s: GameState, b: BusinessCase, o: EntityOrder) {
   );
 }
 
+/** Whether an order would pay for a swap line that is not set up yet, under an agreement whose dealer has failed: it could never sign anything. */
+const paysForNothing = (s: GameState, b: BusinessCase, o: EntityOrder) => !!b.terms.swap && (o.action === 'commit' || o.action === 'capitalize') && !s.entityBooks?.swaps?.some((d) => d.id === b.id) && dealersFailed(s).has(b.terms.swap.dealer);
 function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: EntityOrder, signing = false, quote = Number(s.rates[c.config.authority.books.benchmark])) {
   const b = s.businesses.cases.find((x) => x.id === o.id);
   const home=!!b&&homeward(s,b,o),cure=b&&(home||runoffFunding(c,s,b,o));
@@ -117,6 +120,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
       licenseExpiry(b,o.month)<=o.month+1&&(o.action==='commit'||!s.entityBooks?.children.some(x=>x.scope===b.id))))||
     (!cure&&b.terms.swap&&o.action==='commit'&&(!b.terms.swap.accepted||!b.terms.swap.approved||!b.terms.swap.isda||
       !b.terms.swap.csa||b.terms.swap.expires<=o.month+1||s.entityBooks?.swaps?.some(d=>d.id===b.id)))||
+    (!cure&&paysForNothing(s,b,o))||
     (!cure&&b.terms.arranger&&(!b.terms.arranger.accepted||!b.terms.arranger.approved||b.terms.arranger.expires<=o.month+1||s.entityBooks?.trusts?.some(d=>d.id===b.id)))||
     (!cure&&b.terms.merchant&&(!b.terms.merchant.accepted||processorEnds(b,s.entityBooks?.services?.desks.find(d=>d.id===o.id),o.month)<=o.month+1))||
     (b.terms.platform&&(!b.terms.platform.accepted||s.entityBooks?.services?.desks.some(d=>
@@ -209,6 +213,7 @@ function whyNot(c: Catalog, regional: RegionalModel | null, s: GameState, o: Ent
   if (b.status !== 'effective') return 'It is not at work.';
   if (b.effective >= month) return 'It was approved this month. Money goes to it from the next.';
   if (o.action === 'commit' && set) return 'It is set up already.';
+  if (paysForNothing(s, b, o)) return DEALER_FAILED;
   const [bar] = powers(c, regional, s, p, b.terms.route.mode);
   if (bar) return bar;
   if (p.entity === 'bank') return o.action === 'commit' ? (o.amount !== cost ? 'Setting it up is paid in one sum: exactly what was signed.' : (accountsTaken(s, b.terms) ?? NOT_READY)) : 'It is part of the bank, and has no cash or capital of its own.';

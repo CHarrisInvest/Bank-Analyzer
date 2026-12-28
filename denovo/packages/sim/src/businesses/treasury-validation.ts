@@ -168,6 +168,7 @@ export function invalidTreasury(c: Catalog, s: GameState, next: number, packet: 
       !boxTerms.safeParse(b.terms).success ||
       !money(b.changed) ||
       b.changed > next ||
+      (b.own !== undefined && (!money(b.own) || (b.changed !== next && (b.terms.mode === 'manual') && b.own <= b.terms.rent))) ||
       !money(b.occupied) ||
       !Array.isArray(b.history) ||
       b.occupied !== (b.history.at(-1)?.occupied ?? 0)

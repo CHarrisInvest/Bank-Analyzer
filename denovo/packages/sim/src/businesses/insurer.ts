@@ -245,9 +245,9 @@ export function lockInsurers(c:Catalog,s:GameState){
   const was=prior?.work,put=policy.invest,terms=investing(policy,!!statutoryAt(c,s.entityBooks,d.id,month-1)?.level),held=put&&terms&&(terms.share<put.share||terms.other<put.other);
   if(o||policy.mode!==prior?.policy.mode||prior?.reason!==reason||quote&&was&&(quote.price!==was.price||quote.cause!==was.cause))s.changes.push({month,area:'corporate',mode:policy.mode,kind:'action',control:'business.insurer.'+d.id,
    to:(reason?'No new policies: '+reason:'Open for policies')+(quote&&!reason?' at '+quote.price+' rates'+(quote.price!==policy.writing?.price&&policy.writing?', raised because claims and commissions take too much of a year’s premium':'')+'. Room for '+quote.room+' cents of premium, held by '+quote.cause:'')+
-    (o?.appointment?'. Agency #'+o.appointment.agency+(o.appointment.share?' places '+Math.round(1000*o.appointment.share)/10+'% of its new policies here':'’s appointment ended'):'')+
+    (o?.appointment?'. Agency #'+o.appointment.agency+(o.appointment.share?' places '+Math.round(10_000*o.appointment.share)/100+'% of its new policies here':'’s appointment ended'):'')+
     (o?.cover?'. '+labelOf(o.cover.reinsurer)+' bears what a storm costs over '+o.cover.retention+' cents, up to '+o.cover.limit+' cents, for '+o.cover.premium+' cents a year':'')+
-    (put?'. Puts '+Math.round(1000*put.share)/10+'% of what it holds for policyholders in bonds'+(held?', and buys no '+(terms.share?'companies’ bonds':'bonds')+' while its capital is under a level that asks for a plan':''):'')+'. Keeps '+policy.margin+' times its required minimum when it pays a dividend',unit:'text'});
+    (put?'. Puts '+Math.round(10_000*put.share)/100+'% of what it holds for policyholders in bonds'+(held?', and buys no '+(terms.share?'companies’ bonds':'bonds')+' while its capital is under a level that asks for a plan':''):'')+'. Keeps '+policy.margin+' times its required minimum when it pays a dividend',unit:'text'});
  }
 }
 /** Once a company is set up, it has the market of its state before it. */

@@ -101,6 +101,8 @@ export function openedIn(state: Pick<GameState, 'entityBooks' | 'mortgages'>, id
   return desks.find((desk) => desk.id === id)?.paid ?? undefined;
 }
 
+/** Why nothing is approved again, paid for or set up under an agreement with one of them. */
+export const DEALER_FAILED = 'The swap dealer of its agreement has failed, and signs nothing more.';
 /** The dealers that customers' swap lines have seen fail, by those lines' own draw: gone for good, for whoever else names them too. */
 export const dealersFailed = (state: Pick<GameState, 'entityBooks'>): Set<string> => new Set((state.entityBooks?.swaps ?? []).flatMap((desk) => desk.history.at(-1)?.tape.failed ?? []));
 

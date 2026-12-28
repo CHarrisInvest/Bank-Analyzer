@@ -11,7 +11,7 @@ import type { MonthWork } from '../game/month/parts';
 import type { GameState } from '../game/state';
 import { LATE, LATE_SLOTS, lateIn } from '../kernels/loan-grid';
 import type { Desk, ServiceClose } from './service';
-import type { BrokerInputs } from './brokerage';
+import { brokerSays, type BrokerInputs } from './brokerage';
 
 const product = (c: Catalog) => c.loans.findIndex((l) => l.id === 'securities_based');
 const deposit = (c: Catalog) => c.deposits.findIndex((l) => l.id === 'sweep_brokerage');
@@ -51,8 +51,7 @@ export function brokerInputs(
     }
   }
   if (JSON.stringify(policy) !== JSON.stringify(prev?.wealth?.broker?.policy)) {
-    const message =
-      'Sweep ' + policy.rate + ', credit LTV ' + policy.ltv + ', research ' + (policy.free ? 'free' : 'paid');
+    const message = brokerSays(policy);
     s.changes.push({
       month: h.month,
       area: 'staffing',

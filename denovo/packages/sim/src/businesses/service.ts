@@ -79,6 +79,7 @@ export interface Desk {
   ownership?: { month: number; existing: number | null };
   modules?:Interface[];
   terms?:TreasuryTerms;
+  own?:OwnTerms;
   transfer?:Transfer;
   changed?:number;
   id: number;
@@ -92,6 +93,8 @@ export interface Desk {
   hires: { due: number; team: Team }[];
   history: ServiceClose[];
 }
+/** The player's own terms, kept beside what a rule had in force while that goes on by hand (`who-decides.ts`): its clients', and the policy whose pace or posture was held. */
+export type OwnTerms = Partial<Readonly<{ terms: TreasuryTerms; issuing: IssuePolicy; brokerage: BrokeragePolicy; policy: ServicePolicy }>>;
 export interface Services {
   advisers?: Provider[];
   desks: Desk[];

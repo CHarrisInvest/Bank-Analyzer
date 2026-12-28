@@ -15,6 +15,8 @@ const CODES = [...SAYS.keys()].sort((a, b) => b.length - a.length);
 const lower = (text: string): string => text.replace(/^./, (first) => first.toLowerCase());
 /** A sum of cents that may have parts of one. */
 const perShare = (cents: string): string => formatMoneyFull(Math.abs(Number(cents)) / 100);
+/** Whether it is shown as nothing. */
+const none = (cents: string): boolean => perShare(cents) === perShare('0');
 
 /** A list the engine joined with commas, some of whose entries hold a comma of their own. `known`: the entries there are, the longest first. */
 export function entriesOf(text: string, known: readonly string[]): string[] {
@@ -65,7 +67,7 @@ const RULES: readonly Rule[] = [
   [/^(.*) withdrew (bank|parent) coverage\.$/, (agency, whose) => `${agency} no longer rates ${whose === 'bank' ? 'the bank' : 'the holding company'}.`],
   // Shareholders and the stock (shareholders.ts, trading.ts).
   [/^Shareholder campaign seeks (.*)\. Board response requested\.$/, (demand) => (words.demands[demand] ? `Shareholders are campaigning for ${words.demands[demand] ?? ''}. They ask the board for an answer.` : null)],
-  [/^Quarterly EPS (-?[\d.]+) cents\. (?:No prior consensus\.|Gap (-?[\d.]+) cents\.)$/, (earned, gap) => `The quarter ${Number(earned) < 0 ? 'lost' : 'earned'} ${perShare(earned)} a share. ${gap === undefined ? 'Nobody had forecast it.' : Number(gap) === 0 ? 'That is what was forecast.' : `That is ${perShare(gap)} ${Number(gap) > 0 ? 'better' : 'worse'} than was forecast.`}`],
+  [/^Quarterly EPS (-?[\d.]+) cents\. (?:No prior consensus\.|Gap (-?[\d.]+) cents\.)$/, (earned, gap) => `The quarter ${none(earned) ? 'came to' : Number(earned) < 0 ? 'lost' : 'earned'} ${perShare(earned)} a share. ${gap === undefined ? 'Nobody had forecast it.' : Number(gap) === 0 ? 'That is what was forecast.' : none(gap) ? 'That is about what was forecast.' : `That is ${perShare(gap)} ${Number(gap) > 0 ? 'better' : 'worse'} than was forecast.`}`],
   [/^Management guidance • (\w+)$/, (action) => words.guidance[action] ?? null],
   [/^Research coverage • (\d+)$/, (analysts) => (Number(analysts) === 0 ? 'No analyst follows the stock any more.' : `${analysts} ${analysts === '1' ? 'analyst follows' : 'analysts follow'} the stock.`)],
   [/^Index membership • (.*)$/, (names) => (names === 'none' ? 'The stock is in no index now.' : `The stock is now in: ${names}.`)],

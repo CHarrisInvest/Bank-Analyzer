@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openBusinesses } from './business-saves';
+import { bankConfig } from '@denovo/config';
+import { createEngine } from '@denovo/sim';
+import { marketAssets } from '../test/business-games';
+import { businessGame, openBusinesses } from './business-saves';
 import { goTo, PAGES, settled } from './every-screen';
+import { openSave, prepare } from './support';
 
 /**
  * A percent typed with two decimals is in force as it was typed: on every screen that decides, in the player's own hands and under a policy, nothing is
@@ -114,3 +118,57 @@ for (let part = 0; part < PARTS; part++)
     // Each page with such a field was tried, so one that no longer shows them is noticed.
     expect(seen).toEqual(FOUND[part]);
   });
+
+test('a figure a rule reckoned stands in its field as a person would write it, and is changed by what is typed alone', async ({ page }) => {
+  test.setTimeout(120_000);
+  // What lending through partners called for in play (review of piece 3 B): the rule ran third-party risk at it.
+  const engine = createEngine(bankConfig, { checkInvariants: false, assets: await marketAssets(false) }), game = engine.load(Buffer.from((await businessGame('partnered')).bytes, 'base64'));
+  const ruled = 1.366330350785;
+  expect(engine.submitDecisions(game, { modes: { compliance: 'policy' }, compliancePrograms: { thirdParty: ruled } }).ok).toBe(true);
+  await prepare(page, { markets: true });
+  await openSave(page, Buffer.from(engine.save(game, '2026-12-28T00:00:00.000Z')));
+  await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
+  const box = (name: RegExp) => main(page).getByRole('textbox', { name }).first(), none = () => expect(left(page)).toHaveText('No changes to apply.'), changed = () => expect(left(page)).toContainText('Not yet in force');
+  const anew = async (path: string) => { await goTo(page, 'plan/report'); await goTo(page, path); };
+  await goTo(page, 'risk/compliance');
+  const level = box(/^Third-party risk: level/);
+  await expect(level).toHaveValue('136.63');
+  await none();
+  expect(await put(page, 'Manual')).toBe(true);
+  await anew('risk/compliance');
+  await expect(level).toHaveValue('136.63');
+  await none();
+  // To type what stands there changes nothing; another figure does.
+  await level.fill('136.630');
+  await none();
+  await level.fill('136.6');
+  await changed();
+  await apply(page).press('Enter');
+  await none();
+  await expect(level).toHaveValue('136.6');
+  // A beta and a life have as many decimals as they were typed with.
+  await goTo(page, 'treasury/rate-risk');
+  const [life, rising] = [box(/years deposits without a term are taken to stay$/), box(/share of a rise in the policy rate/)], typed = [String(Number((Number(await life.inputValue()) + 0.004).toFixed(3))), String(Number((Number(await rising.inputValue()) + 0.004).toFixed(3)))] as const;
+  await life.fill(typed[0]);
+  await changed();
+  await rising.fill(typed[1]);
+  await apply(page).press('Enter');
+  await none();
+  await anew('treasury/rate-risk');
+  await expect(life).toHaveValue(typed[0]);
+  await expect(rising).toHaveValue(typed[1]);
+  // A budget set under a policy is the one marketing is taken back by hand with, in the same month too.
+  await goTo(page, 'marketing/overview');
+  expect(await put(page, 'Policy')).toBe(true);
+  const budget = box(/^A year’s budget/);
+  await budget.fill('0.145');
+  await apply(page).press('Enter');
+  await none();
+  await main(page).getByRole('radio', { name: 'Manual', exact: true }).first().press('Space');
+  const shown = await budget.inputValue();
+  await apply(page).press('Enter');
+  await none();
+  await expect(budget).toHaveValue(shown);
+  await anew('marketing/overview');
+  await expect(budget).toHaveValue(shown);
+});

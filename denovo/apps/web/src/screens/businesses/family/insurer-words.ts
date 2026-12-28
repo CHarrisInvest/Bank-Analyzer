@@ -1,5 +1,6 @@
 /** What the screens of the group's insurer say (`ui/families/insurer.json`; Stage 35, E11), and the orders their drafts come to. Pure, so that each is tested. */
 import { bankConfig, CAPITAL_PARTS, INSURER_FIGURES, insurerUi, POLICY_FLOWS, type ControlMode, type InsurancePrice, type InsurerCover, type InsurerInvestments, type InsurerPolicy } from '@denovo/config';
+import { formatShareSet } from '@denovo/ui/format';
 import type { CompanyLicense, FirstPayment, InsurerMonth, InsurerTeam, InsurerView, MonthAhead, MonthRef } from '@denovo/sim';
 import { stopOf, why } from '../../../business-words';
 import { readPercent } from '../../../components/NumberField';
@@ -51,7 +52,7 @@ export function stageText({ stage, teams, policy }: Pick<InsurerView, 'stage' | 
   return words.stages[stage !== 'open' ? stage : teams === 0 ? 'hiring' : policy?.writing?.premium ? 'open' : 'unbound'];
 }
 /** What handing it to the state's fund came to: over zero what it had more than it owed (`Close.estate`), under zero what it owed more than it had. */
-export const estateText = (estate: number): string => fill(words.estate[estate === 0 ? 'even' : estate > 0 ? 'over' : 'short'], { amount: dollars(Math.abs(estate)) });
+export const estateText = (estate: number): string => fill(words.estate[Math.abs(estate) < 50 ? 'even' : estate > 0 ? 'over' : 'short'], { amount: dollars(Math.abs(estate)) });
 
 /* ---- capital ---- */
 
@@ -124,7 +125,7 @@ export function bondTexts({ float, held, terms }: Pick<InsurerBook['bonds'], 'fl
   const { bonds: said } = words;
   if (!terms || (terms.share === 0 && !terms.own)) return [said.off];
   const less = buys && (buys.share < terms.share || buys.other < terms.other) ? [fill(said.warned, { what: buys.share < terms.share ? said.warnedAll : said.warnedOther })] : [];
-  return [fill(said.says, { float: short(float), share: share(terms.share), months: termWords(terms.months) }), ...(terms.own ? [fill(said.own, { own: share(terms.own) })] : []), ...(held > 1.02 * (terms.share * float + (terms.own ?? 0) * Math.max(0, spare)) ? [said.more] : []), ...less];
+  return [fill(said.says, { float: short(float), share: formatShareSet(terms.share), months: termWords(terms.months) }), ...(terms.own ? [fill(said.own, { own: formatShareSet(terms.own) })] : []), ...(held > 1.02 * (terms.share * float + (terms.own ?? 0) * Math.max(0, spare)) ? [said.more] : []), ...less];
 }
 export function outlookTexts(x: NonNullable<Desk['outlook']>, force: number | null, teams = 0): string[] {
   const { outlook: said } = words, put = { teams: headsText(x.teams, 'underwriting team'), premium: short(x.breakEven ?? 0), capital: short(x.capital), losses: short(x.losses), months: termText(x.months ?? 0) };
@@ -202,7 +203,7 @@ export function insurerAhead(ahead: MonthAhead | null, order: { readonly cover?:
   if (ahead?.why) return [refusedSaid(ahead.why)];
   if (!h || h.month !== now.period) return null;
   if (order?.cover) return [{ says: fill(said.cover, { month, who: `Reinsurer ${String(order.cover.reinsurer)}`, keeps: short(order.cover.retention), limit: short(order.cover.limit), quarter: dollars(quarterOf(order.cover)) }), bad: false }];
-  const agency = order?.appointment ? [{ says: fill(said[order.appointment.share > 0 ? 'agency' : 'ends'], { month, share: share(order.appointment.share, 1) }), bad: false }] : [];
+  const agency = order?.appointment ? [{ says: fill(said[order.appointment.share > 0 ? 'agency' : 'ends'], { month, share: formatShareSet(order.appointment.share, 1) }), bad: false }] : [];
   if (h.reason) return [...agency, { says: fill(said.shut, { month, why: lowered(why(h.reason)) }), bad: true }];
   if (!w) return [...agency, { says: words.market.none, bad: true }];
   return [...agency, w.cause === 'Nothing may be written' ? { says: fill(said.nothing, { month }), bad: true } : { says: fill(said.open, { month, room: short(w.room ?? 0), held: heldText(w.cause ?? '') }), bad: w.room === 0 }, { says: said.average, bad: false }];

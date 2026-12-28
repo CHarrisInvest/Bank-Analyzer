@@ -15,7 +15,7 @@ import {brokerInputs,placeSweep} from './brokerage-books';
 import {wealthEvidence} from './wealth-validation';
 import {lockWealth,closeWealth,householdsPerUnit} from './wealth';
 import {lockTrust,closeTrust} from './trust';
-import {lockIssue,openIssue,underwriting} from './issuing';
+import {issueSays,lockIssue,openIssue,underwriting} from './issuing';
 import {cardContest,closeCards,newFunnel} from './cards';
 import { cardDesk, replacedByOwn } from './card-desks';
 import {lockTreasury,lockHandoff} from './treasury';
@@ -142,7 +142,7 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
       const q=c.config.issuing;
       a.room=Math.min(a.room,Math.max(0,available-a.fixed-a.payroll-a.severance)/(q.issue+q.conversion+c.config.cards.review)/a.prices);
       if(JSON.stringify(policy)!==JSON.stringify(last?.issuing?.policy)){
-        const message='Issue up to tier '+policy.tier+', prime + '+(100*policy.spread).toFixed(2)+'%, '+policy.review+' lines, '+policy.reward.kind+' rewards';
+        const message=issueSays(policy);
         s.changes.push({month,area:'loanPricing',mode:a.policy.mode,kind:'action',control:'business.ownCards.terms',to:message,unit:'text'});
         s.businesses.events.push({month,id:d.id,message});
       }

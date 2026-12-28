@@ -1,3 +1,4 @@
+import {companyBench,lineOf} from '../bin/company-lines';
 import {describe,it,expect} from 'vitest';
 import {engine,install,play,row,desk,models,competing} from '../bin/merchant';
 
@@ -304,6 +305,17 @@ describe('an agreement renewed in its last month',()=>{
     const d=need(s.entityBooks?.services?.desks.find(x=>x.id===2));
     sign(s,{service:{month:now,lines:[{id:2,policy:d.policy,merchant:{action:'renew',processor:'atlas',expires:MORE,verified:true}}]}});
     expect(capital()).toBe(true);
+  });
+  it('and goes on taking it past the month it was first signed to, once renewed',()=>{
+    const b=companyBench(),s=b.opening(),x=lineOf('merchantSub'),ends=month(s)+16;
+    const id=need(b.authorize(s,{...x,terms:{...x.terms,merchant:{...need(x.terms.merchant),expires:ends}}})[0]);
+    b.form(s,id);b.open(s,id);b.play(s,2);
+    const d=need(s.entityBooks?.services?.desks.find(y=>y.id===id));
+    b.sign(s,{service:{month:month(s),lines:[{id,policy:d.policy,merchant:{action:'renew',processor:need(x.terms.merchant).processor,expires:ends+40,verified:true}}]}});
+    while(month(s)<=ends+1)b.play(s);
+    expect(b.caseOf(s,id).status).toBe('effective');
+    b.sign(s,b.batch(s,[id,'capitalize',1000000]));b.play(s);
+    expect(b.settled(s,id)).toMatchObject({action:'capitalize',amount:1000000});
   });
   it('does not start a business that an incident had stopped in the month its agreement ends',()=>{
     const s=opened('iso');play(s);

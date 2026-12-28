@@ -220,7 +220,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
                     <td className={table.num} title={product.owed > 0 ? `${formatMoneyFull(product.owed)} owed on them.` : undefined}>
                       {formatMoney(product.carried)}
                     </td>
-                    <td className={cx(table.num, table.figure)} title={product.month.marked !== 0 ? `Loans still held were written ${product.month.marked > 0 ? 'down' : 'up'} by ${formatMoney(Math.abs(product.month.marked))}.` : undefined}>
+                    <td className={cx(table.num, table.figure)} title={Math.abs(product.month.marked) >= 0.5 ? `Loans still held were written ${product.month.marked > 0 ? 'down' : 'up'} by ${formatMoney(Math.abs(product.month.marked))}.` : undefined}>
                       {formatMoney(product.month.sold)}
                       {product.month.sold > 0 || product.month.marked !== 0 ? <span className={table.under}>{gainText(product.month.gain - product.month.marked)}</span> : null}
                     </td>
@@ -243,7 +243,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
           )}
           <p className={table.muted}>
             {view.forward.sold > 0 ? `${formatMoney(view.forward.sold)} of the loans held for sale is sold forward, at ${price(view.forward.price)} of what is owed. ` : ''}
-            {view.forward.month.delivered > 0 ? `Last month ${formatMoney(view.forward.month.delivered)} was delivered into forward sales, for ${formatMoney(Math.abs(view.forward.month.gain))} ${view.forward.month.gain < 0 ? 'less' : 'more'} than the day’s price would have brought, their cost counted.` : 'Nothing was delivered into a forward sale last month.'}
+            {view.forward.month.delivered > 0 ? `Last month ${formatMoney(view.forward.month.delivered)} was delivered into forward sales, for ${Math.abs(view.forward.month.gain) < 0.5 ? 'what' : `${formatMoney(Math.abs(view.forward.month.gain))} ${view.forward.month.gain < 0 ? 'less' : 'more'} than`} the day’s price would have brought, their cost counted.` : 'Nothing was delivered into a forward sale last month.'}
           </p>
         </div>
       </Panel>

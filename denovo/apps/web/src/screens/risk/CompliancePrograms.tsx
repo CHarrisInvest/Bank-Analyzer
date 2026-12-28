@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { DecisionPage } from '../../components/DecisionPage';
 import { ModeControl } from '../../components/ModeControl';
 import { NOTED } from '../../components/noted';
-import { NumberField, asPercent, readPercent } from '../../components/NumberField';
+import { NumberField, asPercent, asReckoned, heldShare, readPercent } from '../../components/NumberField';
 import { PolicyPanel, RuleStatus } from '../../components/PolicyPanel';
 import { SetAll } from '../../components/SetAll';
 import { monthNameAt, share } from '../../figures';
@@ -56,8 +56,8 @@ function Editor({ view, decisions }: { readonly view: ComplianceView; readonly d
   const policy = decisions.policies.compliance;
   // Taken back by hand, the programs start from the levels in force, not from where the player left them (26 §1: no reset).
   const baseOf = (id: ComplianceProgram) => (who.takenBack ? policy.programs[id].inForce : policy.programs[id].own);
-  const textOf = (id: ComplianceProgram) => draft.levels[id] ?? asPercent(baseOf(id));
-  const levelOf = (id: ComplianceProgram) => readPercent(textOf(id), range);
+  const textOf = (id: ComplianceProgram) => draft.levels[id] ?? asReckoned(baseOf(id) * 100);
+  const levelOf = (id: ComplianceProgram) => heldShare(readPercent(textOf(id), range), baseOf(id));
   const bad = mode === 'delegated' ? undefined : COMPLIANCE_PROGRAMS.find((id) => levelOf(id) === null);
   const rule: Rule = { ...policy.rule, ...draft.rule };
   const mostText = draft.most ?? asPercent(policy.rule.most);

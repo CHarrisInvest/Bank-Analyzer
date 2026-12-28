@@ -11,6 +11,19 @@ export function asPercent(value: number, least = 0): string {
   return decimals < least ? Number(text).toFixed(least) : text;
 }
 
+/** The most decimals a figure somebody typed is taken to have. */
+const MOST_TYPED = 6;
+/**
+ * The text of a field whose figure the game may have reckoned itself (what a rule ran a program at, taken back by hand), in the field's own unit:
+ * with the decimals it has, or to the hundredth where it has more than anyone types. The field was changed where its text says another figure.
+ */
+export function asReckoned(value: number, least = 0): string {
+  const text = asPercent(value / 100, least);
+  return (text.split('.')[1]?.length ?? 0) > MOST_TYPED ? asPercent(Math.round(value * 100) / 10_000, least) : text;
+}
+/** The share such a field of percent holds: the one in force, with all its decimals, while the field still says it. */
+export const heldShare = (typed: number | null, inForce: number): number | null => (typed !== null && asReckoned(typed * 100) === asReckoned(inForce * 100) ? inForce : typed);
+
 /**
  * What a field of percent holds, as a share: "12.5" as 0.125. Null where it is not a number, or
  * is outside `range` (given in percent, both ends allowed).

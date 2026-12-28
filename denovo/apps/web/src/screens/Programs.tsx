@@ -263,7 +263,7 @@ function Editor({ view }: { readonly view: ProgramsView }) {
                         {formatMoney(offer.volume)}
                         <span className={table.under}>{`${share(taken(offer.mix, 3))} in the top 3 tiers`}</span>
                       </td>
-                      <td className={cx(table.num, table.figure)} title={`For a borrower of middling credit: ${formatPercent(Math.abs(offer.premium))} ${offer.premium >= 0 ? 'over' : 'under'} what the bank would charge the same borrower.`}>
+                      <td className={cx(table.num, table.figure)} title={`For a borrower of middling credit: ${Math.abs(offer.premium) < 0.00005 ? '' : `${formatPercent(Math.abs(offer.premium))} ${offer.premium > 0 ? 'over' : 'under'} `}what the bank would charge the same borrower.`}>
                         {formatPercent(offer.rate)}
                         <span className={table.under}>{`its fee ${share(offer.fee, 2)}`}</span>
                       </td>

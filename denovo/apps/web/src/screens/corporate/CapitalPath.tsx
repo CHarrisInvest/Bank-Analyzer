@@ -24,7 +24,7 @@ export function CapitalPath({ months }: { readonly months: PathMonths }) {
   if (months.length === 0) return null;
   return (
     <TimeSeriesChart
-      label={words.label} x={months.map((row) => at(row.month))} height={200} format={(value) => formatMoney(value)} table={pathTable(months, at)}
+      label={words.label} note={`${words.label}.`} x={months.map((row) => at(row.month))} height={200} format={(value) => formatMoney(value)} table={pathTable(months, at)}
       series={PATHS.map((path, slot) => ({ label: words[path], slot, values: months.map((row) => { const value = row[path]?.capital; return typeof value === 'number' ? value / 100 : null; }) }))}
     />
   );

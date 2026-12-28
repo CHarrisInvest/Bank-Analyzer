@@ -22,7 +22,8 @@ import { type Desk, type Plan } from './service';
 const ONE_HANDOVER = 'One order for clients can be signed at a time. Sign the other by itself.';
 export type Interface = { id: number; name: TreasuryModule; paid: number };
 export type Transfer = Extract<TreasuryOrder, { action: 'transfer' }>;
-export type BoxBook = { terms: BoxTerms; changed: number; occupied: number; history: BoxClose[] };
+/** `own`: the rent the player had set, while a lower one that a rule charged goes on by hand (`who-decides.ts`). */
+export type BoxBook = { terms: BoxTerms; own?: number; changed: number; occupied: number; history: BoxClose[] };
 export type BoxClose = {
   month: number;
   office: number;
@@ -180,6 +181,7 @@ export function editTreasury(s: GameState, p: DecisionPatch, mode: BoxTerms['mod
       changed: month,
       occupied: prev?.occupied ?? 0,
       history: prev?.history ?? [],
+      ...(prev?.own === undefined ? {} : { own: prev.own }),
     };
     s.entityBooks = {
       children: [],

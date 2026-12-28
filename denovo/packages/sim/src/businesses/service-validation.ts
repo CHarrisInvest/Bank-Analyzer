@@ -11,7 +11,8 @@ import {deliveryBasis,transferable} from './dealer';
 import {brokerProgram,delivery,dealerReceipt} from '@denovo/config';
 import {invalidAgency} from './agency-validation';
 import {invalidCustody} from './brokerage-books';
-import {brokeragePolicy} from '@denovo/config';
+import {brokeragePolicy,treasuryTerms} from '@denovo/config';
+import {z} from 'zod';
 import {invalidWealth} from './wealth-validation';
 import {invalidTrust,invalidRelease} from './trust-validation';
 import {invalidIssuing,invalidStatements} from './issuing-validation';
@@ -39,6 +40,7 @@ function positive(v: number) {
   return Number.isFinite(v) && v >= 0;
 }
 
+const ownTerms=z.strictObject({terms:treasuryTerms,issuing:issuePolicy,brokerage:brokeragePolicy,policy:servicePolicy}).partial();
 export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: boolean) {
   if((s.bank.loans.grid.ndfi||s.entityBooks?.services)&&invalidNdfiBook(c,s,openPeriod(s.bank.ledger)))return true;
   if((s.bank.loans.grid.abl||s.entityBooks?.services)&&invalidAblBook(c,s,openPeriod(s.bank.ledger)))return true;
@@ -155,6 +157,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
         (!brokerProgram(b.terms.wealth)?.sweep || d.ownership.month !== next ||
           (d.ownership.existing !== null && (!Number.isSafeInteger(d.ownership.existing) || d.ownership.existing < 0)))) ||
       (!!d.brokerage!==!!brokerProgram(b.terms.wealth))||(d.brokerage&&!brokeragePolicy.safeParse(d.brokerage).success)||
+      (d.own!==undefined&&(!ownTerms.safeParse(d.own).success||!Object.keys(d.own).length||d.history.at(-1)?.policy.mode!=='manual'))||
       (!!b.terms.issuing!==!!d.issuing)||(d.issuing&&!issuePolicy.safeParse(d.issuing).success)||
       serviceRoutes[b.terms.line] !== d.pool ||
       (!!d.fiduciary!==!!b.terms.trust)||

@@ -275,10 +275,10 @@ describe('what a draft of the insurer would sign', () => {
   });
   it('is told in the change list in plain words, with the agency by name and no number of it', () => {
     const { engine } = played, s = start(), month = s.meta.monthIndex;
-    engine.submitDecisions(s, { insurer: { id: 1, month, appointment: { agency: 3, share: 0.4 } } });
+    engine.submitDecisions(s, { insurer: { id: 1, month, appointment: { agency: 3, share: 0.3335 } } });
     engine.advanceMonth(s);
     const row = need(s.changes.find((one) => one.month === month && one.control === 'business.insurer.1')), line = changeLine(row, (id) => id, () => '');
-    plain(line.to); expect(line.to).toMatch(/agency places 40% of its new policies here/); expect(line.to).not.toContain('#');
+    plain(line.to); expect(line.to).toMatch(/agency places 33\.35% of its new policies here/); expect(line.to).not.toContain('#');
   });
   it('may end the appointment it made, and asks for cover the company can pay', () => {
     const s = start(), { layer, problems } = say.layerOf('500,000', '2000000');

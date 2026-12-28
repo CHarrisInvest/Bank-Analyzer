@@ -1,6 +1,7 @@
 import { bankConfig } from '@denovo/config';
+import { createEngine, money } from '@denovo/sim';
 import { describe, expect, it } from 'vitest';
-import { asPercent, readPercent } from '../src/components/NumberField';
+import { asPercent, asReckoned, readPercent } from '../src/components/NumberField';
 import { asBps, readBps } from '../src/figures';
 import { changeLine } from '../src/labels';
 import { draftPolicy } from '../src/screens/businesses/DeskPolicy';
@@ -14,6 +15,7 @@ import * as syndications from '../src/screens/businesses/family/syndications-wor
 import * as title from '../src/screens/businesses/family/title-words';
 import * as treasury from '../src/screens/businesses/family/treasury-words';
 import { readable, readTerm, typed } from '../src/screens/businesses/launch-words';
+import { marketAssets } from './business-games';
 
 /** What a field of percent reads, shows and is compared by is one value (piece 3, row 26). The screens themselves are walked in e2e/percent-fields.spec.ts. */
 describe('a field of percent', () => {
@@ -43,6 +45,11 @@ describe('a field of percent', () => {
     for (let end = 1; end <= 200; end++) expect(readPercent(String(end), { min: (end / 100) * 100, max: (end / 100) * 100 })).toBe(end / 100);
     expect(readPercent('6.99', { min: 0.07 * 100, max: 100 })).toBeNull();
     expect(readPercent('100.01', { min: 0, max: 100 })).toBeNull();
+  });
+  it('shows a figure of the game’s own reckoning to the hundredth, and one somebody typed as it was typed', () => {
+    // The first is what lending through partners called for of third-party risk, in play.
+    expect([asReckoned(1.366330350785 * 100), asReckoned(400 / 3), asReckoned(4.166666666667), asReckoned(0.3 + 1e-12, 2)]).toEqual(['136.63', '133.33', '4.17', '0.30']);
+    expect([asReckoned(100), asReckoned(136.6), asReckoned(0.354, 2), asReckoned(0.35, 2), asReckoned(12.3457), asReckoned(0.4, 2)]).toEqual(['100', '136.6', '0.354', '0.35', '12.3457', '0.40']);
   });
   it('keeps half a basis point too', () => {
     expect(['25', '12.5', '-7'].map((text) => asBps(readBps(text) ?? NaN))).toEqual(['25', '12.5', '-7']);
@@ -92,4 +99,16 @@ it('the change list tells a share of two decimals as it was given', () => {
   const line = (from: number, to: number) => { const { from: was, to: is } = changeLine({ control: 'capitalTarget.leverage', kind: 'setting', mode: 'manual', unit: 'share', from, to } as unknown as Parameters<typeof changeLine>[0], (id) => id, () => ''); return [was, is]; };
   expect(line(bankConfig.capital.targets.default.leverage, 0.0945)).toEqual(['9.0%', '9.45%']);
   expect(line(0.12, 0.125)).toEqual(['12.0%', '12.5%']);
+});
+
+it('the change list has a line for shares of a securities rule that move by less than a percent', async () => {
+  const engine = createEngine(bankConfig, { checkInvariants: true, assets: await marketAssets(false) }), game = engine.newGame({ seed: 'MIX', bankName: 'Orchard Valley Community Bank', homeState: 'CA', countyDeposits: 2e9, commonStock: money.fromDollars(10e6), surplus: money.fromDollars(30e6), preOpeningCosts: money.fromDollars(1.5e6) }), [first, second] = ['ust_note', 'agency_mbs_30'];
+  const lines = (share: number) => {
+    expect(engine.submitDecisions(game, { modes: { securities: 'policy' }, securitiesPolicy: { mix: { [first]: share, [second]: 1 - share } } }).ok).toBe(true);
+    engine.advanceMonth(game);
+    return game.changes.filter(({ control }) => control === 'autoInvest.class').map((one) => { const { from, to } = changeLine(one, (id) => id, () => ''); return [from, to]; });
+  };
+  lines(0.4525);
+  expect(lines(0.454)).toEqual([[`${first} 45.25%; ${second} 54.75%`, `${first} 45.4%; ${second} 54.6%`]]);
+  expect(lines(0.454)).toEqual([]);
 });

@@ -1,4 +1,4 @@
-import { dealersFailed } from '../shocks/companies';
+import { DEALER_FAILED, dealersFailed } from '../shocks/companies';
 import { interrupted, stopped } from '../shocks/interrupted';
 import {brokerProgram} from '@denovo/config';
 import {withdrawn} from './equipment';
@@ -165,7 +165,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if (held) return reject(held.why);
     if(conversion&&!!priorDesk?.terms.lease!==!!conversion.vendor)return reject('A vendor is named for equipment leasing, and for nothing else.');
     if(terms.merchant&&terms.merchant.expires<=month)return reject(RUN_OUT);
-    if(terms.swap&&dealersFailed(state).has(terms.swap.dealer))return reject('The swap dealer of its agreement has failed, and signs nothing more.');
+    if(terms.swap&&dealersFailed(state).has(terms.swap.dealer))return reject(DEALER_FAILED);
     if(terms.lease&&(terms.lease.vendor&&terms.lease.vendor.expires<=month||
       conversion&&terms.lease.vendor?.name!==conversion.counterparty))return reject('The vendor’s agreement must run beyond this month and be with the company named.');
     if(terms.ndfi&&terms.ndfi.expires<=month)return reject(RUN_OUT);
@@ -226,6 +226,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if(prior.terms.correspondent&&request.action==='restart'&&prior.terms.correspondent.expires<=month)return reject(RUN_OUT);
     if(prior.terms.merchant&&request.action==='restart'&&(merchantBar(state,prior,month)||interrupted(state, prior.id)))return reject('Processor unavailable or statement unresolved');
     if (request.action === 'restart' && (partnerGone(state,prior) || stopped(state, prior.id))) return reject('The outside company it relies on has left it, or an incident still keeps it from working.');
+    if(request.action==='renew'&&swap&&dealersFailed(state).has(swap.dealer))return reject(DEALER_FAILED);
     if (request.action === 'renew' && prior.status === 'building' &&
       prior.consent + catalog.config.governance.expires > month) return reject('Its approval still stands: there is nothing to renew.');
     c = { ...prior, pending: request.action };

@@ -58,7 +58,7 @@ export interface SecuritiesPatch {
 /** A rule's mix as the change list shows it: "ust_note", or "ust_note 60%, agency_mbs_30 40%". */
 export function mixText(catalog: Catalog, mix: readonly number[]): string {
   const bought = mix.flatMap((share, c) => (share > 0 ? [{ id: catalog.securities[c]?.id ?? '', share }] : []));
-  return bought.length === 1 ? (bought[0]?.id ?? '') : bought.map((entry) => `${entry.id} ${Math.round(entry.share * 100)}%`).join(', ');
+  return bought.length === 1 ? (bought[0]?.id ?? '') : bought.map((entry) => `${entry.id} ${Math.round(entry.share * 10_000) / 100}%`).join(', ');
 }
 
 const SHARE_TOLERANCE = 1e-6;

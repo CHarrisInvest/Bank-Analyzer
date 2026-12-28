@@ -4,6 +4,8 @@ import type {GameState} from '../src/index';
 import {priceLevel} from '../src/game/compliance';
 import {discharged} from '../src/businesses/companies';
 import {exposure} from '../src/businesses/powers';
+import {fundingProposal} from '../src/businesses/settle';
+import {deliberate} from '../src/governance/consent';
 import {companyBench,LINES,lineOf,need} from '../bin/company-lines';
 
 /** The way out of every company of the group (Stage 34, U4; 9.28.28 for all of them): what is left goes home to the last cent, and the ceiling says why where it waits. Money is in cents. */
@@ -110,6 +112,17 @@ describe('what is left goes home past what holds its owner back, and waits for t
    expect(b.entity(x,id).distributionCeiling,k).toBe(0);expect(b.allowed(x,b.batch(x,[id,'distribute',1])),k).toBe(false);
    expect(b.allowed(x,b.batch(x,[id,'capitalize',100000]))).toBe(false);
   }
+  // Nor from one at work that has earned what it would send: the board itself does not look past it, as it does for what is left.
+  const c=b.c,x2=engine.load(start),mine=need(b.authorize(x2,lineOf('settlement'))[0]);b.form(x2,mine);b.open(x2,mine);
+  const l=b.child(x2,mine).ledger.balances,paid=need(c.chart.leafByCode.get(c.roles.surplus)),earned=c.chart.retainedEarnings,moved=-Number(l[paid])-100000;
+  l[paid]=Number(l[paid])+moved;l[earned]=Number(l[earned])-moved;
+  const says=(t:GameState)=>engine.submitDecisions({...t},b.batch(t,[mine,'distribute',1])).issues.map(i=>i.reason);
+  expect(says(x2)).toEqual([]);
+  for(const [k,why] of [['the bank short of capital','Restore capital, cash or board confidence before expanding'],['the parent in default','Parent restricted']] as const){const t=structuredClone(x2);need(HELD[k])(t);expect(says(t),k).toEqual([why]);}
+  // Money for an insurer's policyholders is let past a bank short of capital, and past no restriction on its owner; money that comes home past both.
+  const votes=(k:string,relief:boolean|'home')=>{const t=structuredClone(x2);need(HELD[k])(t);return deliberate(c,t,fundingProposal(c,b.caseOf(t,mine),{id:mine,month:t.meta.monthIndex,action:'capitalize',amount:100000}),true,relief).accepted;};
+  expect([false,true,'home' as const].map(r=>votes('the bank short of capital',r))).toEqual([false,true,true]);
+  expect([false,true,'home' as const].map(r=>votes('the parent restricted',r))).toEqual([false,false,true]);
   // Signed as one with money that may not move, neither does.
   const x=fresh(),[more=0]=b.authorize(x,lineOf('agency'));const both=()=>b.allowed(x,b.batch(x,[at,'distribute',left],[more,'capitalize',lineOf('agency').capital]));
   expect(both()).toBe(true);

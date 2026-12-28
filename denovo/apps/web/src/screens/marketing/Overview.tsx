@@ -10,7 +10,7 @@ import { useMemo, useState } from 'react';
 import { DecisionPage } from '../../components/DecisionPage';
 import { ModeControl } from '../../components/ModeControl';
 import { NOTED } from '../../components/noted';
-import { NumberField, asPercent, readPercent } from '../../components/NumberField';
+import { NumberField, asPercent, heldShare, readPercent } from '../../components/NumberField';
 import { PolicyPanel, RuleStatus } from '../../components/PolicyPanel';
 import { useCountyNames } from '../../data/county-names';
 import { useGameData } from '../../data/use-game-data';
@@ -59,8 +59,9 @@ function Editor({ view, decisions, network }: { readonly view: MarketingView; re
   const own = policy.own;
   const [adding, setAdding] = useState<string>(NONE);
   // Taken back by hand, the budget starts from what was in force (26 §1: no reset).
-  const budgetText = draft.budget ?? asPercent(who.takenBack ? policy.budget.inForce : own.budget);
-  const budget = readPercent(budgetText, { min: lowest * 100, max: highest * 100 });
+  const budgetBase = who.takenBack ? policy.budget.inForce : own.budget;
+  const budgetText = draft.budget ?? asPercent(budgetBase);
+  const budget = heldShare(readPercent(budgetText, { min: lowest * 100, max: highest * 100 }), budgetBase);
   const emphasis = draft.emphasis ?? (who.takenBack ? policy.emphasisInForce : own.emphasis);
   const settings = draft.settings ?? (own.mode === 'advanced' ? 'advanced' : 'simple');
   const focus = draft.focus ?? own.focus;
@@ -77,15 +78,16 @@ function Editor({ view, decisions, network }: { readonly view: MarketingView; re
     if (hand) {
       const marketing: NonNullable<typeof next.marketing> = {
         ...(mode === 'manual' && settings !== own.mode ? { mode: settings } : {}),
-        ...(budget !== null && Math.abs(budget - own.budget) > 1e-12 ? { budget } : {}),
-        ...(emphasis !== own.emphasis ? { emphasis } : {}),
+        // Taken back, both are sent as shown: the last month's may be others (26 §1).
+        ...(budget !== null && (who.takenBack || Math.abs(budget - own.budget) > 1e-12) ? { budget } : {}),
+        ...(who.takenBack || emphasis !== own.emphasis ? { emphasis } : {}),
         ...(JSON.stringify(focus) !== JSON.stringify(own.focus) ? { focus } : {}),
       };
       if (Object.keys(marketing).length > 0) next.marketing = marketing;
     }
     if (mode === 'policy' && ceiling !== null && ceiling !== policy.rule.paybackCeiling) next.marketingPolicy = { paybackCeiling: ceiling };
     return Object.keys(next).length > 0 ? next : null;
-  }, [who.patch, hand, mode, settings, own, budget, emphasis, focus, ceiling, policy.rule.paybackCeiling]);
+  }, [who.patch, who.takenBack, hand, mode, settings, own, budget, emphasis, focus, ceiling, policy.rule.paybackCeiling]);
   const decision = useDecision(patch, reset, { problem });
 
   const house = policy.house;

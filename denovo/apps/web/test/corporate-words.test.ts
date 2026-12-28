@@ -39,6 +39,8 @@ const EXAMPLES: readonly (readonly [sentence: string, says: string])[] = [
   ['market • Restricted period', 'The order “Purchases in the market”: The company may not trade in its own shares just now.'],
   ['Set settlement 2 to 12 months from now.', 'It settles 2 to 12 months from now: choose a month between.'],
   ['otc • SEC nonaccelerated', 'The stock trades over the counter. The company reports to the SEC as a smaller filer.'],
+  // The month it is listed there is no price yet to measure a filer by.
+  ['national • SEC unmeasured', 'The stock trades on a national exchange. The company reports to the SEC. How large a filer it is goes by the price of its shares, and there is none to go by now.'],
   ['national • SEC large • restore equity by month 20', 'The stock trades on a national exchange. The company reports to the SEC as a large accelerated filer. Its equity is under what the listing asks, and is to be back by March 2028.'],
   ['Instrument 12. Contract reset to 6.125%.', 'Debt, preferred stock and notes: A rate that is reset every few years is now 6.13%.'],
   ['Instrument 3. Issuer downgraded to BB+', 'Debt, preferred stock and notes: The bank that issued a note the bank holds is now rated BB+.'],
@@ -50,6 +52,12 @@ const EXAMPLES: readonly (readonly [sentence: string, says: string])[] = [
   ['Shareholder campaign seeks cost review. Board response requested.', 'Shareholders are campaigning for a review of costs. They ask the board for an answer.'],
   ['Quarterly EPS 41.27 cents. No prior consensus.', 'The quarter earned $0.41 a share. Nobody had forecast it.'],
   ['Quarterly EPS -12.50 cents. Gap -3.10 cents.', 'The quarter lost $0.13 a share. That is $0.03 worse than was forecast.'],
+  // What is shown as nothing is told as no difference, and as neither earned nor lost.
+  ['Quarterly EPS 5.02 cents. Gap 0.04 cents.', 'The quarter earned $0.05 a share. That is about what was forecast.'],
+  ['Quarterly EPS 5.02 cents. Gap -0.49 cents.', 'The quarter earned $0.05 a share. That is about what was forecast.'],
+  ['Quarterly EPS 5.02 cents. Gap 0.50 cents.', 'The quarter earned $0.05 a share. That is $0.01 better than was forecast.'],
+  ['Quarterly EPS 5.02 cents. Gap -0.00 cents.', 'The quarter earned $0.05 a share. That is what was forecast.'],
+  ['Quarterly EPS -0.31 cents. Gap -0.70 cents.', 'The quarter came to $0.00 a share. That is $0.01 worse than was forecast.'],
   ['Management guidance • revise', 'The guidance for the year was revised.'],
   ['Research coverage • 1', '1 analyst follows the stock.'],
   ['Index membership • none', 'The stock is in no index now.'],

@@ -46,6 +46,8 @@ export function economics(c: Catalog, t: Processor, p: IssuePolicy, net: number,
     brand: t.coBrand ? round(net * q.coBrand) : 0,
   };
 }
+/** Its terms in a line of the change list. */
+export const issueSays = (p: IssuePolicy) => 'Issue up to tier ' + p.tier + ', prime + ' + (100 * p.spread).toFixed(2) + '%, ' + p.review + ' lines, ' + p.reward.kind + ' rewards';
 export function lockIssue(c: Catalog, p: IssuePolicy, mode: string, pricing: string, last?: ServiceClose) {
   const q = c.config.issuing;
   const defensive = !!last?.queue || !!last?.issuing?.books.some((b) => b.chargedOff > b.balance * q.step);

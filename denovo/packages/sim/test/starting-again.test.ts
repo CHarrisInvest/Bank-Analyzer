@@ -10,6 +10,7 @@ import * as lending from '../bin/servicing';
 import * as derivatives from '../bin/customer-derivatives';
 import { failedDealer } from '../bin/swap-corrections';
 import * as desks from '../bin/treasury';
+import { setup as derivativesSetup } from '../bin/servicing';
 import { dealerGone } from '../src/businesses/holds';
 import { inventory } from '../src/businesses/trust-inventory';
 
@@ -434,4 +435,27 @@ describe('customer swaps, once their dealer has failed (item 133)', () => {
     s.businesses.cases = [...s.businesses.cases, other];
     expect(dealerGone(s, other)).toBe(true);
   });
+  it.each(['customerSwaps', 'swapOffice'])('are neither approved again nor paid for where the dealer failed before the line was set up: that business could never sign one (%s)', (line) => {
+    const lost = 'The swap dealer of its agreement has failed, and signs nothing more.';
+    // As `openDesk` launches one, up to the month its owner may pay for it.
+    const s = swaps.newGame(derivativesSetup);
+    sign(s, { modes: { securities: 'manual', funding: 'manual' }, spareCash: 'reserves', securitiesPolicy: { targetCashShareOfAssets: 0.25 } });
+    play(s);
+    sign(s, { business: { month: 1, id: 1, action: 'launch', terms: { line, swap: { ...derivatives.swap, dealer: 'Swap dealer 1' }, route: derivatives.route } } });
+    while (!['effective', 'expired'].includes(cases(s, 1).status)) { if (month(s) > 30) throw Error(cases(s, 1).status); play(s); }
+    const action = line === 'swapOffice' ? 'capitalize' as const : 'commit' as const, amount = action === 'commit' ? derivatives.route.platformCents : 100000000;
+    /** A line of the bank's that saw this dealer fail, and is over. */
+    const gone = deskOf(failed(), 1), saw = (x: GameState, dealer: string) => { const y = structuredClone(x), old = structuredClone(gone); need(old.history.at(-1)).tape.failed = [dealer]; y.entityBooks = { children: [], pending: [], ...y.entityBooks, swaps: [{ ...old, id: 9, exit: 1, completed: 2 }] }; return y; };
+    const says = (x: GameState, patch: Parameters<typeof swaps.submitDecisions>[1]) => { const y = structuredClone(x), r = swaps.submitDecisions(y, patch); return r.ok ? 'ok' : r.issues[0]?.reason; };
+    if (cases(s, 1).status === 'expired') {
+      const renew = { business: { action: 'renew' as const, id: 1, month: month(s) } };
+      expect([says(saw(s, 'Swap dealer 1'), renew), says(saw(s, 'Swap dealer 2'), renew)]).toEqual([lost, 'ok']);
+      sign(s, renew); play(s);
+    }
+    expect(cases(s, 1).status).toBe('effective');
+    while (Number(cases(s, 1).effective) >= month(s)) play(s);
+    const pay = { entityOrders: [{ action, id: 1, month: month(s), amount }] };
+    expect(says(s, pay)).toBe('ok');
+    expect([says(saw(s, 'Swap dealer 1'), pay), says(saw(s, 'Swap dealer 2'), pay)]).toEqual([lost, 'ok']);
+  }, 60_000);
 });

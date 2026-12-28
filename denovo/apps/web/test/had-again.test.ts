@@ -6,6 +6,7 @@ import { exposure, profile } from '../../../packages/sim/src/businesses/powers';
 import { stopOf } from '../src/business-words';
 import { monthOfGame } from '../src/game-months';
 import { outcomeTexts } from '../src/screens/businesses/restart-words';
+import { nextOf } from '../src/screens/businesses/words';
 import { marketAssets } from './business-games';
 
 /**
@@ -91,5 +92,6 @@ describe('a proposal that came to nothing', () => {
     // The month after a refusal by a review names the first month it may be asked for, and nothing it cannot know.
     const reviewed = { ...need(engine.businesses(declined).cases.find((x) => x.id === next)) }, refusal = { reviews: [{ kind: 'plan' as const, month: at(s) - 1 }], cost: 0, again: at(s) + 5 };
     expect(outcomeTexts({ ...reviewed, standing: { ...reviewed.standing, refusal } }, at(s), false, { open: false, held: null, bars: [] }).at(-1)).toBe(`It may not be proposed again before ${monthOfGame(at(s) + 5)}.`);
+    expect(nextOf({ ...reviewed, standing: { ...reviewed.standing, refusal } }, at(s))).toEqual({ what: 'The wait after its refusal ends', month: at(s) + 5 });
   }, 60_000);
 });

@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
+import { companyBench, lineOf } from '../bin/company-lines';
 import { DESKS } from '../bin/every-line';
+import { bankConfig } from '@denovo/config';
 import { createEngine, type GameState } from '../src/index';
 import { standing } from '../src/businesses/standing';
 
@@ -30,4 +32,14 @@ it.each([1, 2])('is the config’s on every desk that pays it: %i more', async (
     play(s);
     asked.load(asked.save(s));
   }
+}, 60_000);
+
+it.each(['leasingCompany', 'swapOffice', 'securitizationOffice'])('and in the books of a company, which a save is checked against: %s', (id) => {
+  // Two months more: with one, a figure written out beside the config's would pass.
+  const b = companyBench({ ...bankConfig, profit: { ...bankConfig.profit, leavingMonths: 2 } }), s = b.opening(), at = need(b.authorize(s, lineOf(id))[0]), last = () => b.deskAt(s, at)?.history.at(-1) as unknown as Row | undefined;
+  b.form(s, at); b.open(s, at);
+  for (let k = 0; !last()?.seats; k++) { if (k > 12) throw Error('nobody came'); b.play(s); }
+  b.sign(s, b.act(s, 'runoff', at)); b.play(s);
+  expect(last()?.seats).toBeGreaterThan(0);
+  for (let k = 0; k < 3; k++) { const copy = b.engine.load(b.engine.save(s)); expect(b.engine.hash(copy)).toBe(b.engine.hash(s)); b.play(s); }
 }, 60_000);

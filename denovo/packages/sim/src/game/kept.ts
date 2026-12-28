@@ -81,7 +81,7 @@ export function keep(before: GameState, after: GameState, patch: DecisionPatch) 
     if (keptOf(after, kind, id) === undefined) rows.push({ month, area: 'corporate', mode: 'manual', kind: 'action', control: controlOf(kind, id), to: JSON.stringify(value), unit: 'text' });
   };
   for (const { id, issuing, brokerage } of patch.service?.lines ?? []) { const d = desksOf(before).find((x) => x.id === id); if (d) add('service', id, fields(d, ['policy', 'brokerage', 'issuing', 'digital']));
-    if (d && takenBack(after) && (issuing || brokerage)) says(rows, id); }
+    if (d && (d.own || takenBack(after)) && (issuing || brokerage)) says(rows, id); }
   if (patch.treasury?.action === 'boxes') {
     const { office } = patch.treasury.terms, list = boxesAtOpening(before), place = list.findIndex((b) => b.terms.office === office), was = list[place];
     add('boxes', office, was ? { contract: { terms: was.terms, changed: was.changed, place } } : {});
@@ -98,7 +98,7 @@ function handOver(s: GameState, row: ChangeEntry): ChangeEntry {
   if (!isKept(row)) return row;
   if (kind === 'service') {
     const kept = JSON.parse(String(row.to)) as Kept['service'], d = desksOf(s).find((x) => x.id === Number(id));
-    return d ? to({ ...kept, policy: serviceHanded(s, { policy: kept.policy, history: d.history }, mode) }) : row;
+    return d ? to({ ...kept, policy: serviceHanded(s, { ...d, policy: kept.policy }, mode) }) : row;
   }
   if (kind === 'boxes') {
     const kept = JSON.parse(String(row.to)) as Kept['boxes'];

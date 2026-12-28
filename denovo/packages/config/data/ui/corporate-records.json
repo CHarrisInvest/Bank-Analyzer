@@ -23,6 +23,7 @@
     "premier": "Premier exchange",
     "private": "Private",
     "takenPrivate": "Taken private",
+    "unlisted": "No longer listed",
     "eps": "Earnings per share",
     "nii": "Growth of net interest income",
     "expense": "Growth of expenses",
@@ -86,6 +87,11 @@
     "settled": "Settled",
     "paid": "Paid",
     "cancelled": "Withdrawn",
+    "failed": "Failed",
+    "expired": "Expired",
+    "scheduled": "Scheduled",
+    "omitted": "Omitted",
+    "declared": "Declared",
     "missed": "Missed a payment",
     "cured": "Paid what it had missed",
     "capital": "Capital",
@@ -337,7 +343,7 @@
     "support": { "unable": "The holding company cannot give the support it is asked for.", "pending": "The support you signed for waits for the Federal Reserve.", "approved": "The support you signed for is approved.", "denied": "The support you signed for was refused: the holding company has too little to give.", "settled": "The support you signed for was paid in.", "lapsed": "The support you signed for came to nothing: the holding company had too little left to give." },
     "orders": { "approved": "is approved", "settled": "was carried out", "denied": "was refused", "failed": "came to nothing", "expired": "ran out", "cancelled": "was taken back" },
     "listings": { "private": "The stock is not traded.", "otc": "The stock trades over the counter.", "national": "The stock trades on a national exchange.", "premier": "The stock trades on the top market of a national exchange.", "takenPrivate": "The stock is no longer traded: a buyer took the company private.", "unlisted": "The stock is no longer listed." },
-    "filers": { "none": "The company is not registered with the SEC.", "nonaccelerated": "The company reports to the SEC as a smaller filer.", "accelerated": "The company reports to the SEC as an accelerated filer.", "large": "The company reports to the SEC as a large accelerated filer." }
+    "filers": { "none": "The company is not registered with the SEC.", "unmeasured": "The company reports to the SEC. How large a filer it is goes by the price of its shares, and there is none to go by now.", "nonaccelerated": "The company reports to the SEC as a smaller filer.", "accelerated": "The company reports to the SEC as an accelerated filer.", "large": "The company reports to the SEC as a large accelerated filer." }
   },
   "notes": {
     "signed": "The full terms, as each order was signed, and what it brought.",

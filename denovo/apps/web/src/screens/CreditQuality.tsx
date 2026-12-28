@@ -196,7 +196,7 @@ function Editor({ view, decisions }: { readonly view: CreditQualityView; readonl
             <Figure label="Recovered" value={formatMoney(allowance.recovered, { signed: true })} />
             <Figure label="At the end of the month" value={ofLoans(allowance.end, view.loans)} />
             <Figure label="Reserve for unfunded commitments" value={formatMoney(view.unfunded.reserve)} />
-            <Figure label="Commitments not yet drawn" value={view.unfunded.drawn === 0 ? formatMoney(view.unfunded.commitments) : `${formatMoney(view.unfunded.commitments)} (${formatMoney(Math.abs(view.unfunded.drawn))} ${view.unfunded.drawn > 0 ? 'drawn' : 'paid down'} in the month)`} />
+            <Figure label="Commitments not yet drawn" value={Math.abs(view.unfunded.drawn) < 0.5 ? formatMoney(view.unfunded.commitments) : `${formatMoney(view.unfunded.commitments)} (${formatMoney(Math.abs(view.unfunded.drawn))} ${view.unfunded.drawn > 0 ? 'drawn' : 'paid down'} in the month)`} />
           </Figures>
           <p className={table.muted}>
             The allowance is what the loans on the books are expected to lose over the rest of their lives. It is reckoned on an economic forecast for {years(limits.forecastQuarters)}, after which losses return over {years(limits.reversionQuarters)} to their run over the

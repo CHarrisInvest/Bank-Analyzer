@@ -247,7 +247,7 @@ export function changeTerms(c: Catalog, s: GameState, ids: readonly number[], ch
       one = { [key]: { month, id, policy: { ...terms, ...(pricing ? { price: pricing satisfies TitleCompanyPolicy['price'] } : {}) } } };
       all = { ...patch, ...one };
     } else {
-      // Taken back or given away, it goes on with what is in force where nothing else is asked (26 §1).
+      // Given away, or taken by hand by itself, it has the terms it was set to where nothing else is asked, and a lean posture stays (`serviceHanded`).
       const base = (mode ? serviceHanded(s, desk as NonNullable<typeof desk>, mode) : (desk as NonNullable<typeof desk>).policy);
       const policy: ServicePolicy = { ...base, ...(pricing ? { pricing } : {}), ...(taken.includes('growth') ? { growth: Number(asked.growth) } : {}), ...(taken.includes('posture') && asked.posture ? { posture: asked.posture } : {}) };
       one = { service: { month, lines: [{ id, policy }] } };
