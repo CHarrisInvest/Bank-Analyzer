@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1426,
+  "sequence": 1427,
   "lock": {
     "id": "fe649dcf57b4bc27404454a4e6f6179bcbbfdfb369af4055f48ab1950c68d931",
     "started": "2026-12-27T19:03:32.629Z",
-    "heartbeat": "2026-12-28T04:27:17.672Z"
+    "heartbeat": "2026-12-28T04:43:40.138Z"
   },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
@@ -8720,8 +8720,8 @@
     "ciCheck": null,
     "nextAction": "Piece 2 under review (side/rv4); piece 3 being built (side/p3a, side/p3b); then join, review of piece 3, whole chain, W13, records, one commit. Never begin the acceptance."
   },
-  "parent": "ccc9c7c0ad525fedacf452a73fa09ffd555a386d",
+  "parent": "0923c3f33cdbcbb16f02a407c293acd943a847fd",
   "event": "heartbeat",
-  "nonce": "6a4ac6fa-2cfe-43c7-acd8-72ebda4f1fb1",
-  "recordedAt": "2026-12-28T04:27:17.672Z"
+  "nonce": "992af1d9-bdac-4e6b-9648-59632d7a76df",
+  "recordedAt": "2026-12-28T04:43:40.138Z"
 }
