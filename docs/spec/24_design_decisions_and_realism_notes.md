@@ -14377,4 +14377,4 @@ Units A to F of row 36, judged against a checklist frozen before any result was 
 | Joined version after the review | Run 52379070271, tree `06977a19`, before round 2: 11,354 unit tests in 525 files and 412 browser tests, each once; 45 examples as before |
 | Strategies and panel played again on it | Run 52379085449: the same to the byte, but for the seconds printed |
 | Final chain, strict, whole on one GitHub machine | **Failed.** Run 52392527989, tree `00e22c98`: 11 of the 12 steps it reached passed, 11,355 unit tests in 525 files among them, each once. The ten-year game: **forecast 163 ms (150)**, month 889, quarter-end 1,231, preview 193, save 27.3 MB. Open: 9.36.42 |
-| Web build and browser tests, not reached by the chain | TBD-REST |
+| Web build and browser tests, not reached by the chain | Passed on the same code, run [52408944667](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52408944667): the build, and 412 of 412 browser tests, each once |
