@@ -140,7 +140,7 @@ index 76cfa36a..d11cf108 100644
       !out&&(!['','suspended','Hiring'].includes(r)||r!=='suspended'&&(h.finding||(r==='Hiring')===!!h.seats)))return true;
 diff --git a/denovo/packages/sim/src/businesses/own-terms.ts b/denovo/packages/sim/src/businesses/own-terms.ts
 new file mode 100644
-index 00000000..8bbd3e50
+index 00000000..84d960f7
 --- /dev/null
 +++ b/denovo/packages/sim/src/businesses/own-terms.ts
 @@ -0,0 +1,61 @@
@@ -190,17 +190,17 @@ index 00000000..8bbd3e50
 + }
 + return out as T;
 +}
++const without=(x:Whole,key:string):Whole=>Object.fromEntries(Object.entries(x).filter(([k])=>k!==key));
 +/** A whole with the terms of these names as another has them, a part of its own with them, or gone where the other has none. */
 +export function carry<T extends object>(terms:T,from:T,keys:readonly string[]):T{
-+ const out={...terms} as Whole,x=from as Whole;
++ const x=from as Whole;let out={...terms} as Whole;
 + for(const key of keys){
 +  const [part,inner]=at(key),value=x[part];
-+  if(value===undefined)delete out[part];
++  if(value===undefined)out=without(out,part);
 +  else if(inner===undefined||!out[part])out[part]=value;
 +  else{
-+   const own={...(out[part] as object)} as Whole,to=(value as Whole)[inner];
-+   if(to===undefined)delete own[inner];else own[inner]=to;
-+   out[part]=own;
++   const own=out[part] as Whole,to=(value as Whole)[inner];
++   out[part]=to===undefined?without(own,inner):{...own,[inner]:to};
 +  }
 + }
 + return out as T;
@@ -627,7 +627,7 @@ index cebe16ea..b17c2edb 100644
        } : null,
      };
 diff --git a/denovo/packages/sim/src/game/kept.ts b/denovo/packages/sim/src/game/kept.ts
-index 2a0929f9..e3191c60 100644
+index 2a0929f9..f8ce1106 100644
 --- a/denovo/packages/sim/src/game/kept.ts
 +++ b/denovo/packages/sim/src/game/kept.ts
 @@ -11,7 +11,8 @@ import { boxTerms, brokeragePolicy, businessBookSchema, issuePolicy, servicePoli
@@ -677,7 +677,7 @@ index 2a0929f9..e3191c60 100644
  const fields = <T extends object, K extends keyof T>(from: T, keys: readonly K[]) => Object.fromEntries(keys.filter((k) => from[k] !== undefined).map((k) => [k, from[k]])) as Pick<T, K>;
  const desksOf = (s: GameState) => s.entityBooks?.services?.desks ?? [];
  
-@@ -73,15 +70,16 @@ export function boxesWithout(s: GameState, office: number): Boxes {
+@@ -73,15 +70,15 @@ export function boxesWithout(s: GameState, office: number): Boxes {
  /**
   * Keeps what a patch the bank has taken replaced: the first of the month alone, as it stood in `before`. Whoever comes to
   * decide on staffing by the same patch or a later one changes what is kept as he changes what stands (26 §1), as if
@@ -692,12 +692,11 @@ index 2a0929f9..e3191c60 100644
    };
 -  for (const { id, issuing, brokerage } of patch.service?.lines ?? []) { const d = desksOf(before).find((x) => x.id === id); if (d) add('service', id, fields(d, ['policy', 'brokerage', 'issuing', 'digital']));
 -    if (d && (d.own || takenBack(after)) && (issuing || brokerage)) says(rows, id); }
-+  for (const { id } of patch.service?.lines ?? []) { const d = desksOf(before).find((x) => x.id === id); if (d) add('service', id, fields(d, ['policy', 'brokerage', 'issuing', 'digital']));
-+  }
++  for (const { id } of patch.service?.lines ?? []) { const d = desksOf(before).find((x) => x.id === id); if (d) add('service', id, fields(d, ['policy', 'brokerage', 'issuing', 'digital'])); }
    if (patch.treasury?.action === 'boxes') {
      const { office } = patch.treasury.terms, list = boxesAtOpening(before), place = list.findIndex((b) => b.terms.office === office), was = list[place];
      add('boxes', office, was ? { contract: { terms: was.terms, changed: was.changed, place } } : {});
-@@ -92,17 +90,64 @@ export function keep(before: GameState, after: GameState, patch: DecisionPatch)
+@@ -92,17 +89,64 @@ export function keep(before: GameState, after: GameState, patch: DecisionPatch)
    if (patch.business?.action === 'offer') { const { id } = patch.business, b = before.businesses.cases.find((x) => x.id === id); if (b) add('offer', id, fields(b, ['offer'])); }
    const handed = patch.style !== undefined || patch.modes?.staffing !== undefined;
    if (rows.length !== opening.length || rows.some((row, i) => row !== opening[i]) || (handed && rows.some(isKept))) after.changes = handed ? rows.map((row) => handOver(after, row)) : rows;
@@ -709,8 +708,8 @@ index 2a0929f9..e3191c60 100644
 +const say = (s: GameState, control: string, said: true | readonly string[] | undefined) => {
 +  s.changes = s.changes.map((row) => {
 +    if (row.control !== control) return row;
-+    const { said: _, ...kept } = JSON.parse(String(row.to)) as { said?: unknown };
-+    return { ...row, to: JSON.stringify({ ...kept, ...(said ? { said } : {}) }) };
++    const kept = Object.entries(JSON.parse(String(row.to)) as object).filter(([k]) => k !== 'said');
++    return { ...row, to: JSON.stringify({ ...Object.fromEntries(kept), ...(said ? { said } : {}) }) };
 +  });
 +};
 +/** Of what an order says, what it names: whatever differs from what it was shown. One that differs in nothing repeats all it says of its clients, and means it. */
@@ -741,13 +740,13 @@ index 2a0929f9..e3191c60 100644
 +  const seen = seenSigned(after, now), said = [...all].filter((k) => !seen.includes(k));
 +  for (const kind of ['service', 'desk'] as const) { const own = said.filter((k) => k.startsWith('terms.') === (kind === 'desk')); say(after, controlOf(kind, id), own.length ? own : undefined); }
 +}
-+/** The same of an office's boxes, whose rent alone a rule holds. */
++/** The same of an office's boxes, whose rent alone a rule holds. Given to a rule by their own order, they have the rent it says: their page shows no other. */
 +function namesRent(before: GameState, after: GameState, terms: Boxes[number]['terms']) {
-+  const was = before.entityBooks?.boxes?.find((b) => b.terms.office === terms.office), shown = was && boxTermsByHand(before, was), books = after.entityBooks;
++  const was = before.entityBooks?.boxes?.find((b) => b.terms.office === terms.office), shown = was && boxTermsByHand(before, { ...was, terms: { ...was.terms, mode: terms.mode } }), books = after.entityBooks;
 +  if (!was || !shown || !books?.boxes) return;
 +  const keys = named({ ...shown, office: 0 }, { ...terms, office: 0 });
 +  if (!keys.includes('rent')) after.entityBooks = { ...books, boxes: books.boxes.map((b) => (b.terms.office === terms.office ? { ...b, terms: { ...b.terms, rent: was.terms.rent } } : b)) };
-+  else if (terms.rent === was.terms.rent && (was.own !== undefined || shown !== was.terms)) say(after, controlOf('boxes', terms.office), true);
++  else if (terms.rent === was.terms.rent && (was.own !== undefined || was.terms.mode !== 'manual' || shown.rent !== was.terms.rent)) say(after, controlOf('boxes', terms.office), true);
  }
  function handOver(s: GameState, row: ChangeEntry): ChangeEntry {
    const [, kind, id] = row.control.split('.'), mode: ControlMode = s.settings.modes.staffing, to = (value: object): ChangeEntry => ({ ...row, to: JSON.stringify(value) });
@@ -804,10 +803,10 @@ index 619536c5..072d7767 100644
  
 diff --git a/denovo/packages/sim/test/one-term.test.ts b/denovo/packages/sim/test/one-term.test.ts
 new file mode 100644
-index 00000000..51baa5bf
+index 00000000..8d4d2c83
 --- /dev/null
 +++ b/denovo/packages/sim/test/one-term.test.ts
-@@ -0,0 +1,211 @@
+@@ -0,0 +1,213 @@
 +import {describe,expect,it} from 'vitest';
 +import {need} from '../bin/company-lines';
 +import * as brokers from '../bin/brokerage';
@@ -909,7 +908,7 @@ index 00000000..51baa5bf
 + /** Two closes in trouble, and a bank that runs its functions lean. */
 + const s=funds.opening(),e=funds.engine;funds.sign(s,rule);funds.play(s,4);
 + const own=structuredClone(deskOf(s).policy),blocked=()=>{(last(s).ndfi as {blocked?:unknown}).blocked=1;};
-+ blocked();funds.play(s);(need(s.decisions) as {staffingLean:number}).staffingLean=1;
++ blocked();funds.play(s);(need(s.decisions) as {staffingLean:boolean}).staffingLean=true;
 + const form=(x:GameState,change:object):DecisionPatch=>({service:{month:month(x),lines:[{id:1,policy:{...deskOf(x).policy,...change}}]}});
 + const held={growth:0,posture:'lean'},mine={growth:own.growth,posture:'standard'};
 + it.each([['price',{pricing:'premium'},mine,held],['pace',{growth:7},{posture:'standard'},{...held,growth:7}],['posture',{posture:'generous'},{growth:own.growth},{...held,posture:'generous'}],
@@ -929,7 +928,7 @@ index 00000000..51baa5bf
 + });
 + it('an order of another term by hand, and a second withdrawn, leave them where they were',()=>{
 +  // Of a bank that runs lean alone: a withdrawal is checked as a save is.
-+  const x=funds.opening();funds.sign(x,rule);funds.play(x,4);(need(x.decisions) as {staffingLean:number}).staffingLean=1;
++  const x=funds.opening();funds.sign(x,rule);funds.play(x,4);(need(x.decisions) as {staffingLean:boolean}).staffingLean=true;
 +  const mine={posture:'standard'};funds.sign(x,hand);e.advance(x,{target:{months:1},stopOn:[]});
 +  const before=e.hash(x);funds.sign(x,form(x,{maximum:own.maximum-1}));const back=structuredClone(x);
 +  e.advance(x,{target:{months:1},stopOn:[]});expect(deskOf(x).own).toEqual({policy:mine});
@@ -964,6 +963,8 @@ index 00000000..51baa5bf
 +  expect([when,box().terms,box().own]).toEqual([when,{office,capacity:q.capacity-10,rent:q.rent,mode:'manual'},q.rent*2]);
 +  if(when!=='a month on')expect(said(s)).toEqual([`Kept by hand: rent ${q.rent}`]);
 +  same(s);for(const own of [q.rent,q.rent-1,-5,1.5]){const bad=structuredClone(s);need(bad.entityBooks?.boxes?.[0]).own=own;expect(()=>engine.load(engine.save(bad))).toThrow();}
++  // Given to a rule by an order of their own, they have the rent it says, as their page shows it.
++  const alone=structuredClone(s);sign(alone,{treasury:{action:'boxes',month:month(alone),terms:{...need(shown()),mode:'policy'}}});same(alone);play(alone);expect(need(alone.entityBooks?.boxes?.[0])).toMatchObject({terms:{rent:q.rent,mode:'policy'}});expect(need(alone.entityBooks?.boxes?.[0]).own).toBeUndefined();
 +  sign(s,head);play(s);expect([box().terms.rent,box().own]).toEqual([q.rent*2,undefined]);
 + }
 +});
@@ -986,7 +987,7 @@ index 00000000..51baa5bf
 +   const x=structuredClone(s);if(when!=='before'&&figure==='standard')continue;
 +   if(when==='before')b.sign(x,b.policy(x,{[term]:figure}));
 +   b.sign(x,hand);if(when==='a month on')b.play(x);if(when!=='before')b.sign(x,b.policy(x,{[term]:figure}));
-+   const {[term as 'price']:_,...left}={price:'discount',closers:3};
++   const left=Object.fromEntries(Object.entries({price:'discount',closers:3}).filter(([k])=>k!==term));
 +   b.play(x);b.engine.load(b.engine.save(x));
 +   expect([when,titleLast(x).policy,titleLast(x).own]).toEqual([when,{mode:'manual',review:true,price:'standard',closers:1,share:1,[term]:figure},left]);
 +   b.sign(x,rule);expect(titleDesk(x).policy).toEqual({mode:'policy',review:true,price:'discount',closers:3,share:1,[term]:figure});b.play(x);expect(titleLast(x).own).toBeUndefined();b.engine.load(b.engine.save(x));
