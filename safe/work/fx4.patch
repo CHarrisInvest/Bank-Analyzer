@@ -176,7 +176,7 @@ index 78811900..29922f9a 100644
    advisers?: Provider[];
    desks: Desk[];
 diff --git a/denovo/packages/sim/src/businesses/settle.ts b/denovo/packages/sim/src/businesses/settle.ts
-index c28fac1e..3b096311 100644
+index c28fac1e..7825fff8 100644
 --- a/denovo/packages/sim/src/businesses/settle.ts
 +++ b/denovo/packages/sim/src/businesses/settle.ts
 @@ -1,3 +1,4 @@
@@ -209,15 +209,6 @@ index c28fac1e..3b096311 100644
    const [bar] = powers(c, regional, s, p, b.terms.route.mode);
    if (bar) return bar;
    if (p.entity === 'bank') return o.action === 'commit' ? (o.amount !== cost ? 'Setting it up is paid in one sum: exactly what was signed.' : (accountsTaken(s, b.terms) ?? NOT_READY)) : 'It is part of the bank, and has no cash or capital of its own.';
-@@ -307,7 +312,7 @@ const relieves = (c: Catalog, s: GameState, b: BusinessCase, o: EntityOrder) =>
-   standingBars(c, s).length > 0 && supports(c, s, b, o);
- 
- /** What the board is asked to look past for an order: a bank short of capital, for an insurer's legal minimum; every restriction on the owner, for what is left in a company that has wound down. */
--const lets = (c: Catalog, s: GameState, b: BusinessCase, o: EntityOrder): Relief => (homeward(s, b, o) ? 'home' : relieves(c, s, b, o));
-+const lets = (c: Catalog, s: GameState, b: BusinessCase, o: EntityOrder): Relief => (o.action === 'distribute' ? 'home' : relieves(c, s, b, o));
- 
- /** What of the holding company's standing at the last close stops every order between it, the bank and their companies, in plain words. */
- export function parentBars(s: GameState, relief = false): string[] {
 diff --git a/denovo/packages/sim/src/businesses/treasury-validation.ts b/denovo/packages/sim/src/businesses/treasury-validation.ts
 index 19dd83d2..a26784c1 100644
 --- a/denovo/packages/sim/src/businesses/treasury-validation.ts
@@ -562,7 +553,7 @@ index 5e4b7789..24432c3c 100644
      one(s).status='suspended';
 diff --git a/denovo/packages/sim/test/rule-and-back.test.ts b/denovo/packages/sim/test/rule-and-back.test.ts
 new file mode 100644
-index 00000000..74c473ec
+index 00000000..efddcd46
 --- /dev/null
 +++ b/denovo/packages/sim/test/rule-and-back.test.ts
 @@ -0,0 +1,78 @@
@@ -585,7 +576,7 @@ index 00000000..74c473ec
 +const play=(engine:Engine,s:GameState,months=1)=>engine.advance(s,{target:{months},stopOn:[]});
 +const deskOf=(s:GameState):Desk=>need(s.entityBooks?.services?.desks[0]),last=(s:GameState)=>need(deskOf(s).history.at(-1));
 +/** What the player has set: every term but who decides. */
-+const set=(s:GameState)=>{const {policy:{mode:_,...policy},terms,issuing,brokerage}=deskOf(s);return structuredClone({policy,terms,issuing,brokerage});};
++const set=(s:GameState)=>{const {policy,terms,issuing,brokerage}=deskOf(s);return structuredClone({policy:{...policy,mode:null},terms,issuing,brokerage});};
 +/** What the clients were charged and offered in the month closed. */
 +const ran=(s:GameState)=>{const h=last(s);return {terms:h.terms,issuing:h.issuing?.policy,brokerage:h.wealth?.broker?.policy};};
 +/** What the last close would show in trouble, on the lines whose rule then cuts its clients' terms or stops. */
