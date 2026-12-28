@@ -34,7 +34,8 @@ describe.each(Object.keys(KEYS) as Id[])('%s',id=>{
  const order=(s:GameState,mode:ControlMode):DecisionPatch=>({[KEYS[id][1]]:{id:deskOf(s,id).id,month:month(s),policy:{...(({mode:_,...x})=>x)(deskOf(s,id).policy),mode}}} as DecisionPatch);
  it('an order that names a policy gives way to staffing taken by hand in the same month, whichever is signed first',()=>{
   const played=[0,1].map(first=>{
-   const s=fresh(),steps=[()=>b.sign(s,order(s,'policy')),()=>b.sign(s,hand)];
+   // The same order both times: what its page fills in for a policy.
+   const s=fresh(),asked=order(s,'policy'),steps=[()=>b.sign(s,asked),()=>b.sign(s,hand)];
    for(const k of [first,1-first])need(steps[k])();
    const t=engine.load(engine.save(s));expect(engine.forecast(engine.loadForecast(engine.forecastPacket(s)),{months:2})).toEqual(engine.forecast(s,{months:2}));
    b.play(s);b.play(t);expect(engine.hash(t)).toBe(engine.hash(s));
@@ -77,7 +78,9 @@ describe('what each rule had set, on terms written by hand',()=>{
   expect(closings(null,null,{policy,history:row({change:{target:2,due:22}})},'manual')).toEqual({...policy,mode:'manual',review:true,price:'standard',closers:2});
   // A layoff due and held up for want of cash is no longer under way.
   expect(closings(null,null,{policy,history:row({change:{target:2,due:19}})},'manual').closers).toBe(4);
-  expect(closings(null,null,{policy,history:row({})},'manual',{...policy,price:'standard',closers:3})).toMatchObject({price:'premium',closers:3});
+  // What the order names stands as signed; the rest is what was in force.
+  expect(closings(null,null,{policy,history:row({})},'manual',{...policy,price:'premium',closers:3})).toEqual({...policy,mode:'manual',review:true,price:'premium',closers:3});
+  expect(closings(null,null,{policy,history:row({})},'manual',{...policy,share:.5})).toEqual({...policy,mode:'manual',review:true,price:'standard',closers:4,share:.5});
   expect(closings(null,null,{policy,history:row({})},'delegated')).toEqual({...policy,mode:'delegated'});
  });
  it('people of a processor, under the most an order names',()=>{
@@ -94,10 +97,10 @@ describe('what each rule had set, on terms written by hand',()=>{
   expect(insurers(b.c,s,of('discount'),'manual')).toMatchObject({writing,invest:{...invest,share:0,own:0}});
  });
  it('a service desk’s lean posture and its stop on growth, and never an exact number of people nobody set',()=>{
-  const policy:ServicePolicy={mode:'delegated',producers:null,maximum:5,pricing:'standard',growth:40,utilization:.8,posture:'standard'},lean={settings:{modes:{staffing:'manual'}},decisions:{staffingLean:1,modes:{staffing:'delegated'}}} as unknown as GameState,d={policy,history:[{policy,authority:true,growth:0}]} as never;
+  const policy:ServicePolicy={mode:'delegated',producers:null,maximum:5,pricing:'standard',growth:40,utilization:.8,posture:'standard'},lean={settings:{modes:{staffing:'manual'}},changes:[],decisions:{staffingLean:1,modes:{staffing:'delegated'}}} as unknown as GameState,d={policy,history:[{policy,authority:true,growth:0}]} as never;
   const by=serviceHanded(lean,d,'manual');expect(by).toEqual({...policy,mode:'manual',posture:'lean',growth:0});
   expect(serviceHanded(lean,{policy:by,history:[{policy,authority:true,growth:0}]} as never,'delegated')).toEqual(policy);
-  const own={...policy,mode:'manual' as const,producers:3};expect(serviceHanded(lean,{policy:own,history:[]},'manual')).toEqual(own);
+  const own={...policy,mode:'manual' as const,producers:3};expect(serviceHanded(lean,{policy:own,history:[]} as never,'manual')).toEqual(own);
  });
 });
 

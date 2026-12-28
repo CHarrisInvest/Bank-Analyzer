@@ -20,7 +20,7 @@ import { terms as licenseTerms } from './agency-license';
 import { proposal } from './lifecycle';
 import type { Desk } from './service';
 import { fundingProposal } from './settle';
-import { handed, LINES, serviceHanded, termsByHand } from './who-decides';
+import { boxTermsByHand, handed, LINES, termsByHand, unsigned } from './who-decides';
 
 /** The desks that keep a month's order whole, in `pending`, until the month is locked: by the order's key, where they are. */
 const BOOKS = {
@@ -201,7 +201,7 @@ function serviceOrders(s: GameState): Entry[] {
     } as ServiceEdits['lines'][number];
     return [{
       key: 'service', action: 'order', id: d.id, line: s.businesses.cases.find((b) => b.id === d.id)?.terms.line ?? null, patch: { service: { month: s.meta.monthIndex, lines: [row] } }, why: kept ? null : LOST_RECORD,
-      ...(kept ? { terms: termsAsked(kept.policy, policy, (mode) => serviceHanded(s, { ...d, policy: kept.policy }, mode)) } : {}),
+      ...(kept ? { terms: termsAsked(kept.policy, policy, (mode) => unsigned(s, { ...d, policy: kept.policy }, mode)) } : {}),
       undo: kept ? (x) => {
         editDesk(x, d.id, (y) => put(y, without(kept, 'said'), SERVICE_FIELDS));
         dropKept(x, 'service', d.id);
@@ -212,7 +212,8 @@ function serviceOrders(s: GameState): Entry[] {
 
 function treasuryOrders(s: GameState): Entry[] {
   const month = s.meta.monthIndex;
-  const boxes = (s.entityBooks?.boxes ?? []).filter((b) => b.changed === month).map(({ terms }): Entry => {
+  const boxes = (s.entityBooks?.boxes ?? []).filter((b) => b.changed === month).map((b): Entry => {
+    const terms = boxTermsByHand(s, b);
     const kept = keptOf(s, 'boxes', terms.office);
     return {
       key: 'treasury', action: 'boxes', id: terms.office, line: null, patch: { treasury: { action: 'boxes', month, terms } }, why: kept ? null : LOST_RECORD,
@@ -227,13 +228,13 @@ function treasuryOrders(s: GameState): Entry[] {
     };
   });
   const desks = desksOf(s).filter((d) => d.changed === month).map((d): Entry => {
-    const line = s.businesses.cases.find((x) => x.id === d.id)?.terms.line ?? null, { transfer, release, terms } = d, kept = keptOf(s, 'desk', d.id);
+    const line = s.businesses.cases.find((x) => x.id === d.id)?.terms.line ?? null, { transfer, release, terms } = { ...d, ...termsByHand(s, d) }, kept = keptOf(s, 'desk', d.id);
     const key: HandoffKey = release ? (d.pool === 'insurance' ? 'agencyTransfer' : d.fiduciary ? 'trustTransfer' : 'wealthTransfer') : d.pool === 'cards' ? 'cardTransfer' : 'treasury';
     return {
       key, action: transfer ? 'transfer' : 'terms', id: d.id, line, why: kept ? null : LOST_RECORD,
       patch: { [key]: release ?? transfer ?? { action: 'terms', month, id: d.id, terms } },
       undo: kept ? (x) => {
-        editDesk(x, d.id, (y) => put(y, kept, ['terms', 'changed', 'transfer', 'release']));
+        editDesk(x, d.id, (y) => put(y, without(kept, 'said'), ['terms', 'changed', 'transfer', 'release']));
         dropKept(x, 'desk', d.id);
       } : null,
     };

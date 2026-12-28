@@ -25,6 +25,7 @@ import {log} from './lifecycle';
 import {exposure} from './powers';
 import {ANOTHER_MONTH,firstOf,NOT_FILLED_IN,refused} from './refusals';
 import {deskCash} from './service';
+import {decided,laid,wrongOwn,type Own} from './own-terms';
 import {takenBack} from './who-decides';
 
 /**
@@ -36,7 +37,7 @@ import {takenBack} from './who-decides';
  * own cash pays claims, then people; at 11a it closes, before the month's entity orders.
  */
 interface Plan {
- month:number;policy:InsurerPolicy;order?:InsurerOrder;review:boolean;finding:boolean;reason:string;
+ month:number;policy:InsurerPolicy;/** By hand, the player's own of the terms that go on as a rule had them (`who-decides.ts`). */own?:Own;order?:InsurerOrder;review:boolean;finding:boolean;reason:string;
  officers:number;seats:number;payroll:number;cost:number;paid:number;unpaid:number;
  estate?:number;/** Beside it, a year's premium by county of the policies handed over. */places?:number[];
  /** Its policies and claims of the month, where the game has a market. `quote` and `next` last until the close. */quote?:Quote;work?:Work;next?:Book;
@@ -45,7 +46,7 @@ interface Plan {
 export interface Close extends Omit<Plan,'quote'|'next'> {stock:number;queue:number}
 export interface Desk {
  id:number;/** The month its setup was paid for: until then it is a licensed company with nobody in it. */paid?:number;
- officers:number;seats:number;policy:InsurerPolicy;pending?:InsurerOrder|undefined;plan?:Plan;
+ officers:number;seats:number;policy:InsurerPolicy;pending?:InsurerOrder|undefined;plan?:Plan;/** The player's own terms beside those in force, from the month's opening to its lock. */own?:Own;
  hire?:number;exit?:number;completed?:number;/** The month at whose close its state took it over. */seized?:number;history:Close[];
  book?:Book;/** Its cover against storms, until the lock after it ends. */cover?:Cover;/** The numbers of the reinsurers that failed it, in turn. */failed?:number[];/** The group's agency that places policies with it. */appointment?:InsurerAppointment;/** The share of a hired team's customers free to follow it, once that is settled. */moves?:number;
 }
@@ -60,10 +61,10 @@ function drawnIn(c:Catalog,s:GameState,d:Pick<Desk,'id'|'history'>,h:Close,was:I
  const invest=investing({...was,mode:h.policy.mode},warnedAt(c,s,d.id,h.month-1)),{writing}=was;
  return {...(writing?{writing:{...writing,price:INSURANCE_PRICES[Math.min(INSURANCE_PRICES.length-1,INSURANCE_PRICES.indexOf(writing.price)+step)]??writing.price}}:{}),...(invest?{invest}:{})};
 }
-/** Its terms once `mode` decides (`who-decides.ts`). Taken back by hand it keeps what was in force. */
+/** Its terms once `mode` decides (`who-decides.ts`). Taken back by hand it keeps what was in force; given to a rule, it has the player's own again. */
 export function handedTo(c:Catalog,s:GameState,d:Pick<Desk,'id'|'policy'|'history'>,mode:InsurerPolicy['mode'],terms?:InsurerPolicy):InsurerPolicy{
- const h=d.history.at(-1),was=terms??h?.policy??d.policy;
- return !h||mode!=='manual'||was.mode==='manual'?{...was,mode}:{...was,mode,review:was.review||h.review,...drawnIn(c,s,d,h,was)};
+ const h=d.history.at(-1),was=h?.policy??d.policy;
+ return decided(mode,m=>!h||m!=='manual'||was.mode==='manual'?{...laid(was,m==='manual'?undefined:h?.own),mode:m}:{...was,mode:m,review:was.review||h.review,...drawnIn(c,s,d,h,was)},terms);
 }
 /** What the coming month runs on: the order signed for it, as the hand has it where staffing was taken back this month, or its standing terms. */
 const signedTerms=(c:Catalog,s:GameState,d:Desk)=>{const p=d.pending?.policy;return !p?d.policy:p.mode!=='manual'&&takenBack(s)?handedTo(c,s,d,'manual',p):p;};
@@ -209,8 +210,8 @@ export function lockInsurers(c:Catalog,s:GameState){
  const month=s.meta.monthIndex;
  for(const d of s.entityBooks?.insurers??[]){
   if(d.completed!==undefined||d.paid===undefined)continue;
-  const {b,route,partner}=agreement(s,d.id),prior=d.history.at(-1),o=d.pending;
-  delete d.pending;
+  const {b,route,partner}=agreement(s,d.id),prior=d.history.at(-1),o=d.pending,own=d.exit===undefined?d.own:undefined;
+  delete d.pending;delete d.own;
   d.policy=o?.policy??d.policy;
   if(o?.appointment)d.appointment=o.appointment;
   if(d.cover&&!inForce(d.cover,month)){
@@ -238,7 +239,7 @@ export function lockInsurers(c:Catalog,s:GameState){
   }
   const {officers,seats}=d,live=d.exit===undefined||obliged(prior);
   const reason=d.exit!==undefined?'runoff':b.status!=='effective'?b.status:!seats?'Hiring':'';
-  d.plan={month,policy,...(o?{order:o}:{}),review,finding,reason,officers,seats,...costOf(c,partner,officers,seats,review,live,d.exit===undefined?undefined:month-d.exit),paid:0,unpaid:0};
+  d.plan={month,policy,...(own?{own}:{}),...(o?{order:o}:{}),review,finding,reason,officers,seats,...costOf(c,partner,officers,seats,review,live,d.exit===undefined?undefined:month-d.exit),paid:0,unpaid:0};
   const quote=quoted(c,s,d,d.plan,prior);
   if(quote)d.plan.quote=quote;
   if(!live)d.officers=d.seats=0;
@@ -418,7 +419,7 @@ export function invalidInsurers(c:Catalog,s:GameState,packet:boolean,tick:boolea
    const m=h.month,at=d.history.length-rows.length+i,prev=d.history[at-1],before=d.history[at-2],out=d.exit!==undefined&&m>=d.exit,given=h.order?.policy,{policy:p,reason:r}=h;
    if(m!==end+i+1-rows.length||!insurerPolicy.safeParse(p).success||h.order&&(!insurerOrder.safeParse(h.order).success||h.order.id!==d.id||h.order.month!==m)||
      !whole(h.officers,h.seats,h.payroll,h.cost,h.paid,h.unpaid)||h.seats&&h.seats!==staff||
-     (given?!same(p,given):!!standing&&!stands(prev,standing,p)))return true;
+     (prev||m===d.paid+1)&&wrongOwn(h.own,out?undefined:prev,p,!!given)||(given?!same(p,given):!!standing&&!stands(prev,standing,p)))return true;
    standing=p;
    if(h.review!==(p.review||p.mode==='delegated')||!h.finding&&(!h.review||!!prev?.unpaid||!!taxLate(child,m-1))||out!==(r==='runoff')||
      !out&&(!['','suspended','Hiring'].includes(r)||r!=='suspended'&&(h.finding||(r==='Hiring')===!!h.seats)))return true;

@@ -20,6 +20,7 @@ import {answer,drawErrors,earn,emptyBook,lateOf,moveFiles,openFiles,partnerPart,
 import {log} from './lifecycle';
 import {ANOTHER_MONTH,firstOf,NOT_FILLED_IN,refused} from './refusals';
 import {deskCash} from './service';
+import {decided,laid,wrongOwn,type Own} from './own-terms';
 import {takenBack} from './who-decides';
 
 /**
@@ -34,6 +35,7 @@ interface Plan {
  seats:number;/** Closers let go this month. */severed:number;/** Whether it still has files to see through, or takes new ones. */live:boolean;ending:boolean;
  price:ClosingPrice;room:number;places:Place[];/** States whose files it could take. */states:string[];licensed:number;/** What the bank had on its way when the company opened. */before:number;
  payroll:number;fixed:number;filing:number;
+ /** By hand, the player's own of the terms that go on as a rule had them (`who-decides.ts`). */own?:Own;
  /** Whether hiring was frozen at the lock, and the hire or layoff under way after it. */frozen:boolean;change?:Move;
 }
 /** Closers on their way in or out: how many there will be, and the month. A hire a freeze has held past its month comes once the freeze ends. */
@@ -47,19 +49,18 @@ type Done=ReturnType<typeof work>;
 export interface Close extends Plan,Done {cost:number;paid:number;unpaid:number;stock:number;queue:number}
 export interface Desk {
  id:number;paid:number;seats:number;policy:TitleCompanyPolicy;pending?:TitleCompanyOrder|undefined;change?:Move;
+ /** The same, from the month's opening to its lock. */own?:Own;
  plan?:Plan&{done?:Done};exit?:number;completed?:number;licenses:License[];places:Place[];book:Book;history:Close[];
 }
 export function titleCompanyDesk(b:BusinessCase,paid:number,mode:TitleCompanyPolicy['mode'],places:Place[]):Desk{
  return {id:b.id,paid,seats:0,policy:{mode,review:true,price:'standard',closers:staffOf(b.terms.route),share:1},licenses:[],places,book:emptyBook(),history:[]};
 }
-/** Its terms once `mode` decides (`who-decides.ts`). Taken back by hand it keeps the closers in force, with the move under way, a price that a rule had raised and the file reviews a department head had put on. */
+/** Its terms once `mode` decides (`who-decides.ts`). Taken back by hand it keeps the closers in force, with the move under way, a price that a rule had raised and the file reviews a department head had put on; given to a rule, it has the player's own again. */
 export function handedTo(_c:unknown,_s:unknown,d:Pick<Desk,'policy'|'history'>,mode:TitleCompanyPolicy['mode'],terms?:TitleCompanyPolicy):TitleCompanyPolicy{
- const h=d.history.at(-1),was=terms??h?.policy??d.policy;
- if(!h||mode!=='manual'||was.mode==='manual')return {...was,mode};
- const step=CLOSING_PRICES.indexOf(h.price)-CLOSING_PRICES.indexOf(h.policy.price),price=CLOSING_PRICES[Math.min(CLOSING_PRICES.length-1,CLOSING_PRICES.indexOf(was.price)+step)]??was.price;
- return {...was,mode,review:was.review||h.review,price,
+ const h=d.history.at(-1),was=h?.policy??d.policy;
+ return decided(mode,m=>!h||m!=='manual'||was.mode==='manual'?{...laid(was,m==='manual'?undefined:h?.own),mode:m}:{...was,mode:m,review:was.review||h.review,price:h.price,
   // A layoff that its cash has held up is no longer under way: the hand decides on it.
-  closers:Math.min(was.closers,Math.max(1,h.change&&(h.change.target>h.seats||h.change.due>h.month)?h.change.target:h.seats))};
+  closers:Math.min(was.closers,Math.max(1,h.change&&(h.change.target>h.seats||h.change.due>h.month)?h.change.target:h.seats))},terms);
 }
 /** What the coming month runs on: the order signed for it, as the hand has it where staffing was taken back this month, or its standing terms. */
 const signedTerms=(s:GameState,d:Desk)=>{const p=d.pending?.policy;return !p?d.policy:p.mode!=='manual'&&takenBack(s)?handedTo(null,s,d,'manual',p):p;};
@@ -287,8 +288,8 @@ export function lockTitleCompanies(c:Catalog,s:GameState,draw:(()=>number)|null)
  const month=s.meta.monthIndex,q=c.config.titleCompany;
  for(const d of s.entityBooks?.titleCompanies??[]){
   if(d.completed!==undefined)continue;
-  const {b,route,partner}=agreement(s,d.id),prior=d.history.at(-1),o=d.pending;
-  delete d.pending;
+  const {b,route,partner}=agreement(s,d.id),prior=d.history.at(-1),o=d.pending,own=d.exit===undefined?d.own:undefined;
+  delete d.pending;delete d.own;
   d.policy=o?.policy??d.policy;
   const {policy}=d,review=reviewed(policy),finding=stops(c,s,d,policy);
   if(b.status==='effective'&&finding){
@@ -318,7 +319,7 @@ export function lockTitleCompanies(c:Catalog,s:GameState,draw:(()=>number)|null)
   const live=d.exit===undefined||sum(openFiles(d.book))>0,ending=!live&&!!prior?.live;
   const reason=d.exit!==undefined?'runoff':b.status!=='effective'?b.status:!seats?'Hiring':'';
   const states=reason?[]:[b.jurisdiction,...working(d.licenses,month)],price=priceOf(c,policy,d.history);
-  d.plan={month,policy,...(o?{order:o}:{}),review,finding,reason,seats,severed,live,ending,price,places:d.places,states,
+  d.plan={month,policy,...(own?{own}:{}),...(o?{order:o}:{}),review,finding,reason,seats,severed,live,ending,price,places:d.places,states,
    room:reason?0:Math.floor((partner?q.partner:seats*q.files)*ramp),licensed:sum(d.places.filter(p=>states.includes(p.state)).map(p=>p.share)),before:prior?0:onTheWay(c,s),
    ...standing(c,partner,{seats,severed,live,ending,review}),filing,frozen,...(change?{change}:{})};
   if(!live)d.seats=0;
@@ -383,7 +384,7 @@ const settled=(h:Close)=>!h.live&&!h.cost&&!h.unpaid&&!h.book.claims.length&&!h.
 /** Nothing is kept beside what these lists name, so that a save holds no figure nobody reads. */
 const only=(x:object,names:readonly string[])=>Object.keys(x).every(k=>names.includes(k));
 const DESK=['id','paid','seats','policy','pending','change','exit','completed','licenses','places','book','history'];
-const ROW=['month','policy','order','review','finding','reason','seats','severed','live','ending','price','room','places','states','licensed','before','payroll','fixed','filing','frozen','change',
+const ROW=['month','policy','own','order','review','finding','reason','seats','severed','live','ending','price','room','places','states','licensed','before','payroll','fixed','filing','frozen','change',
  'flow','cash','losses','start','opened','outside','eligible','closed','cancelled','open','bank','fees','premium','commission','income','remitted','held','incurred','insured','mistakes','claimsPaid','files','partner','book','cost','paid','unpaid','stock','queue'];
 const whole=(...xs:number[])=>xs.every(n=>Number.isSafeInteger(n)&&n>=0);
 /** Every close is worked again from what it recorded and tied to the company's ledger; its last is set beside the bank's own loans, and each month of a mortgage desk beside that desk's. */
@@ -426,6 +427,7 @@ export function invalidTitleCompanies(c:Catalog,s:GameState,packet:boolean,tick:
   const rows=tick?d.history.slice(-2):d.history;
   for(const [i,h] of rows.entries()){
    const m=h.month,at=d.history.length-rows.length+i,enough=!packet||at>=q.rule.longer||d.history[0]?.month===d.paid+1,prev=rows[i-1],out=d.exit!==undefined&&m>=d.exit,{policy:p}=h,given=h.order?.policy;
+   if((prev||m===d.paid+1)&&wrongOwn(h.own,out?undefined:prev,p,!!given))return true;
    if(m!==end+i+1-rows.length||!titleCompanyPolicy.safeParse(p).success||p.closers>staff||h.order&&(!titleCompanyOrder.safeParse(h.order).success||h.order.id!==d.id||h.order.month!==m)||
      given&&!same(p,given)||!placed(h.places)||h.places.some(x=>!known(x.state))||!whole(h.seats,h.severed,h.room,h.before,h.cash,h.paid,h.unpaid)||h.seats>staff||
      h.order?.license&&!d.licenses.some(x=>x.state===h.order?.license&&x.filed===m)||

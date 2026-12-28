@@ -132,6 +132,27 @@ function programText(action: string, result: string): string {
   return says ? `${says}. ` : '';
 }
 
+/** The terms that go on by hand as a rule had them, by the engine's name for each. */
+const KEPT_TERMS: Readonly<Record<string, (figure: string) => string>> = {
+  growth: (most) => (some(most) ? `It may take up to ${many(most, 'new customer')} a month.` : 'The most new customers it may take a month is set to 0.'),
+  posture: () => 'Its team is kept lean.',
+  concession: (share) => (some(share) ? `A concession of ${percent(share)} on fees.` : 'No concession on fees.'),
+  fraction: (share) => (some(share) ? `Up to ${percent(share)} of spare balances swept.` : 'No sweeps.'),
+  tier: (tier) => `Cards go to customers down to ${lower(tiersConfig.consumer.names[Number(tier) - 1] ?? `tier ${tier}`)} credit.`,
+  spread: (spread) => `The cards charge prime plus ${(100 * Number(spread)).toFixed(2)}%.`,
+  review: (review) => (review === 'true' ? 'Its outside review goes on.' : `Credit lines are ${{ hold: 'kept', raise: 'raised', cut: 'cut' }[review] ?? 'kept'} at review.`),
+  rate: (rate) => `Cash swept into deposits is paid ${formatPercent(Number(rate))}.`,
+  free: (free) => `Research is ${free === 'true' ? 'free' : 'charged for'}.`,
+  ltv: (ltv) => `Clients may borrow up to ${percent(ltv)} of their securities.`,
+  rent: (cents) => `Boxes cost ${money(cents)} a month.`,
+  price: (price) => `It charges the ${priced(price)} fee.`,
+  closers: (closers) => `It is to have ${many(closers, 'closer')}.`,
+  'writing.price': (price) => `It writes policies at ${priced(price)} rates.`,
+  'invest.share': (share) => (some(share) ? `Up to ${percent(share)} of what it holds for policyholders goes into bonds.` : 'It puts nothing it holds for policyholders into bonds.'),
+  'invest.own': (share) => (some(share) ? `Up to ${percent(share)} of its own money goes into bonds.` : 'It puts none of its own money into bonds.'),
+  'invest.other': (share) => (some(share) ? `Up to ${percent(share)} of its bonds are companies’.` : 'It buys no companies’ bonds.'),
+};
+
 const RULES: readonly Rule[] = [
   // Every business: its filing, its opening, its money (lifecycle.ts, settle.ts, agency-license.ts).
   [/^filed (.*)$/, null, (kinds) => `Its papers are filed. It waits for ${[...new Set(kinds.split(', ').map((kind) => lower(words.reviews[kind as keyof typeof words.reviews] ?? kind)))].join(', and for ')}.`],
@@ -153,9 +174,8 @@ const RULES: readonly Rule[] = [
   [/^([A-Za-z_]+) (service backlog|cash short|intake stopped) → \d+ producers, \w+, intake room 0\.00$/, (line) => line, (_, cause) => ({ 'service backlog': 'It takes nobody new: work waiting comes first.', 'cash short': 'It takes nobody new: it is short of cash.' }[cause] ?? 'It takes nothing new.')],
   [/^([A-Za-z_]+) (service backlog|cash short|intake stopped|controls pending|hiring|staff and utilization limits) → (\d+) producers, (\w+), intake room ([\d.]+)$/, (line) => line, (_, cause, people, price, room) =>
     `${some(room) ? `Room for ${many(room, 'new customer')}.` : 'No room for new customers.'} ${some(people) ? `It aims at ${many(people, 'person', 'people')} to bring in business, at the ${priced(price)} price.` : `Nobody is planned to bring in business. Its price is the ${priced(price)} one.`} ${{ 'service backlog': 'Work waiting comes first.', 'cash short': 'It is short of cash.', 'intake stopped': 'It takes nothing new.', 'controls pending': 'What it runs on is not ready for it, or not working.', hiring: 'It is hiring.' }[cause] ?? 'Its people and your limits set the room.'}`],
-  // What a rule had in force, going on by hand (who-decides.ts): told as the line it stands for.
-  [/^Kept by hand: (.*)$/, null, (what) => `Kept as it was when staffing was taken by hand. ${tell(what, true).says}`],
-  [/^at most (\d+) new customers a month, (\w+) team$/, null, (most, posture) => `${some(most) ? `It may take up to ${many(most, 'new customer')} a month.` : 'The most new customers it may take a month is set to 0.'}${posture === 'lean' ? ' Its team is kept lean.' : ''}`],
+  // What a rule had in force, going on by hand (who-decides.ts): those terms alone, each by its name.
+  [/^Kept by hand: (.*)$/, null, (terms) => `Kept as it was when you took it by hand. ${terms.split(', ').map((term) => { const [name = '', figure = ''] = term.split(' '); return KEPT_TERMS[name]?.(figure) ?? ended(capital(plain(term))); }).join(' ')}`],
   [/^([A-Za-z_]+) queue ([\d.]+), refused ([\d.]+)( — cash short)?$/, (line) => line, (_, queue, refused, short) =>
     [tally([[queue, (n) => `${many(n, 'customer')} waiting to be served`], [refused, (n) => (some(queue) ? `${count(n)} turned away` : `${many(n, 'customer')} turned away`)]], short ? '' : 'Nobody waits to be served, and nobody was turned away.'), short ? 'It is short of cash.' : ''].filter(Boolean).join(' ')],
   [/^Runoff, contract termination (\d+) cents$/, null, (cents) => `It has begun to wind down. Ending its contracts costs ${some(cents) ? money(cents) : 'nothing'}.`],

@@ -1,7 +1,7 @@
 import { asOf } from './agreement';
 import {badOrder,heldByBank} from './merchant';
 import {invalidMerchant} from './merchant-validation';
-import type {ServiceClose} from './service';
+import type {Desk,ServiceClose} from './service';
 import {invalidProgram,conflict} from './baas';
 import {invalidNdfi,invalidNdfiBook} from './ndfi-validation';
 import {invalidAbl,invalidAblBook} from './abl-validation';
@@ -29,6 +29,8 @@ import {invalidNotice,invalidBanks,position,deposit} from './correspondent';
 import {instructions} from '@denovo/config';
 import {programAction,CUSTOMER_KINDS,HOLDINGS, servicePolicy, serviceRoutes, deskPools } from '@denovo/config';
 import { openPeriod } from '../accounting/ledger';
+import {laid} from './own-terms';
+import {ownLeft} from './who-decides';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import { profile } from './powers';
@@ -40,7 +42,18 @@ function positive(v: number) {
   return Number.isFinite(v) && v >= 0;
 }
 
-const ownTerms=z.strictObject({terms:treasuryTerms,issuing:issuePolicy,brokerage:brokeragePolicy,policy:servicePolicy}).partial();
+/** What a desk may keep of the player's own beside the terms in force: those a rule holds, each as it may be set. */
+const kept=<T extends z.ZodRawShape>(shape:T)=>z.strictObject(shape).partial().refine(x=>!!Object.keys(x).length);
+const ownTerms=z.strictObject({
+ terms:kept({concession:treasuryTerms.shape.concession,fraction:treasuryTerms.shape.fraction}),issuing:kept({tier:issuePolicy.shape.tier,review:issuePolicy.shape.review,spread:issuePolicy.shape.spread}),
+ brokerage:kept(brokeragePolicy.shape),policy:kept({growth:servicePolicy.shape.growth,posture:servicePolicy.shape.posture}),
+}).partial();
+/** Of a kind the desk has, beside a last month by hand, and with the rest of its terms still terms it may work on. */
+const wrongOwn=(s:GameState,d:Desk)=>{
+ const own=ownTerms.safeParse(d.own).data;
+ return !own||!Object.keys(own).length||d.history.at(-1)?.policy.mode!=='manual'||
+  !!own.terms&&!(d.terms&&treasuryTerms.safeParse(laid(d.terms,ownLeft(s,d,'terms'))).success)||!!own.issuing&&!d.issuing||!!own.brokerage&&!d.brokerage;
+};
 export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: boolean) {
   if((s.bank.loans.grid.ndfi||s.entityBooks?.services)&&invalidNdfiBook(c,s,openPeriod(s.bank.ledger)))return true;
   if((s.bank.loans.grid.abl||s.entityBooks?.services)&&invalidAblBook(c,s,openPeriod(s.bank.ledger)))return true;
@@ -157,7 +170,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
         (!brokerProgram(b.terms.wealth)?.sweep || d.ownership.month !== next ||
           (d.ownership.existing !== null && (!Number.isSafeInteger(d.ownership.existing) || d.ownership.existing < 0)))) ||
       (!!d.brokerage!==!!brokerProgram(b.terms.wealth))||(d.brokerage&&!brokeragePolicy.safeParse(d.brokerage).success)||
-      (d.own!==undefined&&(!ownTerms.safeParse(d.own).success||!Object.keys(d.own).length||d.history.at(-1)?.policy.mode!=='manual'))||
+      (d.own!==undefined&&wrongOwn(s,d))||
       (!!b.terms.issuing!==!!d.issuing)||(d.issuing&&!issuePolicy.safeParse(d.issuing).success)||
       serviceRoutes[b.terms.line] !== d.pool ||
       (!!d.fiduciary!==!!b.terms.trust)||

@@ -43,8 +43,8 @@ describe('the terms of a treasury desk’s clients',()=>{
   expect(engine.hash(copy)).toBe(engine.hash(x));
   expect(last(x).terms).toMatchObject({fraction:0,concession:0,adoption:1});
   // Named in the change list of that month, and the player's own kept beside them.
-  expect(x.changes.filter(e=>String(e.to).startsWith('Kept by hand: ')).map(e=>[e.control,e.mode,e.to])).toEqual([['business.treasury.modules','manual',`Kept by hand: Service terms → ${last(x).modules?.length} modules, ${terms.sweep} 0, concession 0`]]);
-  expect(deskOf(x).own).toEqual({terms});
+  expect(x.changes.filter(e=>String(e.to).startsWith('Kept by hand: ')).map(e=>[e.control,e.mode,e.to])).toEqual([['business.treasury.modules','manual','Kept by hand: concession 0, fraction 0']]);
+  expect(deskOf(x).own).toEqual({terms:{concession:terms.concession,fraction:terms.fraction}});
   // Given to a rule again later, it offers what the player had set, told before the month.
   const later=structuredClone(x);sign(later,given);expect(page(later)).toEqual(terms);survives(later);play(later);expect(last(later).terms).toMatchObject({fraction:.4,concession:.05});expect(deskOf(later).own).toBeUndefined();
   // A save holds the player's own beside the others by hand alone, and as terms.
@@ -102,7 +102,7 @@ describe('the terms of the bank’s own cards',()=>{
   expect(held).toEqual({...own,tier:own.tier-1,review:'cut',spread:own.spread+Number(engine.catalog.config.issuing.premiumPrice)});
   const s=structuredClone(base);sign(s,hand);expect(shown(s)).toEqual(held);expect(deskOf(s).issuing).toEqual(own);
   play(s);expect(need(last(s).issuing).policy).toEqual(held);play(s);expect(need(last(s).issuing).policy).toEqual(held);
-  expect(deskOf(s)).toMatchObject({issuing:held,own:{issuing:own}});
+  expect(deskOf(s)).toMatchObject({issuing:held,own:{issuing:{tier:own.tier,review:own.review,spread:own.spread}}});
   // Given to a policy in a month in which an order names those very terms, they are the player's: the step comes on top of them.
   const t=structuredClone(s),policy=deskOf(t).policy;
   sign(t,{service:{month:month(t),lines:[{id:1,policy,issuing:held}]}});sign(t,{modes:{staffing:'policy'}});
@@ -188,7 +188,7 @@ describe('taking on more, where a rule had stopped it for what a close found',()
    expect([x,ruleHolds(row(x))]).toEqual([x,true]);
   for(const x of [undefined,{},{merchant:{finding:false}},{ndfi:{}},{abl:{}},{warehouse:{late:1}},{interbank:{late:1}}])expect(ruleHolds(row(x as object))).toBe(false);
   const policy={...serviceConfig.defaults,mode:'policy' as const},d=(finding:boolean,authority=true)=>({policy,history:[{policy,authority:true,merchant:{finding}},{policy,authority,growth:25,merchant:{finding:!finding}}]}) as never;
-  const none={settings:{modes:{staffing:'manual'}},decisions:{modes:{staffing:'policy'}}} as unknown as GameState;
+  const none={changes:[],settings:{modes:{staffing:'manual'}},decisions:{modes:{staffing:'policy'}}} as unknown as GameState;
   expect(serviceHanded(none,d(true),'manual').growth).toBe(0);
   expect(serviceHanded(none,d(false),'manual').growth).toBe(policy.growth);
   expect(serviceHanded(none,d(true,false),'manual').growth).toBe(policy.growth);
@@ -208,7 +208,7 @@ it('the rent of safe boxes stays what a rule had it at',()=>{
  expect(boxTermsByHand(s,box(s)).rent).toBe(q.rent);
  const x=survives(s);play(s);play(x);expect(engine.hash(x)).toBe(engine.hash(s));
  expect([box(s).history.at(-1)?.rent,box(s).terms.rent,box(s).own]).toEqual([q.rent,q.rent,q.rent*2]);
- expect(s.changes.map(e=>e.to)).toContain(`Kept by hand: Office ${office} → ${q.capacity} boxes at ${q.rent} cents, 0 released`);
+ expect(s.changes.map(e=>e.to)).toContain(`Kept by hand: rent ${q.rent}`);
  play(s);const kept=survives(s);
  // A rent no rule had lowered is the player's as it stands: nothing is kept beside it.
  const usual=openTreasury();sign(usual,{treasury:{action:'boxes',month:month(usual),terms:{office,capacity:q.capacity,rent:q.rent,mode:'manual'}}});play(usual);sign(usual,given);play(usual);sign(usual,hand);play(usual);
