@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1431,
+  "sequence": 1432,
   "lock": {
     "id": "fe649dcf57b4bc27404454a4e6f6179bcbbfdfb369af4055f48ab1950c68d931",
     "started": "2026-12-27T19:03:32.629Z",
-    "heartbeat": "2026-12-28T05:56:46.718Z"
+    "heartbeat": "2026-12-28T06:10:34.880Z"
   },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
@@ -8546,6 +8546,13 @@
       "sha256": "e35722fb8b39491452ba5d41326d18ca0dca28d987c5a76c47dd6488fbca6145"
     },
     {
+      "path": "s36-p3a-recheck2.md",
+      "mode": "100644",
+      "blob": "7f511caffc2b5d3a9061246c877d7e42360beefc",
+      "bytes": 4715,
+      "sha256": "0bd69097bd1cde0796d12913763ea38d41b76b9bb86e8a28eac78c9b915157c9"
+    },
+    {
       "path": "s36-p3a-review.md",
       "mode": "100644",
       "blob": "233ee45f821991ddb3d00b43a44e2464c2ad837c",
@@ -8738,7 +8745,8 @@
       "Piece 2, recheck after round 1 (28 December): FAIL: B1 and B2 gone; one new blocking made by the round (the page is pulled back from a player who scrolls away after Apply). Round 2, the last of piece 2, begun. Before it, GitHub run 52209033031 on tree c41d5154: 10,992 of 10,992 unit and 378 of 378 browser tests; examples batch-a and dealer-example differ by row 23. Pieces 3 A and 3 B: round 1 of each joined, rechecks under way.",
       "Piece 3 B, recheck after round 1 (28 December): rv7's three gone; three more found, all older than the round (a raw number and contradicting reasons in the change list; marketing taken back by hand shows what is not in force). Round 2, the last of 3 B, begun. GitHub run 52214776440 on tree d01ca82b: 11,076 of 11,076 unit and 379 of 379 browser tests.",
       "Piece 3 A, recheck after round 1 (28 December): rv6's two gone as shown; one blocking left in row 22 (an order for one term in the month staffing is taken by hand loses the player's other terms), and the older ratchet of a title company's and insurer's price is reached by play. Round 2, the last of 3 A, begun, with both.",
-      "Piece 2, recheck after round 2 (28 December): PASS, no blocking. Piece 3 B, recheck after round 2: one blocking left, rare and older (the change list says liquid assets are under the board's figure where the rule looks at what is left once certificates are paid). GitHub run 52229493055 on tree 704dc5b3, every correction joined: 11,133 of 11,133 unit tests, 387 of 388 browser tests, 24 random games of 83 to 200 months without a fault. pools.spec.ts:22 failed once and passed 40 of 40 repeats (run 52231639608): by reading, an older race: right after an order of a business is signed the page still holds it for unsent, and Continue warns wrongly. Both go to the owner with the last recheck of 3 A."
+      "Piece 2, recheck after round 2 (28 December): PASS, no blocking. Piece 3 B, recheck after round 2: one blocking left, rare and older (the change list says liquid assets are under the board's figure where the rule looks at what is left once certificates are paid). GitHub run 52229493055 on tree 704dc5b3, every correction joined: 11,133 of 11,133 unit tests, 387 of 388 browser tests, 24 random games of 83 to 200 months without a fault. pools.spec.ts:22 failed once and passed 40 of 40 repeats (run 52231639608): by reading, an older race: right after an order of a business is signed the page still holds it for unsent, and Continue warns wrongly. Both go to the owner with the last recheck of 3 A.",
+      "Piece 3 A, recheck after round 2 (28 December): PASS, nothing blocking. Left to the owner: whether two rare older faults get one last small mend (the liquid assets sentence; the false warning of Continue right after an order is signed)."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there, 138 to 149 added by parts F to H; before Stage 36 on the owner’s word: 123 (9.35.10) and 141 (9.35.78); Stage 36: 120, 142, 145, 146, 149.",
@@ -8756,8 +8764,8 @@
     "ciCheck": null,
     "nextAction": "Piece 2 under review (side/rv4); piece 3 being built (side/p3a, side/p3b); then join, review of piece 3, whole chain, W13, records, one commit. Never begin the acceptance."
   },
-  "parent": "06357b3aa24b6c14d86d3ccff08cdcda7657bd5b",
-  "event": "heartbeat",
-  "nonce": "b7cdfe08-5e71-439a-a949-e9324dfd5dbc",
-  "recordedAt": "2026-12-28T05:56:46.718Z"
+  "parent": "7ed8fc60fb6edd66081881c1712e737e7010ed64",
+  "event": "save",
+  "nonce": "3adeb12d-6a7b-4c91-8111-0bfc303eb629",
+  "recordedAt": "2026-12-28T06:10:34.880Z"
 }
