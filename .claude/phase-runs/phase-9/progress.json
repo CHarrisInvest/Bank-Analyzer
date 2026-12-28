@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1433,
+  "sequence": 1434,
   "lock": {
     "id": "fe649dcf57b4bc27404454a4e6f6179bcbbfdfb369af4055f48ab1950c68d931",
     "started": "2026-12-27T19:03:32.629Z",
-    "heartbeat": "2026-12-28T06:19:55.398Z"
+    "heartbeat": "2026-12-28T06:22:45.208Z"
   },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
@@ -8434,6 +8434,27 @@
       "sha256": "4ab8487a9b7d59131b5139d5f9171785845eea6d51bdb1b97dda931f814e5faf"
     },
     {
+      "path": "s36-draft-log.md",
+      "mode": "100644",
+      "blob": "fed92cdef8722ad565811c40152bcb029084687b",
+      "bytes": 4965,
+      "sha256": "b4422b086009bb47ba424e53f1ff423873452e9449890c1b5546d8c6b8b65903"
+    },
+    {
+      "path": "s36-draft-readme.md",
+      "mode": "100644",
+      "blob": "3f0fd77ad7ad21f763537d59c353a2c83c2fc85b",
+      "bytes": 2983,
+      "sha256": "fda498481e15638bd749e985730c040f96e8bb5ecd928cfdf78edb9f1d222874"
+    },
+    {
+      "path": "s36-draft-rows.md",
+      "mode": "100644",
+      "blob": "9a763f5470a48e6fb2bc3b1b24097556fc7b3d01",
+      "bytes": 7862,
+      "sha256": "eda0b8f29b7e1f716c5f45f5b9a47c25455a8cd5ef0c4b4fce56ccb72e5eb3fa"
+    },
+    {
       "path": "s36-p1-again-handoff.md",
       "mode": "100644",
       "blob": "96abcc0e361bbabab446cbeec4bacf3403817322",
@@ -8616,6 +8637,13 @@
       "sha256": "ad27ceb88797d6c5adea733f03bbae9ce167467429f5a5f48e6ec5d145770176"
     },
     {
+      "path": "s36-records-draft.txt",
+      "mode": "100644",
+      "blob": "827d45dae9d7f8727c07556cbc8d14849e759a88",
+      "bytes": 15390,
+      "sha256": "09d0ec4e490b0bf58d279827f4aed24db604804e34f1abb54eaa59667c970167"
+    },
+    {
       "path": "tool-clock.sh.txt",
       "mode": "100644",
       "blob": "3038d3fa6a94ae5305db9424b40b90fe919e0333",
@@ -8764,8 +8792,8 @@
     "ciCheck": null,
     "nextAction": "Piece 2 under review (side/rv4); piece 3 being built (side/p3a, side/p3b); then join, review of piece 3, whole chain, W13, records, one commit. Never begin the acceptance."
   },
-  "parent": "33a6fc8440114f27fae7305b234563314ef31010",
-  "event": "heartbeat",
-  "nonce": "9eb44373-c66f-4bd9-bc4c-05268543e689",
-  "recordedAt": "2026-12-28T06:19:55.398Z"
+  "parent": "307066ea24eadbfa4232e9f5be47d73ecc3e802a",
+  "event": "save",
+  "nonce": "b992fd51-4eb7-44cb-b6f8-11d240bd9fce",
+  "recordedAt": "2026-12-28T06:22:45.208Z"
 }
