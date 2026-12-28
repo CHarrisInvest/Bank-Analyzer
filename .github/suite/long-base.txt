@@ -27,3 +27,6 @@ lines-game-3	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/pro
 lines-game-4	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 4
 lines-game-5	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 5
 lines-game-6	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 6
+lines-why-2	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/why.mts" "$D" 2
+lines-why-5	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/why.mts" "$D" 5
+lines-why-6	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/why.mts" "$D" 6
