@@ -37,3 +37,18 @@ screens-gzip	set -o pipefail; D="$PWD"; pnpm sim:run --months 120 --save "$D/.ve
 screens-memory	set -o pipefail; D="$PWD"; pnpm sim:run --months 120 --save "$D/.verify/ten.denovo" >&2 && pnpm web:build >&2 && cd apps/web && CHROMIUM=/usr/bin/google-chrome DENOVO_PROFILE_MEMORY=1 ONE=1 SKIP_MAP=1 DENOVO_PROFILE_CORPORATE=1 node e2e/profile.ts "$D/.verify/ten.denovo" 1 | sed 's/^/PLAY /'
 screens-debts	set -o pipefail; D="$PWD"; P="$D/../.github/suite/probes"; (cd packages/sim && pnpm exec tsx "$P/debts.mts" "$D" "$D/.verify/debts") && pnpm web:build >&2 && cd apps/web && (timeout 1200 pnpm exec vite preview --port 4174 --strictPort >&2 &) && sleep 8 && cd ../../packages/sim && CHROMIUM=/usr/bin/google-chrome pnpm exec tsx "$P/debt-screens.mts" "$D" http://localhost:4174/game/de-novo/ "$D"/.verify/debts/*.denovo
 screens-debts2	set -o pipefail; D="$PWD"; P="$D/../.github/suite/probes"; (cd packages/sim && pnpm exec tsx "$P/debts.mts" "$D" "$D/.verify/debts" ownerOwes owing several) && pnpm web:build >&2 && cd apps/web && (timeout 1200 pnpm exec vite preview --port 4174 --strictPort >&2 &) && sleep 8 && cd ../../packages/sim && CHROMIUM=/usr/bin/google-chrome pnpm exec tsx "$P/debt-screens.mts" "$D" http://localhost:4174/game/de-novo/ "$D"/.verify/debts/*.denovo
+desk-1	pnpm --filter @denovo/sim exec tsx bin/long-play.ts desk-1
+coast-1	pnpm --filter @denovo/sim exec tsx bin/long-play.ts coast-1
+coast-2	pnpm --filter @denovo/sim exec tsx bin/long-play.ts coast-2
+insurers-1	pnpm --filter @denovo/sim exec tsx bin/long-play.ts insurers-1
+processor-1	pnpm --filter @denovo/sim exec tsx bin/long-play.ts processor-1
+processor-2	pnpm --filter @denovo/sim exec tsx bin/long-play.ts processor-2
+processor-3	pnpm --filter @denovo/sim exec tsx bin/long-play.ts processor-3
+packets-1	pnpm --filter @denovo/sim exec tsx bin/long-play.ts packets-1
+economy-1	pnpm --filter @denovo/sim exec tsx bin/long-play.ts economy-1
+agent-1	pnpm --filter @denovo/sim exec tsx bin/long-play.ts agent-1
+agent-2	pnpm --filter @denovo/sim exec tsx bin/long-play.ts agent-2
+shocks-1	pnpm --filter @denovo/sim exec tsx bin/long-play.ts shocks-1
+shocks-2	pnpm --filter @denovo/sim exec tsx bin/long-play.ts shocks-2
+shocks-3	pnpm --filter @denovo/sim exec tsx bin/long-play.ts shocks-3
+shocks-4	pnpm --filter @denovo/sim exec tsx bin/long-play.ts shocks-4
