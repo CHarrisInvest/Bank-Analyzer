@@ -18,3 +18,6 @@ Balance and judgment figures (9, 10, 27, 32, 39, 43, 47, 52, 58, 75, 81, 89, 93,
 
 ## Added on the owner's word, 27 December 2026 ("Proceed as recommended"), before any code of it
 31. 121, first half (changes 9.34.80 and what it keeps of 9.28.28): what is left in a company that has wound down goes home to its owner (the holding company, or the bank where the bank owns it) also while the owner is restricted or in default, or the bank short of capital: money coming in cannot hurt them. Nothing else of any restriction changes: a company at work, or one still winding down, sends no more than today; the owner sends nothing further up, down or out than today; the board's own no stays. The money is spent as any other cash of the owner's (bills and debts first, as the rules have it). What Structure, the closing pages, the forecast and the group's money say follows. The second half (the financial holding company's standing) stays for Phase 12.
+
+## Added 28 December 2026, found by the last recheck of piece 1 (older than the piece; the owner's word on older items covers it)
+32. The page of a withdrawn or refused proposal says that it may be proposed again only where the game would take it now; the closing form and the catalog say truly what becomes of a service not set up.

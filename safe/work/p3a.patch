@@ -532,7 +532,7 @@ index 6cb59ab4..b9f5f3b3 100644
          month: h.month, invested: h.stock, leases: h.files, residual: h.residual, behind: h.late, asked: h.applications, signed: h.opened, left: h.queue, disputed: h.disputed, fromVendor: h.vendor, used: h.utilization, interest: h.interest + h.penalty, bought: h.purchase, returned: h.returned, renewed: h.renewed, resale: h.gain,
          written: h.chargeOff, recovered: h.recovered, provision: h.provision, commission: h.commission, people, running: h.cost - h.commission - people,
 diff --git a/denovo/packages/sim/src/businesses/lifecycle.ts b/denovo/packages/sim/src/businesses/lifecycle.ts
-index a8065745..1535710b 100644
+index a8065745..fe87713d 100644
 --- a/denovo/packages/sim/src/businesses/lifecycle.ts
 +++ b/denovo/packages/sim/src/businesses/lifecycle.ts
 @@ -1,3 +1,4 @@
@@ -552,7 +552,7 @@ index a8065745..1535710b 100644
      if (held) return reject(held.why);
      if(conversion&&!!priorDesk?.terms.lease!==!!conversion.vendor)return reject('A vendor is named for equipment leasing, and for nothing else.');
      if(terms.merchant&&terms.merchant.expires<=month)return reject(RUN_OUT);
-+    if(false&&terms.swap&&dealersFailed(state).has(terms.swap.dealer))return reject('The swap dealer of its agreement has failed, and signs nothing more.');
++    if(terms.swap&&dealersFailed(state).has(terms.swap.dealer))return reject('The swap dealer of its agreement has failed, and signs nothing more.');
      if(terms.lease&&(terms.lease.vendor&&terms.lease.vendor.expires<=month||
        conversion&&terms.lease.vendor?.name!==conversion.counterparty))return reject('The vendor’s agreement must run beyond this month and be with the company named.');
      if(terms.ndfi&&terms.ndfi.expires<=month)return reject(RUN_OUT);
@@ -1283,7 +1283,7 @@ index 88ccd6ce..55eee028 100644
          lockPrimary(parts, work, state, ctx);
          if (desk) decideIndustry();
 diff --git a/denovo/packages/sim/src/governance/consent.ts b/denovo/packages/sim/src/governance/consent.ts
-index 8bcb30b2..90f6607c 100644
+index 8bcb30b2..904f0065 100644
 --- a/denovo/packages/sim/src/governance/consent.ts
 +++ b/denovo/packages/sim/src/governance/consent.ts
 @@ -55,8 +55,10 @@ function voters(state: GameState, kind: Action) {
@@ -1307,14 +1307,7 @@ index 8bcb30b2..90f6607c 100644
    const register = p.issuer ? state.organization.entities.find(e => e.id === p.issuer) : voters(state, kind);
    if (!register) throw Error("Missing issuer");
    const major = requiresBoard(catalog, p, equity);
-@@ -87,13 +89,13 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
-   let decision: 'approved' | 'counter' | 'refused' = 'approved',
-     reason = 'Within mandate';
-   let counter: string | null = null;
--  if (!authorized || state.status !== 'active' || !Number.isSafeInteger(cost) || cost < 0 || !p.terms || equity <= 0) {
-+  if (!authorized || state.status !== 'active' || !Number.isSafeInteger(cost) || cost < 0 || !p.terms || (equity <= 0 && !home)) {
-     decision = 'refused';
-     reason = 'No valid player mandate or positive capital';
+@@ -93,7 +95,7 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
    } else if (kind === 'support' && (p.amount ?? 0) > (review?.capacity ?? 0)) {
      decision = 'refused';
      reason = 'Lacks unencumbered parent cash';
@@ -1495,10 +1488,10 @@ index 54ae5841..1adf38b6 100644
  });
  it('reconciles Batch A to the last guaranteed loan and a full exit', () => {
 diff --git a/denovo/packages/sim/test/exits-all-lines.test.ts b/denovo/packages/sim/test/exits-all-lines.test.ts
-index e5ac7411..b5c27a18 100644
+index e5ac7411..1751659b 100644
 --- a/denovo/packages/sim/test/exits-all-lines.test.ts
 +++ b/denovo/packages/sim/test/exits-all-lines.test.ts
-@@ -57,22 +57,63 @@ it('closes a swap or syndication desk with nobody hired yet without a fee: no se
+@@ -57,22 +57,64 @@ it('closes a swap or syndication desk with nobody hired yet without a fee: no se
    b.play(s);expect((b.deskAt(s,at)?.history.at(-1) as unknown as {cost:number}).cost).toBe(id==='swapOffice'?0:0);
   }
  });
@@ -1571,8 +1564,9 @@ index e5ac7411..b5c27a18 100644
 +   expect(b.allowed(x,b.batch(x,[id,'capitalize',100000]))).toBe(false);
 +  }
 +  // Signed as one with money that may not move, neither does.
-+  const x=fresh(),[more=0]=b.authorize(x,lineOf('agency'));overdue(x);
-+  expect(b.allowed(x,b.batch(x,[at,'distribute',left],[more,'capitalize',lineOf('agency').capital]))).toBe(false);
++  const x=fresh(),[more=0]=b.authorize(x,lineOf('agency'));const both=()=>b.allowed(x,b.batch(x,[at,'distribute',left],[more,'capitalize',lineOf('agency').capital]));
++  expect(both()).toBe(true);
++  need(HELD['the group short of capital'])(x);expect(both()).toBe(false);
 +  expect(b.allowed(x,b.batch(x,[at,'distribute',left]))).toBe(true);
   });
   it('while the board has no confidence',()=>{
@@ -1612,10 +1606,10 @@ index c8ddfb49..7dba1069 100644
  });
 diff --git a/denovo/packages/sim/test/leaving-pay.test.ts b/denovo/packages/sim/test/leaving-pay.test.ts
 new file mode 100644
-index 00000000..b8e4b8d5
+index 00000000..5452ff88
 --- /dev/null
 +++ b/denovo/packages/sim/test/leaving-pay.test.ts
-@@ -0,0 +1,29 @@
+@@ -0,0 +1,33 @@
 +import { expect, it } from 'vitest';
 +import { DESKS } from '../bin/every-line';
 +import { createEngine, type GameState } from '../src/index';
@@ -1625,6 +1619,7 @@ index 00000000..b8e4b8d5
 +const need = <T>(x: T | undefined | null): T => { if (x === undefined || x === null) throw Error('Missing'); return x; };
 +interface Row { readonly month: number; readonly seats: number; readonly cost: number; readonly payroll?: number }
 +const lines = { customerSwaps: 'swaps', syndications: 'syndications', securitization: 'trusts', equipment: 'leases' } as const;
++const costs = new Map<string, number>();
 +it.each([1, 2])('is the config’s on every desk that pays it: %i more', async (months) => {
 +  for (const [line, book] of Object.entries(lines)) {
 +    const { s, engine } = await need(DESKS[line])(), { config } = engine.catalog;
@@ -1640,6 +1635,9 @@ index 00000000..b8e4b8d5
 +    expect(last().seats, line).toBe(seats);
 +    if (last().payroll !== undefined) expect(last().payroll, line).toBe(seats * wage * (1 + months));
 +    else expect(wages(), line).toBeGreaterThanOrEqual(seats * wage * (1 + months));
++    // The desk owes by just that much more.
++    costs.set(`${line} ${String(months)}`, last().cost);
++    if (months === 2) expect(last().cost - need(costs.get(`${line} 1`)), line).toBe(seats * wage);
 +    asked.load(asked.save(s));
 +    play(s);
 +    asked.load(asked.save(s));
@@ -1886,10 +1884,10 @@ index c54096c0..c368a0fa 100644
 +});
 diff --git a/denovo/packages/sim/test/terms-by-hand.test.ts b/denovo/packages/sim/test/terms-by-hand.test.ts
 new file mode 100644
-index 00000000..1db17f3d
+index 00000000..09c18d22
 --- /dev/null
 +++ b/denovo/packages/sim/test/terms-by-hand.test.ts
-@@ -0,0 +1,172 @@
+@@ -0,0 +1,173 @@
 +import {serviceConfig} from '@denovo/config';
 +import {describe,expect,it} from 'vitest';
 +import * as brokers from '../bin/brokerage';
@@ -1984,8 +1982,9 @@ index 00000000..1db17f3d
 +  const s=structuredClone(base);sign(s,hand);
 +  const before=engine.hash(s),policy=deskOf(s).policy;
 +  sign(s,{service:{month:month(s),lines:[{id:1,policy:{...policy,maximum:policy.maximum-1}}]}});
-+  // An order for its people says nothing of the cards.
++  // An order for its people says nothing of the cards, and is told with what they then have.
 +  expect(shown(s)).toEqual(held);
++  expect(engine.signedOrders(s).find(o=>o.key==='service')?.patch.service?.lines[0]?.issuing).toEqual(held);
 +  sign(s,{service:{month:month(s),lines:[{id:1,policy,issuing:own}]}});
 +  expect(shown(s)).toEqual(own);
 +  const back=structuredClone(s);
