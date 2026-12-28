@@ -508,22 +508,23 @@ index bd66880c..464129a4 100644
  export interface NumberFieldProps {
 diff --git a/denovo/apps/web/src/corporate-words.ts b/denovo/apps/web/src/corporate-words.ts
 new file mode 100644
-index 00000000..58a97f26
+index 00000000..c0aa7eb2
 --- /dev/null
 +++ b/denovo/apps/web/src/corporate-words.ts
-@@ -0,0 +1,82 @@
+@@ -0,0 +1,84 @@
 +/**
 + * What the engine writes of the company, its board, its stock and its debt, in the player's words, for Corporate, Home, the alerts and the change list.
 + * As with a business (`business-words.ts`), the engine keeps its sentences as they were written and they are said again here: one that is always the
 + * same, and every reason it gives for an order, is in `ui/corporate-records.json` (`reasons`); one with figures in it is a rule of `RULES`.
 + * `test/corporate-words.test.ts` reads the engine's code for every sentence it can write there, and fails where one is not told.
 + */
-+import { corporateRecordsUi } from '@denovo/config';
++import { corporateRecordsUi, homeUi } from '@denovo/config';
 +import { formatMoneyFull, formatPercent } from '@denovo/ui/format';
 +import { monthOfGame } from './game-months';
 +
 +const { acts, codes, words } = corporateRecordsUi;
-+const SAYS: ReadonlyMap<string, string> = new Map(corporateRecordsUi.reasons.map(({ code, says }) => [code, says]));
++/** The reasons of the board are Home’s too (`ui/home.json`), and have the same words here. */
++const SAYS: ReadonlyMap<string, string> = new Map([...homeUi.board.reasons.filter(({ says }) => says !== ''), ...corporateRecordsUi.reasons].map(({ code, says }) => [code, says]));
 +const CODES = [...SAYS.keys()].sort((a, b) => b.length - a.length);
 +const lower = (text: string): string => text.replace(/^./, (first) => first.toLowerCase());
 +/** A sum of cents that may have parts of one. */
@@ -559,6 +560,7 @@ index 00000000..58a97f26
 +  [/^Financial holding company status took effect on day \d+\.$/, () => 'The holding company is a financial holding company from now on.'],
 +  [/^(.*) closed\. Subordinated debt is in receivership\.$/, (bank) => `${bank} was closed. The note of it that the bank held is now a claim on its receivership.`],
 +  [/^Board limit exceeded: (\w+)$/, (limit) => words.limits[limit] ?? null],
++  [/^How will management restore (\w+) compliance\?$/, (limit) => (codes[limit] ? `The board asks how you will bring this back inside its limits: ${lower(codes[limit] ?? '')}.` : null)],
 +  // Dividends (dividends.ts).
 +  [/^Dividend (denied|arrears|omitted): (.*)$/, (status, why) => `${words.refused[status] ?? ''}${because(why)}`],
 +  // Common stock (common.ts, access.ts).
@@ -1809,7 +1811,7 @@ index ba0938cc..565be4d0 100644
            ))}
            {comparison ? (
 diff --git a/denovo/apps/web/src/screens/corporate/Workspace.tsx b/denovo/apps/web/src/screens/corporate/Workspace.tsx
-index 7755ccd9..dc6a53b4 100644
+index 7755ccd9..38b05b77 100644
 --- a/denovo/apps/web/src/screens/corporate/Workspace.tsx
 +++ b/denovo/apps/web/src/screens/corporate/Workspace.tsx
 @@ -1,6 +1,7 @@
@@ -1840,8 +1842,48 @@ index 7755ccd9..dc6a53b4 100644
                  />
                  <Records title="Points, figures read and what changed" tables={() => scoreTables(r)} />
                  <Records title="How the agency rates" note={ratingSays()} tables={methodTables} />
+@@ -379,26 +382,26 @@ function Board({ active, reset, mo, year }: Context) {
+                 />
+                 <p>
+                   {g.near ? 'Confidence is near the removal threshold. ' : ''}Two consecutive quarters below{' '}
+-                  {governanceConfig.remove} risk CEO dismissal. {g.prompts.join(' ')}
++                  {governanceConfig.remove} risk CEO dismissal. {g.prompts.map(companyText).join(' ')}
+                 </p>
+                 {g.boards.map((b) => (
+                   <details key={b.entity}>
+                     <summary>{entityName(b.entity)} directors, committees and duties</summary>
+                     <p>
+-                      {b.duties.join(', ')}. Cost {cash(b.fees)}
++                      {b.duties.map(coded).join('; ')}. Cost {cash(b.fees)}
+                     </p>
+                     <Grid
+                       title={entityName(b.entity) + ' seats'}
+                       rows={b.directors.map((d) => ({
+                         Seat: d.seat,
+-                        Role: d.role,
++                        Role: coded(d.role),
+                         Committees: Object.entries(b.committees)
+                           .filter(([, members]) => members?.includes(d.seat))
+                           .map(([name]) => words(name))
+                           .join(', '),
+                       }))}
+                     />
+-                    <p>Full board: {b.fullBoard.join(', ') || 'All committees constituted'}</p>
++                    <p>Full board: {b.fullBoard.map(coded).join(', ') || 'All committees constituted'}</p>
+                   </details>
+                 ))}
+                 <Records title="Plans and targets" note={notes.appetite} tables={() => planTables(g)} />
+@@ -458,7 +461,7 @@ function Board({ active, reset, mo, year }: Context) {
+                 {m ? (
+                   <>
+                     <p>
+-                      {[minuteRow(m).says, m.counter === null ? null : `${counterText(m.counter) ?? ''}.`, minuteRow(m).again].filter(Boolean).join(' ')}
++                      {[minuteRow(m).says, counterText(m.counter), minuteRow(m).again].filter(Boolean).join(' ')}
+                     </p>
+                     <Records title="What the board weighed, and the votes" tables={() => ballotTables(m)} />
+                   </>
 diff --git a/denovo/apps/web/src/screens/corporate/display.tsx b/denovo/apps/web/src/screens/corporate/display.tsx
-index b9874dcf..47fb157f 100644
+index b9874dcf..34293837 100644
 --- a/denovo/apps/web/src/screens/corporate/display.tsx
 +++ b/denovo/apps/web/src/screens/corporate/display.tsx
 @@ -1,7 +1,8 @@
@@ -1863,7 +1905,7 @@ index b9874dcf..47fb157f 100644
  }
  export function Await<T>({ answer, children }: { answer: Answer<T>; children: (v: NonNullable<T>) => ReactNode }) {
    return answer.failed ? (
-@@ -48,7 +49,7 @@ export function Facts({ items }: { items: Record<string, ReactNode> }) {
+@@ -48,16 +49,18 @@ export function Facts({ items }: { items: Record<string, ReactNode> }) {
    );
  }
  export function counterText(v: string | null) {
@@ -1872,7 +1914,10 @@ index b9874dcf..47fb157f 100644
    try {
      const changes: Record<string, unknown> = JSON.parse(v);
      return Object.entries(changes)
-@@ -58,6 +59,8 @@ export function counterText(v: string | null) {
+       .map(([k, value]) => words(k) + ' ' + (typeof value === 'number' ? pct(value) : String(value)))
+-      .join('; ');
++      .join('; ') + '.';
+   } catch {
      return v;
    }
  }
@@ -2488,13 +2533,13 @@ index 2b8d0fb5..910d5e62 100644
      expect(page(s, id, pay).waits.match(/is to pay in/g)).toHaveLength(1);
 diff --git a/denovo/apps/web/test/corporate-words.test.ts b/denovo/apps/web/test/corporate-words.test.ts
 new file mode 100644
-index 00000000..f08ef897
+index 00000000..ee0e1372
 --- /dev/null
 +++ b/denovo/apps/web/test/corporate-words.test.ts
-@@ -0,0 +1,122 @@
+@@ -0,0 +1,123 @@
 +import { readdirSync, readFileSync } from 'node:fs';
 +import { resolve } from 'node:path';
-+import { corporateRecordsUi } from '@denovo/config';
++import { corporateRecordsUi, homeUi } from '@denovo/config';
 +import type { ChangeEntry } from '@denovo/sim';
 +import ts from 'typescript';
 +import { describe, expect, it } from 'vitest';
@@ -2511,8 +2556,8 @@ index 00000000..f08ef897
 +  ...['corporate', 'governance'].flatMap((dir) => readdirSync(resolve(SIM, dir)).filter((file) => file.endsWith('.ts') && !/validation/.test(file)).map((file) => `${dir}/${file}`)),
 +  'game/month/governance.ts', 'game/month/organization.ts',
 +];
-+/** Text there that is no sentence for the player: lines of the regulators' forms, grades and names of rules' levels, and what the lists of the businesses tell already. */
-+const NOT_SAID = /^ ?(?:\d+\.[a-z].*|III|[A-D]{3}[+-]?|Mortgage servicing assets|Parent review required|Parent restricted|FHC powers require capital, management and CRA clearance)$/;
++/** Text there that is no sentence for the player: lines and names of the regulators' forms, grades and levels of rules, a fault of a save, and what the lists of the businesses tell already. */
++const NOT_SAID = /^ ?(?:\d+\.[a-z].*|I{2,3}|IV|HI|RI|RC|NR|[A-D]{3}[+-]?|Inconsistent listing, float or reporting cost|Mortgage servicing assets|Parent review required|Parent restricted|FHC powers require capital, management and CRA clearance)$/;
 +/** An example of each sentence with something in it that changes, and what the player reads. */
 +const EXAMPLES: readonly (readonly [sentence: string, says: string])[] = [
 +  ['The Federal Reserve requests bank capital support. Respond by month 14.', 'The Federal Reserve calls on the holding company to put capital into the bank. Answer it by September 2027.'],
@@ -2522,6 +2567,7 @@ index 00000000..f08ef897
 +  ['Financial holding company status took effect on day 31.', 'The holding company is a financial holding company from now on.'],
 +  ['Board limit exceeded: credit', 'More loans are behind on their payments than the board’s limit allows.'],
 +  ['Board limit exceeded: concentration', 'Loans for commercial property or construction have passed the board’s limit.'],
++  ['How will management restore irr compliance?', 'The board asks how you will bring this back inside its limits: interest-rate risk.'],
 +  ['Dividend omitted: No positive earnings or rounded payout', 'A dividend was not declared. There were no earnings to pay it from, or it came to less than a cent a share.'],
 +  ['Dividend denied: Bank targets, Conservation allowance', 'A dividend was refused. The bank’s capital is, or would be, under its own targets. It is more than the capital buffer lets the company pay out.'],
 +  // A reason that holds a comma of its own, in the middle of a list.
@@ -2562,7 +2608,7 @@ index 00000000..f08ef897
 +});
 +
 +describe('what the engine writes of the company', () => {
-+  const told = [...corporateRecordsUi.reasons.map(({ code }) => code), ...EXAMPLES.map(([sentence]) => sentence)];
++  const told = [...corporateRecordsUi.reasons.map(({ code }) => code), ...homeUi.board.reasons.map(({ code }) => code), ...Object.keys(corporateRecordsUi.codes), ...EXAMPLES.map(([sentence]) => sentence)];
 +  it('has words of the player’s for every sentence in its code', () => {
 +    // The code is read: some two hundred pieces of text, in the files of the company, the board and their steps of the month.
 +    expect(literals.length).toBeGreaterThan(170);
@@ -2866,10 +2912,27 @@ index 90b66074..8c20f49c 100644
      "dealer": { "says": "The swap dealer of its agreement has failed, and the agreement can name no other: started again or not, nothing new can be signed under it.", "mend": "Find another dealer for the swaps that stand open, or end them, and close the business." },
      "ownCards": { "says": "The bank has cards of its own, and customers are sent to those: this program wins nobody new any more.", "mend": "Closing it ends what it costs." },
 diff --git a/denovo/packages/config/data/ui/corporate-records.json b/denovo/packages/config/data/ui/corporate-records.json
-index 5926eed2..472e090d 100644
+index 5926eed2..12e01252 100644
 --- a/denovo/packages/config/data/ui/corporate-records.json
 +++ b/denovo/packages/config/data/ui/corporate-records.json
-@@ -143,6 +143,183 @@
+@@ -37,6 +37,16 @@
+     "repurchase": "A repurchase of shares",
+     "sale": "A sale of the bank",
+     "cost review": "A review of costs",
++    "deposits and credit": "Deposits and lending",
++    "balance sheet risk": "The risks of the balance sheet",
++    "bank capital": "The bank’s capital",
++    "examinations": "Examinations",
++    "consolidated capital": "The group’s capital",
++    "parent liquidity": "The holding company’s cash",
++    "source of strength": "Standing by the bank",
++    "owner votes": "Votes of the owners",
++    "independent chair": "Independent chair",
++    "outside": "Outside director",
+     "policy": "By policy",
+     "manual": "By hand",
+     "delegated": "By a department head",
+@@ -143,6 +153,184 @@
      "parentCashYears": "Years of its bills and interest the holding company has in cash",
      "profitable": "Months with a profit, of the months it has"
    },
@@ -2879,7 +2942,7 @@ index 5926eed2..472e090d 100644
 +    { "code": "No active issuer", "says": "The company whose shares these are cannot act now." },
 +    { "code": "Standing, support or prior claims", "says": "The bank or its holding company does not stand well enough for it: it is short of capital, held by its supervisor, or behind with its debt or preferred stock." },
 +    { "code": "No current listing in good standing", "says": "The stock has no listing in good standing now." },
-+    { "code": "Require a two-for-one split at whole cent par", "says": "A split gives two shares for one, and halves a par value that must stay a whole number of cents." },
++    { "code": "Require a two-for-one split at whole cent par", "says": "A split gives two shares for one, and halves the par value, which has to come out whole." },
 +    { "code": "Ineligible uplist", "says": "That is no higher market than the stock’s own, or the company does not meet what it asks." },
 +    { "code": "Require national or premier registration", "says": "Shares are sold in the market over time only where the stock is registered and trades on an exchange." },
 +    { "code": "Restricted period", "says": "The company may not trade in its own shares just now." },
@@ -2900,6 +2963,7 @@ index 5926eed2..472e090d 100644
 +    { "code": "Already public or listed", "says": "The stock is public already." },
 +    { "code": "Outside fair-value pricing band", "says": "The price is outside what a first sale to the public may ask, or the worth of the shares cannot be told." },
 +    { "code": "Prior closed tangible common equity. Float uses only preceding-month trading and effective nonaffiliate shares. Missing prices preserve existing obligations.", "says": "Equity is that of the month last closed. The shares in public hands are those of outside investors, at the prices of the month before. Where there is no price, what the company owes its listing stays as it was." },
++    { "code": "The holding company exchanged its shares for all outstanding bank shares.", "says": "The holding company owns the bank from now on: its shares were given for the bank’s, one for one." },
 +    { "code": "Withdrawn by player", "says": "You took it back." },
 +    { "code": "Subscriptions indicative until settlement", "says": "What investors take is an indication until it settles." },
 +    { "code": "Conditional approval subject to settlement checks", "says": "It is approved, and is checked once more as it settles." },
