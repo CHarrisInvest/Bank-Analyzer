@@ -1,5 +1,5 @@
 diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
-index 5d48afb9..3d51f0bd 100644
+index 5d48afb9..1574642a 100644
 --- a/denovo/apps/web/src/business-words.ts
 +++ b/denovo/apps/web/src/business-words.ts
 @@ -132,6 +132,27 @@ function programText(action: string, result: string): string {
@@ -9,12 +9,12 @@ index 5d48afb9..3d51f0bd 100644
 +/** The terms that go on by hand as a rule had them, by the engine's name for each. */
 +const KEPT_TERMS: Readonly<Record<string, (figure: string) => string>> = {
 +  growth: (most) => (some(most) ? `It may take up to ${many(most, 'new customer')} a month.` : 'The most new customers it may take a month is set to 0.'),
-+  posture: (posture) => (posture === 'lean' ? 'Its team is kept lean.' : 'Its team is kept at its usual size.'),
++  posture: () => 'Its team is kept lean.',
 +  concession: (share) => (some(share) ? `A concession of ${percent(share)} on fees.` : 'No concession on fees.'),
 +  fraction: (share) => (some(share) ? `Up to ${percent(share)} of spare balances swept.` : 'No sweeps.'),
 +  tier: (tier) => `Cards go to customers down to ${lower(tiersConfig.consumer.names[Number(tier) - 1] ?? `tier ${tier}`)} credit.`,
 +  spread: (spread) => `The cards charge prime plus ${(100 * Number(spread)).toFixed(2)}%.`,
-+  review: (review) => (review === 'true' ? 'Its files are reviewed.' : `Credit lines are ${{ hold: 'kept', raise: 'raised', cut: 'cut' }[review] ?? 'kept'} at review.`),
++  review: (review) => (review === 'true' ? 'Its outside review goes on.' : `Credit lines are ${{ hold: 'kept', raise: 'raised', cut: 'cut' }[review] ?? 'kept'} at review.`),
 +  rate: (rate) => `Cash swept into deposits is paid ${formatPercent(Number(rate))}.`,
 +  free: (free) => `Research is ${free === 'true' ? 'free' : 'charged for'}.`,
 +  ltv: (ltv) => `Clients may borrow up to ${percent(ltv)} of their securities.`,
