@@ -1,5 +1,67 @@
+diff --git a/denovo/apps/web/e2e/every-screen.spec.ts b/denovo/apps/web/e2e/every-screen.spec.ts
+index 5f494a2d..2d0b594e 100644
+--- a/denovo/apps/web/e2e/every-screen.spec.ts
++++ b/denovo/apps/web/e2e/every-screen.spec.ts
+@@ -68,26 +68,30 @@ test('headings where a window, a step or a stopped business brings its own', asy
+   }
+ });
+ 
+-test('the counties of a new bank, and the headings of its steps', async ({ page }) => {
+-  test.setTimeout(90_000);
+-  await prepare(page, { markets: true });
+-  await page.goto('');
+-  expect.soft(await skipped(page), 'title').toEqual([]);
+-  await page.goto('#/new');
+-  await page.getByLabel('Seed').fill('E2E-1');
+-  await next(page);
+-  await expect(page.getByRole('grid', { name: 'Counties' })).toBeVisible();
++/** The list of counties shows as many rows with the text doubled as it did, and more than `more`, in low windows and tall ones. */
++async function countiesHeld(page: Page, more: number): Promise<void> {
+   for (const [width, height] of [[1280, 600], [1280, 680], [1280, 800], [1440, 900]] as const) {
+     await page.setViewportSize({ width, height });
+     const { clientHeight, header, row } = await page.getByRole('grid', { name: 'Counties' }).evaluate((grid) => { const [head, first] = [...grid.querySelectorAll<HTMLElement>('[role="row"]')]; return { clientHeight: grid.clientHeight, header: head?.offsetHeight ?? 0, row: first?.offsetHeight ?? 1 }; });
+     const seen = Math.floor((clientHeight - header) / row);
+-    expect(seen).toBeGreaterThan(10);
++    expect(seen).toBeGreaterThan(more);
+     await textAt(page, '200%');
+     // The three counties of these data leave room under them: it is the room that is held.
+     await expect.poll(() => page.getByRole('grid', { name: 'Counties' }).evaluate((grid) => { const [head, first] = [...grid.querySelectorAll<HTMLElement>('[role="row"]')]; return Math.floor((grid.clientHeight - (head?.offsetHeight ?? 0)) / (first?.offsetHeight ?? 1)); })).toBeGreaterThanOrEqual(seen);
+     expect(await tooWide(page)).toBe(0);
+     await textAt(page, '100%');
+   }
++}
++test('the counties of a new bank, and the headings of its steps', async ({ page }) => {
++  test.setTimeout(90_000);
++  await prepare(page, { markets: true });
++  await page.goto('');
++  expect.soft(await skipped(page), 'title').toEqual([]);
++  await page.goto('#/new');
++  await page.getByLabel('Seed').fill('E2E-1');
++  await next(page);
++  await expect(page.getByRole('grid', { name: 'Counties' })).toBeVisible();
++  await countiesHeld(page, 10);
+   await next(page);
+   await page.getByLabel('Bank name').fill('Quarry Lane Bank');
+   for (const wait of ['Name and charter', 'What kind of bank it is', 'How it opens', 'Capital raised from investors', 'The business plan', 'Charter']) {
+@@ -99,6 +103,16 @@ test('the counties of a new bank, and the headings of its steps', async ({ page
+   }
+ });
+ 
++test('the counties of a new bank, their rows spaced for touch', async ({ page }) => {
++  await prepare(page, { markets: true, theme: 'vault', density: 'touch' });
++  await page.goto('#/new');
++  await page.getByLabel('Seed').fill('E2E-1');
++  await next(page);
++  await expect(page.getByRole('grid', { name: 'Counties' })).toBeVisible();
++  await expect(page.locator('html')).toHaveAttribute('data-density', 'touch');
++  await countiesHeld(page, 9);
++});
++
+ test('the headings of the banks a bank is compared with are read whole', async ({ page }) => {
+   await openBusinesses(page, 'partnered');
+   await goTo(page, 'corporate/stock');
 diff --git a/denovo/apps/web/e2e/focus-kept.spec.ts b/denovo/apps/web/e2e/focus-kept.spec.ts
-index 6aa893d7..e46ac52c 100644
+index 6aa893d7..3eda9f09 100644
 --- a/denovo/apps/web/e2e/focus-kept.spec.ts
 +++ b/denovo/apps/web/e2e/focus-kept.spec.ts
 @@ -176,3 +176,94 @@ for (const size of SIZES) for (let part = 0; part < PARTS; part++)
@@ -32,7 +94,7 @@ index 6aa893d7..e46ac52c 100644
 +    await textAt(page, text);
 +    const stays = async (line: Locator, where: string) => {
 +      const before = await down(page);
-+      await expect(line, where).not.toBeInViewport();
++      await expect.soft(line, where).not.toBeInViewport();
 +      return async () => {
 +        await settled(page);
 +        await expect.soft(line, where).not.toBeInViewport();
@@ -45,7 +107,7 @@ index 6aa893d7..e46ac52c 100644
 +        await goTo(page, path);
 +        const line = await applied(page, path);
 +        await settled(page);
-+        if (way === 'the wheel') { await page.mouse.move(width / 2, height / 2); await page.mouse.wheel(0, -1500); } else for (let k = 0; k < 3; k++) { await page.keyboard.press('PageUp'); await rests(page); };
++        if (way === 'the wheel') { await page.mouse.move(width / 2, height / 2); await page.mouse.wheel(0, -1500); } else for (let k = 0; k < 3; k++) { await page.keyboard.press('PageUp'); await rests(page); }
 +        await rests(page);
 +        const check = await stays(line, `${path}, a month after ${way}`);
 +        const banner = page.getByRole('banner'), month = /[A-Z][a-z]+ 20\d\d/.exec(await banner.innerText())?.[0] ?? '';
@@ -70,7 +132,7 @@ index 6aa893d7..e46ac52c 100644
 +  await goTo(page, 'operations/staffing');
 +  const bar = discard(page).locator('xpath=..');
 +  /** What stands over the bar grows or goes, as with a late answer. */
-+  const over = async (px: number) => { await bar.evaluate((one, to) => { one.style.marginTop = `${String(to)}px`; }, px); await rests(page); };
++  const over = async (px: number) => { await bar.evaluate((one, to) => { one.style.marginTop = `${String(to)}px`; }, px); await rests(page); }
 +  const DOES: readonly (readonly [string, () => Promise<unknown>, boolean])[] = [
 +    ['nothing', () => Promise.resolve(), true],
 +    ['turns the wheel', async () => { await page.mouse.move(600, 400); await page.mouse.wheel(0, -1); }, false],
@@ -98,7 +160,7 @@ index 6aa893d7..e46ac52c 100644
 +  }
 +});
 diff --git a/denovo/apps/web/src/components/DecisionPage.tsx b/denovo/apps/web/src/components/DecisionPage.tsx
-index 96342346..3b001e21 100644
+index 96342346..eff8a73e 100644
 --- a/denovo/apps/web/src/components/DecisionPage.tsx
 +++ b/denovo/apps/web/src/components/DecisionPage.tsx
 @@ -39,6 +39,9 @@ const HORIZONS = [
@@ -135,7 +197,7 @@ index 96342346..3b001e21 100644
 -      if (!line || !page || document.activeElement !== line) return;
 -      const at = line.getBoundingClientRect(), seen = page.getBoundingClientRect();
 -      if (at.top < seen.top || at.bottom > seen.bottom) line.scrollIntoView({ block: 'nearest' });
-+      if (waits && document.activeElement === left.current && !inSight()) left.current?.scrollIntoView({ block: 'nearest' });
++      if (waits && !inSight()) left.current?.scrollIntoView({ block: 'nearest' });
      });
      observer.observe(over);
 -    return () => observer.disconnect();
