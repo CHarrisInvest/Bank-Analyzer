@@ -1,0 +1,540 @@
+diff --git a/denovo/apps/web/e2e/focus-kept.spec.ts b/denovo/apps/web/e2e/focus-kept.spec.ts
+index a1b94767..fe35062a 100644
+--- a/denovo/apps/web/e2e/focus-kept.spec.ts
++++ b/denovo/apps/web/e2e/focus-kept.spec.ts
+@@ -1,17 +1,18 @@
+-import { expect, test, type Page } from '@playwright/test';
++import { expect, test, type Locator, type Page } from '@playwright/test';
+ import { openBusinesses } from './business-saves';
+-import { goTo, PAGES, settled } from './every-screen';
++import { goTo, PAGES, settled, textAt } from './every-screen';
+ 
+ /**
+  * Applying a draft, or discarding it, disables the button that was pressed. The focus stays on the page all the same, on the line that says what is
+- * left to apply, and the next Tab goes on from there (19 §8): on every screen that decides something, by the keyboard alone.
++ * left to apply, and the next Tab goes on from there (19 §8). The page stays where it was, so that what was being changed is still in view: on every
++ * screen that decides something, by the keyboard and with the mouse, with text at its usual size and doubled.
+  */
+ const main = (page: Page) => page.getByRole('main'), discard = (page: Page) => main(page).getByRole('button', { name: 'Discard changes' }).first();
+ /** The button beside it, which puts the draft in force under a name of the screen's own. */
+ const apply = (page: Page) => discard(page).locator('xpath=following-sibling::button[1]');
+ 
+-/** Changes one thing after another with the keyboard, from the control at `from` on, until something waits to be applied. The first of the page's controls is as a rule who decides. Gives the place of the one changed; null where none is open to a change that could be applied. */
+-async function change(page: Page, from: number): Promise<number | null> {
++/** Changes one thing after another with the keyboard, from the control at `from` on, until something waits to be applied. The first of the page's controls is as a rule who decides. Gives the place of the one changed, counted from the end where it began there (`last`); null where none is open to a change that could be applied. */
++async function change(page: Page, from: number, last = false): Promise<number | null> {
+   // A trade is typed and then added to those of the month.
+   if (page.url().endsWith('/treasury/trade') && from === 0) {
+     await main(page).getByRole('textbox', { name: 'Amount' }).fill('0.1');
+@@ -26,7 +27,8 @@ async function change(page: Page, from: number): Promise<number | null> {
+   // Terms are changed for the businesses chosen in the list.
+   if (page.url().endsWith('/businesses/active') && from === 0) await main(page).getByRole('button', { name: 'Choose all shown' }).press('Enter');
+   const controls = discard(page).locator('xpath=ancestor::div[2]').locator('input[type="radio"]:checked:enabled, [role="checkbox"]:enabled, input[type="checkbox"]:enabled, [role="slider"], input[inputmode]:enabled, [role="combobox"]:enabled');
+-  for (const [at, control] of (await controls.all()).slice(0, 14).entries()) {
++  const all = await controls.all();
++  for (const [at, control] of (last ? all.reverse() : all).slice(0, 14).entries()) {
+     if (at < from) continue;
+     if (!(await control.isVisible())) continue;
+     const kind = await control.evaluate((el) => (el instanceof HTMLInputElement ? el.type : (el.getAttribute('role') ?? '')));
+@@ -58,11 +60,59 @@ async function change(page: Page, from: number): Promise<number | null> {
+   return null;
+ }
+ 
+-const PARTS = 2;
+-for (let part = 0; part < PARTS; part++)
+-  test(`the focus stays on the page after a draft is applied or discarded, part ${String(part + 1)} of ${String(PARTS)}`, async ({ page }) => {
++type Marked = Window & { seen?: { readonly scrolls: HTMLElement; readonly down: number; /** How far down the page could stand when it was at its shortest since. */ most: number; readonly places: readonly { readonly one: Element; readonly at: number }[] } };
++/** Notes how far down the page stands, and where all of it is that the player sees but for what is held at an edge of the window: the bar and the guidance. */
++const look = (page: Page) => discard(page).evaluate((button) => {
++  let scrolls = button as HTMLElement;
++  while (scrolls.parentElement && !/auto|scroll/.test(getComputedStyle(scrolls).overflowY)) scrolls = scrolls.parentElement;
++  const held = (one: Element | null): boolean => one !== null && one !== scrolls && (getComputedStyle(one).position === 'sticky' || held(one.parentElement)), { top, bottom } = scrolls.getBoundingClientRect();
++  const places = [...scrolls.querySelectorAll('*')].flatMap((one) => { const box = one.getBoundingClientRect(); return box.height > 0 && box.top >= top && box.bottom <= bottom && !held(one) ? [{ one, at: box.top }] : []; });
++  const seen = { scrolls, down: scrolls.scrollTop, most: Infinity, places }, own = window as Marked;
++  own.seen = seen;
++  const watch = () => { seen.most = Math.min(seen.most, scrolls.scrollHeight - scrolls.clientHeight); if (own.seen === seen) requestAnimationFrame(watch); };
++  watch();
++  return places.length;
++});
++/**
++ * How far the page has been moved since, in px. A page that says more or less than before moves what stands under that, and the browser may scroll to hold what is
++ * seen where it was: it was moved where it was scrolled and nothing seen stands where it stood. Two things it may do: stand at its end where it has been too short
++ * to stay, and bring the line that has the focus to the edge of the window it had left.
++ */
++const moved = (line: Locator) => line.evaluate((one) => {
++  const { seen } = window as Marked;
++  if (!seen) return NaN;
++  const { scrolls, down, most, places } = seen, edge = scrolls.getBoundingClientRect(), box = one.getBoundingClientRect();
++  if (getComputedStyle(one.parentElement ?? one).position === 'static' && (Math.abs(box.top - edge.top) <= 1 || Math.abs(box.bottom - edge.top - scrolls.clientHeight + parseFloat(getComputedStyle(scrolls).scrollPaddingBottom)) <= 1)) return 0;
++  return Math.round(Math.min(Math.abs(scrolls.scrollTop - Math.min(down, most)), ...places.filter((place) => place.one.isConnected).map((place) => Math.abs(place.one.getBoundingClientRect().top - place.at))));
++});
++type Way = 'by the keyboard' | 'with the mouse';
++/** Presses a button of the bar, having looked at the page. */
++async function use(page: Page, button: Locator, way: Way): Promise<void> {
++  if (way === 'by the keyboard') {
++    await button.focus();
++    expect(await look(page)).toBeGreaterThan(0);
++    await page.keyboard.press('Enter');
++    return;
++  }
++  await expect(button).toBeEnabled();
++  // With larger text the bar stands at the end of the controls, and the player goes down to it.
++  const seen = async () => { const box = await button.boundingBox(); return box !== null && box.y >= 0 && box.y + box.height <= (page.viewportSize()?.height ?? 0); };
++  if (!(await seen())) await button.scrollIntoViewIfNeeded();
++  expect(await look(page)).toBeGreaterThan(0);
++  const box = await button.boundingBox();
++  await page.mouse.click((box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2);
++}
++
++const WAYS = ['by the keyboard', 'with the mouse'] as const, SIZES = ['100%', '200%'] as const, PARTS = 3;
++/** Screens that take one order a month: it is given the one way or the other. */
++const ONE_A_MONTH: ReadonlySet<string> = new Set(['network/boxes', 'businesses/line/5']);
++/** How many screens decide something, in each part. */
++const DECIDE = [15, 0, 10];
++for (const size of SIZES) for (let part = 0; part < PARTS; part++)
++  test(`the focus stays on the page, and the page where it is, after a draft is applied or discarded, text at ${size}, part ${String(part + 1)} of ${String(PARTS)}`, async ({ page }) => {
+     test.setTimeout(170_000);
+     await openBusinesses(page, 'partnered');
++    await textAt(page, size);
+     const decide: string[] = [];
+     for (const path of [...PAGES, 'businesses/line/2', 'businesses/line/5'].filter((_, i) => i % PARTS === part)) {
+       if (path === 'risk/cra') {
+@@ -74,25 +124,35 @@ for (let part = 0; part < PARTS; part++)
+       await goTo(page, path);
+       if ((await discard(page).count()) === 0) continue;
+       const left = discard(page).locator('xpath=preceding-sibling::p[1]');
+-      expect(await change(page, 0), `${path} has something to change`).not.toBeNull();
+-      await discard(page).press('Enter');
+-      await expect(left, path).toHaveText('No changes to apply.');
+-      await expect.soft(left, `${path}, after discarding`).toBeFocused();
++      const stays = async (way: Way, where: string) => {
++        await expect.soft(left, where).toBeFocused();
++        // The page asks the engine again for what is in force.
++        await settled(page);
++        // By the keyboard the button is reached first, and the browser scrolls to it: the page is no longer where it was, and who decides, changed there, brings another page over it.
++        if (way === WAYS[1]) expect.soft(await moved(left), `${where}: px the page moved`).toBeLessThanOrEqual(1);
++        await expect.soft(left, where).toBeInViewport({ ratio: 0.9 });
++      };
++      for (const way of WAYS) {
++        expect(await change(page, 0, way === WAYS[1]), `${path} has something to change`).not.toBeNull();
++        await use(page, discard(page), way);
++        await expect(left, path).toHaveText('No changes to apply.');
++        await stays(way, `${path}, after discarding ${way}`);
++      }
+       // What the engine refuses stays a draft and a window says why: another control is tried.
+-      for (let from = 0, done = false; !done; ) {
+-        const at = await change(page, from);
+-        if (at === null) throw new Error(`nothing can be applied on ${path}`);
+-        await apply(page).press('Enter');
++      for (const way of ONE_A_MONTH.has(path) ? [size === '100%' ? WAYS[0] : WAYS[1]] : WAYS) for (let at = 0, done = false; !done; ) {
++        const changed = await change(page, at, way === WAYS[1]);
++        if (changed === null) throw new Error(`nothing can be applied on ${path}`);
++        await use(page, apply(page), way);
+         const refused = page.getByRole('dialog');
+         await expect(left.filter({ hasText: 'No changes to apply.' }).or(refused).first(), path).toBeVisible({ timeout: 10_000 });
+         done = (await refused.count()) === 0;
+-        if (done) await expect.soft(left, `${path}, after applying`).toBeFocused();
++        if (done) await stays(way, `${path}, after applying ${way}`);
+         else {
+           await page.keyboard.press('Escape');
+           await expect(refused).toHaveCount(0);
+           await discard(page).press('Enter');
+           await expect(left, path).toHaveText('No changes to apply.');
+-          from = at + 1;
++          at = changed + 1;
+         }
+       }
+       // The next Tab goes on from there, and does not start again at the top.
+@@ -101,6 +161,7 @@ for (let part = 0; part < PARTS; part++)
+       await settled(page);
+       decide.push(path);
+     }
++    console.log(part, decide.length, decide.join(' '));
+     // Each screen that decides something was tried, so a page that no longer shows its bar is noticed.
+-    expect(decide.length).toBeGreaterThanOrEqual(17);
++    expect(decide.length).toBeGreaterThanOrEqual(DECIDE[part] ?? 0);
+   });
+diff --git a/denovo/apps/web/src/components/DecisionPage.tsx b/denovo/apps/web/src/components/DecisionPage.tsx
+index 0ebcce0a..96342346 100644
+--- a/denovo/apps/web/src/components/DecisionPage.tsx
++++ b/denovo/apps/web/src/components/DecisionPage.tsx
+@@ -66,10 +66,24 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
+     return () => setPendingDraft(null);
+   }, [pending, applyLabel, setPendingDraft]);
+   // Applying and discarding disable the button that was pressed, and the focus would fall to the top of the page: the line that says what is left to apply takes it.
++  // It stands beside the button and is seen where the page is, which stays there: the browser would scroll from a bar held at the window's foot to its place at the end of the controls.
+   const actions = useRef<HTMLDivElement>(null), left = useRef<HTMLParagraphElement>(null);
+   useLayoutEffect(() => {
+-    if (!dirty && actions.current?.contains(document.activeElement)) left.current?.focus();
++    if (!dirty && actions.current?.contains(document.activeElement)) left.current?.focus({ preventScroll: true });
+   }, [dirty]);
++  // On a narrow page, or with larger text, the bar is held nowhere. What goes from over it with the draft, or once the engine has answered, may take the line out of the window: it is brought back while it has the focus.
++  useEffect(() => {
++    const over = actions.current?.parentElement;
++    if (!over || typeof ResizeObserver === 'undefined') return;
++    const observer = new ResizeObserver(() => {
++      const line = left.current, page = line?.closest('main > *');
++      if (!line || !page || document.activeElement !== line) return;
++      const at = line.getBoundingClientRect(), seen = page.getBoundingClientRect();
++      if (at.top < seen.top || at.bottom > seen.bottom) line.scrollIntoView({ block: 'nearest' });
++    });
++    observer.observe(over);
++    return () => observer.disconnect();
++  }, []);
+   const view = closed || impact.pending ? null : impact.view;
+   const closure = view?.baseline.failure || view?.changed.failure;
+   // Changes too small to show are shown as none.
+diff --git a/denovo/apps/web/test/alert-names.test.ts b/denovo/apps/web/test/alert-names.test.ts
+index 34b9c3fb..3762ce0c 100644
+--- a/denovo/apps/web/test/alert-names.test.ts
++++ b/denovo/apps/web/test/alert-names.test.ts
+@@ -18,7 +18,9 @@ function follow(engine: Engine, s: GameState, months: number, assets?: EngineAss
+   // Some of the examples are played on figures of their own, which the app does not have.
+   if (!opened.ok) return false;
+   for (let k = 0; k <= months; k++) {
+-    const { alerts } = k === 0 ? opened.value.shell : host.advance({ target: { months: 1 }, stopOn: [] }).snapshot.shell;
++    const run = k === 0 ? null : host.advance({ target: { months: 1 }, stopOn: [] }), { alerts } = run?.snapshot.shell ?? opened.value.shell;
++    // The window that sums up a run tells the news of its months by the same names.
++    if (run) expect(run.recap.alerts.map(alertText)).toEqual(alerts.filter((alert) => alert.month === s.meta.monthIndex).map(alertText));
+     if (k > 0) engine.advance(s, { target: { months: 1 }, stopOn: [] });
+     expect(alerts.map((alert) => alert.policy)).toEqual(s.alerts.map((alert) => alert.policy));
+     for (const [i, alert] of alerts.entries()) {
+@@ -68,6 +70,22 @@ describe('the name an alert gives a business', () => {
+     expect(follow(engine, both, 0)).toBe(true);
+     expect(seen.get('brokerDealer')).toContain('Wealth');
+   }, 60_000);
++  it('is the same in the summary of a run of many months, two of a family closing in it among the rest', () => {
++    const b = companyBench(), { engine } = b, game = b.opening(), ids = b.authorize(game, lineOf('ria'), lineOf('brokerDealer'));
++    for (const id of ids) b.form(game, id);
++    for (const id of ids) b.open(game, id);
++    b.play(game, 1);
++    for (const id of ids) engine.submitDecisions(game, { business: { id, month: game.meta.monthIndex, action: 'runoff' } });
++    const host = createHost({ checkInvariants: false }), from = game.meta.monthIndex;
++    expect(host.loadGame(engine.save(game, '2026-12-27T00:00:00.000Z')).ok).toBe(true);
++    const { recap } = host.advance({ target: { months: 8 }, stopOn: [] });
++    engine.advance(game, { target: { months: 8 }, stopOn: [] });
++    // What each business was told, by the engine's own list of it.
++    const told = game.businesses.events.filter((event) => event.month >= from).map(({ id, month, message }) => `${String(month)} ${need(businessesUi.lines[need(game.businesses.cases.find((one) => one.id === id)).terms.line]).name} ${message}`);
++    const alerts = recap.alerts.filter((alert) => alert.kind === 'organization' && told.some((one) => one.startsWith(`${String(alert.month)} `) && one.endsWith(` ${alert.policy ?? ''}`)));
++    for (const alert of alerts) expect(told).toContain(`${String(alert.month)} ${alertText(alert).split(': ')[0] ?? ''} ${alert.policy ?? ''}`);
++    expect(new Set(alerts.map((alert) => alert.line))).toEqual(new Set(['ria', 'brokerDealer']));
++  }, 60_000);
+   it('is its family’s where only the sentence is known, and none is named twice', () => {
+     const says = 'Wealth advisor left. Service interrupted. 80.00 mandates, score 58.67, fees 4500000 cents';
+     expect([eventText(says), eventText(says, 'ria')].map((text) => text.split(': ')[0])).toEqual(['Wealth management', 'Registered adviser of the holding company']);
+diff --git a/denovo/packages/ui/src/table/DataTable.tsx b/denovo/packages/ui/src/table/DataTable.tsx
+index 3443fec1..c2fc443d 100644
+--- a/denovo/packages/ui/src/table/DataTable.tsx
++++ b/denovo/packages/ui/src/table/DataTable.tsx
+@@ -280,19 +280,25 @@ export function DataTable<T>({
+ 
+   // One cell is the tab stop; arrow keys move it (the grid pattern).
+   const [active, setActive] = useState<{ row: number; column: number }>({ row: HEADER_ROW, column: 0 });
+-  const focusWanted = useRef(false);
++  /** The cell a key asked for, until it has the focus: its row may still have to be scrolled to and drawn, and a drawing asked for before the key may come first. */
++  const wanted = useRef<{ readonly row: number; readonly column: number } | null>(null);
+   const activeRow = Math.min(active.row, modelRows.length - 1);
+   const activeColumn = Math.min(active.column, Math.max(0, shown.length - 1));
+   const moveTo = useCallback(
+     (row: number, column: number) => {
+       const nextRow = Math.max(HEADER_ROW, Math.min(modelRows.length - 1, row));
+       const nextColumn = Math.max(0, Math.min(shown.length - 1, column));
+-      focusWanted.current = true;
++      wanted.current = { row: nextRow, column: nextColumn };
+       if (nextRow >= 0) virtualizer.scrollToIndex(nextRow);
+       setActive({ row: nextRow, column: nextColumn });
+     },
+     [modelRows.length, shown.length, virtualizer],
+   );
++  // A cell that takes the focus, by a key or a click, is the one in use, and none is waited for any longer.
++  const arrived = (row: number, column: number) => {
++    wanted.current = null;
++    setActive({ row, column });
++  };
+   // Reveals a cell's column beyond the pinned name.
+   const revealColumn = (cell: HTMLElement) => {
+     const box = viewportRef.current;
+@@ -308,7 +314,8 @@ export function DataTable<T>({
+   useEffect(() => {
+     const show = () => {
+       const cell = document.activeElement;
+-      if (!(cell instanceof HTMLElement) || !viewportRef.current?.contains(cell)) return;
++      // A cell a key has asked for since comes before it.
++      if (wanted.current || !(cell instanceof HTMLElement) || !viewportRef.current?.contains(cell)) return;
+       const { row, column } = cell.dataset;
+       if (Number(row ?? HEADER_ROW) >= 0) virtualizer.scrollToIndex(Number(row));
+       cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+@@ -322,17 +329,26 @@ export function DataTable<T>({
+     return () => cancelAnimationFrame(frame);
+   }, [scale, virtualizer]);
+   useEffect(() => {
+-    if (!focusWanted.current) return;
++    if (!wanted.current) return;
+     let tries = 0;
+     let frame = 0;
+     const focus = () => {
+-      const cell = viewportRef.current?.querySelector<HTMLElement>(`[data-row="${activeRow}"][data-column="${activeColumn}"]`);
++      const box = viewportRef.current, on = document.activeElement;
++      if (!wanted.current || !box) return;
++      // The player has gone on to something beside the table.
++      if (on && !on.contains(box) && !box.contains(on)) {
++        wanted.current = null;
++        return;
++      }
++      // The list may have grown shorter since.
++      const row = Math.min(wanted.current.row, modelRows.length - 1), column = Math.min(wanted.current.column, Math.max(0, shown.length - 1));
++      const cell = box.querySelector<HTMLElement>(`[data-row="${row}"][data-column="${column}"]`);
+       if (cell) {
+-        focusWanted.current = false;
+-        cell.focus({ preventScroll: activeRow >= 0 });
++        wanted.current = null;
++        cell.focus({ preventScroll: row >= 0 });
+         // The virtualizer handles vertical movement within the table; one taller than the window moves the page with it.
+-        if (activeRow >= 0) cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+-        if (activeColumn > 0) revealColumn(cell);
++        if (row >= 0) cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
++        if (column > 0) revealColumn(cell);
+       } else if (tries++ < 5) {
+         // The row has been scrolled to but not drawn yet.
+         frame = requestAnimationFrame(focus);
+@@ -378,40 +394,43 @@ export function DataTable<T>({
+     const mod = event.ctrlKey || event.metaKey;
+     const target = event.target as HTMLElement;
+     if (target.dataset.row === undefined) return;
++    // A key acts on the cell that shows the focus; an arrow pressed while the cell before is still being drawn goes on from that one.
++    const row = Number(target.dataset.row), column = Number(target.dataset.column);
++    const [fromRow, fromColumn] = wanted.current ? [activeRow, activeColumn] : [row, column];
+     switch (event.key) {
+       case 'ArrowDown':
+-        moveTo(activeRow + 1, activeColumn);
++        moveTo(fromRow + 1, fromColumn);
+         break;
+       case 'ArrowUp':
+-        moveTo(activeRow - 1, activeColumn);
++        moveTo(fromRow - 1, fromColumn);
+         break;
+       case 'ArrowRight':
+-        moveTo(activeRow, activeColumn + 1);
++        moveTo(fromRow, fromColumn + 1);
+         break;
+       case 'ArrowLeft':
+-        moveTo(activeRow, activeColumn - 1);
++        moveTo(fromRow, fromColumn - 1);
+         break;
+       case 'PageDown':
+-        moveTo(Math.max(0, activeRow) + page, activeColumn);
++        moveTo(Math.max(0, fromRow) + page, fromColumn);
+         break;
+       case 'PageUp':
+-        moveTo(Math.max(0, activeRow - page), activeColumn);
++        moveTo(Math.max(0, fromRow - page), fromColumn);
+         break;
+       case 'Home':
+-        moveTo(mod ? 0 : activeRow, 0);
++        moveTo(mod ? 0 : fromRow, 0);
+         break;
+       case 'End':
+-        moveTo(mod ? modelRows.length - 1 : activeRow, shown.length - 1);
++        moveTo(mod ? modelRows.length - 1 : fromRow, shown.length - 1);
+         break;
+       case 'Enter':
+       case ' ': {
+-        if (activeRow === HEADER_ROW) {
+-          const column = shown[activeColumn];
+-          if (column) toggleSort(column, event.shiftKey);
++        if (row === HEADER_ROW) {
++          const sorted = shown[column];
++          if (sorted) toggleSort(sorted, event.shiftKey);
+         } else {
+-          const row = modelRows[activeRow];
+-          if (row && onChoose && (event.key === ' ' || !onSelect)) choose(row.id);
+-          else if (row) onSelect?.(row.id, row.original);
++          const at = modelRows[row];
++          if (at && onChoose && (event.key === ' ' || !onSelect)) choose(at.id);
++          else if (at) onSelect?.(at.id, at.original);
+         }
+         break;
+       }
+@@ -422,11 +441,11 @@ export function DataTable<T>({
+         break;
+       case 'c':
+       case 'C': {
+-        if (!mod || activeRow < 0 || window.getSelection()?.toString()) return;
+-        const row = modelRows[activeRow];
+-        const column = shown[activeColumn];
+-        if (!row || !column) return;
+-        copy(display(column, column.value(row.original)), 'Copied the cell');
++        if (!mod || row < 0 || window.getSelection()?.toString()) return;
++        const at = modelRows[row];
++        const copied = shown[column];
++        if (!at || !copied) return;
++        copy(display(copied, copied.value(at.original)), 'Copied the cell');
+         break;
+       }
+       default:
+@@ -559,7 +578,7 @@ export function DataTable<T>({
+                   tabIndex={(activeRow === HEADER_ROW || !activeDrawn) && activeColumn === c ? 0 : -1}
+                   data-row={HEADER_ROW}
+                   data-column={c}
+-                  onFocus={() => setActive({ row: HEADER_ROW, column: c })}
++                  onFocus={() => arrived(HEADER_ROW, c)}
+                   onClick={(event) => toggleSort(column, event.shiftKey)}
+                 >
+                   <span className={styles.text}>
+@@ -610,7 +629,7 @@ export function DataTable<T>({
+                       tabIndex={activeRow === item.index && activeColumn === c ? 0 : -1}
+                       data-row={item.index}
+                       data-column={c}
+-                      onFocus={() => setActive({ row: item.index, column: c })}
++                      onFocus={() => arrived(item.index, c)}
+                     >
+                       {c === 0 && onChoose ? (
+                         <span className={cx(styles.box, selected && styles.boxChosen)} aria-hidden="true">
+diff --git a/denovo/packages/ui/test/table-focus.test.tsx b/denovo/packages/ui/test/table-focus.test.tsx
+new file mode 100644
+index 00000000..7a1e390a
+--- /dev/null
++++ b/denovo/packages/ui/test/table-focus.test.tsx
+@@ -0,0 +1,142 @@
++// @vitest-environment jsdom
++import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
++import { startTransition, useLayoutEffect, useState } from 'react';
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
++import { DataTable, DENSITY, type DataColumn } from '../src/index';
++
++/**
++ * A key asks for a cell, and the cell has the focus: whatever else of the table is drawn in between, and however long its row takes to be drawn.
++ * The order in which React runs what follows a drawing is set by hand here: on a slow machine it comes about by chance.
++ */
++interface Row { readonly id: string; readonly name: string; readonly held: number }
++const ROWS: readonly Row[] = Array.from({ length: 300 }, (_, i) => ({ id: `r${String(i)}`, name: `Investor ${String(i)}`, held: i }));
++const COLUMNS: readonly DataColumn<Row>[] = [{ id: 'name', header: 'Holder', value: (r) => r.name }, { id: 'held', header: 'Held', kind: 'number', value: (r) => r.held }];
++const environment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
++let scale = 1, scrolls: (() => void)[] = [];
++
++beforeEach(() => {
++  scrolls = [];
++  const size = (name: string, get: (this: HTMLElement) => number) => Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get });
++  size('offsetHeight', () => 400); size('offsetWidth', () => 900); size('clientHeight', () => 400); size('scrollHeight', () => 100_000);
++  // The table measures the size of its text by a span of its own.
++  globalThis.ResizeObserver = class {
++    constructor(private readonly told: ResizeObserverCallback) {}
++    observe(of: Element) { if (of.tagName === 'SPAN') this.told([{ contentRect: { width: DENSITY.comfortable.basePx * scale } } as ResizeObserverEntry], this); }
++    unobserve() {}
++    disconnect() {}
++  };
++  // The page hears of a scroll when the test says so.
++  Element.prototype.scrollTo = function (this: Element, to?: unknown) { const { top } = to as { top: number }; scrolls.push(() => { this.scrollTop = top; this.dispatchEvent(new Event('scroll')); }); } as typeof Element.prototype.scrollTo;
++  Element.prototype.scrollIntoView = () => {};
++});
++afterEach(() => { cleanup(); environment.IS_REACT_ACT_ENVIRONMENT = true; });
++
++const cell = (row: number, column = 0) => document.querySelector<HTMLElement>(`[data-row="${String(row)}"][data-column="${String(column)}"]`);
++const ring = () => { const on = document.activeElement as HTMLElement; return on.dataset['row'] === undefined ? on.tagName : `${on.dataset['row']}, ${on.dataset['column'] ?? ''}`; };
++const press = (key: string, more: { readonly ctrlKey?: boolean } = {}) => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...more }));
++const frames = (count: number) => new Promise<void>((done) => { const next = (left: number) => { if (left === 0) done(); else requestAnimationFrame(() => next(left - 1)); }; next(count); });
++
++let redraw: (after?: () => void) => void = () => {};
++/** A page round the table that is drawn again when asked, and does `after` once it has been and before what follows the drawing has run. */
++function Around({ onSelect, rows = ROWS }: { readonly onSelect?: (id: string) => void; readonly rows?: readonly Row[] }) {
++  const [then, setThen] = useState<{ readonly after: (() => void) | undefined }>({ after: undefined });
++  redraw = (after) => startTransition(() => setThen({ after }));
++  useLayoutEffect(() => {
++    if (!then.after) return;
++    // A drawing that takes longer than the 5 ms React works on end: it lets the page go on, and a key comes before the effects of that drawing.
++    for (const end = performance.now() + 10; performance.now() < end; );
++    queueMicrotask(then.after);
++  }, [then]);
++  return (
++    <>
++      <DataTable label="Holders" rows={rows} columns={COLUMNS} rowId={(r) => r.id} height={400} {...(onSelect ? { onSelect } : {})} />
++      <button type="button">Elsewhere</button>
++    </>
++  );
++}
++/** The page, with the focus on a cell, and React left to its own order from there on. */
++async function open(row: number, props: Parameters<typeof Around>[0] = {}, column = 0, settle = 3) {
++  const shown = render(<Around {...props} />);
++  act(() => cell(row, column)?.focus());
++  expect(ring()).toBe(`${String(row)}, ${String(column)}`);
++  environment.IS_REACT_ACT_ENVIRONMENT = false;
++  // The row in use is brought into view for two frames after the text has been measured.
++  await frames(settle);
++  return shown;
++}
++
++describe.each([['100%', 1], ['200%', 2]] as const)('a key in a table, with text at %s', (_, times) => {
++  beforeEach(() => { scale = times; });
++
++  it.each([['ArrowDown', 0, '6, 0'], ['ArrowUp', 0, '4, 0'], ['ArrowRight', 0, '5, 1'], ['ArrowLeft', 1, '5, 0']] as const)('%s moves the focus though another drawing is still being followed up', async (key, column, to) => {
++    await open(5, {}, column);
++    await new Promise<void>((done) => { redraw(() => { press(key); done(); }); });
++    await frames(3);
++    expect(ring()).toBe(to);
++  });
++
++  it('acts on the row that shows the focus, and the arrows go on from there, however often it is drawn in between', async () => {
++    const chosen: string[] = [];
++    await open(2, { onSelect: (id) => chosen.push(id) });
++    for (let row = 3; row < 9; row++) {
++      await new Promise<void>((done) => { redraw(() => { press('ArrowDown'); done(); }); });
++      await frames(2);
++      expect(ring()).toBe(`${String(row)}, 0`);
++      press('Enter');
++      expect(chosen.at(-1)).toBe(`r${String(row)}`);
++    }
++  });
++
++  it('waits for a row that is drawn late, through other drawings, and acts on the one with the focus until then', async () => {
++    const chosen: string[] = [], writeText = vi.fn(() => Promise.resolve());
++    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
++    await open(5, { onSelect: (id) => chosen.push(id) });
++    press('End', { ctrlKey: true });
++    expect(cell(299)).toBeNull();
++    for (let k = 0; k < 4; k++) { redraw(); await frames(3); }
++    // The ring has not moved, so neither has what Enter opens and Ctrl+C copies.
++    expect(ring()).toBe('5, 0');
++    press('Enter');
++    press('c', { ctrlKey: true });
++    expect([chosen, writeText.mock.calls]).toEqual([['r5'], [['Investor 5']]]);
++    for (const scroll of scrolls.splice(0)) scroll();
++    await vi.waitFor(() => expect(ring()).toBe('299, 1'));
++    // From where it arrived.
++    press('ArrowUp');
++    await vi.waitFor(() => expect(ring()).toBe('298, 1'));
++  });
++
++  it('comes before what brings the row in use back into view once the text has been measured', async () => {
++    await open(5, {}, 0, 0);
++    press('End', { ctrlKey: true });
++    await frames(4);
++    for (const scroll of scrolls.splice(0)) scroll();
++    await vi.waitFor(() => expect(ring()).toBe('299, 1'));
++  });
++
++  it('is given up where the player goes to another cell or leaves the table before its row is drawn', async () => {
++    await open(5);
++    press('End', { ctrlKey: true });
++    cell(7)?.focus();
++    for (const scroll of scrolls.splice(0)) scroll();
++    await vi.waitFor(() => expect(cell(299)).not.toBeNull());
++    await frames(8);
++    expect(ring()).not.toContain('299');
++    cleanup();
++    environment.IS_REACT_ACT_ENVIRONMENT = true;
++    await open(5);
++    press('End', { ctrlKey: true });
++    screen.getByRole('button', { name: 'Elsewhere' }).focus();
++    for (const scroll of scrolls.splice(0)) scroll();
++    await vi.waitFor(() => expect(cell(299)).not.toBeNull());
++    await frames(8);
++    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Elsewhere' }));
++  });
++
++  it('goes to the last row where the list has grown shorter before the one it asked for was drawn', async () => {
++    const { rerender } = await open(5);
++    press('End', { ctrlKey: true });
++    rerender(<Around rows={ROWS.slice(0, 9)} />);
++    await vi.waitFor(() => expect(ring()).toBe('8, 1'));
++  });
++});

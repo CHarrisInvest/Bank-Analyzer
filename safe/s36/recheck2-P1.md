@@ -1,0 +1,8 @@
+# Last recheck of piece 1, after correction round 2
+You are a fresh, independent reviewer. Your copy: SP/side/rv5 (HEAD 2434a8d9; index = pieces 1 and 2 with all corrections). Port 5200. The round itself: `git diff 0c1bcda65b9c26cea15d343e2b7499713a153f45`. The rules of SP/s36/review-P1.md hold (never mend, ONE process at once, grading, copy put back). Read checklist.md rows 1 to 15, rv3-report.md, fix2.md, then fx2-handoff.md.
+1. rv3's two blocking findings: gone? By its saves (s36/rv3/r2/saves) and by play of your own: every line that can be had again, proposed, withdrawn, refused by a regulator, proposed again, handed over, third life; Performance, Health, Reports, exports: no two rows of one name, no number that changes.
+2. The handover form's new sentence: true in every state it is shown in; what the service's page says the month after; the closing form beside it ("every service that works through it is closed too": is it true of one not set up, and does a player lose by it? grade it).
+3. What the round changed besides: Home, the recap of months played (the host is asked: does the recap still open at once, does a month cost more?), "it is never set up", the last month with a closing signed.
+4. 10 random games of your own over the lines of piece 1 with renewals, second lives, handovers, withdrawals: each sentence the pages say of an order ("may", "can", "withdraw") held against what the engine then takes. SP/s36/play/rand2.mts and SP/s36/rv3/t may serve.
+**After you nobody mends**: what is serious goes to the owner. So grade exactly: BLOCKING only what is wrong or untrue for a player in a state that play reaches, or a row unmet; no taste.
+Report SP/s36/rv5-report.md, at most 35 lines. Final message: PASS or FAIL and at most eight lines.
