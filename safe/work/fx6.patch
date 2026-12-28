@@ -60,10 +60,50 @@ index 5f494a2d..2d0b594e 100644
  test('the headings of the banks a bank is compared with are read whole', async ({ page }) => {
    await openBusinesses(page, 'partnered');
    await goTo(page, 'corporate/stock');
+diff --git a/denovo/apps/web/e2e/every-screen.ts b/denovo/apps/web/e2e/every-screen.ts
+index 05be3f9b..6cd37952 100644
+--- a/denovo/apps/web/e2e/every-screen.ts
++++ b/denovo/apps/web/e2e/every-screen.ts
+@@ -17,7 +17,7 @@ export async function settled(page: Page): Promise<void> {
+   await expect.poll(async () => { const now = await main.innerText(), same = now === last && now !== '' && !/Calculating|Being worked out/.test(now); last = now; return same; }, { intervals: [120], timeout: 20_000 }).toBe(true);
+ }
+ /** Sets the size of the text while the page is open, as a reader does, and waits until the tables and charts have been measured again. */
+-export async function textAt(page: Page, size: '100%' | '200%'): Promise<void> {
++export async function textAt(page: Page, size: '100%' | '125%' | '200%'): Promise<void> {
+   await page.evaluate((to) => { document.documentElement.style.fontSize = to === '100%' ? '' : to; }, size);
+   await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))); }));
+ }
 diff --git a/denovo/apps/web/e2e/focus-kept.spec.ts b/denovo/apps/web/e2e/focus-kept.spec.ts
-index 6aa893d7..9d173ebe 100644
+index 6aa893d7..5241994b 100644
 --- a/denovo/apps/web/e2e/focus-kept.spec.ts
 +++ b/denovo/apps/web/e2e/focus-kept.spec.ts
+@@ -87,7 +87,7 @@ const moved = (line: Locator) => line.evaluate((one) => {
+ });
+ type Way = 'by the keyboard' | 'with the mouse';
+ /** Presses a button of the bar, having looked at the page. */
+-async function use(page: Page, button: Locator, way: Way): Promise<void> {
++async function press(page: Page, button: Locator, way: Way): Promise<void> {
+   if (way === 'by the keyboard') {
+     await button.focus();
+     expect(await look(page)).toBeGreaterThan(0);
+@@ -144,7 +144,7 @@ for (const size of SIZES) for (let part = 0; part < PARTS; part++)
+       };
+       for (const way of WAYS) {
+         expect(await change(page, 0, way === WAYS[1]), `${path} has something to change`).not.toBeNull();
+-        await use(page, discard(page), way);
++        await press(page, discard(page), way);
+         await expect(left, path).toHaveText('No changes to apply.');
+         await stays(way, `${path}, after discarding ${way}`);
+       }
+@@ -152,7 +152,7 @@ for (const size of SIZES) for (let part = 0; part < PARTS; part++)
+       for (const way of ONE_A_MONTH.has(path) ? [size === '100%' ? WAYS[0] : WAYS[1]] : WAYS) for (let at = 0, done = false; !done; ) {
+         const changed = await change(page, at, way === WAYS[1]);
+         if (changed === null) throw new Error(`nothing can be applied on ${path}`);
+-        await use(page, apply(page), way);
++        await press(page, apply(page), way);
+         const refused = page.getByRole('dialog');
+         const signed = main(page).getByRole('status').filter({ hasText: /^Signed for / });
+         await expect((path === GOES ? signed : left.filter({ hasText: 'No changes to apply.' })).or(refused).first(), path).toBeVisible({ timeout: 10_000 });
 @@ -176,3 +176,95 @@ for (const size of SIZES) for (let part = 0; part < PARTS; part++)
        await settled(page);
      }
@@ -73,7 +113,7 @@ index 6aa893d7..9d173ebe 100644
 +async function applied(page: Page, path: string): Promise<Locator> {
 +  const line = discard(page).locator('xpath=preceding-sibling::p[1]');
 +  expect(await change(page, 0, true), `${path} has something to change`).not.toBeNull();
-+  await use(page, apply(page), WAYS[1]);
++  await press(page, apply(page), WAYS[1]);
 +  await expect(line, path).toHaveText('No changes to apply.');
 +  await expect(line, path).toBeFocused();
 +  return line;
