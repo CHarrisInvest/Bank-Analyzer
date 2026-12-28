@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import { loanProducts } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, LendingProductView, LendingView } from '@denovo/sim';
 import { Panel, TextField, formatMoney, formatPercent } from '@denovo/ui';
@@ -76,7 +77,7 @@ function Editor({ view, decisions }: { readonly view: LendingView; readonly deci
         {products.length === 0 ? (
           <p className={table.note}>The bank offers no loans yet.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.table}>
               <thead>
                 <tr>
@@ -136,7 +137,7 @@ function Editor({ view, decisions }: { readonly view: LendingView; readonly deci
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>
           100% books every application of the tier that the bank’s standards approve; 0% turns the tier away. Tiers run from the strongest borrowers ({view.tiers[0]?.label}: {view.tiers[0]?.consumer.toLowerCase()} for people,{' '}
@@ -144,7 +145,7 @@ function Editor({ view, decisions }: { readonly view: LendingView; readonly deci
         </p>
       </Panel>
       <Panel title="Last month by tier" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={table.table}>
             <thead>
               <tr>
@@ -179,7 +180,7 @@ function Editor({ view, decisions }: { readonly view: LendingView; readonly deci
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       <p className={table.muted}>
         Weaker borrowers are quoted more and default more. What each tier of each loan type has cost the bank is on Portfolio and vintages; who decides pricing, standards and these limits is set on Pricing and standards.

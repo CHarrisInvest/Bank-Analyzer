@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import { SPARE_CASH_USES, playerDefaults, type ControlMode, type SpareCashUse } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, FundingView, WholesaleView } from '@denovo/sim';
 import { Button, Checkbox, Field, Figure, Figures, Panel, Select, TextField, cx, formatBps, formatMoney, formatMoneyFull, formatShareSet } from '@denovo/ui';
@@ -216,7 +217,7 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
       </Panel>
 
       <Panel title="What the bank owes its lenders" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -250,7 +251,7 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>What is owed overnight is set afresh each month: the bank borrows what it is short, from the first step of its contingency plan that will lend, and repays the last first. What each lender would still lend counts what the lenders before it have lent.</p>
       </Panel>
 
@@ -323,7 +324,7 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
       </Panel>
 
       <Panel title="Deposits raised in Treasury" flush>
-        <div className={table.scroll} onFocus={() => setTopic('wholesaleCertificates')}>
+        <TableScroll onFocus={() => setTopic('wholesaleCertificates')}>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -363,7 +364,7 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         {firstSaleError ? (
           <p className={cx(table.note, table.error)} role="alert">
             {firstSaleError}

@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import type { VintageProductView, VintageView } from '@denovo/sim';
 import { DataTable, Field, Figure, Figures, Panel, Select, TimeSeriesChart, formatMoney, formatPercent, tableHeight, useUi, type DataColumn, type TimeSeries } from '@denovo/ui';
 import { useMemo, useState } from 'react';
@@ -65,7 +66,7 @@ function Product({ product }: { readonly product: VintageProductView }) {
         </Figures>
       </Panel>
       <Panel title="By credit tier" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={table.table}>
             <thead>
               <tr>
@@ -98,7 +99,7 @@ function Product({ product }: { readonly product: VintageProductView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       <Panel title="Losses by year made">
         <TimeSeriesChart

@@ -3,6 +3,7 @@
  * over assets and an emphasis), the counties marketing reaches beside the bank's own, who decides, and the
  * ceiling a policy holds the budget to on what a customer won at the margin takes to pay back.
  */
+import { TableScroll } from '../../components/TableScroll';
 import { MARKETING_EMPHASES, marketingConfig, type ControlMode, type MarketingEmphasis } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, MarketingView } from '@denovo/sim';
 import { Button, Field, Figure, Figures, Panel, SegmentedControl, Select, cx, formatMoney } from '@denovo/ui';
@@ -204,7 +205,7 @@ function Editor({ view, decisions, network }: { readonly view: MarketingView; re
               </table>
             ) : null}
             {hand ? (
-              <div className={table.orderForm}>
+              <div className={table.addCounty}>
                 <Select aria-label="A county to reach beside the bank’s own" value={adding} onValueChange={setAdding} options={[{ value: NONE, label: 'Choose a county' }, ...candidates.map((c) => ({ value: String(c.idx), label: `${c.name}, ${c.state}` }))]} />
                 <Button
                   disabled={adding === NONE || focus.length >= most}
@@ -224,7 +225,7 @@ function Editor({ view, decisions, network }: { readonly view: MarketingView; re
       )}
 
       <Panel title="By what it is aimed at, last month" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -257,7 +258,7 @@ function Editor({ view, decisions, network }: { readonly view: MarketingView; re
                 ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>Each new customer is credited to the last campaign it touched, which flatters the channels that close a sale and claims some who would have come anyway: Results and attribution has the rest.</p>
       </Panel>
     </DecisionPage>

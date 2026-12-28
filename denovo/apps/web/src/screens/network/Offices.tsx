@@ -4,6 +4,7 @@
  * (closed, sold with its deposits, moved, remodelled, converted: the player's in every mode); who decides; and
  * the policy that remodels worn offices and flags branches that contribute too little.
  */
+import { TableScroll } from '../../components/TableScroll';
 import { officesConfig, type ControlMode, type OfficeAction, type Tenure } from '@denovo/config';
 import type { ApplicationsView, DecisionPatch, DecisionsView, OfficeActionOrder } from '@denovo/sim';
 import { Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull } from '@denovo/ui';
@@ -144,7 +145,7 @@ function Editor({ view, decisions, applications }: { readonly view: NetworkScree
       <RuleStatus>{status}</RuleStatus>
 
       <Panel title="Offices" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -211,7 +212,7 @@ function Editor({ view, decisions, applications }: { readonly view: NetworkScree
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           Each office is credited its deposits at a transfer price by kind (what the bank would pay for the same money in the market), with their fees, and charged its people, its space (rent, or an owned building’s carrying and depreciation, with upkeep and ATMs) and its accounts’ platforms. Nothing of the head office is
           charged to it. Break-even is the deposits at which it covers what it costs at the bank’s own margins.
@@ -220,7 +221,7 @@ function Editor({ view, decisions, applications }: { readonly view: NetworkScree
 
       {view.opening.length > 0 ? (
         <Panel title="Being opened" flush>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.table}>
               <thead>
                 <tr>
@@ -244,12 +245,12 @@ function Editor({ view, decisions, applications }: { readonly view: NetworkScree
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </Panel>
       ) : null}
       {view.past.length > 0 ? (
         <Panel title="Offices closed, sold, moved or converted" flush>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.table}>
               <thead>
                 <tr>
@@ -276,7 +277,7 @@ function Editor({ view, decisions, applications }: { readonly view: NetworkScree
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </Panel>
       ) : null}
     </DecisionPage>

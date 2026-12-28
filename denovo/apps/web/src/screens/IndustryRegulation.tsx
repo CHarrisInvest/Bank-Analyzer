@@ -1,4 +1,5 @@
 /** Industry > Failures and Industry > Supervision: what the regulators do to the other banks, which is public (10_capital_and_regulation.md §6, §8, §10, §13). */
+import { TableScroll } from '../components/TableScroll';
 import { ASSESSMENT_PRICINGS, ENFORCEMENT_ACTIONS, PCA_CATEGORIES, RESOLUTION_KINDS, type CraRating } from '@denovo/config';
 import type { CapitalView, CraView, EnforcementView, FailuresView, InsuranceView, SupervisionView, ThresholdsView } from '@denovo/sim';
 import { DataTable, Figure, Figures, Panel, formatMoney, formatNumber, type DataColumn } from '@denovo/ui';
@@ -65,7 +66,7 @@ function Failures({ view }: { readonly view: FailuresView }) {
 
       {view.byYear.length > 0 ? (
         <Panel title="By year" flush>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.table}>
               <thead>
                 <tr>
@@ -92,7 +93,7 @@ function Failures({ view }: { readonly view: FailuresView }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </Panel>
       ) : null}
 

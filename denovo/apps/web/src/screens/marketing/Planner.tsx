@@ -3,6 +3,7 @@
  * channel, what it is aimed at, dollars a month, where and in which months), and each channel's creative:
  * how tired it is, and whether it is refreshed in the coming month.
  */
+import { TableScroll } from '../../components/TableScroll';
 import { MARKETING_CHANNELS, MARKETING_TARGETS, marketingConfig, type ControlMode, type MarketingChannel, type MarketingTarget } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, MarketingView } from '@denovo/sim';
 import { Button, Checkbox, Figure, Figures, Panel, SegmentedControl, Select, TextField, cx, formatMoney } from '@denovo/ui';
@@ -155,7 +156,7 @@ function PlannerEditor({ decisions, network }: { readonly decisions: DecisionsVi
         {lines.length === 0 ? (
           <p className={table.note}>No line is set. Add one, or start from the simple settings: each channel of the emphasis, aimed at what it suits best, at its share of the budget.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -220,7 +221,7 @@ function PlannerEditor({ decisions, network }: { readonly decisions: DecisionsVi
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         {lines.length > 0 ? <p className={table.note}>
           {`These lines come to ${formatMoney(monthly)} a month, ${formatMoney(monthly * 12)} a year${assets > 0 ? `, ${share((monthly * 12) / assets, 2)} of today’s assets` : ''}. A line runs in its months alone, so a campaign is a line with a first and a last month. Dollars are at each month’s prices; a channel’s price in a market rises as every bank spends more there.`}
@@ -277,7 +278,7 @@ function CampaignsEditor({ view, decisions }: { readonly view: MarketingView; re
       <ModeControl saved={who.saved} area="marketing" value={who.mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       <RuleStatus>{who.mode === 'delegated' && who.inForce ? (policy.refreshes.length > 0 ? `For the coming month the head of marketing refreshes ${policy.refreshes.map((c) => (MARKETING_CHANNEL_NAMES[c] ?? c).toLowerCase()).join(', ')}.` : 'No channel’s creative is tired enough for the head of marketing to refresh it in the coming month.') : null}</RuleStatus>
       <Panel title="Each channel’s creative" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -328,7 +329,7 @@ function CampaignsEditor({ view, decisions }: { readonly view: MarketingView; re
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           {`Creative tires: what a channel brings falls ${share(marketingConfig.fatigue.perMonth)} a month it runs unrefreshed, to ${share(marketingConfig.fatigue.least)} of fresh. A refresh costs about ${formatMoney(cost)} at today’s prices and runs fresh from the coming month. What is still working is spend carried over from the months before, which fades by each channel’s carryover.`}
         </p>

@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import type { PeerFigure, RunsView } from '@denovo/sim';
 import { DataTable, Figure, Figures, Panel, formatMoney, formatNumber, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
 import { useMemo } from 'react';
@@ -112,7 +113,7 @@ export function PeersScreen() {
         </Figures>
       </Panel>
       <Panel title="Where you stand" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={table.table}>
             <thead>
               <tr>
@@ -148,7 +149,7 @@ export function PeersScreen() {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       <p className={table.muted}>
         Peers are the banks whose assets put them in the same size group today; a bank that grows moves up a group. A quarter of them are below the lower quarter and a quarter above the upper one. Their figures are their latest twelve months; yours are the months

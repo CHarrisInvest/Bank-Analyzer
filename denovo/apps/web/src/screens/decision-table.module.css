@@ -156,6 +156,13 @@
   align-items: end;
 }
 
+/* A list to choose from and the button that adds what is chosen: each as wide as its words. */
+.addCounty {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+
 .orderForm .fill {
   width: 100%;
   min-width: 0;

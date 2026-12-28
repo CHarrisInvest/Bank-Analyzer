@@ -245,8 +245,9 @@ export function Shell() {
       <Dialog
         open={held !== null}
         onOpenChange={(open) => (open ? undefined : setHeld(null))}
-        title="Changes on this screen are not in force"
-        description={`${pendingDraft ? `Select ${pendingDraft} to put them in force. ` : ''}Continuing now plays ${monthName(shell.month)} without them.`}
+        // An order may still have been on its way as Continue was pressed: once the engine has taken it, nothing is left out.
+        title={pendingDraft ? 'Changes on this screen are not in force' : 'Your changes are in force'}
+        description={pendingDraft ? `Select ${pendingDraft} to put them in force. Continuing now plays ${monthName(shell.month)} without them.` : `The bank has taken them since you pressed Continue. Continuing now plays ${monthName(shell.month)} with them.`}
         width="narrow"
         footer={
           <>
@@ -257,10 +258,10 @@ export function Shell() {
                 if (request) void advance(request);
               }}
             >
-              Continue without them
+              {pendingDraft ? 'Continue without them' : 'Continue with them'}
             </Button>
             <Button variant="primary" onClick={() => setHeld(null)}>
-              Go back to the changes
+              {pendingDraft ? 'Go back to the changes' : 'Go back to the screen'}
             </Button>
           </>
         }

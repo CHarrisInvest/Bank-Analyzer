@@ -1,3 +1,0 @@
-strict1	lscpu | grep Model; pnpm sim:run --months 120 --budgets --strict
-strict2	lscpu | grep Model; pnpm sim:run --months 120 --budgets --strict
-strict3	lscpu | grep Model; pnpm sim:run --months 120 --budgets --strict

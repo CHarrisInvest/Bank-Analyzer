@@ -2,6 +2,7 @@ import { Button, Panel } from '@denovo/ui';
 import { useState } from 'react';
 import { companyText } from '../../business-words';
 import { askForecaster } from '../../engine/forecast-client';
+import { RATIO_NAMES } from '../../regulation';
 import { useGame } from '../../state/game';
 import { useProjection } from '../../state/use-ask';
 import { bridgeTables, indicationTables, pendingTables } from './record-tables';
@@ -76,7 +77,7 @@ export function Plan() {
                         title="Capital path"
                         rows={series.months.map((m) => ({
                           Month: m.month,
-                          'Binding bank': m.bank.binding.id,
+                          'Binding bank': RATIO_NAMES[m.bank.binding.id],
                           'Bank gap': m.bank.shortfall,
                           'Group gap': m.group?.shortfall,
                           Assets: m.assets,
@@ -108,7 +109,7 @@ export function Plan() {
                           </div>
                           <Facts
                             items={{
-                              'Binding bank': words(row.bank.binding.id),
+                              'Binding bank': RATIO_NAMES[row.bank.binding.id],
                               'Bank shortfall': cash(row.bank.shortfall),
                               'Group CET1': cash(row.groupCapital),
                               'Double leverage': pct(row.debt?.doubleLeverage),
@@ -122,10 +123,11 @@ export function Plan() {
                           </p>
                           <Grid
                             title="Capital constraints"
+                            wide={{ Ratio: 260 }}
                             rows={[row.bank, row.group].flatMap((g, i) =>
                               g
                                 ? g.constraints.map((x) => ({
-                                    Ratio: (i ? 'Group ' : 'Bank ') + x.id.toUpperCase(),
+                                    Ratio: `${i ? 'Group' : 'Bank'}: ${RATIO_NAMES[x.id]}`,
                                     Actual: x.ratio,
                                     Minimum: x.required,
                                     Unrestricted: x.unrestricted,

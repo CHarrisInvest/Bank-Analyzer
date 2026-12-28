@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import type { ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, LoanSalesView, MortgageSaleView, NoteSaleView, PoolSaleView } from '@denovo/sim';
 import { Checkbox, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatPercent, formatShareSet } from '@denovo/ui';
@@ -173,7 +174,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
         {offered.length === 0 ? (
           <p className={table.note}>The bank offers no mortgage that buyers take. Thirty-year and fifteen-year fixed mortgages, and FHA and VA mortgages, can be made to be sold: add them under Products.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -228,7 +229,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>What a buyer pays is a share of what is owed on a loan made today at the bank’s rate. The fee the bank takes on the loan comes into the gain when it is sold. A change applies to loans that close from the coming month.</p>
         <div className={table.noteBlock} onFocus={() => setTopic('mortgageForward')}>
@@ -267,7 +268,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
         {view.pools.length === 0 ? (
           <p className={table.note}>The bank has no paying loans to sell yet.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -322,7 +323,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>
           A pool sells for what its loans are worth at the rate new loans like them pay today, less what a buyer takes off for the trouble and for losses he expects beyond the ordinary. A sale is made once, when the month is played, at that month’s prices. Loans kept one by
@@ -349,7 +350,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
         {view.notes.length === 0 ? (
           <p className={table.note}>The bank has no loans 90 days late or written down. When it has, they can be sold here to a buyer of loans in default, for less than they should bring if the bank worked them out itself.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -399,7 +400,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>A buyer of loans in default pays {share(1 - market.noteDiscount)} of what they should still bring. What was owed beyond that is charged off against the allowance when they are sold.</p>
       </Panel>

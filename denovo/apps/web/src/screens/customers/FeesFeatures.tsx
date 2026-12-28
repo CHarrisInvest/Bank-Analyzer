@@ -3,6 +3,7 @@
  * family of checking accounts, from a preset or control by control, the digital features bought, who
  * decides them, and the floor on satisfaction a policy holds fees to.
  */
+import { TableScroll } from '../../components/TableScroll';
 import { FEE_WAIVERS, feesConfig, type ControlMode, type FeeAmount, type FeeControl, type FeeSchedule } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, DepositsView } from '@denovo/sim';
 import { Checkbox, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatNumber } from '@denovo/ui';
@@ -186,7 +187,7 @@ function Editor({ view, decisions }: { readonly view: DepositsView; readonly dec
           ) : undefined
         }
       >
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -231,7 +232,7 @@ function Editor({ view, decisions }: { readonly view: DepositsView; readonly dec
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           A fee level sets the whole schedule of a kind of checking account. Higher fees earn more on each account and cost customers: they are less satisfied, so more of those the bank has leave, and fewer new ones choose it. {feesConfig.presets.find((p) => p.id === feesConfig.market)?.name ?? 'Medium'} is what the market’s
           banks charge.
@@ -283,7 +284,7 @@ function Editor({ view, decisions }: { readonly view: DepositsView; readonly dec
       ) : null}
 
       <Panel title="Digital features" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -313,7 +314,7 @@ function Editor({ view, decisions }: { readonly view: DepositsView; readonly dec
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>Each feature is bought from a vendor for a fee a month and a fee for each of the bank’s digital users. What it adds to satisfaction reaches the score over months, at the pace scores move.</p>
       </Panel>
     </DecisionPage>

@@ -4,6 +4,7 @@
  * what they do; each back-office function bought or run in-house, and how well; who decides, and the
  * policy's refreshes and sourcing. The core's tier and a refresh named are the player's in every mode.
  */
+import { TableScroll } from '../../components/TableScroll';
 import { BACK_OFFICE_FUNCTIONS, PLATFORM_TIERS, PLATFORMS, SOURCINGS, type BackOfficeFunction, type ControlMode, type Platform, type PlatformTier, type Sourcing } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, OperationsView, TechnologyView } from '@denovo/sim';
 import { Checkbox, Field, Figure, Figures, Panel, Select, cx, formatMoney } from '@denovo/ui';
@@ -106,7 +107,7 @@ function TechnologyEditor({ view, operations, decisions }: { readonly view: Tech
       <RuleStatus>{status}</RuleStatus>
 
       <Panel title="The platforms" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -169,7 +170,7 @@ function TechnologyEditor({ view, operations, decisions }: { readonly view: Tech
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           A tier changed is converted over its months at the cost shown, capitalized and amortized; the odds of an outage are higher while it runs. A platform past five years costs more each year and fails more often until it is refreshed at its tier, for half a conversion, or converted. Each year’s fees are at the bank’s
           accounts, users and applications now.
@@ -177,7 +178,7 @@ function TechnologyEditor({ view, operations, decisions }: { readonly view: Tech
       </Panel>
 
       <Panel title="System upgrades" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -209,7 +210,7 @@ function TechnologyEditor({ view, operations, decisions }: { readonly view: Tech
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
 
       <Panel title="What the platforms and upgrades do">
@@ -298,7 +299,7 @@ function BackOfficeEditor({ view, decisions }: { readonly view: OperationsView; 
       </PolicyPanel>
       <RuleStatus>{status}</RuleStatus>
       <Panel title="The back office" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -345,7 +346,7 @@ function BackOfficeEditor({ view, decisions }: { readonly view: OperationsView; 
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           Run in-house, a function is people of the bank’s own, hired as staff are, and the tools beside them; bought, a vendor’s fee. A small bank does most of these less well than a vendor, which examiners read as weaker controls and which makes incidents likelier; a larger one can do them as well, for less.
         </p>

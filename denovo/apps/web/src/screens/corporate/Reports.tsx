@@ -65,7 +65,7 @@ export function Reports() {
 /** Rows a table shows whole: a year's months and some. A longer one scrolls. */
 const WHOLE = 24;
 /** Columns of names longer than most, in px. */
-const WIDE = { Company: 270, Business: 270, 'Balances in it': 310 };
+const WIDE = { Company: 270, Business: 270, 'Balances in it': 310, 'Accumulated other comprehensive income': 316, 'Net income for common stock': 233, 'Tangible book value per share': 233, 'Paid out of earnings': 170, 'Ratio since January': 166 };
 /** One table, whole where it is short, and with a word for the columns that stand past its edge. */
 function Shown({ title, rows, units, totals = [] }: ReportTable) {
   const box = useRef<HTMLElement>(null), [wide, setWide] = useState(false);
