@@ -14371,7 +14371,7 @@ Units A to F of row 36, judged against a checklist frozen before any result was 
 | Ranges shown | 141 of 600 years over 1.5% return (198), 5 over 4.2% margin (7), none under |
 | Strict game, this session's machine | Month 1,209 ms, quarter-end 1,924, **forecast 210 (150)**, preview 275, save 27.3 MB |
 | The same on three GitHub machines | Forecast 146, 141, 116 ms; all within every budget |
-| W13, the first part's commit against the joined version | TBD-W13 |
+| W13, the first part's commit against the joined version | Mean month 968 → 936 ms, slowest quarter-end 1,404 → 1,338, forecast 169 → 172, preview 199 → 197 |
 | Standard game | `a6683bd91722f854` / `51a5881f26086403` at 24 and 120 months, as before |
 | First joined version on GitHub | Run 52362854115, tree `d672d063`: 11,313 unit tests in 522 files and 409 browser tests, each once; 45 examples as before |
 | Joined version after the review | Run 52379070271, tree `06977a19`, before round 2: 11,354 unit tests in 525 files and 412 browser tests, each once; 45 examples as before |

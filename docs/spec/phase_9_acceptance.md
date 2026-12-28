@@ -7,7 +7,7 @@ Business Lines is built as 9.P1 asks, and the checks below pass on Linux, with t
 Three things are not met:
 
 1. **"Break-even curves match spec ranges" (23) does not hold for the phase as a whole.** On their own costs 13 lines break even inside their band. With the bank's common costs only a few do. [Table](#a2-break-even-against-the-ranges).
-2. **The strict forecast budget is missed on this session's machine:** 210 ms where 150 is allowed. Three machines of GitHub meet it with the same code. [Speed](#speed).
+2. **The strict forecast budget is missed on this session's machine:** 165 to 210 ms in seven runs where 150 is allowed. Three machines of GitHub meet it with the same code. [Speed](#speed).
 3. **Nothing here was seen on Windows Edge or on the owner's laptop.** [What only those machines can show](#c5-what-only-the-owners-machines-can-show).
 
 **The owner's answer**, 28 December 2026: "Handle questions as recommended". It covers these three and nothing else. Each is a row of the [decision register](OWNER_DECISIONS.md#phase-9-stage-36--acceptance):
@@ -63,7 +63,7 @@ On the first joined version 11,313 unit tests in 522 files and 409 browser tests
 | D1–D3 · six strategies and diagnostics | All commands exit 0; 60 years tie to the cent | Held but for the misses of [22 §5](#against-22-5) |
 | E1–E3 · the industry panel | One whole run, 7,200 months, reckoned again from its rows | All held gates met. Consolidation cannot be judged before Phase 10 |
 | S1 · strict budgets | The ten-year game, 15 samples a figure | Met on three GitHub machines, **missed here** (9.36.24) |
-| S2 · W13 | Three pairs, turn about, the first part's commit against the joined version | TBD-W13 |
+| S2 · W13 | Three pairs, turn about, the first part's commit against the joined version | Passed. Medians of three runs each in turn on this idle machine, 28 December, 21:47 UTC: mean month 968 → 936 ms, slowest quarter-end 1,404 → 1,338, forecast 169.4 → 171.7 (+1.3%), preview 198.7 → 197.1. Hash `51a5881f26086403` and 27.3 MB in all six. All six runs end 1 on the strict 150 ms alone, before as after |
 | S3 · the bank with nine lines | [Item 120](STATUS.md#open-items) and B-2; the long games of B4 | Over the budget of a month. For the owner |
 
 ## A. Every line of business
@@ -593,7 +593,7 @@ Under $100M, outside the gate, efficiency is over 5 points off in years 16 to 20
 | GitHub, Xeon 6975P-C | 662 | 918 | 116 | 132 | 27.3 | 0 |
 | The session machine of the first part, same commit | 665 | 959 | 122 | 141 | 27.3 | 0 |
 
-The hash after 120 months is `51a5881f26086403` on all five. Later the same day the forecast took 179 to 185 ms here. **The miss is of this machine, and the budget was not changed.** By the owner's word the final strict chain runs whole on one machine of GitHub, and this miss stands beside it (9.36.24).
+The hash after 120 months is `51a5881f26086403` on all five. Later the same day the forecast took 179 to 185 ms here by a harness, and 165 to 173 in the six runs of W13. **The miss is of this machine, and the budget was not changed.** By the owner's word the final strict chain runs whole on one machine of GitHub, and this miss stands beside it (9.36.24).
 
 **A faster engine was tried and not taken** (9.36.32). Seventeen files, every result the same to the last bit. On an idle machine three rounds turn about gave forecast medians of 184.8, 179.1 and 185.4 ms before and 191.0, 181.9 and 169.7 with it: no gain beyond the noise. The time is spread over some 1,500 functions, the largest of them 5%, and 150 ms is not in reach on this machine by such changes.
 
