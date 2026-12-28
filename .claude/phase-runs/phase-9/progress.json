@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1457,
+  "sequence": 1458,
   "lock": {
     "id": "ad86fbe3b4cae2a8c5beb094f23bbf0dea002f11b252d725bc5ca61954c7ab89",
     "started": "2026-12-28T14:40:55.727Z",
-    "heartbeat": "2026-12-28T15:34:41.113Z"
+    "heartbeat": "2026-12-28T15:35:02.813Z"
   },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "candidate": "53f00bdf846c3fc754cdce7c8500abec4afc2594",
@@ -11190,7 +11190,7 @@
     "stage": 36,
     "stageBase": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
     "lastApprovedStage": 35,
-    "status": "VERIFYING",
+    "status": "READY_TO_PUSH",
     "unit": "before the acceptance",
     "role": "coordinator",
     "completedUnits": [
@@ -11261,14 +11261,14 @@
       "Items 150 to 154 of STATUS, added by the first part of Stage 36. The acceptance itself, units A to F, is not begun and waits for the owner's word in a new session."
     ],
     "blockers": [],
-    "wholeStagePass": false,
-    "localGatesPass": false,
+    "wholeStagePass": true,
+    "localGatesPass": true,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "The final version (tree 53f00bdf846c3fc754cdce7c8500abec4afc2594: the tested tree 6b0cf530 with the records) stands staged in the main checkout. Save READY_TO_PUSH, commit once as \"Phase 9, Stage 36: Before the acceptance\", publish, watch the six checks, stop. Never begin the acceptance."
+    "nextAction": "Commit once as \"Phase 9, Stage 36: Before the acceptance\" on 2434a8d9, publish, watch the six checks, stop. wholeStagePass covers this first part alone: the acceptance, units A to F, is not begun and waits for the owner in a new session."
   },
-  "parent": "1932fe53e2ca3f7d94765adf6cec61e8eb6d60d1",
+  "parent": "528d7de7a72256ee75b443f9d4a332dfa3b00773",
   "event": "save",
-  "nonce": "13272136-694a-4197-a39c-928c1327449e",
-  "recordedAt": "2026-12-28T15:34:41.113Z"
+  "nonce": "c5f89db8-d0cc-47b9-92a3-6edde0861905",
+  "recordedAt": "2026-12-28T15:35:02.813Z"
 }
