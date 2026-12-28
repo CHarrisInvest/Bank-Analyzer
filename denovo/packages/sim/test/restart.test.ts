@@ -140,11 +140,11 @@ describe('a line stopped as its agreement ran out', () => {
     expect(at().status).toBe('effective');
   });
 
-  /** A business whose agreement ended as the month opened, stopped for it. */
-  async function ended(line: string) {
+  /** A business whose agreement ends in the month to be played, or ended some months before it, and which is stopped. */
+  async function ended(line: string, ago = 0) {
     const { s, engine } = await need(DESKS[line])(), copy = structuredClone(s), { id, terms } = need(copy.businesses.cases[0]);
     const agreement = need((terms.abl ?? terms.warehouse ?? terms.ndfi ?? terms.correspondent ?? terms.cards ?? terms.issuing ?? terms.trust ?? terms.wealth) as { expires: number } | undefined);
-    agreement.expires = copy.meta.monthIndex;
+    agreement.expires = copy.meta.monthIndex - ago;
     need(copy.businesses.cases[0]).status = 'suspended';
     return restartOf(engine, copy, id).stands;
   }
@@ -156,4 +156,27 @@ describe('a line stopped as its agreement ran out', () => {
     for (const [line, key] of [['agentCards', 'cardIssuer'], ['ownCards', 'cardProcessor'], ['trust', 'own'], ['privateBanking', 'own']] as const)
       expect(await ended(line), line).toEqual(expect.arrayContaining([expect.objectContaining({ what: 'expired', agreement: `b1.${key}`, signed: false })]));
   }, 60_000);
+  it('is told as due in the month it ends in, and not once that is played', async () => {
+    const due = async (line: string, ago: number) => need((await ended(line, ago)).find((stand) => stand.what === 'expired')).due ?? false;
+    for (const line of ['abl', 'agentCards', 'trust']) expect([await due(line, 0), await due(line, 1)], line).toEqual([true, false]);
+  }, 60_000);
+});
+
+it('a license is told as due in the month it runs out in, and not once that is played', () => {
+  const { s, engine } = company('agency'), one = need(s.businesses.cases[0]), ends = s.meta.monthIndex;
+  one.status = 'suspended';
+  const due = (expires: number) => { need(one.terms.agency).expires = expires; const stand = restartOf(engine, s, one.id).stands.find(({ what }) => what === 'license'); return stand && (stand.due ?? false); };
+  expect([due(ends + 1), due(ends), due(ends - 1)]).toEqual([undefined, true, false]);
+});
+
+it('a processor whose last statement is held is told that, and not that its agreement ends', async () => {
+  const { s, engine } = await need(DESKS['merchant'])(), HELD = 'Processor suspended. Reconcile or renew and request restart.';
+  engine.advanceMonth(s);
+  const { id } = need(s.businesses.cases.find((one) => one.terms.merchant)), carry = need(s.entityBooks?.services?.desks.find((one) => one.id === id)?.history.at(-1)?.merchant).carry, bars = () => need(engine.businesses(s).cases.find((one) => one.id === id)).standing.bars;
+  expect(need(s.businesses.cases.find((one) => one.id === id)).status).toBe('effective');
+  carry.held = true;
+  expect(bars()).toEqual([HELD]);
+  carry.held = false;
+  carry.expires = s.meta.monthIndex;
+  expect(bars()).toEqual(['processor expired']);
 });

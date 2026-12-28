@@ -45,7 +45,7 @@ test('a desk is handed over: the form says what becomes of its services, and eac
   const game = await openBusinesses(page, 'payments'), idOf = (line: string) => game.businesses.cases.find((one) => one.terms.line === line)?.id ?? 0, desk = await goToBusiness(page, game, 'treasury'), box = idOf('achOrigin'), sweep = idOf('sweep');
   expect([desk, box, sweep].every((id) => id > 0)).toBe(true);
   await orders(page).getByRole('button', { name: 'Hand it to an outside company', exact: true }).press('Enter');
-  await expect(orders(page)).toContainText('The services set up at this desk stop with it and never start again: each is to be closed. One that is not set up yet can go on with the outside company’s desk, once that is at work.');
+  await expect(orders(page)).toContainText('The services set up at this desk stop with it and never start again: each is to be closed. One that is not set up yet may go on with the outside company’s desk, or never open: its page says which once the month is played.');
   await plain(page);
   await look(page, 'handover-form');
   await orders(page).getByRole('button', { name: /^Order the handover in / }).press('Enter');

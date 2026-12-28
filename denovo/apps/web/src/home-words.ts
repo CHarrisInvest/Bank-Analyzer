@@ -65,8 +65,8 @@ export function waitingOf(view: BusinessesView, owing?: Owing): { readonly answe
     for (const { what, month } of waitsOf(view, c, view.month, judged, false)) {
       // It opens in that month only once it is renewed.
       if (renews && what === businessesUi.next.opening) continue;
-      // The last month of an agreement or a license is the player's to act in.
-      if (month === null || ENDING.includes(what)) answers.push({ ...about, what, ...(what === money && c.entity?.asked ? { money: c.entity.asked.what } : {}) });
+      // The last month of an agreement or a license is the player's to act in, unless its closing is signed.
+      if (month === null || (ENDING.includes(what) && c.pending !== 'runoff')) answers.push({ ...about, what, ...(what === money && c.entity?.asked ? { money: c.entity.asked.what } : {}) });
       else if (!c.pending || month > view.month) dates.push({ ...about, what, month });
     }
   }
@@ -83,9 +83,11 @@ export interface AlertLine {
   /** The page of the business where the answer is given. */
   readonly link: { readonly to: string; readonly name: string } | null;
 }
-/** The news of a service that stopped with its business names the one it waits for; where that never comes back to it, it says so. */
-function saidOf(alert: NamedAlert, c: BusinessesView['cases'][number] | undefined): string {
-  const says = alertText(alert), closed = c && leftAs(c) ? c.standing.bars.find((bar) => lineClosed(bar) !== null) : undefined, needs = /Requires active \w+/.exec(alert.policy ?? '')?.[0];
+/** The business a piece of news is of, by its number. */
+const aboutOf = (alert: NamedAlert): number | undefined => { const id = alert.kind === 'organization' ? /^[A-Za-z_]+ #(\d+) /.exec(alert.policy ?? '')?.[1] : undefined; return id === undefined ? undefined : Number(id); };
+/** The news of a service that stopped with its business names the one it waits for; where that never comes back to it, it says so. The view is asked for only where the news names one. */
+export function saidOf(alert: NamedAlert, view: () => BusinessesView | null): string {
+  const says = alertText(alert), needs = /Requires active \w+/.exec(alert.policy ?? '')?.[0], c = needs ? view()?.cases.find((one) => one.id === aboutOf(alert)) : undefined, closed = c && leftAs(c) ? c.standing.bars.find((bar) => lineClosed(bar) !== null) : undefined;
   return closed && needs ? says.replace(barText(needs), barText(closed)) : says;
 }
 const ORDER: readonly AlertKindOfNews[] = ['serious', 'answer', 'notice', 'news'];
@@ -94,9 +96,9 @@ export function alertLines(alerts: readonly NamedAlert[], view: BusinessesView |
   const waits = new Map((view ? waitingOf(view, owing).answers : []).map((one) => [one.id, one]));
   return alerts
     .map((alert): AlertLine => {
-      const id = alert.kind === 'organization' ? /^[A-Za-z_]+ #(\d+) /.exec(alert.policy ?? '')?.[1] : undefined, waiting = id === undefined ? undefined : waits.get(Number(id));
+      const id = aboutOf(alert), waiting = id === undefined ? undefined : waits.get(id);
       const kind = alert.severity === 'red' ? 'serious' : waiting ? 'answer' : alert.kind === 'organization' && tell(alert.policy ?? '').about !== null ? 'news' : 'notice';
-      return { kind, says: saidOf(alert, view?.cases.find((one) => one.id === Number(id))), link: waiting ? { to: waiting.link, name: waiting.name } : null };
+      return { kind, says: saidOf(alert, () => view), link: waiting ? { to: waiting.link, name: waiting.name } : null };
     })
     .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
 }

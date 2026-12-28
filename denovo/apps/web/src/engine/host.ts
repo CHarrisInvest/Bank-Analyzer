@@ -1,5 +1,5 @@
 import {review,briefing,boardOf} from './corporate';
-import { answerKey, billsWait, waitingOf } from '../home-words';
+import { answerKey, billsWait, saidOf, waitingOf } from '../home-words';
 /**
  * The engine behind `EngineApi`: holds the game and answers the UI. It runs in a worker in the
  * app and directly in tests.
@@ -351,6 +351,8 @@ export function createHost(options: HostOptions): EngineApi & {
       const cents = 100;
       const point = (s: MonthSummary): RecapPoint => ({ totalAssets: s.totalAssets / cents, loans: s.loans / cents, deposits: s.deposits / cents, equity: s.equity / cents, leverageRatio: s.leverageRatio });
       const come = recap.turns.at(-1)?.answers ?? [];
+      let seen: ReturnType<typeof engine.businesses> | null = null;
+      const view = () => (seen ??= engine.businesses(current));
       const result: RecapView = {
         months: recap.turns.length,
         from: monthOf(first),
@@ -359,7 +361,7 @@ export function createHost(options: HostOptions): EngineApi & {
         netIncome: recap.turns.reduce((total, turn) => total + turn.summary.netIncome, 0) / cents,
         start: recap.start ? point(recap.start) : null,
         end: point(recap.end),
-        alerts: recap.turns.flatMap((turn) => named(turn.alerts).map((a) => ({ ...a, ...(a.amount === undefined ? {} : { amount: a.amount / cents }), when: monthOf(a.month) }))),
+        alerts: recap.turns.flatMap((turn) => named(turn.alerts).map((a) => { const told = { ...a, ...(a.amount === undefined ? {} : { amount: a.amount / cents }) }; return { ...told, when: monthOf(a.month), says: saidOf(told, view) }; })),
         automatedChanges: recap.automatedChanges,
         answers: come.length > 0 ? waiting(current).filter((one) => come.includes(answerKey(one))) : [],
       };

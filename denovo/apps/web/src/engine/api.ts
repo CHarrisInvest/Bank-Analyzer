@@ -179,8 +179,8 @@ export interface RecapView {
   /** The month end before the run; null when the run began at opening. */
   readonly start: RecapPoint | null;
   readonly end: RecapPoint;
-  /** Every alert of the run, oldest first, each with the month it was raised in. */
-  readonly alerts: readonly (NamedAlert & { readonly when: MonthRef })[];
+  /** Every alert of the run, oldest first, each with the month it was raised in and what Home says of it. */
+  readonly alerts: readonly (NamedAlert & { readonly when: MonthRef; readonly says: string })[];
   readonly automatedChanges: number;
   /** What came to need the player's answer in the last month of the run, where that stop was chosen. */
   readonly answers: readonly Waiting[];

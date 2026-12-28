@@ -228,7 +228,7 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
   // The bank never comes to own a purchase, so none of the rest is still to come.
   if (isPurchase(c)) return [allowed(), row('Funded', false, words.purchase.funded), row('Staffed', false, words.purchase.staffed), row('Working', false, words.purchase.working), row('Room for more', false, words.purchase.room)];
   // A service goes with the desk it worked at, whatever that one's people still do; a proposal of one comes to nothing.
-  if (left === 'left') return [allowed(), funded(), row('Staffed', false, words.left.gone), row('Working', false, words.left.gone), row('Room for more', false, 'It takes nothing new.')];
+  if (left === 'left') return [allowed(), standing.opened ? funded() : row('Funded', false, words.never.gone), row('Staffed', false, words.left.gone), row('Working', false, words.left.gone), row('Room for more', false, 'It takes nothing new.')];
   if (left === 'never') return [row('Allowed', false, stageOf(c).says), ...(['Funded', 'Staffed', 'Working', 'Room for more'] as const).map((asks) => row(asks, false, words.never.gone))];
   const before = [allowed(), funded(), staffed(), working()];
   const room = (): AnswerRow => {

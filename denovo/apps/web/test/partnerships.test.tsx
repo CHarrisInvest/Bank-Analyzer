@@ -60,6 +60,8 @@ describe('an agreement in every state it can be in', () => {
     ['an agreement nothing renews', { renewal: none }, partnershipsUi.renewals.again],
     ['a program in the month it ends', { kind: 'program', subject: 'payroll', until: 34, atEnd: 'leaves', again: null, renewal: { ...none, how: 'atEnd' } }, 'It ends this month, unless it is renewed. Its accounts then leave the bank'],
     ['cover against storms', { kind: 'stormCover', until: 46, atEnd: 'uncovered', earned: null, failure: 'own', renewal: { ...none, how: 'newCover' }, cover: { retention: 200_000_000, limit: 500_000_000, premium: 9_000_000 } }, 'It bears what a storm costs over $2.00M, up to $5.00M more, for $90,000 a year'],
+    ['cover against storms in the month it ends, which is bought anew and never renewed', { kind: 'stormCover', until: 34, atEnd: 'uncovered', earned: null, failure: 'own', renewal: { ...none, how: 'newCover' } }, `It ends this month. ${partnershipsUi.ends.uncovered}`],
+    ['cover against storms, of an insurer that winds down', { kind: 'stormCover', stage: 'ending', until: 46, atEnd: 'uncovered', earned: null, failure: 'own', renewal: { ...none, how: 'newCover' } }, `It ends in May 2030. ${partnershipsUi.ends.uncovered}`],
     ['a license', { until: null, atEnd: null, license: 100, renewal: none }, 'whose license runs to November 2034.'],
     ['a partner who sends loans', { kind: 'lender', business: null, line: null, subject: 'Auto loans', until: null, atEnd: null, again: null, share: { of: 'loans', part: 0.0225 }, renewal: none, failure: 'none', earned: { basis: 'lent', last: 12_000_000, year: null, total: 80_000_000 } }, '$120,000 was lent through it in the last month, and $800,000 since it began.'],
   ])('%s', (_, change, says) => {

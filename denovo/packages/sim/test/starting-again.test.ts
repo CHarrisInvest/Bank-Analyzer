@@ -231,6 +231,22 @@ describe('the services of a desk that is handed over, or closed', () => {
     reloaded(s);
   });
 
+  it.each(['closed', 'withdrawn'] as const)('one never set up and %s stays with the desk it was proposed under, and not with the next', (how) => {
+    const s = engine.load(start), old = open(s, 'treasury');
+    b.play(s, 2);
+    const way = propose(s, 'lockbox');
+    b.play(s);
+    if (how === 'closed') while (b.caseOf(s, way).status !== 'effective') b.play(s);
+    b.sign(s, b.act(s, how === 'closed' ? 'runoff' : 'cancel', way));
+    b.play(s);
+    expect([standingOf(s, way).host, standingOf(s, way).finished]).toEqual([old, true]);
+    const next = handOver(s, old);
+    b.play(s);
+    setUp(s, next);
+    expect(hosts(s)).toEqual([null, old, null]);
+    reloaded(s);
+  });
+
   it('a proposal never opens where the business above it was closed: it is withdrawn, and nothing else is open to it', () => {
     const s = engine.load(start), desk = open(s, 'treasury');
     b.play(s, 2);

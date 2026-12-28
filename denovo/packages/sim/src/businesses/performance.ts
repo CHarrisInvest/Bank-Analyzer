@@ -42,7 +42,10 @@ export interface PerformanceRow {
   readonly line: string | null;
   /** The business it is, by its number; null where it is none, or several. */
   readonly business: number | null;
-  /** Which of all the bank has set up in its line that one is, the first of them 1; null where it is none, or several. */
+  /**
+   * Which of all the bank has proposed in its line that one is, the first of them 1; null where it is none, or several. Every proposal counts, one
+   * withdrawn or refused as well: a filing alone gives a row, and so a place is given with the proposal, never changes and is no other's.
+   */
   readonly rank: number | null;
   /** What it is of that business, where it is not its own books: the bank's side of a processor's charge, what sending it customers cost, its filing. */
   readonly part: 'affiliate' | 'referrals' | 'filing' | null;
@@ -129,7 +132,7 @@ export function describer({ catalog: c }: EngineParts, s: GameState, cut: Perfor
   const segments = new Set<string>([...c.loans.map((product) => product.segment), ...c.depositSegments.map((segment) => segment.id)]);
   const lineKind = (line: string): PerformanceKind => (profiles.has(line) ? 'business' : line === 'parent' ? 'company' : line === 'shared' ? 'shared' : UNASSIGNED.includes(line) ? 'unassigned' : 'book');
   const none = { line: null, business: null, rank: null, part: null, entity: null, since: null, counterparty: null };
-  const ranked = (id: number) => ({ business: id, rank: s.businesses.cases.filter((one) => one.id <= id && one.terms.line === caseOf(id)?.terms.line && openingPaid(s, one)).length });
+  const ranked = (id: number) => ({ business: id, rank: s.businesses.cases.filter((one) => one.id <= id && one.terms.line === caseOf(id)?.terms.line).length });
   return (key: string): Omit<PerformanceRow, 'key' | 'figures' | 'either' | 'seen' | 'first' | 'months'> => {
     if (key === 'eliminations') return { ...none, kind: 'eliminated' };
     if (cut === 'entity') return { ...none, kind: 'company', entity: Number(key), ...companies.find((one) => one.entity === Number(key)) };

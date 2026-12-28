@@ -101,7 +101,7 @@ function Offer({ business, onSigned }: FormProps) {
   );
 }
 
-function Handover({ business, open, onSigned, services }: FormProps & { /** Whether other lines work through it. */ readonly services: boolean }) {
+export function Handover({ business, open, onSigned, services }: FormProps & { /** Whether other lines work through it. */ readonly services: boolean }) {
   const month = useGame((s) => s.shell?.month);
   const [changes, setChanges] = useState<Changes>({});
   const [told, setTold] = useState<LaunchField | null>(null);

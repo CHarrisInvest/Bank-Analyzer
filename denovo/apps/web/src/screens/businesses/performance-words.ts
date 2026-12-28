@@ -46,7 +46,7 @@ export function rowName(row: PerformanceRow, { cut, companies }: Pick<Performanc
   }
 }
 const ORDER = ['First', 'Second', 'Third'];
-/** Every row's name. A line entered again after it was closed is two businesses of one name: they are told apart by which of all the bank had in it each is, before the name, since a list cuts a long one at its end. */
+/** Every row's name. A line proposed again is two businesses of one name: they are told apart by which of all the bank proposed in it each is, before the name, since a list cuts a long one at its end. */
 export function rowNames(view: Pick<PerformanceView, 'cut' | 'companies' | 'rows'>, now: MonthRef): string[] {
   const names = view.rows.map((row) => rowName(row, view, now));
   return names.map((name, i) => {

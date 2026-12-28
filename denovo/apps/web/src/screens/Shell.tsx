@@ -342,7 +342,7 @@ export function Shell() {
                   {recap.alerts.map((a, i) => (
                     <li key={i}>
                       <span className={styles.recapWhen}>{monthShort(a.when)}</span>
-                      {alertText(a)}
+                      {a.says}
                     </li>
                   ))}
                 </ul>

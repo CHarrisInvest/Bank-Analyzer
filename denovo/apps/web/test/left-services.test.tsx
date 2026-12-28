@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { companyBench, need } from '../../../packages/sim/bin/company-lines';
 import { exposure } from '../../../packages/sim/src/businesses/powers';
 import { stopOf } from '../src/business-words';
+import { createHost } from '../src/engine/host';
 import { monthOfGame } from '../src/game-months';
 import { alertLines, waitingOf } from '../src/home-words';
 import { stateText, stopsOfStep } from '../src/screens/businesses/add-on-words';
@@ -66,11 +67,15 @@ describe.each([['treasury', 'lockbox', 'achOrigin', 'Treasury management'], ['tr
   it('go their ways as it is handed over: each page says what the game then does', () => {
     const { s, desk, kept, way } = begin(line, here, coming), next = s.businesses.next;
     b.sign(s, { business: { action: 'convert', id: desk, month: at(s), ...handoverOf(need(need(engine.ordersOpen(s, desk)).handover)) } });
+    const host = createHost({ checkInvariants: false });
+    expect(host.loadGame(engine.save(s, '2026-12-27T00:00:00.000Z')).ok).toBe(true);
     b.play(s);
     leftBehind(s, kept);
     // The news of the month it stopped in names what never comes back to it, and leads to where it is closed.
-    const news = s.alerts.filter((one: Alert) => one.policy?.startsWith(`${here} #`));
-    expect(alertLines(news, engine.businesses(s)).map((one) => one.says)).toEqual([expect.stringContaining(`It works through ${name}, which the bank has closed or handed over.`)]);
+    const news = s.alerts.filter((one: Alert) => one.policy?.startsWith(`${here} #`)), told = alertLines(news, engine.businesses(s)).map((one) => one.says);
+    expect(told).toEqual([expect.stringContaining(`It works through ${name}, which the bank has closed or handed over.`)]);
+    // What is told of the months played has it in the same words.
+    expect(host.advance({ target: { months: 1 }, stopOn: [] }).recap.alerts.filter((one) => one.policy?.startsWith(`${here} #`)).map((one) => one.says)).toEqual(told);
     // The one on its way may open once the next desk is at work, and not before.
     const opens = need(b.caseOf(s, way).earliest), { view, c } = read(s, way), wait = businessesUi.awaits.opening.replace('{line}', name);
     expect([leftAs(c), nextOf(c, at(s)), stateText(step(s, coming), nowOf(s))]).toEqual([null, { what: wait, month: opens }, `It is on its way, and starts in ${monthOfGame(opens)} at the earliest.`]);
@@ -138,6 +143,24 @@ it('one approved and not paid for says that it is not set up, and starts at the 
   expect(stageOf(read(s, way).c)).toEqual(businessesUi.unopened);
 });
 
+it('one approved and not paid for that is left behind says that it is never set up, and so does one that was closed', () => {
+  const s = b.opening(), desk = setUp(s, propose(s, 'trust'));
+  setUp(s, propose(s, 'custody'));
+  const [way, other] = [propose(s, 'institutional'), propose(s, 'estate')];
+  while ([way, other].some((id) => b.caseOf(s, id).status !== 'effective')) b.play(s);
+  b.sign(s, b.act(s, 'runoff', other));
+  b.play(s);
+  // Nothing of it stays with the department, and its page does not wait for that.
+  expect([stageOf(read(s, other).c), home(s, other)]).toEqual([businessesUi.finished, [[], []]]);
+  b.sign(s, { business: { action: 'convert', id: desk, month: at(s), ...handoverOf(need(need(engine.ordersOpen(s, desk)).handover)) } });
+  b.play(s);
+  const { view, c } = read(s, way);
+  expect([leftAs(c), stageOf(c).says]).toEqual(['left', businessesUi.left.says]);
+  expect(answersOf(view, c).slice(0, 2)).toEqual([{ asks: 'Allowed', answer: 'No', why: 'It is stopped, and cannot be started again.' }, { asks: 'Funded', answer: 'No', why: businessesUi.never.gone }]);
+  expect(said(s, way)).not.toMatch(/has not been paid|yet/);
+  expect(stageOf(read(s, other).c)).toEqual(businessesUi.finished);
+}, 60_000);
+
 it('Home tells of an approval in its last month once: to be renewed, and not that it may open', () => {
   const s = b.opening(), desk = setUp(s, propose(s, 'treasury'));
   expect(desk).toBeGreaterThan(0);
@@ -172,6 +195,10 @@ describe('the last month of an agreement', () => {
     b.play(renewed);
     expect(b.caseOf(renewed, id).status).toBe(stops ? 'suspended' : 'effective');
     expect(stops).toBe(line === 'merchant');
+    // Its closing signed in that month, nothing of the agreement is the player's to act in any more.
+    const closing = engine.load(engine.save(s));
+    b.sign(closing, b.act(closing, 'runoff', id));
+    expect(home(closing, id)).toEqual([[], []]);
     b.play(s);
     expect([b.caseOf(s, id).status, nextOf(read(s, id).c, at(s))]).toEqual(['suspended', { what: 'Its agreement ran out', month: null }]);
     expect(agreement(s, id)).toContain(`It has ended. It ran out in ${monthOfGame(ends)}.`);
