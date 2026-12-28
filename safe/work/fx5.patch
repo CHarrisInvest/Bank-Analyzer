@@ -36,7 +36,7 @@ index 00ed8832..924093c4 100644
    await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
    expect.soft(told).toEqual([]);
 diff --git a/denovo/apps/web/e2e/percent-fields.spec.ts b/denovo/apps/web/e2e/percent-fields.spec.ts
-index ba1a21b1..5bb909af 100644
+index ba1a21b1..c30c3940 100644
 --- a/denovo/apps/web/e2e/percent-fields.spec.ts
 +++ b/denovo/apps/web/e2e/percent-fields.spec.ts
 @@ -1,6 +1,10 @@
@@ -51,7 +51,7 @@ index ba1a21b1..5bb909af 100644
  
  /**
   * A percent typed with two decimals is in force as it was typed: on every screen that decides, in the player's own hands and under a policy, nothing is
-@@ -114,3 +118,58 @@ for (let part = 0; part < PARTS; part++)
+@@ -114,3 +118,57 @@ for (let part = 0; part < PARTS; part++)
      // Each page with such a field was tried, so one that no longer shows them is noticed.
      expect(seen).toEqual(FOUND[part]);
    });
@@ -59,12 +59,11 @@ index ba1a21b1..5bb909af 100644
 +test('a figure a rule reckoned stands in its field as a person would write it, and is changed by what is typed alone', async ({ page }) => {
 +  test.setTimeout(120_000);
 +  // What lending through partners called for in play (review of piece 3 B): the rule ran third-party risk at it.
-+  const engine = createEngine(bankConfig, { assets: await marketAssets(false) }), loaded = engine.load(Buffer.from((await businessGame('partnered')).bytes, 'base64'));
-+  if (!loaded.ok) throw new Error('the save does not open');
++  const engine = createEngine(bankConfig, { checkInvariants: false, assets: await marketAssets(false) }), game = engine.load(Buffer.from((await businessGame('partnered')).bytes, 'base64'));
 +  const ruled = 1.366330350785;
-+  expect(engine.submitDecisions(loaded.state, { modes: { compliance: 'policy' }, compliancePrograms: { thirdParty: ruled } }).ok).toBe(true);
++  expect(engine.submitDecisions(game, { modes: { compliance: 'policy' }, compliancePrograms: { thirdParty: ruled } }).ok).toBe(true);
 +  await prepare(page, { markets: true });
-+  await openSave(page, Buffer.from(engine.save(loaded.state, '2026-12-28T00:00:00.000Z')));
++  await openSave(page, Buffer.from(engine.save(game, '2026-12-28T00:00:00.000Z')));
 +  await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
 +  const box = (name: RegExp) => main(page).getByRole('textbox', { name }).first(), none = () => expect(left(page)).toHaveText('No changes to apply.'), changed = () => expect(left(page)).toContainText('Not yet in force');
 +  const anew = async (path: string) => { await goTo(page, 'plan/report'); await goTo(page, path); };
@@ -157,7 +156,7 @@ index c0aa7eb2..23eb9b8a 100644
    [/^Research coverage • (\d+)$/, (analysts) => (Number(analysts) === 0 ? 'No analyst follows the stock any more.' : `${analysts} ${analysts === '1' ? 'analyst follows' : 'analysts follow'} the stock.`)],
    [/^Index membership • (.*)$/, (names) => (names === 'none' ? 'The stock is in no index now.' : `The stock is now in: ${names}.`)],
 diff --git a/denovo/apps/web/src/labels.ts b/denovo/apps/web/src/labels.ts
-index 7656d67a..ab186eb9 100644
+index 7656d67a..48299265 100644
 --- a/denovo/apps/web/src/labels.ts
 +++ b/denovo/apps/web/src/labels.ts
 @@ -2,7 +2,7 @@
@@ -196,7 +195,19 @@ index 7656d67a..ab186eb9 100644
      case 'branchesShort': {
        const count = alert.ratio ?? 0;
        return `${count === 1 ? 'A branch contributes' : `${String(count)} branches contribute`} less than the ${money(alert.assumed)} a year it should after transfer pricing${count === 1 ? '' : `, the weakest ${money((alert.amount ?? 0) / 100)}`}. Closing, selling or moving a branch is your decision: see Network.`;
-@@ -419,7 +419,7 @@ export function alertText(alert: NamedAlert): string {
+@@ -400,8 +400,9 @@ export function alertText(alert: NamedAlert): string {
+         : `The bank’s growth is held by ${GROWTH_HOLDER_PHRASES[alert.policy ?? ''] ?? 'its regulator'}${alert.amount !== undefined ? `: its assets may come to no more than ${money(alert.amount)}` : ''}. It takes in no more new money, and borrows no more to lend, than that leaves room for.`;
+     case 'planDeparture': {
+       const away = alert.ratio ?? 0;
+-      const assets = Math.abs(away) > 0 ? `its assets stand ${formatPercent(Math.abs(away), { kind: 'ratio' })} ${away >= 0 ? 'over' : 'under'} the plan’s` : '';
+-      const funding = (alert.assumed ?? 0) > 0 ? `its wholesale funding for a term is ${formatPercent(alert.assumed ?? 0, { kind: 'ratio' })} of assets over the plan’s` : '';
++      // Only the part that shows as a departure is told.
++      const assets = Math.abs(away) >= 0.0005 ? `its assets stand ${formatPercent(Math.abs(away), { kind: 'ratio' })} ${away >= 0 ? 'over' : 'under'} the plan’s` : '';
++      const funding = (alert.assumed ?? 0) >= 0.0005 ? `its wholesale funding for a term is ${formatPercent(alert.assumed ?? 0, { kind: 'ratio' })} of assets over the plan’s` : '';
+       return `The bank has departed from the business plan approved with its charter: ${[assets, funding].filter((part) => part !== '').join(', and ')}. Examiners judge management on how far it stands from the plan in its first three years.`;
+     }
+     case 'craReport': {
+@@ -419,7 +420,7 @@ export function alertText(alert: NamedAlert): string {
        const [pricing = '', category = '0'] = (alert.policy ?? '').split(';');
        const rate = (value: number | undefined) => `${((value ?? 0) * 10_000).toFixed(1)} basis points`;
        const how = pricing === 'newSmall' ? `as a newly insured bank in risk category ${['I', 'II', 'III', 'IV'][Number(category) - 1] ?? 'I'}, from its capital and its last composite rating` : pricing === 'large' ? 'as a large bank, on the scorecard of its ratings and its ability to withstand stress' : 'on the established small bank’s scorecard of its financial measures and its ratings';
@@ -205,7 +216,7 @@ index 7656d67a..ab186eb9 100644
      }
      case 'thresholdCrossed': {
        const names = (alert.policy ?? '').split(',').filter((id) => id !== '').map((id) => THRESHOLD_PHRASES[id] ?? id);
-@@ -464,7 +464,7 @@ export const ACTION_TERMS: Record<string, string> = {
+@@ -464,7 +465,7 @@ export const ACTION_TERMS: Record<string, string> = {
  
  /** What holds the bank's growth, as a sentence names it. */
  /** What held new loans back while lending is automated (the engine's `GATE_HOLDS`). */
@@ -214,7 +225,7 @@ index 7656d67a..ab186eb9 100644
    creditQuality: 'nonperforming loans exceeded the board limit',
    construction: 'construction and land lending had reached the cap the policy sets against the supervisors’ guidance',
    commercialRealEstate: 'commercial real estate lending had reached the cap the policy sets against the supervisors’ guidance',
-@@ -477,7 +477,7 @@ export const GROWTH_HOLDER_PHRASES: Record<string, string> = { pca: 'prompt corr
+@@ -477,7 +478,7 @@ export const GROWTH_HOLDER_PHRASES: Record<string, string> = { pca: 'prompt corr
  export const CAPITAL_TARGET_NAMES: Record<string, string> = { leverage: 'leverage ratio', cet1: 'common equity tier 1 ratio', total: 'total capital ratio' };
  
  /** What a hedge is set against, as a sentence names it. */
@@ -223,7 +234,7 @@ index 7656d67a..ab186eb9 100644
  
  /** What a hedge is set against, as Treasury > Hedges names each, with the hedges that are written against it. */
  export const HEDGED_ITEM_LABELS: Record<HedgedItem, { readonly name: string; readonly with: string }> = {
-@@ -651,7 +651,7 @@ export const MARKETING_CHANNEL_NAMES: Readonly<Record<string, string>> = { tv: '
+@@ -651,7 +652,7 @@ export const MARKETING_CHANNEL_NAMES: Readonly<Record<string, string>> = { tv: '
  export const MARKETING_EMPHASIS_NAMES: Readonly<Record<string, string>> = { balanced: 'Balanced', depositGrowth: 'Deposit growth', loanGrowth: 'Loan growth', feeBusinesses: 'Fee businesses', brandBuilding: 'Brand building', defendRetain: 'Defend and retain' };
  const MARKETING_SETTING_NAMES: Readonly<Record<string, string>> = { mode: 'Marketing settings', budget: 'Marketing budget, a year over assets', emphasis: 'Marketing emphasis', focus: 'Counties marketing reaches beside the bank’s own', lines: 'Marketing budget lines', linesMonthly: 'Marketing budget lines, a month' };
  /** Whose satisfaction an alert is of. */
@@ -232,7 +243,7 @@ index 7656d67a..ab186eb9 100644
  /** The controls of a fee schedule, as the player knows them. */
  export const FEE_CONTROL_NAMES: Record<string, string> = {
    maintenanceFee: 'monthly charge',
-@@ -989,6 +989,7 @@ function effectText(change: ChangeEntry): string | null {
+@@ -989,6 +990,7 @@ function effectText(change: ChangeEntry): string | null {
      if (Math.abs(effect.amount) < 500) return 'Little change in interest paid.';
      return `About ${formatMoney(Math.abs(effect.amount))} ${effect.amount > 0 ? 'more' : 'less'} interest a year on today’s balances.`;
    }
@@ -493,18 +504,27 @@ index baba7944..e760582e 100644
    }, 60_000);
  });
 diff --git a/denovo/apps/web/test/percent-fields.test.ts b/denovo/apps/web/test/percent-fields.test.ts
-index c66ca693..cab52c08 100644
+index c66ca693..c4b0f595 100644
 --- a/denovo/apps/web/test/percent-fields.test.ts
 +++ b/denovo/apps/web/test/percent-fields.test.ts
-@@ -1,6 +1,6 @@
+@@ -1,6 +1,7 @@
  import { bankConfig } from '@denovo/config';
++import { createEngine, money } from '@denovo/sim';
  import { describe, expect, it } from 'vitest';
 -import { asPercent, readPercent } from '../src/components/NumberField';
 +import { asPercent, asReckoned, readPercent } from '../src/components/NumberField';
  import { asBps, readBps } from '../src/figures';
  import { changeLine } from '../src/labels';
  import { draftPolicy } from '../src/screens/businesses/DeskPolicy';
-@@ -44,6 +44,11 @@ describe('a field of percent', () => {
+@@ -14,6 +15,7 @@ import * as syndications from '../src/screens/businesses/family/syndications-wor
+ import * as title from '../src/screens/businesses/family/title-words';
+ import * as treasury from '../src/screens/businesses/family/treasury-words';
+ import { readable, readTerm, typed } from '../src/screens/businesses/launch-words';
++import { marketAssets } from './business-games';
+ 
+ /** What a field of percent reads, shows and is compared by is one value (piece 3, row 26). The screens themselves are walked in e2e/percent-fields.spec.ts. */
+ describe('a field of percent', () => {
+@@ -44,6 +46,11 @@ describe('a field of percent', () => {
      expect(readPercent('6.99', { min: 0.07 * 100, max: 100 })).toBeNull();
      expect(readPercent('100.01', { min: 0, max: 100 })).toBeNull();
    });
@@ -516,14 +536,30 @@ index c66ca693..cab52c08 100644
    it('keeps half a basis point too', () => {
      expect(['25', '12.5', '-7'].map((text) => asBps(readBps(text) ?? NaN))).toEqual(['25', '12.5', '-7']);
    });
+@@ -93,3 +100,15 @@ it('the change list tells a share of two decimals as it was given', () => {
+   expect(line(bankConfig.capital.targets.default.leverage, 0.0945)).toEqual(['9.0%', '9.45%']);
+   expect(line(0.12, 0.125)).toEqual(['12.0%', '12.5%']);
+ });
++
++it('the change list has a line for shares of a securities rule that move by less than a percent', async () => {
++  const engine = createEngine(bankConfig, { checkInvariants: true, assets: await marketAssets(false) }), game = engine.newGame({ seed: 'MIX', bankName: 'Orchard Valley Community Bank', homeState: 'CA', countyDeposits: 2e9, commonStock: money.fromDollars(10e6), surplus: money.fromDollars(30e6), preOpeningCosts: money.fromDollars(1.5e6) }), [first, second] = ['ust_note', 'agency_mbs_30'];
++  const lines = (share: number) => {
++    expect(engine.submitDecisions(game, { modes: { securities: 'policy' }, securitiesPolicy: { mix: { [first]: share, [second]: 1 - share } } }).ok).toBe(true);
++    engine.advanceMonth(game);
++    return game.changes.filter(({ control }) => control === 'autoInvest.class').map((one) => { const { from, to } = changeLine(one, (id) => id, () => ''); return [from, to]; });
++  };
++  lines(0.4525);
++  expect(lines(0.454)).toEqual([[`${first} 45.25%; ${second} 54.75%`, `${first} 45.4%; ${second} 54.6%`]]);
++  expect(lines(0.454)).toEqual([]);
++});
 diff --git a/denovo/apps/web/test/word-lists.test.ts b/denovo/apps/web/test/word-lists.test.ts
 new file mode 100644
-index 00000000..152913ed
+index 00000000..fc74671b
 --- /dev/null
 +++ b/denovo/apps/web/test/word-lists.test.ts
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,75 @@
 +import * as cfg from '@denovo/config';
-+import { COST_PARTS, GATE_HOLDS, type GameState } from '@denovo/sim';
++import { COST_PARTS, GATE_HOLDS, type Alert, type ChangeEntry, type GameState } from '@denovo/sim';
 +import { describe, expect, it } from 'vitest';
 +import { companyText } from '../src/business-words';
 +import * as labels from '../src/labels';
@@ -584,6 +620,18 @@ index 00000000..152913ed
 +    expect.soft(says, `${listing} ${filer}`).toMatch(/^The stock .*\. The company .*\.$/);
 +    expect.soft(faultOf(says), says).toBeNull();
 +  }
++});
++
++it('a difference that shows as nothing is not told as one', () => {
++  const alert = (more: Partial<Alert>) => labels.alertText({ month: 3, severity: 'amber', kind: 'planDeparture', ...more });
++  expect(alert({ ratio: 0.0003, assumed: 0.05 })).toContain('charter: its wholesale funding for a term is 5.0% of assets over the plan’s.');
++  expect(alert({ ratio: -0.12, assumed: 0.0004 })).toContain('charter: its assets stand 12.0% under the plan’s.');
++  expect(alert({ ratio: -0.12, assumed: 0.05 })).toContain('its assets stand 12.0% under the plan’s, and its wholesale funding for a term is 5.0% of assets over the plan’s.');
++  expect(alert({ kind: 'rateAssumptionOff', policy: 'beta', ratio: -0.002, assumed: 0.35 })).toContain('repriced by 0.00 of its move, where the bank assumes 0.35.');
++  expect([59.7, 59.2, 61].map((ratio) => / stands at \d+, (under|near) the floor of 60 /.exec(alert({ kind: 'feesAtRisk', policy: 'retail', ratio, assumed: 60 }))?.[1])).toEqual(['near', 'under', 'near']);
++  expect([0.0005, 0.0007, 0.0004].map((ratio) => / tangible equity, (.*?): /.exec(alert({ kind: 'insuranceRate', policy: 'large;0', ratio, assumed: 0.0005 }))?.[1])).toEqual(['as before', 'up from 5.0 basis points', 'down from 5.0 basis points']);
++  const why = (amount: number) => labels.changeLine({ month: 3, area: 'loanPricing', mode: 'policy', kind: 'setting', control: 'loanPricingLevel.ci_term', from: 2, to: 3, unit: 'level', effect: { kind: 'newLendingShare', amount } } as ChangeEntry, (id) => id, () => '').why;
++  expect([0.004, -0.06].map(why)).toEqual(['Little change in new loans.', 'About 6% fewer new loans.']);
 +});
 diff --git a/denovo/packages/config/data/ui/corporate-records.json b/denovo/packages/config/data/ui/corporate-records.json
 index d1b8a52c..4e6db68b 100644

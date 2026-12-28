@@ -84,6 +84,19 @@ index 6613f6b5..cdfb5229 100644
          s.changes.push({month,area:'loanPricing',mode:a.policy.mode,kind:'action',control:'business.ownCards.terms',to:message,unit:'text'});
          s.businesses.events.push({month,id:d.id,message});
        }
+diff --git a/denovo/packages/sim/src/businesses/desk-terms.ts b/denovo/packages/sim/src/businesses/desk-terms.ts
+index 5ba41650..66b6a849 100644
+--- a/denovo/packages/sim/src/businesses/desk-terms.ts
++++ b/denovo/packages/sim/src/businesses/desk-terms.ts
+@@ -247,7 +247,7 @@ export function changeTerms(c: Catalog, s: GameState, ids: readonly number[], ch
+       one = { [key]: { month, id, policy: { ...terms, ...(pricing ? { price: pricing satisfies TitleCompanyPolicy['price'] } : {}) } } };
+       all = { ...patch, ...one };
+     } else {
+-      // Taken back or given away, it goes on with what is in force where nothing else is asked (26 §1).
++      // Given away, or taken by hand by itself, it has the terms it was set to where nothing else is asked, and a lean posture stays (`serviceHanded`).
+       const base = (mode ? serviceHanded(s, desk as NonNullable<typeof desk>, mode) : (desk as NonNullable<typeof desk>).policy);
+       const policy: ServicePolicy = { ...base, ...(pricing ? { pricing } : {}), ...(taken.includes('growth') ? { growth: Number(asked.growth) } : {}), ...(taken.includes('posture') && asked.posture ? { posture: asked.posture } : {}) };
+       one = { service: { month, lines: [{ id, policy }] } };
 diff --git a/denovo/packages/sim/src/businesses/issuing.ts b/denovo/packages/sim/src/businesses/issuing.ts
 index 5c6b9507..c17d1206 100644
 --- a/denovo/packages/sim/src/businesses/issuing.ts
@@ -781,3 +794,20 @@ index 09c18d22..e0e2a9d5 100644
 + const back=structuredClone(kept);play(kept);expect([box(kept).history.at(-1)?.rent,box(kept).own]).toEqual([q.rent*3,undefined]);
 + expect(engine.withdraw(back,{key:'treasury',action:'boxes',id:office}).ok).toBe(true);expect(engine.hash(back)).toBe(was);
  });
+diff --git a/denovo/packages/sim/test/terms-in-force.test.ts b/denovo/packages/sim/test/terms-in-force.test.ts
+index 926610dc..4717ae11 100644
+--- a/denovo/packages/sim/test/terms-in-force.test.ts
++++ b/denovo/packages/sim/test/terms-in-force.test.ts
+@@ -111,10 +111,10 @@ describe('what a change of terms is told to do', () => {
+     expect(need(asked.lines[0]).changes).toContainEqual({ what: 'growth', from: { set: 12, runs: 0 }, to: { set: 12, runs: 12 } });
+     b.sign(s, need(asked.patch));
+     expect(rowOf(s, id)).toMatchObject({ mode: 'manual', set: { growth: 12 }, inForce: { growth: 12 } });
+-    // Taken by hand and nothing else asked, it goes on with what was in force, and that is told.
++    // 28 December 2026: taken by hand by itself and nothing else asked, it takes on more again at the pace it was set to, as its page says it may (it was held at 0 until then), and that is told.
+     const t = engine.load(played('delegated', 'held'));
+     b.sign(t, need(engine.changeTerms(t, [id], { growth: { to: 12 } }).patch));
+-    expect(need(engine.changeTerms(t, [id], { mode: 'manual' }).lines[0]).changes).toContainEqual({ what: 'growth', from: { set: 12, runs: 0 }, to: { set: 0, runs: 0 } });
++    expect(need(engine.changeTerms(t, [id], { mode: 'manual' }).lines[0]).changes).toContainEqual({ what: 'growth', from: { set: 12, runs: 0 }, to: { set: 12, runs: 12 } });
+   });
+ });
+ 
