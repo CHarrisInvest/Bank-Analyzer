@@ -145,7 +145,7 @@ jobs:
     steps:
       - *checkout
       - uses: actions/download-artifact@v8
-        with: { run-id: '${{ needs.plan.outputs.relay }}', github-token: '${{ github.token }}', pattern: 'long-part*', merge-multiple: true, path: denovo/.relay }
+        with: { run-id: '${{ needs.plan.outputs.relay }}', github-token: '${{ github.token }}', pattern: 'long-panel', merge-multiple: true, path: denovo/.relay }
       - run: ls -la .relay && bash ../.github/suite/pack.sh .relay/*
   summary:
     if: always()
