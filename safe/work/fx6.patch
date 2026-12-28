@@ -1,0 +1,232 @@
+diff --git a/denovo/apps/web/e2e/focus-kept.spec.ts b/denovo/apps/web/e2e/focus-kept.spec.ts
+index 6aa893d7..169eb2c5 100644
+--- a/denovo/apps/web/e2e/focus-kept.spec.ts
++++ b/denovo/apps/web/e2e/focus-kept.spec.ts
+@@ -176,3 +176,55 @@ for (const size of SIZES) for (let part = 0; part < PARTS; part++)
+       await settled(page);
+     }
+   });
++
++/** Changes something of a page near the end of its controls and puts it in force with the mouse. Gives the line that has the focus then. */
++async function applied(page: Page, path: string): Promise<Locator> {
++  const line = discard(page).locator('xpath=preceding-sibling::p[1]');
++  expect(await change(page, 0, true), `${path} has something to change`).not.toBeNull();
++  await use(page, apply(page), WAYS[1]);
++  await expect(line, path).toHaveText('No changes to apply.');
++  await expect(line, path).toBeFocused();
++  return line;
++}
++/** How far down the page stands. */
++const down = (page: Page) => page.locator('main > div:last-child').evaluate((one) => Math.round(one.scrollTop));
++
++/** Pages on which a month, or a late answer of the engine, changes how tall the controls are. */
++const READ = ['treasury/funding', 'treasury/rate-risk', 'operations/staffing', 'operations/technology', 'delegation'];
++for (const [text, width, height] of [['100%', 1024, 768], ['125%', 1280, 800], ['200%', 1280, 800]] as const)
++  test(`a page that is read after a draft is applied stays where the reader has taken it, text at ${text}, ${String(width)} by ${String(height)}`, async ({ page }) => {
++    test.setTimeout(170_000);
++    await page.setViewportSize({ width, height });
++    await openBusinesses(page, 'partnered');
++    await textAt(page, text);
++    const stays = async (line: Locator, where: string) => {
++      const before = await down(page);
++      await expect(line, where).not.toBeInViewport();
++      return async () => {
++        await settled(page);
++        await expect.soft(line, where).not.toBeInViewport();
++        // The browser itself may follow what is read as what stands over it grows.
++        expect.soft(Math.abs((await down(page)) - before), `${where}: px the page moved`).toBeLessThan(150);
++      };
++    };
++    for (const path of READ) {
++      for (const way of ['the wheel', 'the keyboard']) {
++        await goTo(page, path);
++        const line = await applied(page, path);
++        await settled(page);
++        if (way === 'the wheel') { await page.mouse.move(width / 2, height / 2); await page.mouse.wheel(0, -900); } else for (let k = 0; k < 2; k++) await page.keyboard.press('PageUp');
++        await still(page);
++        const check = await stays(line, `${path}, a month after ${way}`);
++        const month = await page.getByRole('banner').innerText();
++        await page.keyboard.press('Control+Enter');
++        await expect(page.getByRole('banner')).not.toHaveText(month, { useInnerText: true, timeout: 15_000 });
++        await check();
++      }
++    }
++    // The engine answers a moment after the draft has gone, and the reader has gone on by then.
++    await goTo(page, 'treasury/rate-risk');
++    const line = await applied(page, 'treasury/rate-risk');
++    await page.mouse.wheel(0, -900);
++    await still(page);
++    await (await stays(line, 'a late answer'))();
++  });
+diff --git a/denovo/apps/web/src/components/DecisionPage.tsx b/denovo/apps/web/src/components/DecisionPage.tsx
+index 96342346..3b001e21 100644
+--- a/denovo/apps/web/src/components/DecisionPage.tsx
++++ b/denovo/apps/web/src/components/DecisionPage.tsx
+@@ -39,6 +39,9 @@ const HORIZONS = [
+   { value: '5', label: '5 years' },
+ ];
+ 
++/** What a player does with a page, or to its window. */
++const ACTS = ['keydown', 'pointerdown', 'wheel', 'resize'] as const;
++
+ /** A change in a ratio, in percentage points. */
+ const points = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value * 100).toFixed(2)} pts`;
+ 
+@@ -71,18 +74,31 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
+   useLayoutEffect(() => {
+     if (!dirty && actions.current?.contains(document.activeElement)) left.current?.focus({ preventScroll: true });
+   }, [dirty]);
+-  // On a narrow page, or with larger text, the bar is held nowhere. What goes from over it with the draft, or once the engine has answered, may take the line out of the window: it is brought back while it has the focus.
++  // On a narrow page, or with larger text, the bar is held nowhere. What goes from over it with the draft, or once the engine has answered, may take the line out of the window.
++  // It is brought back only where the player pressed a button of the bar with the line in sight and has done nothing since: a page someone reads is never moved under them.
+   useEffect(() => {
+-    const over = actions.current?.parentElement;
+-    if (!over || typeof ResizeObserver === 'undefined') return;
++    const bar = actions.current, over = bar?.parentElement, page = bar?.closest('main > *');
++    if (!bar || !over || !page || typeof ResizeObserver === 'undefined') return;
++    let waits = false;
++    const inSight = () => {
++      const at = left.current?.getBoundingClientRect(), seen = page.getBoundingClientRect();
++      return at !== undefined && at.top >= seen.top && at.bottom <= seen.bottom;
++    };
++    // The press itself comes before the click it makes, and the click before the draft goes.
++    const pressed = () => { waits = inSight(); }, acted = () => { waits = false; }, scrolled = () => { waits &&= inSight(); };
+     const observer = new ResizeObserver(() => {
+-      const line = left.current, page = line?.closest('main > *');
+-      if (!line || !page || document.activeElement !== line) return;
+-      const at = line.getBoundingClientRect(), seen = page.getBoundingClientRect();
+-      if (at.top < seen.top || at.bottom > seen.bottom) line.scrollIntoView({ block: 'nearest' });
++      if (waits && document.activeElement === left.current && !inSight()) left.current?.scrollIntoView({ block: 'nearest' });
+     });
+     observer.observe(over);
+-    return () => observer.disconnect();
++    bar.addEventListener('click', pressed);
++    page.addEventListener('scroll', scrolled);
++    for (const act of ACTS) window.addEventListener(act, acted, { capture: true, passive: true });
++    return () => {
++      observer.disconnect();
++      bar.removeEventListener('click', pressed);
++      page.removeEventListener('scroll', scrolled);
++      for (const act of ACTS) window.removeEventListener(act, acted, { capture: true });
++    };
+   }, []);
+   const view = closed || impact.pending ? null : impact.view;
+   const closure = view?.baseline.failure || view?.changed.failure;
+diff --git a/denovo/packages/ui/src/charts/axis-labels.ts b/denovo/packages/ui/src/charts/axis-labels.ts
+index 6baafdf9..5f562bec 100644
+--- a/denovo/packages/ui/src/charts/axis-labels.ts
++++ b/denovo/packages/ui/src/charts/axis-labels.ts
+@@ -2,7 +2,7 @@
+ 
+ export type Measure = (text: string) => number;
+ 
+-/** A text as it is to be measured: a chart draws every digit as wide as the widest, which the pen that measures does not. */
++/** A text as it is to be measured. A chart draws all digits equally wide, the pen that measures each at its own width. "8" comes near to a drawn digit but is a little narrower (15.3 px for 16.3 with text at 200%): the gap between two names takes up the rest. */
+ export const asDrawn = (text: string): string => text.replace(/\d/g, '8');
+ 
+ export interface AxisLabels {
+diff --git a/denovo/packages/ui/src/table/DataTable.tsx b/denovo/packages/ui/src/table/DataTable.tsx
+index 9f82b20b..8701b43a 100644
+--- a/denovo/packages/ui/src/table/DataTable.tsx
++++ b/denovo/packages/ui/src/table/DataTable.tsx
+@@ -108,6 +108,8 @@ export interface DataTableProps<T> {
+ }
+ 
+ const HEADER_ROW = -1;
++/** The keys that move the cell in use, and those held down with them. */
++const MOVES = /^(Arrow(Down|Up|Left|Right)|Page(Down|Up)|Home|End|Control|Meta|Shift|Alt)$/;
+ const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+ const widthOf = <T,>(column: DataColumn<T>, index: number) => column.width ?? (index === 0 ? 220 : column.kind === 'number' ? 112 : 180);
+ const NO_VALUE = '—';
+@@ -355,7 +357,13 @@ export function DataTable<T>({
+       }
+     };
+     focus();
+-    return () => cancelAnimationFrame(frame);
++    // A click, on this table or beside it, is no moving on.
++    const click = () => { wanted.current = null; };
++    window.addEventListener('pointerdown', click, true);
++    return () => {
++      cancelAnimationFrame(frame);
++      window.removeEventListener('pointerdown', click, true);
++    };
+   });
+ 
+   const toggleSort = (column: DataColumn<T>, add: boolean) => {
+@@ -397,6 +405,8 @@ export function DataTable<T>({
+     // A key acts on the cell that shows the focus; an arrow pressed while the cell before is still being drawn goes on from that one.
+     const row = Number(target.dataset.row), column = Number(target.dataset.column);
+     const { row: fromRow, column: fromColumn } = wanted.current ?? { row, column };
++    // Whoever does anything but move on stays where the focus is, and the list with them.
++    if (wanted.current && !MOVES.test(event.key)) moveTo(row, column);
+     switch (event.key) {
+       case 'ArrowDown':
+         moveTo(fromRow + 1, fromColumn);
+diff --git a/denovo/packages/ui/test/table-focus.test.tsx b/denovo/packages/ui/test/table-focus.test.tsx
+index 9d859fb2..08bf85ec 100644
+--- a/denovo/packages/ui/test/table-focus.test.tsx
++++ b/denovo/packages/ui/test/table-focus.test.tsx
+@@ -87,18 +87,14 @@ describe.each([['100%', 1], ['200%', 2]] as const)('a key in a table, with text
+     }
+   });
+ 
+-  it('waits for a row that is drawn late, through other drawings, and acts on the one with the focus until then', async () => {
+-    const chosen: string[] = [], writeText = vi.fn(() => Promise.resolve());
+-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+-    await open(5, { onSelect: (id) => chosen.push(id) });
++  it('waits for a row that is drawn late, through other drawings', async () => {
++    await open(5);
+     press('End', { ctrlKey: true });
+     expect(cell(299)).toBeNull();
+     for (let k = 0; k < 4; k++) { redraw(); await frames(3); }
+-    // The ring has not moved, so neither has what Enter opens and Ctrl+C copies.
+     expect(ring()).toBe('5, 0');
+-    press('Enter');
+-    press('c', { ctrlKey: true });
+-    expect([chosen, writeText.mock.calls]).toEqual([['r5'], [['Investor 5']]]);
++    // A key held down for the next one is no other wish.
++    press('Control', { ctrlKey: true });
+     for (const scroll of scrolls.splice(0)) scroll();
+     await vi.waitFor(() => expect(ring()).toBe('299, 1'));
+     // From where it arrived.
+@@ -133,6 +129,40 @@ describe.each([['100%', 1], ['200%', 2]] as const)('a key in a table, with text
+     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Elsewhere' }));
+   });
+ 
++  it.each([['Enter', false], [' ', false], ['c', true], ['x', false]] as const)('is given up where the player presses "%s" before its row is drawn: that acts on the row with the focus, and the next arrow goes on from there', async (key, ctrlKey) => {
++    const chosen: string[] = [], writeText = vi.fn(() => Promise.resolve());
++    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
++    await open(5, { onSelect: (id) => chosen.push(id) });
++    press('End', { ctrlKey: true });
++    await frames(2);
++    press(key, { ctrlKey });
++    expect([chosen, writeText.mock.calls]).toEqual([key === 'Enter' || key === ' ' ? ['r5'] : [], key === 'c' ? [['Investor 5']] : []]);
++    await frames(8);
++    // The list has gone back to the row.
++    for (const scroll of scrolls.splice(0).slice(-1)) scroll();
++    await frames(8);
++    expect(ring()).toBe('5, 0');
++    press('ArrowUp');
++    await vi.waitFor(() => expect(ring()).toBe('4, 0'));
++  });
++
++  it('is given up at a press of the pointer, on the row with the focus or on nothing at all', async () => {
++    await open(5);
++    press('End', { ctrlKey: true });
++    await frames(2);
++    cell(5)?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
++    press('ArrowUp');
++    await vi.waitFor(() => expect(ring()).toBe('4, 0'));
++    press('End', { ctrlKey: true });
++    await frames(2);
++    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
++    (document.activeElement as HTMLElement).blur();
++    for (const scroll of scrolls.splice(0)) scroll();
++    await vi.waitFor(() => expect(cell(299)).not.toBeNull());
++    await frames(8);
++    expect(ring()).toBe('BODY');
++  });
++
+   it('goes on from the cell asked for before it, where that is still to be drawn', async () => {
+     await open(5);
+     press('End', { ctrlKey: true });
