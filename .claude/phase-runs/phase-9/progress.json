@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1461,
+  "sequence": 1462,
   "lock": {
     "id": "ad86fbe3b4cae2a8c5beb094f23bbf0dea002f11b252d725bc5ca61954c7ab89",
     "started": "2026-12-28T14:40:55.727Z",
-    "heartbeat": "2026-12-28T15:36:07.475Z"
+    "heartbeat": "2026-12-28T16:00:26.234Z"
   },
   "base": "a1ee70886a06f92788ca44a8d407ffa0b2c9f844",
   "candidate": "53f00bdf846c3fc754cdce7c8500abec4afc2594",
@@ -8858,8 +8858,8 @@
     "ciCheck": null,
     "nextAction": "Commit a1ee7088 (first part of Stage 36) is on phase-9; its six checks are run 52327446330. When they pass: record the check, release the lease, stop. The acceptance, units A to F, waits for the owner in a new session; its commit is titled \"Phase 9, Stage 36 correction: ...\" and reconcile then closes the stage."
   },
-  "parent": "da98a9d8aa59e22bfe82cb3d9afcd10026eff295",
+  "parent": "ab16b552b08e767a72b0e67299adbfc6aee84185",
   "event": "heartbeat",
-  "nonce": "9b34deed-25f1-4dac-918a-9467cf7a7cd3",
-  "recordedAt": "2026-12-28T15:36:07.475Z"
+  "nonce": "180713b6-3162-42d1-95e7-2a5d265cbc61",
+  "recordedAt": "2026-12-28T16:00:26.234Z"
 }
