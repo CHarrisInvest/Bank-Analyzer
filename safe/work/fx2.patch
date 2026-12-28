@@ -109,6 +109,19 @@ index 7decba09..31b73ae9 100644
    const month = useGame((s) => s.shell?.month);
    const [changes, setChanges] = useState<Changes>({});
    const [told, setTold] = useState<LaunchField | null>(null);
+diff --git a/denovo/apps/web/src/screens/businesses/partnership-words.ts b/denovo/apps/web/src/screens/businesses/partnership-words.ts
+index 675f76ac..1f59061e 100644
+--- a/denovo/apps/web/src/screens/businesses/partnership-words.ts
++++ b/denovo/apps/web/src/screens/businesses/partnership-words.ts
+@@ -60,7 +60,7 @@ export function endText(row: AgreementRow, now: MonthRef): string {
+   if (until === null || atEnd === null) return kind === 'lender' ? words.ends.lender : license !== null ? words.ends.license.replace('{month}', monthNameAt(now, license)) : words.ends.business;
+   if (closes(row)) return words.ends.closing;
+   const { how, why, signed } = row.renewal, past = until < now.period && kind !== 'program';
+-  return `${past ? `It ended in ${monthNameAt(now, until)}.` : until > now.period ? `It ends in ${monthNameAt(now, until)}.` : how === 'none' || how === 'newCover' || (why !== null && signed === null) ? 'It ends this month.' : 'It ends this month, unless it is renewed.'} ${words.ends[atEnd]}`;
++  return `${past ? `It ended in ${monthNameAt(now, until)}.` : until > now.period ? `It ends in ${monthNameAt(now, until)}.` : how === 'none' || (why !== null && signed === null) ? 'It ends this month.' : 'It ends this month, unless it is renewed.'} ${words.ends[atEnd]}`;
+ }
+ /** Whether it can be renewed, and how; and where it cannot, what the bank can do instead. */
+ export function renewalText(row: AgreementRow): readonly string[] {
 diff --git a/denovo/apps/web/src/screens/businesses/performance-words.ts b/denovo/apps/web/src/screens/businesses/performance-words.ts
 index 2c574919..b654c209 100644
 --- a/denovo/apps/web/src/screens/businesses/performance-words.ts
@@ -262,10 +275,10 @@ index 0502ffce..73906d3c 100644
      expect(agreement(s, id)).toContain(`It has ended. It ran out in ${monthOfGame(ends)}.`);
 diff --git a/denovo/apps/web/test/line-names.test.ts b/denovo/apps/web/test/line-names.test.ts
 new file mode 100644
-index 00000000..abcb64e8
+index 00000000..dbb76f04
 --- /dev/null
 +++ b/denovo/apps/web/test/line-names.test.ts
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,78 @@
 +import { handoverOf, performanceUi } from '@denovo/config';
 +import type { GameState, MonthRef, PerformanceCut, PerformanceSpan } from '@denovo/sim';
 +import { expect, it } from 'vitest';
@@ -295,7 +308,8 @@ index 00000000..abcb64e8
 +      expect(new Set(names).size, `${label}: ${names.join(', ')}`).toBe(names.length);
 +      expect(lineTables(view, nowOf(s))[0]?.rows.map((row) => row.Line)).toEqual(names);
 +      for (const [i, { business, rank, part }] of view.rows.entries()) {
-+        if (business === null || !mine.includes(business)) continue;
++        // A company's own row is told by when it was formed.
++        if (business === null || !mine.includes(business) || cut === 'entity') continue;
 +        expect(rank, label).toBe(mine.indexOf(business) + 1);
 +        const name = names[i] ?? '', own = view.rows.filter((row) => row.line === line && row.part === part).length;
 +        if (part === null && cut === 'product') { expect(name, label).toBe(own > 1 ? `${ORDER[mine.indexOf(business)] ?? ''}: ${lineName(line)}` : lineName(line)); told.add(name); }
@@ -327,8 +341,8 @@ index 00000000..abcb64e8
 +  play();
 +  let last = setUp(propose());
 +  // Handed over the next one is proposed with the order; a line that cannot be is closed and proposed again.
-+  const handover = engine.ordersOpen(s, last)?.handover;
-+  if (handover) {
++  const open = engine.ordersOpen(s, last), handover = open?.handover;
++  if (handover && open.acts.some((act) => act.action === 'convert' && act.why === null)) {
 +    mine.push(s.businesses.next);
 +    b.sign(s, { business: { action: 'convert', id: last, month: at(s), ...handoverOf(handover) } });
 +    last = need(mine.at(-1));

@@ -596,6 +596,28 @@ index 00000000..c0aa7eb2
 +  }
 +  return null;
 +}
+diff --git a/denovo/apps/web/src/engine/corporate.ts b/denovo/apps/web/src/engine/corporate.ts
+index 72d51992..36b95cdf 100644
+--- a/denovo/apps/web/src/engine/corporate.ts
++++ b/denovo/apps/web/src/engine/corporate.ts
+@@ -120,9 +120,17 @@ export function review(engine: Engine, state: GameState, patch: DecisionPatch, n
+       market: path.trading?.at(-1),
+     };
+   }
++  /** One month of a path, by what a decision on capital turns on. */
++  const point = (path: Forecast, at: number) => {
++    const x = path.common?.find((one) => one?.month === at);
++    return x ? { cash: x.bankCash, capital: x.bankCet1, leverage: x.leverage, spare: x.downstream } : null;
++  };
++  const last = Math.max(...[base, changed].flatMap((path) => (path.common ?? []).flatMap((x) => (x ? [x.month] : []))));
+   return {
+     ...terms,
+     projection: {
++      /** Each month of both paths side by side; a path that ends earlier has nothing after that. */
++      path: (last >= state.meta.monthIndex ? Array.from({ length: last - state.meta.monthIndex + 1 }, (_, i) => state.meta.monthIndex + i) : []).map((month) => ({ month, applied: point(base, month), proposed: point(changed, month) })),
+       impact: impactBetween(base, changed),
+       applied: close(base),
+       proposed: close(changed),
 diff --git a/denovo/apps/web/src/figures.ts b/denovo/apps/web/src/figures.ts
 index acc1b1f3..d8423e57 100644
 --- a/denovo/apps/web/src/figures.ts
@@ -1555,6 +1577,42 @@ index 9ad10aaf..bafb4663 100644
      return row('Working', false, reason || !held.staffing ? 'It cannot work until its people start.' : words.unknownReason);
    };
    // The bank never comes to own a purchase, so none of the rest is still to come.
+diff --git a/denovo/apps/web/src/screens/corporate/CapitalPath.tsx b/denovo/apps/web/src/screens/corporate/CapitalPath.tsx
+new file mode 100644
+index 00000000..940dd506
+--- /dev/null
++++ b/denovo/apps/web/src/screens/corporate/CapitalPath.tsx
+@@ -0,0 +1,30 @@
++import { corporateRecordsUi } from '@denovo/config';
++import { formatMoney, formatMoneyFull, TimeSeriesChart, type ChartTable } from '@denovo/ui';
++import type { ForecastApi } from '../../engine/api';
++import { pct, useDate } from './display';
++
++export type PathMonths = NonNullable<ReturnType<ForecastApi['review']>['projection']>['path'];
++const { path: words } = corporateRecordsUi;
++const FIGURES = ['cash', 'capital', 'leverage', 'spare'] as const, PATHS = ['applied', 'proposed'] as const;
++/** Whole dollars: what a decision changes may be small beside the bank. */
++const written = (figure: (typeof FIGURES)[number], value: number | null | undefined): string => (typeof value !== 'number' ? '' : figure === 'leverage' ? pct(value) : formatMoneyFull(value / 100, { cents: false }));
++/** Every month of the path in force and of the one proposed, side by side. What neither has, a holding company's money where there is none, has no column. */
++export function pathTable(months: PathMonths, at: (month: number) => string): ChartTable {
++  const shown = FIGURES.filter((figure) => months.some((row) => PATHS.some((path) => typeof row[path]?.[figure] === 'number')));
++  return {
++    columns: ['Month', ...shown.flatMap((figure) => PATHS.map((path) => words.column.replace('{figure}', words.figures[figure]).replace('{path}', words[path].toLowerCase())))],
++    rows: months.map((row) => [at(row.month), ...shown.flatMap((figure) => PATHS.map((path) => written(figure, row[path]?.[figure])))]),
++  };
++}
++
++/** The months a decision on capital leads through, beside those as things are signed: the capital drawn, and every figure in the chart's data table. */
++export function CapitalPath({ months }: { readonly months: PathMonths }) {
++  const at = useDate();
++  if (months.length === 0) return null;
++  return (
++    <TimeSeriesChart
++      label={words.label} x={months.map((row) => at(row.month))} height={200} format={(value) => formatMoney(value)} table={pathTable(months, at)}
++      series={PATHS.map((path, slot) => ({ label: words[path], slot, values: months.map((row) => { const value = row[path]?.capital; return typeof value === 'number' ? value / 100 : null; }) }))}
++    />
++  );
++}
 diff --git a/denovo/apps/web/src/screens/corporate/Equity.tsx b/denovo/apps/web/src/screens/corporate/Equity.tsx
 index 9a5989f9..0909bd86 100644
 --- a/denovo/apps/web/src/screens/corporate/Equity.tsx
@@ -1759,10 +1817,10 @@ index 66b98fa7..817d971d 100644
                            </p>
                            <Grid
 diff --git a/denovo/apps/web/src/screens/corporate/Ticket.tsx b/denovo/apps/web/src/screens/corporate/Ticket.tsx
-index ba0938cc..565be4d0 100644
+index ba0938cc..ba47c3c7 100644
 --- a/denovo/apps/web/src/screens/corporate/Ticket.tsx
 +++ b/denovo/apps/web/src/screens/corporate/Ticket.tsx
-@@ -2,6 +2,7 @@ import { guidanceConfig } from '@denovo/config';
+@@ -2,12 +2,14 @@ import { guidanceConfig } from '@denovo/config';
  import type { DecisionPatch } from '@denovo/sim';
  import { Button, Dialog, Panel, formatMoneyFull } from '@denovo/ui';
  import { useEffect, useState, useRef, type ReactNode } from 'react';
@@ -1770,7 +1828,14 @@ index ba0938cc..565be4d0 100644
  import { engine } from '../../engine/client';
  import type { ForecastApi } from '../../engine/api';
  import { askForecaster } from '../../engine/forecast-client';
-@@ -54,15 +55,15 @@ function Effects({ v }: { v: Review }) {
+ import { useAsk, useProjection } from '../../state/use-ask';
+ import { useGame } from '../../state/game';
+ import { limitTables, notes } from './record-tables';
++import { CapitalPath } from './CapitalPath';
+ import { Records } from './Records';
+ import { cash, count, counterText, pct, css, Facts, Grid, useDate, words } from './display';
+ 
+@@ -54,15 +56,15 @@ function Effects({ v }: { v: Review }) {
        {trial ? (
          <>
            <p>
@@ -1789,7 +1854,14 @@ index ba0938cc..565be4d0 100644
            {m.vote
              ? 'Owner vote ' +
                count(m.vote.yes) +
-@@ -128,17 +129,17 @@ function Effects({ v }: { v: Review }) {
+@@ -122,23 +124,24 @@ function Effects({ v }: { v: Review }) {
+               </tbody>
+             </table>
+           </div>
++          <CapitalPath months={p.path} />
+           <p className={css.muted}>
+             ¹ Each path uses its own share units. Compare splits using adjusted changes below. Competition stays fixed.
+             Shocks and future trading volume are excluded.
            </p>
            {p.proposed.service?.map((x) => (
              <p key={x.id}>
@@ -2660,6 +2732,53 @@ index 00000000..ee0e1372
 +    expect(line('rating.1', 'request')).toEqual(['Bank rating coverage', 'Rating asked for']);
 +  });
 +});
+diff --git a/denovo/apps/web/test/corporate.test.ts b/denovo/apps/web/test/corporate.test.ts
+index 275f99c0..1c4d6bfe 100644
+--- a/denovo/apps/web/test/corporate.test.ts
++++ b/denovo/apps/web/test/corporate.test.ts
+@@ -4,6 +4,7 @@ import { it, expect } from 'vitest';
+ import { macroFixture } from '../../../packages/sim/test/macro-fixture';
+ import { createHost, createForecastHost } from '../src/engine/host';
+ import { changeLine } from '../src/labels';
++import { pathTable } from '../src/screens/corporate/CapitalPath';
+ 
+ const now = '2026-12-18T00:00:00.000Z';
+ function open(style: ManagementStyle = 'balanced') {
+@@ -132,3 +133,34 @@ it('ties cash, separate taxes and capital for a quarterly close and separates se
+   expect(p.severelyAdverse).not.toEqual(p.baseline);
+   expect(() => h.statements({ scope: 'parent' })).toThrow(/formation/);
+ });
++
++it('has every month of a proposed capital path beside the one in force, as Capital plan has them once it is signed', () => {
++  const { h, advance, preview } = open();
++  advance(4);
++  const price = h.common().prices.find((x) => x.action === 'placement')?.quote?.price ?? 0, month = h.shell().shell?.month.period ?? NaN;
++  const order: DecisionPatch = { common: { action: 'placement', issuer: 1, authorized: true, shares: 100000, price, settle: 6, minimum: 1 } };
++  // The plan's own projection of the game as it is signed: another reading of the engine than the ticket's.
++  const planned = () => {
++    const worker = createForecastHost(), saved = h.saveGame(now);
++    worker.setGame(h.forecastSnapshot(saved.revision), saved.revision);
++    return worker.capitalPlanning(12).baseline.months.map((row) => [row.month, row.capital, row.scopes.find((one) => one.entity === 1)?.cash]);
++  };
++  const path = preview(order).projection?.path ?? [], force = planned();
++  expect(path.map((row) => row.month)).toEqual(Array.from({ length: 12 }, (_, i) => month + i));
++  expect(path.map((row) => [row.month, row.applied?.capital, row.applied?.cash])).toEqual(force);
++  expect(h.submitDecisions(order).result.ok).toBe(true);
++  const signed = planned();
++  expect(path.map((row) => [row.month, row.proposed?.capital, row.proposed?.cash])).toEqual(signed);
++  // The money comes in the month it settles in, and in none before.
++  expect(path.filter((row) => row.applied?.capital !== row.proposed?.capital)[0]?.month).toBe(6);
++  // Read as they stand in the table, month by month: cents as whole dollars, by hand.
++  const { columns, rows } = pathTable(path, (at) => `month ${String(at)}`);
++  expect(columns).toEqual(['Month', 'Bank’s cash, as signed so far', 'Bank’s cash, with this decision', 'Common equity tier 1, as signed so far', 'Common equity tier 1, with this decision', 'Leverage ratio, as signed so far', 'Leverage ratio, with this decision']);
++  const dollars = (cents: number) => `$${Math.round(cents / 100).toString().replace(/\B(?=(\d{3})+$)/g, ',')}`;
++  expect(rows.map((row) => [row[0], row[3], row[4]])).toEqual(force.map(([at, before], i) => [`month ${String(at)}`, dollars(before ?? NaN), dollars(signed[i]?.[1] ?? NaN)]));
++});
++it('leaves a month blank on a path that has ended, and adds what a holding company can spare where there is one', () => {
++  const { columns, rows } = pathTable([{ month: 3, applied: { cash: 100_000_00, capital: 2_000_00, leverage: 0.0945, spare: 7_00 }, proposed: null }], String);
++  expect(columns.slice(-2)).toEqual(['What the holding company can spare, as signed so far', 'What the holding company can spare, with this decision']);
++  expect(rows).toEqual([['3', '$100,000', '', '$2,000', '', '9.45%', '', '$7', '']]);
++});
 diff --git a/denovo/apps/web/test/family-news.test.ts b/denovo/apps/web/test/family-news.test.ts
 index 88f2dab8..9cc689cd 100644
 --- a/denovo/apps/web/test/family-news.test.ts
@@ -2912,7 +3031,7 @@ index 90b66074..8c20f49c 100644
      "dealer": { "says": "The swap dealer of its agreement has failed, and the agreement can name no other: started again or not, nothing new can be signed under it.", "mend": "Find another dealer for the swaps that stand open, or end them, and close the business." },
      "ownCards": { "says": "The bank has cards of its own, and customers are sent to those: this program wins nobody new any more.", "mend": "Closing it ends what it costs." },
 diff --git a/denovo/packages/config/data/ui/corporate-records.json b/denovo/packages/config/data/ui/corporate-records.json
-index 5926eed2..12e01252 100644
+index 5926eed2..9e153bc4 100644
 --- a/denovo/packages/config/data/ui/corporate-records.json
 +++ b/denovo/packages/config/data/ui/corporate-records.json
 @@ -37,6 +37,16 @@
@@ -2932,7 +3051,7 @@ index 5926eed2..12e01252 100644
      "policy": "By policy",
      "manual": "By hand",
      "delegated": "By a department head",
-@@ -143,6 +153,184 @@
+@@ -143,6 +153,191 @@
      "parentCashYears": "Years of its bills and interest the holding company has in cash",
      "profitable": "Months with a profit, of the months it has"
    },
@@ -3103,6 +3222,13 @@ index 5926eed2..12e01252 100644
 +    { "code": "The cure period expired. Federal Reserve review is due and restrictions continue.", "says": "The time to put it right has run out. The Federal Reserve reviews the holding company, and the limits on it go on." },
 +    { "code": "New financial holding company activities and acquisitions are suspended.", "says": "The holding company may start no new financial business and buy no company for now." }
 +  ],
++  "path": {
++    "label": "The bank’s common equity tier 1 capital, month by month",
++    "applied": "As signed so far",
++    "proposed": "With this decision",
++    "column": "{figure}, {path}",
++    "figures": { "cash": "Bank’s cash", "capital": "Common equity tier 1", "leverage": "Leverage ratio", "spare": "What the holding company can spare" }
++  },
 +  "words": {
 +    "demands": { "cost review": "a review of costs", "repurchase": "a repurchase of shares", "sale": "a sale of the bank" },
 +    "guidance": { "issue": "Guidance for the year was given to investors.", "revise": "The guidance for the year was revised.", "withdraw": "The guidance for the year was withdrawn." },
@@ -3117,6 +3243,15 @@ index 5926eed2..12e01252 100644
    "notes": {
      "signed": "The full terms, as each order was signed, and what it brought.",
      "limits": "No dividend is declared that is over the earnings kept, over the cash it could pay with or over the board’s limit, as each stands in the month it would be declared. One within every figure here may still be refused. The capital ratios themselves stand under Bank > Capital and Reports > Regulatory reports.",
+@@ -151,7 +346,7 @@
+     "tax": "After a change of owners the tax law limits how much of older losses may be set against a year’s income.",
+     "rating": "A bank is rated once a quarter. Its points give the rating the agency aims at: the first rating is that one at once, and later ones move toward it by steps. It rises one step at a time and never two quarters in a row: only where the quarter before left it as it was while the agency aimed higher already. From {worst} it goes to {distress} first, without that wait. It falls one step, or up to {steps} at once where it stands {gap} or more too high or banks are under stress. So a rating may stand under its points for some quarters. With under {months} months of results it is {short} at best. The holding company is rated one step under its points, and {penalty} more while it holds less than a year of its bills or cannot support the bank as it is asked to. A bank that fails, and bills or debts past their date, bring it to {worst} at once.",
+     "points": "Half of the points for earnings are for the share of months with a profit. A weak economy takes off up to {economy} points, all of them where it stands {trend} under its trend, and failures of banks up to {sector}.",
+-    "ticket": "The table compares both paths at their end. Each month of the path in force stands under Capital plan.",
++    "ticket": "The table compares both paths at their end; the data table of the chart has each month of both. The path in force stands under Capital plan too.",
+     "journal": "What each contract booked, by account."
+   }
+ }
 diff --git a/denovo/packages/config/src/businesses-ui.ts b/denovo/packages/config/src/businesses-ui.ts
 index e533447d..e169e7f9 100644
 --- a/denovo/packages/config/src/businesses-ui.ts
@@ -3131,15 +3266,17 @@ index e533447d..e169e7f9 100644
    headOffice: z.strictObject({ still: sentence, stops: sentence, alone: sentence }),
    /** What keeps an open business from taking on anything new, though nothing is wrong with it, and how it is mended. */
 diff --git a/denovo/packages/config/src/corporate-records-ui.ts b/denovo/packages/config/src/corporate-records-ui.ts
-index 8b00b7d1..381c9ac6 100644
+index 8b00b7d1..2156e698 100644
 --- a/denovo/packages/config/src/corporate-records-ui.ts
 +++ b/denovo/packages/config/src/corporate-records-ui.ts
-@@ -11,6 +11,10 @@ export const corporateRecordsUiSchema = versioned(1, {
+@@ -11,6 +11,12 @@ export const corporateRecordsUiSchema = versioned(1, {
    /** What is done with common stock: some of these codes name an owner or a filer too. */
    acts: z.record(sentence, sentence),
    inputs: z.record(sentence, sentence),
 +  /** What the engine writes of the company, its board, its stock and its debt, and what the player reads for it (`corporate-words.ts`). */
 +  reasons: z.array(z.strictObject({ code: sentence, says: sentence.regex(/[.]$/) })).min(1).refine((all) => new Set(all.map(({ code }) => code)).size === all.length, 'each code once'),
++  /** The months of the path in force and of the one proposed, on the ticket of a decision. */
++  path: z.strictObject({ label: sentence, applied: sentence, proposed: sentence, column: sentence.includes('{figure}').includes('{path}'), figures: z.strictObject({ cash: sentence, capital: sentence, leverage: sentence, spare: sentence }) }),
 +  /** The words of its sentences with figures in them, by the engine's key. */
 +  words: z.strictObject({ demands: z.record(sentence, sentence), guidance: z.record(sentence, sentence), dividend: z.record(sentence, sentence), refused: z.record(sentence, sentence), limits: z.record(sentence, sentence), support: z.record(sentence, sentence), orders: z.record(sentence, sentence), listings: z.record(sentence, sentence), filers: z.record(sentence, sentence) }),
    notes: z.strictObject({ signed: sentence, limits: sentence, appetite: sentence, value: sentence, tax: sentence, rating: sentence, points: sentence, ticket: sentence, journal: sentence }),
@@ -3183,8 +3320,21 @@ index 9f39a8dd..5bcab683 100644
    };
  }
  
+diff --git a/denovo/packages/ui/src/charts/ChartFrame.tsx b/denovo/packages/ui/src/charts/ChartFrame.tsx
+index 0bd89aff..72e548df 100644
+--- a/denovo/packages/ui/src/charts/ChartFrame.tsx
++++ b/denovo/packages/ui/src/charts/ChartFrame.tsx
+@@ -61,7 +61,7 @@ export function ChartFrame({ label, legend = [], table, note, className, childre
+         {children}
+       </div>
+       {/* Always in the page for screen readers; shown to everyone on request. */}
+-      <div id={tableId} className={view === 'table' ? styles.tableWrap : styles.srOnly}>
++      <div id={tableId} className={view === 'table' ? styles.tableWrap : styles.srOnly} {...(view === 'table' ? { role: 'region', 'aria-label': `${label}, data table`, tabIndex: 0 } : {})}>
+         <table className={styles.table}>
+           <caption className={styles.srOnly}>{label}</caption>
+           <thead>
 diff --git a/denovo/packages/ui/src/charts/TimeSeriesChart.tsx b/denovo/packages/ui/src/charts/TimeSeriesChart.tsx
-index da359960..d2f80b13 100644
+index da359960..3b1f5061 100644
 --- a/denovo/packages/ui/src/charts/TimeSeriesChart.tsx
 +++ b/denovo/packages/ui/src/charts/TimeSeriesChart.tsx
 @@ -1,6 +1,7 @@
@@ -3195,7 +3345,25 @@ index da359960..d2f80b13 100644
  import { useUi } from '../theme/UiProvider';
  import { COLORS, DATA_COLORS, FONTS } from '../tokens/tokens';
  import { ChartFrame, ChartTooltip, type ChartTable, type LegendItem } from './ChartFrame';
-@@ -54,7 +55,7 @@ const HAIR = 2;
+@@ -26,7 +27,7 @@ export interface TimeBand {
+ export interface TimeSeriesChartProps {
+   /** Names the chart for screen readers and the table view. */
+   readonly label: string;
+-  /** One label a point, oldest first: "Jul 2026". */
++  /** One label a point, oldest first: "July 2026", which stands shorter under the axis. */
+   readonly x: readonly string[];
+   readonly series: readonly TimeSeries[];
+   /** A range drawn as a wash behind the lines. */
+@@ -40,6 +41,8 @@ export interface TimeSeriesChartProps {
+   /** The first point of a projection: a rule is drawn before it. */
+   readonly splitAt?: number;
+   readonly note?: string;
++  /** The table behind the chart, where it holds more than the lines do: the first column the same points. */
++  readonly table?: ChartTable;
+ }
+ 
+ const hexToRgba = (hex: string, alpha: number) => {
+@@ -54,7 +57,7 @@ const HAIR = 2;
  function roomFor(ctx: CanvasRenderingContext2D, labels: readonly string[], font: string): number {
    ctx.save();
    ctx.font = font;
@@ -3204,7 +3372,16 @@ index da359960..d2f80b13 100644
    ctx.restore();
    return Math.max(EDGE, Math.ceil(widest / 2) + HAIR);
  }
-@@ -109,7 +110,7 @@ export function TimeSeriesChart({ label, x, series, band, format, xHeader = 'Mon
+@@ -63,7 +66,7 @@ function roomFor(ctx: CanvasRenderingContext2D, labels: readonly string[], font:
+  * Lines over time, for long series (01_architecture.md §3: uPlot). One y axis. A crosshair finds
+  * the month and the readout lists every series at it; the arrow keys move it too.
+  */
+-export function TimeSeriesChart({ label, x, series, band, format, xHeader = 'Month', height = 260, baseline, splitAt, note }: TimeSeriesChartProps) {
++export function TimeSeriesChart({ label, x, series, band, format, xHeader = 'Month', height = 260, baseline, splitAt, note, table: more }: TimeSeriesChartProps) {
+   const { theme } = useUi();
+   const host = useRef<HTMLDivElement>(null);
+   const plot = useRef<uPlot | null>(null);
+@@ -109,7 +112,7 @@ export function TimeSeriesChart({ label, x, series, band, format, xHeader = 'Mon
            gap: 10,
            size: 34,
            incrs: [1, 2, 3, 6, 12, 24, 36, 60, 120],
@@ -3213,6 +3390,15 @@ index da359960..d2f80b13 100644
          },
          { ...axis, size: 64, values: (_u, splits) => splits.map((value) => latest.current.format(value)) },
        ],
+@@ -191,7 +194,7 @@ export function TimeSeriesChart({ label, x, series, band, format, xHeader = 'Mon
+ 
+   const legend: LegendItem[] = [...series.map((s) => ({ label: s.label, slot: s.slot, ...(s.dashed ? { dashed: true } : {}) })), ...(band ? [{ label: band.label, slot: band.slot, band: true }] : [])];
+   const show = (value: number | null | undefined) => (value === null || value === undefined || !Number.isFinite(value) ? '' : format(value));
+-  const table: ChartTable = {
++  const table: ChartTable = more ?? {
+     columns: [xHeader, ...series.map((s) => s.label), ...(band ? [`${band.label}, low`, `${band.label}, high`] : [])],
+     rows: x.map((name, i) => [name, ...series.map((s) => show(s.values[i])), ...(band ? [show(band.low[i]), show(band.high[i])] : [])]),
+   };
 diff --git a/denovo/packages/ui/src/format/format.ts b/denovo/packages/ui/src/format/format.ts
 index d625c68f..af44da3d 100644
 --- a/denovo/packages/ui/src/format/format.ts
