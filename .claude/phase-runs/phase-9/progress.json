@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1422,
+  "sequence": 1423,
   "lock": {
     "id": "fe649dcf57b4bc27404454a4e6f6179bcbbfdfb369af4055f48ab1950c68d931",
     "started": "2026-12-27T19:03:32.629Z",
-    "heartbeat": "2026-12-28T03:38:17.580Z"
+    "heartbeat": "2026-12-28T03:43:03.176Z"
   },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
@@ -8546,6 +8546,13 @@
       "sha256": "ef994424586ead2b324a9704a27650a84f4a654a2801f8dae2dec478c440229f"
     },
     {
+      "path": "s36-p3b-recheck1.md",
+      "mode": "100644",
+      "blob": "3b6798f9564d7137991c73d15fb25d856aebf446",
+      "bytes": 5502,
+      "sha256": "087e8b8905a30a9d919ed8ad27769b642323a915125b8533ce95423f578777c1"
+    },
+    {
       "path": "s36-p3b-review.md",
       "mode": "100644",
       "blob": "0ca1d1b8ecbd1bd5217dc2129f2846affa206f16",
@@ -8686,7 +8693,8 @@
       "Piece 3 A joined: GitHub run 52202080273 on tree c5c29034: 10,909 of 10,909 unit tests, 367 of 368 browser tests (journeys.spec.ts:326 read the list before it was drawn anew; mended in the test). Examples batch-a and dealer-example moved by row 23 alone: with that rule off dealer-example returns to the cent.",
       "Piece 3 A, review (28 December): FAIL, two blocking, both in row 22 (a held desk cannot be opened as told; the cards' rate moves with every switch of who decides). Rows 21, 23, 24, 25, 30, 31 pass. Correction round 1 begun. All pieces joined, GitHub run 52203948816: 10,968 of 10,968 unit tests, 370 of 373 browser tests (the known focus fault; two images' test looked for an old sentence, mended).",
       "Piece 3 B, review (28 December): FAIL, three small blocking (a raw code on Home in the month of a listing; a long tail of digits in Compliance programs taken back by hand; a difference of nothing told). Rows 29, 30, 32 pass. Correction round 1 begun.",
-      "Piece 2, recheck after round 1 (28 December): FAIL: B1 and B2 gone; one new blocking made by the round (the page is pulled back from a player who scrolls away after Apply). Round 2, the last of piece 2, begun. Before it, GitHub run 52209033031 on tree c41d5154: 10,992 of 10,992 unit and 378 of 378 browser tests; examples batch-a and dealer-example differ by row 23. Pieces 3 A and 3 B: round 1 of each joined, rechecks under way."
+      "Piece 2, recheck after round 1 (28 December): FAIL: B1 and B2 gone; one new blocking made by the round (the page is pulled back from a player who scrolls away after Apply). Round 2, the last of piece 2, begun. Before it, GitHub run 52209033031 on tree c41d5154: 10,992 of 10,992 unit and 378 of 378 browser tests; examples batch-a and dealer-example differ by row 23. Pieces 3 A and 3 B: round 1 of each joined, rechecks under way.",
+      "Piece 3 B, recheck after round 1 (28 December): rv7's three gone; three more found, all older than the round (a raw number and contradicting reasons in the change list; marketing taken back by hand shows what is not in force). Round 2, the last of 3 B, begun. GitHub run 52214776440 on tree d01ca82b: 11,076 of 11,076 unit and 379 of 379 browser tests."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there, 138 to 149 added by parts F to H; before Stage 36 on the owner’s word: 123 (9.35.10) and 141 (9.35.78); Stage 36: 120, 142, 145, 146, 149.",
@@ -8704,8 +8712,8 @@
     "ciCheck": null,
     "nextAction": "Piece 2 under review (side/rv4); piece 3 being built (side/p3a, side/p3b); then join, review of piece 3, whole chain, W13, records, one commit. Never begin the acceptance."
   },
-  "parent": "a23fcc0021f6b2cc95029614c69eed0f67e1f4a0",
-  "event": "heartbeat",
-  "nonce": "99ffc19e-50ae-4f7e-8e25-6dafa5eb9e1c",
-  "recordedAt": "2026-12-28T03:38:17.580Z"
+  "parent": "04a87846cb1bc22eb9f7c430330a58e62515de1b",
+  "event": "save",
+  "nonce": "b94ccd12-6efb-4140-a479-6ab207db6d6b",
+  "recordedAt": "2026-12-28T03:43:03.176Z"
 }
