@@ -9233,6 +9233,8 @@ Phase 9 Stage 36, the acceptance, 28 December 2026. What it judged is in the [re
 
 ```sh
 pnpm exec vitest run packages/sim/test/acceptance-lines.test.ts                      # A1: every line of 12 §3
+pnpm exec vitest run packages/sim/test/reserved-acts.test.ts packages/sim/test/parted-loans-all-shocks.test.ts packages/sim/test/capital-under-nothing.test.ts   # B1, B2
+pnpm --filter @denovo/sim exec tsx bin/long-play.ts packets-1                         # B3, B4: <game>-<seed> [months], see below
 pnpm sim:run --title-example                                                         # A2: one study; the record names each line's command
 pnpm --filter @denovo/web exec playwright test e2e/all-screens.spec.ts e2e/on-its-way.spec.ts e2e/after-signing.spec.ts   # C1, C2
 pnpm sim:calibrate --layer operations --markets --strategies                         # D1: six strategies, ten years
@@ -9243,18 +9245,22 @@ pnpm sim:run --months 120 --budgets --strict                                    
 pnpm verify --acceptance                                                             # the strict chain
 ```
 
-The volume, credit and profitability experiments and the four history profiles run as in [Phase 8's acceptance](#phase-8-stage-15-acceptance). TBD-B
+The volume, credit and profitability experiments and the four history profiles run as in [Phase 8's acceptance](#phase-8-stage-15-acceptance).
+
+`bin/long-play.ts <game>-<seed> [months]` plays long games with businesses at work and reckons their books apart from the engine (`bin/own-books.ts`). The games are `desk` and `coast` (supplied data, about half an hour), `insurers`, `processor`, `agent`, `packets`, `kept`, `economy` and `shocks` (invented, one to five minutes). It prints lines that begin with PLAY or BAD and fails on a BAD.
 
 | Check | Result |
 |---|---|
-| Joined version on GitHub | Run [52362854115](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52362854115), tree `d672d063`: 11,313 unit tests in 522 files and 409 browser tests, each exactly once; lint, types, web build; 45 examples as at a1ee7088; the 15 new browser tests five times over, 75 of 75 |
+| First joined version on GitHub | Run [52362854115](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52362854115), tree `d672d063`: 11,313 unit tests in 522 files and 409 browser tests, each exactly once; lint, types, web build; 45 examples as at a1ee7088; the 15 browser tests new by then five times over, 75 of 75 |
+| Joined version after the review and with unit B, 412 browser tests | TBD-SUITE |
+| Strategies and the panel's thirty seeds played again on it | TBD-REPLAY |
 | Long diagnostics | Run [52336872793](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52336872793), tree `53f00bdf`: all exit 0. The panel whole and in ten parts gives the same rows to the byte |
 | Strategies at Stages 32, 33 and 34 part 1 | Run [52340068387](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52340068387): 180 years, all tie |
 | Six games with businesses; three again | Runs [52342673674](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52342673674) and [52347820597](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52347820597): 972 months, no fault; the replays the same to the line |
 | Screens measured | Runs [52353919424](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52353919424) and [52355507722](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52355507722). One of the six jobs of the first failed: its script asked for a group in debt that never came about on the supplied data. That group was left out and the job run again in the second |
-| Long games and combined shocks | Run [52358455185](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52358455185), tree `2f70534e`: TBD-B |
+| Long games and combined shocks | Run [52358455185](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52358455185), tree `2f70534e`: 15 games, all exit 0, no BAD line. A month at year 20 on the supplied data with a syndications desk 8,198 ms, where 1,500 are allowed; in the coast games 5,466 and 4,378. Saves 32.4 to 35.3 MB |
 | Strict ten-year game, this session's machine (Xeon at 2.10 GHz, four CPUs, idle) | Exit 1. Mean month 1,209 ms, slowest quarter-end 1,924, **forecast 210 where 150 are allowed**, preview 275, save 27.3 MB. The forecast took 179 to 185 ms later that day |
 | The same on GitHub, run [52362594624](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52362594624) | Exit 0 three times. Forecast 146, 141 and 116 ms; preview 172, 168 and 132; mean month 879, 905 and 662; slowest quarter-end 1,254, 1,229 and 918 (Xeon Platinum 8370C, EPYC 7763, Xeon 6975P-C) |
-| W13 | Not run: no engine or config file differs from the first part's commit |
+| W13 | Not run: the timed game has no business and does not reach the eight files of the engine that changed |
 | Looked at | 302 of the 462 pictures of the visual tests, both tours on the supplied data (116 pictures each) in whole or in part, 114 whole pages. Windows Edge is the owner's |
 | Final strict chain | TBD-CHAIN |

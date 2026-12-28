@@ -301,6 +301,7 @@ The strict CLI prints each timed sample.
 The 24-month forecast median must be at most 150 ms and the decision preview
 median at most 300 ms. See [Phase 8 acceptance](phase_8_acceptance.md)
 for W13, version 70, rule 13 and the two missing reference exercises.
+The latest figures are in [Phase 9's record](phase_9_acceptance.md#speed).
 
 The tick runner has a clock hook. A dev overlay remains a design goal.
 

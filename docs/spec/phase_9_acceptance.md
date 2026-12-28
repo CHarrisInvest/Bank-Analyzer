@@ -2,7 +2,7 @@
 
 ## Outcome
 
-Business Lines is built as 9.P1 asks, and the checks below pass on Linux, with the exceptions named here. No figure of config was tuned, and no budget, pin or test was loosened. No engine file changed in the acceptance.
+Business Lines is built as 9.P1 asks, and the checks below pass on Linux, with the exceptions named here. No figure of config was tuned, and no budget, pin or test was loosened. One fault of the engine was found and mended ([B-1](#faults-of-the-engine)); no save version was raised.
 
 Three things are not met:
 
@@ -18,15 +18,16 @@ Three things are not met:
 | 9.36.25 | May the sentence of 23 on break-even be accepted as a listed exception, its figures going to Phase 12? | Yes |
 | 9.36.26 | May Phase 9's Windows Edge images wait for Phase 12 with the older ones? | Yes |
 
-Four findings go to the owner besides and hold up nothing: a syndications desk places nothing at market rates ([finding 1](#findings-on-businesses)), a processor is charged for accounts that are not the bank's (finding 2), the mortgage office of a holding company has no result of its own (finding 3), and a bank with many lines passes the budgets of speed ([item 120](STATUS.md#open-items)).
+Four findings go to the owner besides and hold up nothing. A syndications desk places nothing at market rates ([finding 1](#findings-on-businesses)). A processor is charged for accounts that are not the bank's (finding 2). The mortgage office of a holding company has no result of its own (finding 3). And long games with businesses pass the budget of a month's time, most of all beside a syndications desk ([B-2](#faults-of-the-engine), items 15, 26 and 120).
 
 ## Boundary and how to reproduce
 
 - **Base:** the commit of the first part of Stage 36, [a1ee7088](https://github.com/CHarrisInvest/Bank-Analyzer/commit/a1ee70886a06f92788ca44a8d407ffa0b2c9f844), tree `53f00bdf`. Its six checks passed in run [52327446330](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52327446330).
-- **What the acceptance changed:** screens and their tests, and tests of the engine. No file of the engine or the config. So every figure below that was played on the base is a figure of the game as it stands.
+- **What the acceptance changed:** screens; tests; two tools; and eight files of the engine, for B-1. No config.
+- **Why figures played on the base still stand.** The engine's change puts a floor of nothing under the limits of fund finance, asset-based lending, warehouse lending and correspondent banking, and under one figure that the swaps page shows. The code runs only for a bank that has such a desk, and its result differs only where the bank's total capital is under nothing. The standard game, the strategies, the panel's own bank and the six games of A3 have none of these four desks. It was not left at the argument: the strategies and the panel's thirty seeds are played again on the joined version. TBD-REPLAY.
 - **Data** `2026-06-30-ba8e91da0b`, Node 24.24.0 on GitHub, pnpm 12.26.0. Rules of 1 July 2026. Linux; no raw data; no rebuild.
 - **The checklist** was frozen before any result was read. It follows row 36 of [9.P1](24_design_decisions_and_realism_notes.md#2026-12-18--phase-9-proposed-plan--business-lines-9p1), its evidence rules, 23 and 22 §§4 to 6.
-- **Scripts** written for this acceptance alone (probes, own reckonings, the lists of single games) are kept with the evidence on `phase-9-checkpoints`, not in the game. The commands are in the [README](../../denovo/README.md#stage-36-verification).
+- **Scripts** written for this acceptance alone, the probes named below among them, are kept with the evidence on `phase-9-checkpoints`. Two stay in the game as tools, `bin/long-play.ts` and `bin/own-books.ts`. The commands are in the [README](../../denovo/README.md#stage-36-verification).
 
 | Run on GitHub | What it played | Tree |
 |---|---|---|
@@ -36,32 +37,32 @@ Four findings go to the owner besides and hold up nothing: a syndications desk p
 | [52353919424](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52353919424), [52355507722](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52355507722) | Screens measured: grid, transfer, times, memory, pictures, companies in debt | `53f00bdf` |
 | [52358455185](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52358455185) | Fifteen long games with their own books | `2f70534e` |
 | [52362594624](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52362594624) | The strict ten-year game on three machines | `53f00bdf` |
-| [52362854115](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52362854115) | The suites on the joined version of screens and lines | `d672d063` |
+| [52362854115](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52362854115) | The suites on the first joined version, screens and lines | `d672d063` |
 
-In the last of these 11,313 unit tests in 522 files and 409 browser tests passed, each exactly once; lint, types and the web build passed; the 45 worked examples came out as at a1ee7088; and the 15 new browser tests passed five times over, 75 of 75. It ran no calibration layer, since no engine file differs. The final chain on the reviewed tree is TBD-CHAIN.
+In the last of these 11,313 unit tests in 522 files and 409 browser tests passed, each exactly once; lint, types and the web build passed; the 45 worked examples came out as at a1ee7088; and the 15 browser tests new by then passed five times over, 75 of 75. The review and unit B changed the tree after it. The suites on the joined version with both: TBD-SUITE. The final chain on the reviewed tree: TBD-CHAIN.
 
 ## Requirements and evidence
 
 | Point of the checklist | Evidence | Result |
 |---|---|---|
-| A1 · each line's config, engine, accounts, measures, add-ons, advice, ways in and out | `acceptance-lines.test.ts`, 179 tests on a list copied by hand from 12 §§3 and 5 | Held. One line has no result of its own (finding 3) |
+| A1 · each line's config, engine, accounts, measures, add-ons, advice, ways in and out | `acceptance-lines.test.ts`, 186 tests on a list copied by hand from 12 §§3 and 5 | Held. One line has no result of its own (finding 3) |
 | A2 · break-even curves | 29 study commands run now; 12 studies worked again by hand | **Not held for the phase as a whole** (9.36.25) |
 | A3 · studies beside supplied-data games | Six games, 972 months, every invariant every month, 0 faults | Read. Three findings |
 | A4 · every open item has a home | 154 items: 80 closed before, 74 each judged | Held. [Open items](STATUS.md#open-items) |
-| B1 · combined shocks, each loss once | TBD-B | TBD-B |
-| B2 · Manual, Policy, Delegated on every line | TBD-B | TBD-B |
-| B3 · recovery; packets at 10, 20, 30 and 50 years | TBD-B; on screen, C2 | TBD-B |
-| B4 · long histories | TBD-B | TBD-B |
+| B1 · combined shocks, each loss once | `parted-loans-all-shocks.test.ts`; four invented games and two on a stormy coast; own books reckoned from the journals | Held to the cent, each month. Found and mended: B-1 |
+| B2 · Manual, Policy, Delegated on every line | `reserved-acts.test.ts`, 38 lines, a year under each; the older tests named in B2 | Held. Lines with no mode of their own follow loan pricing or mortgage sales and say so |
+| B3 · recovery; packets at 10, 20, 30 and 50 years | 15 long games and two more; `save`, `recovery`, `forecast-client` tests; on screen, C2 | Held, up to 21 credit years open. Item 60 closed |
+| B4 · long histories | `desk-1`, two coast games, insurers and processors, 240 to 300 months | Books, saves and forecasts held. **A month's time is not:** 8.2 s at year 20 with a syndications desk, 1.5 allowed (B-2). Items 45, 94 and 106 closed; 15 stays |
 | B5 · no line active | `save.test.ts` and `economy-game.test.ts` pass on their pins as they stood; the standard game ends at `51a5881f26086403` on four machines | Held. Both backtests run in the final chain |
-| C1 · every screen, both themes, keyboard, contrast, 200% text | `all-screens.spec.ts` and the older suites; 302 of 462 pictures and both tours looked at | Held on Linux. Ten small faults found, nine mended, one left. Item 153 kept |
-| C2 · recovery on screen | `on-its-way.spec.ts`, `after-signing.spec.ts` and older suites | Held. Item 154 closed |
+| C1 · every screen, both themes, keyboard, contrast, 200% text | `all-screens.spec.ts` and the older suites; 302 of 462 pictures and both tours looked at | Held on Linux. Ten small faults found, nine mended, one left. Item 153 kept as it is |
+| C2 · recovery on screen | `on-its-way.spec.ts`, `after-signing.spec.ts` and older suites | Held. Item 154 closed. One older fault left (item 162) |
 | C3 · the production build | Two tours, 116 pictures each, no console error; bytes, times and memory | Within every budget of 01 §8 that Linux can show; memory close to its limit |
 | C4 · Structure and Home with debts | Seven openings of three groups | Under half a second at the median. Item 146 closed |
 | D1–D3 · six strategies and diagnostics | All commands exit 0; 60 years tie to the cent | Held but for the misses of [22 §5](#against-22-5) |
 | E1–E3 · the industry panel | One whole run, 7,200 months, reckoned again from its rows | All held gates met. Consolidation cannot be judged before Phase 10 |
 | S1 · strict budgets | The ten-year game, 15 samples a figure | Met on three GitHub machines, **missed here** (9.36.24) |
-| S2 · W13 | Not run: no engine or config file changed, so there is no second version to time. The first part's W13 stands (forecast 122 and 122 ms) | — |
-| S3 · the bank with nine lines | [Item 120](STATUS.md#open-items); TBD-B | For the owner |
+| S2 · W13 | Not run. The timed game has no business, so it does not reach the eight files that changed. The first part's W13 stands (forecast 122 and 122 ms) | — |
+| S3 · the bank with nine lines | [Item 120](STATUS.md#open-items) and B-2; the long games of B4 | Over the budget of a month. For the owner |
 
 ## A. Every line of business
 
@@ -73,42 +74,46 @@ In the last of these 11,313 unit tests in 522 files and 409 browser tests passed
 - the ways in: each of the four is there, or the catalog gives one reason why not; each way but a purchase has its study;
 - that it is approved, set up and at work, with its costs in a row of the accounts, all rows adding up to net income to the cent;
 - its measure, its break-even or why there is none, and its page;
-- that closing it is allowed, that handing it over is open or refused with a reason, and that a business closed as soon as it stands is over within a year.
+- that closing it is allowed, that handing it over is open or refused with a reason, and that a business closed as soon as it stands is over within a year;
+- that a price may be asked for the 27 lines that have customers by then, and that until Phase 10 nothing comes of it.
 
-29 numbers have lines of their own, 8 are the bank's own books, 2 (12 and 28) are parts of other lines' agreements, 39 and 41 are not built, and 42 is the bank's boxes, books and what is left out, all by the owner's 9.P1b.
+29 numbers have lines of their own, 8 are the bank's own books, 2 (12 and 28) are parts of other lines' agreements, 39 and 41 are not built, and 42 is the bank's boxes, books and what is left out, all by the owner's 9.P1b. The ten that are no line of their own are held by play too:
 
-P partner, B build, L lift-out, B* a purchase, proposed only: it closes in Phase 10 (9.P1a). W wind down, H hand over to a partner. Selling a business is a price told and an offer noted; no sale closes before Phase 10. "A1" under income means the new test plays the line until its own row earns.
+- *The eight books* (1, 2, 7, 8, 9, 14, 16, 22): a small bank with borrowers for each is played for eighteen months. Each book's products stand under it and no other, each has one row that earns, and the rows add up to the income statement to the cent.
+- *12 and 28:* their steps are looked up in the add-on trees and shown to act. Government loans are refused before the approval, then made, pooled and serviced; annuities are placed and earned on with their step, and not without it.
+
+P partner, B build, L lift-out, B* a purchase, proposed only: it closes in Phase 10 (9.P1a). W wind down, H hand over to a partner. Selling a business is a price told and an offer noted, for every line that has customers; no sale closes before Phase 10. "A1" under income means the new test plays the line until its own row earns.
 
 | No. | 12 §3 | In the game | Ways in | Where its own income is proved | Ways out |
 |---|---|---|---|---|---|
-| 1 | Consumer deposits and debit | the bank's book |  | the deposit book; `fees.test.ts` | — |
-| 2 | Business deposits, basic cash management | the bank's book |  | the deposit book; `fees.test.ts` | — |
+| 1 | Consumer deposits and debit | the bank's book |  | A1: its row; `fees.test.ts` | — |
+| 2 | Business deposits, basic cash management | the bank's book |  | A1: its row; `fees.test.ts` | — |
 | 3 | Treasury management | treasury + 9 services | P B L B* ; services P B | `--treasury-example`: $20,805 in twelve months; each service charged, $21 to $70 a month; `treasury-management.test.ts:133`. Integrated payables: `issuing.test.ts:183` | W H; services W |
 | 4 | Merchant services | merchant, merchantSub, merchantCompany | P B L B* | A1; `--merchant-example`: all three owners | W H |
 | 5 | Agent credit cards | agentCards | P B L B* | A1; `--cards-example` | W, H refused at work |
 | 6 | Own credit cards | ownCards | P B L B* | A1; `--issuing-example` | W, H refused at work |
-| 7 | Consumer lending | the bank's book |  | the loan book | — |
-| 8 | Auto loans through dealers | the bank's book |  | the loan book | — |
-| 9 | Home loans kept | the bank's book |  | the loan book | — |
+| 7 | Consumer lending | the bank's book |  | A1: its row | — |
+| 8 | Auto loans through dealers | the bank's book |  | A1: its row | — |
+| 9 | Home loans kept | the bank's book |  | A1: its row | — |
 | 10 | Mortgage banking | mortgage, mortgageOffice | P B L B* ; office B L B* | A1 for the bank's desk. The office earns nothing in a row of its own: finding 3 | W H ; office W |
 | 11 | Mortgage servicing | servicing, servicingOffice | P B L B* ; office B L B* | office: A1 and `servicing.test.ts:212`; desk: `servicing.test.ts:125`, a fee of $113.12 in the first month | W H ; office W |
-| 12 | FHA, VA, USDA; Ginnie Mae | within 10 and 11 | by their agreements | `mortgage.test.ts:171`, `servicing.test.ts:278` | with 10 and 11 |
+| 12 | FHA, VA, USDA; Ginnie Mae | within 10 and 11 | by their agreements | A1: pooled, sold and serviced; `mortgage.test.ts:171`, `servicing.test.ts:278` | with 10 and 11 |
 | 13 | Mortgage warehouse | warehouse_lending | P B L B* | `--warehouse-example`; `warehouse.test.ts:91` | W H |
-| 14 | Commercial lending | the bank's book |  | the loan book | — |
+| 14 | Commercial lending | the bank's book |  | A1: its row | — |
 | 15 | SBA and USDA | sba | P B L B* | `--sba-example`; `sba.test.ts:255` | W H |
-| 16 | Farm lending | the bank's book |  | the loan book | — |
+| 16 | Farm lending | the bank's book |  | A1: its row | — |
 | 17 | Asset-based lending | abl | P B L B* | `--abl-example`; `abl.test.ts:152` | W H |
 | 18 | Equipment leasing | equipment, leasing, leasingCompany | P B L B* | `--equipment-example`; the bank's company $20,843 and the holding company's $5,756 of interest in twelve months (`probes/variants.mts`, `leaseco.mts`); `equipment.test.ts:140, 296` | W H |
 | 19 | Fund finance | fund_finance | P B L B* | `--ndfi-example`; `ndfi.test.ts:209` | W H |
 | 20 | Syndications | syndications | P B L B* | `--syndications-example`, whose participants are invented; `syndications.test.ts:252`. With the real other banks see finding 1 | W H |
 | 21 | Customer swaps | customerSwaps, swapOffice | P B L B* | both owners $2,841 in the month of two swaps (`variants.mts`); `customer-derivatives.test.ts:36` | W H |
-| 22 | Public finance | the bank's book |  | the loan and deposit books | — |
+| 22 | Public finance | the bank's book |  | A1: its row | — |
 | 23 | Correspondent banking | correspondent_banking | P B L B* | A1; `--correspondent-example` | W H |
 | 24 | Trust department | trust + 5 services | P B L B* ; services B | A1; `--trust-example` bills each of the five services; `trust.test.ts:123` | W H ; services W |
 | 25 | Wealth management | privateBanking, ria, advisory | B L B* | A1, all three owners | W; H for the bank's own desk, refused for the two companies |
 | 26 | Brokerage with an outside broker | networking | P | A1 | W; H is what it is already |
 | 27 | Own broker-dealer | brokerDealer | B L B* | A1 | W; H refused: a company's desk |
-| 28 | Annuities | within 26, 27 and 30 | by their agreements | `agency.test.ts:313`; `--brokerage-example` | with them |
+| 28 | Annuities | within 26, 27 and 30 | by their agreements | A1: placed and earned on; `agency.test.ts:313` | with them |
 | 29 | Credit insurance, debt protection | protection | P B | A1 | W; H refused: tied to the loans |
 | 30 | Insurance agency | localAgency, limitedAgency, agency | P B L B* | A1, all three powers | W H; limited: H refused |
 | 31 | Insurer | insurer | P B L B* | A1; `insurer-book.test.ts:12` | W H |
@@ -178,7 +183,15 @@ Twelve results were worked again by hand from the figures of the config, with no
 
 ### A3. Six games on the supplied data
 
-**W8 allows six games. More were played.** Six were planned. Nine short trials of the script came first, 34 to 50 months each, with a seed of their own. Unit B played three more long games on the supplied data, with trials of its own. Three of the six were played again on another machine with the same seeds to see causes, and came out the same. No figure was tuned on any of them (9.36.31).
+**W8 allows six games. More were played.** All units together, from their records:
+
+| Games on the supplied data | Unit A, businesses | Unit B, long histories | Unit C, screens |
+|---|---:|---:|---:|
+| Trials of a script | 9 (34 to 50 months) | 15 (12 to 72 months) | — |
+| Games judged | 6 (144 or 180 months) | 3 (240 months) | 4 groups in debt, three of them measured (34 to 48 months) |
+| The same games again, to see causes or times | 3 whole; 3 in part | `desk-1`, whole or in part, once at other prices | the three groups |
+
+So 24 trials and 13 games where six are allowed, beside the diagnostics 9.P1 prescribes and the banks the two tours found. **No figure was tuned on any of them** (9.36.31).
 
 The trials changed the plan before a planned seed was played. In games 1, 2 and 6 the bank keeps a quarter of its assets in cash, since under the Balanced style no cash was free and the municipal desk signed nothing. In games 4, 5 and 6 every fixed 30-year home loan is sold, since the style kept them all. Game 2 became a $100M bank with syndications alone, since a $60M bank could open nothing. Games 3, 4 and 6 run 180 months, since financial standing waits for a first community reinvestment rating. **So the games show what the lines do when the player makes room for them, not how often a player will.**
 
@@ -233,7 +246,9 @@ None is mended. Each is a new open item with what closes it.
 | Offices, shops, industry, hotels, other | 96.09% | 0.51 | 0.42 | 99.30% |
 | Apartments | 95.93% | 0.49 | 0.42 | 99.42% |
 
-At the dearest price 63% fewer borrowers come, and one or two property loans in nine years might be led. It came with Stage 27, when real banks took the place of an invented panel that always took its pieces. No cent is wrong: the desk costs $0.6M to $0.7M a year with its common costs and earns nothing. *Unit B's own game at the dearest price, with cash kept for it: TBD-B.*
+At the dearest price 63% fewer borrowers come, and one or two property loans in nine years might be led. It came with Stage 27, when real banks took the place of an invented panel that always took its pieces. No cent is wrong: the desk costs $0.6M to $0.7M a year with its common costs and earns nothing.
+
+**A desk can lead now and then, at a price.** The long game `desk-1` asks the dearest of the five prices for every property loan, offers no business term loans and keeps cash for the piece it holds. It led 5 of 20 requests in 240 months, $13.4M with $9.0M placed. Its bank held $16.4M of property loans at month 120, against $73.7M for the same bank at the market's price, which led none of 44. That bears the finding out and is no way round it.
 
 | Way out | What | Size | Risk |
 |---|---|---|---|
@@ -250,7 +265,7 @@ At the dearest price 63% fewer borrowers come, and one or two property loans in 
 | Item | Judgment |
 |---|---|
 | 9 Syndications study | Read, stays. With common costs 54 (revenue) and 42 (risk weight) of 102 break-evens are over $120M a year. No new band was set, since one set after the result tests nothing (9.36.28). Beside the old overline: of the $179,317 a year one $25M credit brings, $99,317 is servicing the bank earns with no desk. Phase 12, with item 155 first |
-| 10 Sizes of led credits | Closed: a supplied-data game was asked for, and three desks led $0. The cause was not size; see item 155 |
+| 10 Sizes of led credits | Closed: supplied-data games have reported them. Three desks at the usual prices led $0, one at the dearest $13.4M in twenty years. The cause was not size; see item 155 |
 | 32, 39, 75 Capital markets, insurer, title | Read beside the games, which agree. Stay for Phase 12 |
 | 52 Community development | Agrees where the bank has tax to pay. With none the desk loses most of what it pays in, and the study does not say so. Phase 12 |
 | 89 Processing | Agrees on own costs, some years later. With common costs its figures are of one small bank (item 156). Phase 12 |
@@ -259,11 +274,67 @@ STATUS had 154 items, 80 closed. Each of the other 74 is judged there, with why 
 
 ## B. Combined shocks, control modes, recovery, long histories
 
-TBD-B
+Fifteen long games ran on GitHub, one machine each, with every invariant of the engine and a reckoning of their own beside it. `bin/own-books.ts` adds up the journals of the bank, its holding company and each company, and calls no total of the engine: each entry, account, cash, equity, what an owner carries a company at, the group's balance sheet and result, and each loss once. Six false books made on purpose are each found. **All 15 ended without a fault of the books.**
+
+### B1. Shocks together
+
+| What | Where | Result |
+|---|---|---|
+| Led, titled and guaranteed loans, an insurer, a title company, an agency; storm, run, fraud, recession, consent order, a failed bank and a branch sold **in one month**, and the year after | `parted-loans-all-shocks.test.ts`, 8 tests | Every book ties to the cent each month |
+| The same kinds with shocks at random, 144 months, four seeds, invented | `shocks-1` to `-4` | With all three kinds of loan open: 324 months, 26 with a storm at an office, 18 runs, 9 recessions, 5 frauds, 11 orders, 4 failed banks, 5 branches sold, 11 suppliers failed |
+| Several lines on the supplied data, Florida, 240 months | `coast-1`, `coast-2` | Nine lines at work at once in month 48 of the first, seven in month 60 of the second; 9 and 4 months of repairs after storms, 1 and 3 failed suppliers |
+
+Two insurers at work at once cannot be: the game refuses the second while the first is not over (9.36.39). Most lines stood suspended from about month 105 in `coast-1` and 130 in `coast-2`, and led nothing. So several lines met storms at work for eight to ten years, not twenty.
+
+### B2. Who decides
+
+`reserved-acts.test.ts` (12 tests) puts 38 lines to work in four invented groups, hands every area to policies and to department heads for a year each, and signs nothing. No launch, closing, renewal, conversion, add-on, payment, office or share issue happens. The player's settings stay as they were, but deposit rates, which follow the rule. People and pace stay inside the player's bounds, and each desk names in the digest who decided. Taken back and given away again, each has the terms it had, through a save.
+
+| Lines | Mode | Values kept by hand, limits, taking back |
+|---|---|---|
+| Treasury, cards (agent, own), merchant (three owners), sponsor banking, fund finance, asset-based, warehouse, correspondent, private banking, adviser, advisory, dealer, agency (three), trust | their own, by desk | `rule-and-back`, `terms-by-hand`, `one-term`, `terms-in-force`, `reserved-acts` |
+| Swaps, securitization, municipal dealer (two owners each), syndications, investment bank, insurer, community (three), title, settlement, processing | their own, by desk | `desk-policy-by-hand`, `syndication-lifecycle`, `insurer-policies`, `community-book`, `capital-markets`, `title-company`, `data-services-group`, `reserved-acts` |
+| Guaranteed loans, equipment leasing (three owners) | none: they follow loan pricing | `sba`, `reserved-acts` |
+| Mortgage and servicing (two owners each) | none: they follow mortgage sales | `mortgage`, `servicing`, `reserved-acts` |
+| Add-ons of treasury and trust | none: part of their host's desk | their host's |
+
+Not at work in the new test, since they share a desk with one that is: mortgage and equipment at the bank, merchant at the holding company, credit insurance and the local agency, integrated payables, payroll and health accounts, networking, the add-ons. 26 §5's take-over button and 26 §8's templates are Phase 11's.
+
+### B3. Recovery
+
+A save opened as the same game and went on as it did in all 15 games, each month in the shocks and each third or sixth in the others. Older, damaged and foreign saves are refused (`save.test.ts`). Interrupted writes and late answers are held by `recovery.test.ts` and `forecast-client.test.ts`, and on screen by C2.
+
+| Years | Forecast of 24 months from the bounded packet, equal to the whole game's to the last bit | Credit years open |
+|---|---|---|
+| 10, 20 | `desk-1`, `coast-1`, `-2`, `agent-1`, `-2`, `insurers-1`, `processor-1` to `-3`, `economy-1`, `packets-1` | 7, then 17 in `packets-1` |
+| 30 | `packets-1`, `economy-1` | 21; 2 |
+| 50 | `economy-1` at 600 months; `kept-1` | 0; 21 |
+
+`packets-1` was to reach year 50 and its bank failed in month 542. That is right by the rules: in an economy held still its interest stood at $0.9M a month while its costs grew from $0.4M to $1.7M. Two replacements were played afterwards on this session's machine and are named as such (9.36.40).
+
+### B4. Long histories
+
+| Item | Result |
+|---|---|
+| 15 | `desk-1`, supplied data, a syndications desk for 240 months. Year 10: a month 2,188 ms, save 28.4 MB, opened in 0.9 s. Year 20: a month **8,198 ms** (1,500 allowed; slowest 14,274), save 35.3 MB (40), opened in 2.5 s, forecast 97 ms (150). Save within budget, month not. Stays open |
+| 120 | `coast-1` and `coast-2` at year 20: a month 5,466 and 4,378 ms, forecast 222 and 235 ms, save 34.6 and 32.4 MB |
+| 21 | `syndication-held.test.ts` plays a seed whose piece misses by its own draw; 42 payments were missed so in the long games, five in `desk-1`. Closed |
+| 45 | `insurers-1`: the first wound down in month 72 and over in 120 with nothing owed; the second open in 139 and paying claims from 143. Closed |
+| 94 | `processor-1` to `-3`, 300 months: a year's profit for 182, 191 and 224 months on end. Closed |
+
+### B5. No line at work
+
+The two pins stand, 22 and 12 tests. Both backtests pass on the supplied data.
+
+### Faults of the engine
+
+**B-1, mended · a bank with a little equity left could stop the game.** What a bank owns of a financial company, and some tax assets, come off its regulatory capital, so a bank with $0.6M of equity and $2.0M taken off has total capital of −$1.1M. It is not closed that month. A desk of fund finance, asset-based or warehouse lending then set its limit for one borrower under nothing, which its own check refuses. With the invariants on, the month stopped. In a player's build the month was played and **the save was refused when it was opened**. Since Stages 19 to 21; no cent was wrong. The two limits are now never under nothing, where they are reckoned and where a save checks them. No schema was loosened. `capital-under-nothing.test.ts` (14 tests) plays 42 lines so; four fail without the mend (9.36.38).
+
+**B-2, not mended · with a syndications desk a month is played about four times over** (item 161). Where a trade among the other banks cannot be paid for, a bank with no desk clears it again inside the month. With a desk the whole game is copied and the month played again from its start, once for each round of refusals: 3.7 times for each month the desk was there, 12 at the most. What is played grows with the years, since the other banks hold 2,000 parts of one another's loans after a year, 20,900 at year 10 and 99,300 at year 20 (item 26). It is so in every month a desk exists, though `desk-1` led in four of 240. Since Stage 27. No figure is wrong; only time is lost. A month in which nothing is led, open or ordered could perhaps be played once. That it would come out the same to the last bit was not shown. For the owner with item 120.
 
 ## C. Screens, accessibility, platform
 
-Linux, Chromium 159 with no graphics card. **None of this proves anything of the laptop, of Edge or of Windows fonts.** Measurements are of machines of GitHub on the base, before the mends of C1.
+Linux, Chromium 159 with no graphics card. **None of this proves anything of the laptop, of Edge or of Windows fonts.** Measurements are of machines of GitHub on the base, before the mends of C1, and were not taken again.
 
 ### C1. Every screen
 
@@ -293,9 +364,9 @@ One test makes ten such faults on purpose and holds that each is told.
 | Founding, "Name and charter": the window scrolled with its bar, at 200% and in touch | mended, one line |
 | Marketing > Overview: "Reach this county too" ran out of its button, every size | mended |
 | Lending > Material loans, and property held on Workouts: "1 months ago" | mended |
-| Credit quality, Pipeline, Portfolio, Material loans: a figure worth a look was amber and no more | mended once, in the table: a small mark stands beside it, named "Worth a look" |
+| Credit quality, Pipeline, Portfolio, Material loans: a figure worth a look was amber and no more | mended once, in the table: a warning mark as tall as the text stands beside it, named "Worth a look" |
 | Settings > Save and load: "Autosave #1 · This game" | mended: "Autosave #1, this game" |
-| Plan > Capital plan: "Bank LEVERAGE", "Bank TIER1", "leverage" | mended: "Bank: Tier 1 leverage ratio", the names Bank > Capital uses |
+| Plan > Capital plan: "Bank LEVERAGE", "Bank TIER1", "leverage" | mended: "Bank tier 1 leverage", "Group common equity tier 1", in a column as wide as before |
 | 79 tables of 31 older screens could be scrolled by keyboard only because this browser allows it, without a name or a word that they go on | mended once: they use the scroll box the newer screens have, which now takes its panel's title as its name |
 | Lending > Products in touch: the heading "Offer" is a little wider than its cell | left. Phase 12 |
 | Reports: five headings cut short, on Per share, Changes in equity and the holding company's schedule | mended, one line of widths, and held by a test over every report of a listed bank |
@@ -311,7 +382,9 @@ One test makes ten such faults on purpose and holds that each is told.
 | A late answer | `interrupted`, `just-signed`, `corporate` |
 | Reload, export, import, the same game to the last bit | `interrupted`, `recovery`, `save-list` |
 
-**Item 154, closed.** Continue pressed before the engine has the settings went on saying "without them" once they were in force. The open question now says "Your changes are in force" and offers to go on with them. Nothing is played until the player says so. `on-its-way.spec.ts` fails on the base. `after-signing.spec.ts` holds the three things no test held.
+**Item 154, closed.** On the base, Continue pressed before the engine had the settings went on saying "without them" once they were in force. The first mend said "Your changes are in force", and the review showed two cases where that is false. Now the question says whether changes wait on the screen and what Continue plays, a month, 12 months or to the quarter's end, and never that a change is in force. `on-its-way.spec.ts` has 5 tests, the review's two cases among them. `after-signing.spec.ts` holds the three things no test held.
+
+**Known and left, older (item 162).** What is changed on a deciding screen after Apply and before the engine's answer is dropped by the answer, and the screen says only "No changes to apply". Rare; nothing false is said.
 
 **Item 153, kept.** In 48 presses on eight screens at 200%, the line that says a change is applied is in full view wherever the button is whole or cut at its foot (32 of 32). With two fifths of the button left at the top edge the line stands 24 to 67 px above the window (16 of 16). It has the focus and is announced.
 
@@ -359,7 +432,7 @@ The first panel is drawn in 9 to 22 ms on Structure and in 10 to 30 on Home. "He
 
 ## D. Six strategies and matched experiments
 
-Each command ran once, whole, on tree `53f00bdf`, and exited 0. The figures were reckoned again from the raw rows, apart from the code that prints them. In all 60 July to June years pretax less tax is net, and provision is net charge-offs plus the change in reserves, both to the cent. All six banks are open after ten years. $M, stocks at month 120, flows over ten years, holds in months. **Phase 8's figure is in brackets.**
+Each command ran once, whole, on tree `53f00bdf`, and exited 0; played again on the joined version, TBD-REPLAY. The figures were reckoned again from the raw rows, apart from the code that prints them. In all 60 July to June years pretax less tax is net, and provision is net charge-offs plus the change in reserves, both to the cent. All six banks are open after ten years. $M, stocks at month 120, flows over ten years, holds in months. **Phase 8's figure is in brackets.**
 
 | Strategy | Assets | Loans | Deposits | Equity | Net | Provision | Deposit interest | Year-five return | Leverage | Held |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -423,7 +496,7 @@ A save grows by a few thousand bytes a year more than it did: the history of eve
 
 ## E. The industry panel
 
-`pnpm sim:calibrate --layer failures --markets --seeds 30 --years 20 --earnings --detail`: 30 economies, July 2026 to June 2046, 4,249 banks, an idle player's bank that lends nothing, every invariant in each of 7,200 months. **One run, exit 0, PASS**, 16:28 to 18:46 UTC. SHA-256 of its log: `41aad1bb3f372f7957afa6933d545cef89f3c8af12aa1cd32ff517a501399f96`. The same seeds played in ten parts of three give the same rows to the byte.
+`pnpm sim:calibrate --layer failures --markets --seeds 30 --years 20 --earnings --detail`: 30 economies, July 2026 to June 2046, 4,249 banks, an idle player's bank that lends nothing, every invariant in each of 7,200 months. **One run, exit 0, PASS**, 16:28 to 18:46 UTC. SHA-256 of its log: `41aad1bb3f372f7957afa6933d545cef89f3c8af12aa1cd32ff517a501399f96`. The same seeds played in ten parts of three give the same rows to the byte. Played again on the joined version: TBD-REPLAY.
 
 **What ties.** 600 `H5` and 600 `Capital` rows. Opening banks less closures are the open banks in all 600 years, and the 1,400 listed failures match the counts by seed, year and month. Income less costs, provision and tax is net income within 1 cent; the eight sizes add up to the industry; provision is net charge-offs plus the reserve's change. All 18,623 offers of capital closed a quarter after filing, at or under what was asked.
 
@@ -522,7 +595,7 @@ The hash after 120 months is `51a5881f26086403` on all five. Later the same day 
 
 **A faster engine was tried and not taken** (9.36.32). Seventeen files, every result the same to the last bit. On an idle machine three rounds turn about gave forecast medians of 184.8, 179.1 and 185.4 ms before and 191.0, 181.9 and 169.7 with it: no gain beyond the noise. The time is spread over some 1,500 functions, the largest of them 5%, and 150 ms is not in reach on this machine by such changes.
 
-**The bank with many lines** (item 120): TBD-B.
+**The bank with many lines** (item 120), and any bank with a syndications desk (B-2), passes 1,500 ms a month in long games on the supplied data: 2.2 to 2.7 s at year 10 and 4.4 to 8.2 s at year 20, on GitHub's machines with every invariant on. The save stays under 40 MB. The budgets are held on the standard bank, which has neither.
 
 ## Exceptions and what is owed
 
@@ -533,15 +606,16 @@ The hash after 120 months is `51a5881f26086403` on all five. Later the same day 
 | Windows Edge images, 462 (356 new); the laptop | The owner, 9.36.26; Phase 12 | Every screen was measured or looked at on Linux; no figure hangs on it | Images taken and compared on Edge, the laptop's checks recorded |
 | Syndications desk places nothing (155) | The owner, else Phase 12 | No cent is wrong; the line costs what its page shows | One of three ways out |
 | Processor's common costs (156); mortgage office's result (157) | The owner, else Phase 12 | Management accounts alone; rows still add up | The owner's word, or a change to the rule |
-| A bank with many lines over the budgets of speed (120) | The owner | 9.34.94 accepts it unless the engine can be faster with the same game | The owner's word on how the budgets speak of it |
+| A month's time in long games with businesses (120, 26), most of all beside a syndications desk (B-2; 161, 15) | The owner, else Phase 12 | Only time is lost. 9.34.94 accepts it for large groups unless the engine can be faster with the same game | The owner's word on how the budgets speak of it, or a month played once where the desk does nothing, shown the same to the last bit |
 | Engine's worker at 597 MB of 600 (158) | Phase 12 | Mostly buffers waiting to be let go; no fault seen | A memory trace with its cause |
 | Misses of 22 §5 (159): year-five return over the range; no more failures of the rate buyer; the mortgage banker not played | Phase 12 | Observations, not gates; Phase 8 had the first two | Scripted strategies over more seeds |
 | Consolidation (160); acquirer and failed-bank buyer; purchases and sales of businesses (14) | Phase 10 | No bank can be bought yet | Phase 10's own tests |
 | One bank's fees in the $3B to $10B group (115) | Phase 12 | Counted in the totals, no fault of a book | A driver of its own for "other" income |
 | Source checks and raw data (items 2, 3, 7, 38, 51, 74, 111) | The owner | Each figure stands in one file | The owner's reading, recorded against each decision |
+| A change made between Apply and the engine's answer is dropped (162) | Phase 12 | Rare; the screen says that nothing waits | The draft kept where it is no longer the one sent |
 | Every other open item | As [STATUS](STATUS.md#open-items) says of each | There | There |
 
-TBD-B
+**Reviews.** Round 1, by reviewers who had built none of it: the screens failed on one point (Continue's question) and the lines on one (ten of the 42 numbers held by words alone). Both are mended, each with tests. What followed: TBD-REVIEW.
 
 ## What was not tested
 
@@ -552,4 +626,5 @@ TBD-B
 - The ten-year effects of any way out of the findings.
 - What held Growth, what raised Commercial's net before Stage 33, and what closes 12 more banks on seed 16. Each would take a run of its own.
 - Losses by product or region in the 30-seed panel, and the size of its single largest bank.
-- TBD-B
+- The measurements of C3 on the version with the mends; B-2 on the coast games by profile.
+- Two insurers at work at once, and nine lines at work through storms for twenty years.

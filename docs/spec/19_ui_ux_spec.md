@@ -329,6 +329,7 @@ For a repeated special dividend wait for the worker response, check that
 review is disabled, then cancel the pending request and sign again.
 Keep the [Linux inventory and production tours](phase_8_acceptance.md)
 separate from the outstanding W12 comparison.
+[Phase 9's record](phase_9_acceptance.md#c-screens-accessibility-platform) has the latest inventory and tours.
 
 For the single-bank pass cover every screen at comfortable density and
 representative dense screens in compact and touch in Vault and Ledger.
