@@ -330,7 +330,7 @@ index 36a8c3e8..6baafdf9 100644
    /** One name in how many is written, from `first` on. */
    readonly every: number;
 diff --git a/denovo/packages/ui/src/table/DataTable.tsx b/denovo/packages/ui/src/table/DataTable.tsx
-index 3443fec1..c2fc443d 100644
+index 3443fec1..9f82b20b 100644
 --- a/denovo/packages/ui/src/table/DataTable.tsx
 +++ b/denovo/packages/ui/src/table/DataTable.tsx
 @@ -280,19 +280,25 @@ export function DataTable<T>({
@@ -410,7 +410,7 @@ index 3443fec1..c2fc443d 100644
      if (target.dataset.row === undefined) return;
 +    // A key acts on the cell that shows the focus; an arrow pressed while the cell before is still being drawn goes on from that one.
 +    const row = Number(target.dataset.row), column = Number(target.dataset.column);
-+    const [fromRow, fromColumn] = wanted.current ? [activeRow, activeColumn] : [row, column];
++    const { row: fromRow, column: fromColumn } = wanted.current ?? { row, column };
      switch (event.key) {
        case 'ArrowDown':
 -        moveTo(activeRow + 1, activeColumn);
@@ -522,10 +522,10 @@ index c9e984bc..a84f770f 100644
      expect(layOut([], 40, 8, measure).lines).toEqual([]);
 diff --git a/denovo/packages/ui/test/table-focus.test.tsx b/denovo/packages/ui/test/table-focus.test.tsx
 new file mode 100644
-index 00000000..8b75c380
+index 00000000..9d859fb2
 --- /dev/null
 +++ b/denovo/packages/ui/test/table-focus.test.tsx
-@@ -0,0 +1,142 @@
+@@ -0,0 +1,161 @@
 +// @vitest-environment jsdom
 +import { act, cleanup, render, screen } from '@testing-library/react';
 +import { startTransition, useLayoutEffect, useState } from 'react';
@@ -659,6 +659,25 @@ index 00000000..8b75c380
 +    await vi.waitFor(() => expect(cell(299)).not.toBeNull());
 +    await frames(8);
 +    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Elsewhere' }));
++  });
++
++  it('goes on from the cell asked for before it, where that is still to be drawn', async () => {
++    await open(5);
++    press('End', { ctrlKey: true });
++    await frames(2);
++    press('ArrowUp');
++    press('ArrowUp');
++    for (const scroll of scrolls.splice(0)) scroll();
++    await vi.waitFor(() => expect(ring()).toBe('297, 1'));
++  });
++
++  it('goes on from the row with the focus where the rows over it are others than before', async () => {
++    const { rerender } = await open(5);
++    rerender(<Around rows={ROWS.slice(2)} />);
++    await vi.waitFor(() => expect(ring()).toBe('3, 0'));
++    press('ArrowDown');
++    await frames(3);
++    expect([ring(), document.activeElement?.textContent]).toEqual(['4, 0', 'Investor 6']);
 +  });
 +
 +  it('goes to the last row where the list has grown shorter before the one it asked for was drawn', async () => {
