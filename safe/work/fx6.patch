@@ -61,10 +61,10 @@ index 5f494a2d..2d0b594e 100644
    await openBusinesses(page, 'partnered');
    await goTo(page, 'corporate/stock');
 diff --git a/denovo/apps/web/e2e/focus-kept.spec.ts b/denovo/apps/web/e2e/focus-kept.spec.ts
-index 6aa893d7..3eda9f09 100644
+index 6aa893d7..9d173ebe 100644
 --- a/denovo/apps/web/e2e/focus-kept.spec.ts
 +++ b/denovo/apps/web/e2e/focus-kept.spec.ts
-@@ -176,3 +176,94 @@ for (const size of SIZES) for (let part = 0; part < PARTS; part++)
+@@ -176,3 +176,95 @@ for (const size of SIZES) for (let part = 0; part < PARTS; part++)
        await settled(page);
      }
    });
@@ -137,7 +137,8 @@ index 6aa893d7..3eda9f09 100644
 +    ['nothing', () => Promise.resolve(), true],
 +    ['turns the wheel', async () => { await page.mouse.move(600, 400); await page.mouse.wheel(0, -1); }, false],
 +    ['presses a key', () => page.keyboard.press('Shift'), false],
-+    ['presses the page', () => page.mouse.down().then(() => page.mouse.up()), false],
++    // As a finger does, which leaves the focus where it is.
++    ['touches the page', () => page.getByRole('main').dispatchEvent('pointerdown'), false],
 +    ['changes the window', () => page.setViewportSize({ width: 1280, height: 790 }), false],
 +    // As a reading aid does, or the bar at the side of the page.
 +    ['is taken elsewhere', () => page.locator('main > div:last-child').evaluate((one) => { one.scrollTop -= 900; }), false],
@@ -160,7 +161,7 @@ index 6aa893d7..3eda9f09 100644
 +  }
 +});
 diff --git a/denovo/apps/web/src/components/DecisionPage.tsx b/denovo/apps/web/src/components/DecisionPage.tsx
-index 96342346..eff8a73e 100644
+index 96342346..5afeb6e7 100644
 --- a/denovo/apps/web/src/components/DecisionPage.tsx
 +++ b/denovo/apps/web/src/components/DecisionPage.tsx
 @@ -39,6 +39,9 @@ const HORIZONS = [
@@ -173,7 +174,7 @@ index 96342346..eff8a73e 100644
  /** A change in a ratio, in percentage points. */
  const points = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value * 100).toFixed(2)} pts`;
  
-@@ -71,18 +74,31 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
+@@ -71,18 +74,34 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
    useLayoutEffect(() => {
      if (!dirty && actions.current?.contains(document.activeElement)) left.current?.focus({ preventScroll: true });
    }, [dirty]);
@@ -185,19 +186,22 @@ index 96342346..eff8a73e 100644
 -    if (!over || typeof ResizeObserver === 'undefined') return;
 +    const bar = actions.current, over = bar?.parentElement, page = bar?.closest('main > *');
 +    if (!bar || !over || !page || typeof ResizeObserver === 'undefined') return;
-+    let waits = false;
++    let waits = false, tall = over.offsetHeight;
 +    const inSight = () => {
 +      const at = left.current?.getBoundingClientRect(), seen = page.getBoundingClientRect();
 +      return at !== undefined && at.top >= seen.top && at.bottom <= seen.bottom;
 +    };
 +    // The press itself comes before the click it makes, and the click before the draft goes.
-+    const pressed = () => { waits = inSight(); }, acted = () => { waits = false; }, scrolled = () => { waits &&= inSight(); };
++    const pressed = () => { waits = inSight(); }, acted = () => { waits = false; };
++    // The browser scrolls too as the height changes, to hold what is seen in its place, and tells of it before the height is measured below.
++    const scrolled = () => { if (over.offsetHeight === tall) waits &&= inSight(); };
      const observer = new ResizeObserver(() => {
 -      const line = left.current, page = line?.closest('main > *');
 -      if (!line || !page || document.activeElement !== line) return;
 -      const at = line.getBoundingClientRect(), seen = page.getBoundingClientRect();
 -      if (at.top < seen.top || at.bottom > seen.bottom) line.scrollIntoView({ block: 'nearest' });
-+      if (waits && !inSight()) left.current?.scrollIntoView({ block: 'nearest' });
++      tall = over.offsetHeight;
++      if (waits && document.activeElement === left.current && !inSight()) left.current?.scrollIntoView({ block: 'nearest' });
      });
      observer.observe(over);
 -    return () => observer.disconnect();
