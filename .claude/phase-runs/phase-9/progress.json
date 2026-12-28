@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1459,
+  "sequence": 1460,
   "lock": {
     "id": "ad86fbe3b4cae2a8c5beb094f23bbf0dea002f11b252d725bc5ca61954c7ab89",
     "started": "2026-12-28T14:40:55.727Z",
-    "heartbeat": "2026-12-28T15:35:24.002Z"
+    "heartbeat": "2026-12-28T15:35:53.227Z"
   },
   "base": "a1ee70886a06f92788ca44a8d407ffa0b2c9f844",
   "candidate": "53f00bdf846c3fc754cdce7c8500abec4afc2594",
@@ -8854,12 +8854,12 @@
     "blockers": [],
     "wholeStagePass": true,
     "localGatesPass": true,
-    "ciRun": null,
+    "ciRun": "52327446330",
     "ciCheck": null,
-    "nextAction": "Find the exact-SHA CI run that the push started. Verify all six jobs and consolidated coverage"
+    "nextAction": "Commit a1ee7088 (first part of Stage 36) is on phase-9; its six checks are run 52327446330. When they pass: record the check, release the lease, stop. The acceptance, units A to F, waits for the owner in a new session; its commit is titled \"Phase 9, Stage 36 correction: ...\" and reconcile then closes the stage."
   },
-  "parent": "0b5ae37c78751966150de7481ab0df3aca82895d",
-  "event": "publish",
-  "nonce": "08be0b92-f28a-4080-92b1-35129192b9e4",
-  "recordedAt": "2026-12-28T15:35:24.002Z"
+  "parent": "9b89b8bab9b825d40e84696ee08516a02c6defd7",
+  "event": "save",
+  "nonce": "52fa3b07-6512-42d8-a11b-df4778d82efd",
+  "recordedAt": "2026-12-28T15:35:53.227Z"
 }
