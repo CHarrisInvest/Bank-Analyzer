@@ -300,7 +300,7 @@ index 81705fda..c1f3c775 100644
                          <span className={table.under}>{`its fee ${share(offer.fee, 2)}`}</span>
                        </td>
 diff --git a/denovo/apps/web/src/screens/RateRisk.tsx b/denovo/apps/web/src/screens/RateRisk.tsx
-index 133a1baa..d4a4837e 100644
+index 133a1baa..65e1b427 100644
 --- a/denovo/apps/web/src/screens/RateRisk.tsx
 +++ b/denovo/apps/web/src/screens/RateRisk.tsx
 @@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
@@ -325,14 +325,12 @@ index 133a1baa..d4a4837e 100644
    const lifeOf = (s: (typeof segments)[number]) => {
      const value = Number(lifeText(s));
      return lifeText(s).trim() !== '' && Number.isFinite(value) && value >= assumptions.lifeYearsLowest && value <= assumptions.lifeYearsHighest ? value : null;
-@@ -124,9 +124,9 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
-       const years = lifeOf(s);
+@@ -125,8 +125,8 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
        const up = beta(risingText(s));
        const down = beta(fallingText(s));
--      if (years !== null && Math.abs(years - s.lifeYears) > 0.005) life[s.id] = years;
+       if (years !== null && Math.abs(years - s.lifeYears) > 0.005) life[s.id] = years;
 -      if (up !== null && Math.abs(up - s.betaRising) > 0.005) rising[s.id] = up;
 -      if (down !== null && Math.abs(down - s.betaFalling) > 0.005) falling[s.id] = down;
-+      if (years !== null && asReckoned(years) !== asReckoned(s.lifeYears)) life[s.id] = years;
 +      if (up !== null && asReckoned(up) !== asReckoned(s.betaRising)) rising[s.id] = up;
 +      if (down !== null && asReckoned(down) !== asReckoned(s.betaFalling)) falling[s.id] = down;
      }
@@ -503,6 +501,23 @@ index baba7944..e760582e 100644
 +    expect(nextOf({ ...reviewed, standing: { ...reviewed.standing, refusal } }, at(s))).toEqual({ what: 'The wait after its refusal ends', month: at(s) + 5 });
    }, 60_000);
  });
+diff --git a/denovo/apps/web/test/insurer.test.tsx b/denovo/apps/web/test/insurer.test.tsx
+index 9062a3af..29c43b27 100644
+--- a/denovo/apps/web/test/insurer.test.tsx
++++ b/denovo/apps/web/test/insurer.test.tsx
+@@ -275,10 +275,10 @@ describe('what a draft of the insurer would sign', () => {
+   });
+   it('is told in the change list in plain words, with the agency by name and no number of it', () => {
+     const { engine } = played, s = start(), month = s.meta.monthIndex;
+-    engine.submitDecisions(s, { insurer: { id: 1, month, appointment: { agency: 3, share: 0.4 } } });
++    engine.submitDecisions(s, { insurer: { id: 1, month, appointment: { agency: 3, share: 0.3335 } } });
+     engine.advanceMonth(s);
+     const row = need(s.changes.find((one) => one.month === month && one.control === 'business.insurer.1')), line = changeLine(row, (id) => id, () => '');
+-    plain(line.to); expect(line.to).toMatch(/agency places 40% of its new policies here/); expect(line.to).not.toContain('#');
++    plain(line.to); expect(line.to).toMatch(/agency places 33\.35% of its new policies here/); expect(line.to).not.toContain('#');
+   });
+   it('may end the appointment it made, and asks for cover the company can pay', () => {
+     const s = start(), { layer, problems } = say.layerOf('500,000', '2000000');
 diff --git a/denovo/apps/web/test/percent-fields.test.ts b/denovo/apps/web/test/percent-fields.test.ts
 index c66ca693..c4b0f595 100644
 --- a/denovo/apps/web/test/percent-fields.test.ts
@@ -666,6 +681,22 @@ index d1b8a52c..4e6db68b 100644
    },
    "notes": {
      "signed": "The full terms, as each order was signed, and what it brought.",
+diff --git a/denovo/packages/sim/src/businesses/insurer.ts b/denovo/packages/sim/src/businesses/insurer.ts
+index ec0e4feb..76cfa36a 100644
+--- a/denovo/packages/sim/src/businesses/insurer.ts
++++ b/denovo/packages/sim/src/businesses/insurer.ts
+@@ -245,9 +245,9 @@ export function lockInsurers(c:Catalog,s:GameState){
+   const was=prior?.work,put=policy.invest,terms=investing(policy,!!statutoryAt(c,s.entityBooks,d.id,month-1)?.level),held=put&&terms&&(terms.share<put.share||terms.other<put.other);
+   if(o||policy.mode!==prior?.policy.mode||prior?.reason!==reason||quote&&was&&(quote.price!==was.price||quote.cause!==was.cause))s.changes.push({month,area:'corporate',mode:policy.mode,kind:'action',control:'business.insurer.'+d.id,
+    to:(reason?'No new policies: '+reason:'Open for policies')+(quote&&!reason?' at '+quote.price+' rates'+(quote.price!==policy.writing?.price&&policy.writing?', raised because claims and commissions take too much of a year’s premium':'')+'. Room for '+quote.room+' cents of premium, held by '+quote.cause:'')+
+-    (o?.appointment?'. Agency #'+o.appointment.agency+(o.appointment.share?' places '+Math.round(1000*o.appointment.share)/10+'% of its new policies here':'’s appointment ended'):'')+
++    (o?.appointment?'. Agency #'+o.appointment.agency+(o.appointment.share?' places '+Math.round(10_000*o.appointment.share)/100+'% of its new policies here':'’s appointment ended'):'')+
+     (o?.cover?'. '+labelOf(o.cover.reinsurer)+' bears what a storm costs over '+o.cover.retention+' cents, up to '+o.cover.limit+' cents, for '+o.cover.premium+' cents a year':'')+
+-    (put?'. Puts '+Math.round(1000*put.share)/10+'% of what it holds for policyholders in bonds'+(held?', and buys no '+(terms.share?'companies’ bonds':'bonds')+' while its capital is under a level that asks for a plan':''):'')+'. Keeps '+policy.margin+' times its required minimum when it pays a dividend',unit:'text'});
++    (put?'. Puts '+Math.round(10_000*put.share)/100+'% of what it holds for policyholders in bonds'+(held?', and buys no '+(terms.share?'companies’ bonds':'bonds')+' while its capital is under a level that asks for a plan':''):'')+'. Keeps '+policy.margin+' times its required minimum when it pays a dividend',unit:'text'});
+  }
+ }
+ /** Once a company is set up, it has the market of its state before it. */
 diff --git a/denovo/packages/sim/src/game/decisions/securities.ts b/denovo/packages/sim/src/game/decisions/securities.ts
 index 29a24602..caa9723e 100644
 --- a/denovo/packages/sim/src/game/decisions/securities.ts
