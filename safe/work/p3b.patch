@@ -1,3 +1,169 @@
+diff --git a/denovo/apps/web/e2e/corporate-words.spec.ts b/denovo/apps/web/e2e/corporate-words.spec.ts
+new file mode 100644
+index 00000000..d371453d
+--- /dev/null
++++ b/denovo/apps/web/e2e/corporate-words.spec.ts
+@@ -0,0 +1,63 @@
++import { corporateRecordsUi, homeUi } from '@denovo/config';
++import { expect, test, type Page } from '@playwright/test';
++import { listed } from '../test/listed-game';
++import { corporateSave } from './corporate-fixture';
++import { goTo, PAGES, settled } from './every-screen';
++import { fixtureAssets, openSave, prepare } from './support';
++
++const main = (page: Page) => page.getByRole('main');
++/** Opens a save, and waits until the game stands on its first screen. */
++async function openGame(page: Page, bytes: Buffer): Promise<void> {
++  await openSave(page, bytes);
++  await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
++  await expect(page.getByRole('banner').getByText('Saved', { exact: true })).toBeVisible();
++}
++/** What the engine writes that has words of the player's: those of more than one word, which no name or heading of a page is by chance. */
++const RAW = [...corporateRecordsUi.reasons, ...homeUi.board.reasons].map(({ code }) => code).filter((code) => code.includes(' '));
++
++for (const kind of ['a listed bank', 'a holding company'] as const)
++  test(`no page of Corporate shows a sentence as the engine wrote it: ${kind}`, async ({ page }) => {
++    test.setTimeout(120_000);
++    await prepare(page, { markets: kind === 'a listed bank' });
++    if (kind === 'a listed bank') {
++      const { engine, game } = listed(await fixtureAssets(true));
++      await openGame(page, Buffer.from(engine.save(game, '2026-12-16T00:00:00.000Z')));
++    } else await openGame(page, (await corporateSave('group')).bytes);
++    for (const path of PAGES.filter((one) => one.startsWith('corporate/')).concat('home')) {
++      await goTo(page, path);
++      for (const summary of await main(page).locator('details:not([open]) > summary').all()) if (await summary.isVisible()) await summary.press('Enter');
++      await settled(page);
++      // A cell that is cut has the whole of it on hover, which is in the page.
++      await expect(page.getByRole('navigation', { name: 'Corporate pages' })).toHaveCount(path === 'home' ? 0 : 1);
++      const text = (await main(page).innerText()).replace(/\s+/g, ' ');
++      if (process.env.LOOK) await page.screenshot({ path: `${process.env.LOOK}/${kind.slice(-4)}-${path.replace('/', '-')}.png`, fullPage: true });
++      expect.soft(RAW.filter((code) => text.includes(code)), path).toEqual([]);
++      expect.soft(text, path).not.toMatch(/ • |#\d/);
++    }
++  });
++
++test('the ticket of a decision on capital has every month of its path, before it is signed too', async ({ page }) => {
++  await prepare(page);
++  await openGame(page, (await corporateSave()).bytes);
++  await goTo(page, 'corporate/capital');
++  await page.getByLabel('Capital instruction').selectOption('placement');
++  const guide = page.getByRole('complementary', { name: 'Guidance' }), chart = guide.getByRole('figure', { name: 'The bank’s common equity tier 1 capital, month by month' });
++  await expect(chart).toBeVisible({ timeout: 15_000 });
++  await chart.getByRole('button', { name: 'Show data table' }).press('Enter');
++  const months = chart.getByRole('region', { name: /, data table$/ }).getByRole('rowheader');
++  // Six months are played: January 2027 is the first to come.
++  await expect(months).toHaveCount(12);
++  await expect(months.first()).toHaveText('January 2027');
++  await expect(chart.getByRole('columnheader', { name: 'Common equity tier 1, with this decision' })).toBeVisible();
++  const read = () => chart.getByRole('row').allInnerTexts(), told = await read();
++  // The capital of the last month differs by what the sale brings: a sum beside another, both in whole dollars.
++  const [, applied = '', proposed = ''] = (told.at(-1) ?? '').split('\t');
++  expect([applied, proposed].every((sum) => /^\$[\d,]+$/.test(sum)) && applied !== proposed).toBe(true);
++  if (process.env.LOOK) await page.screenshot({ path: `${process.env.LOOK}/ticket.png` });
++  // The window that asks for the signature has the same.
++  await page.getByRole('button', { name: 'Review terms' }).press('Enter');
++  const last = page.getByRole('dialog').getByRole('figure', { name: 'The bank’s common equity tier 1 capital, month by month' });
++  await last.getByRole('button', { name: 'Show data table' }).press('Enter');
++  expect(await last.getByRole('row').allInnerTexts()).toEqual(told);
++  if (process.env.LOOK) await page.screenshot({ path: `${process.env.LOOK}/ticket-window.png` });
++});
+diff --git a/denovo/apps/web/e2e/corporate.spec.ts b/denovo/apps/web/e2e/corporate.spec.ts
+index e9fb8866..eff8a3fb 100644
+--- a/denovo/apps/web/e2e/corporate.spec.ts
++++ b/denovo/apps/web/e2e/corporate.spec.ts
+@@ -31,7 +31,7 @@ test('explicit bank instructions, refusal, cancellation and continuing authority
+   await tab(page, 'Board');
+   await page.getByText('Change credit ceiling').click();
+   await page.getByLabel('Nonperforming loans (%)').fill('25');
+-  await expect(page.getByText(/Excessive delinquency/)).toBeVisible();
++  await expect(page.getByText(/It would let too many loans fall behind\./)).toBeVisible();
+   await review.click();
+   await page.getByText('Submit for the record').click();
+   await expect(page.getByRole('dialog', { name: 'Decision declined' })).toBeVisible();
+@@ -44,15 +44,15 @@ test('explicit bank instructions, refusal, cancellation and continuing authority
+   await expect(page.getByText(/falls short/)).toBeVisible();
+   await action.selectOption('placement');
+   await submit(page);
+-  await expect(page.getByText(/Pending #1/)).toBeVisible();
++  await expect(page.getByText(/^Waiting: /)).toBeVisible();
+   await action.selectOption('cancel');
+   await submit(page);
+-  await expect(page.getByText('cancelled', { exact: true })).toBeVisible();
++  await expect(page.getByText('Withdrawn', { exact: true })).toBeVisible();
+   await action.selectOption('rights');
+   await submit(page);
+-  await expect(page.getByText(/Pending #2/)).toBeVisible();
++  await expect(page.getByText(/^Waiting: /)).toBeVisible();
+   await playMonth(page);
+-  await expect(page.getByText(/Pending #2/)).toBeVisible();
++  await expect(page.getByText(/^Waiting: /)).toBeVisible();
+ });
+ 
+ test('an identical special dividend cannot pass review until the original is withdrawn', async ({ page }) => {
+@@ -64,17 +64,17 @@ test('an identical special dividend cannot pass review until the original is wit
+   const review = page.getByRole('button', { name: 'Review terms' });
+   await action.selectOption('special');
+   await submit(page);
+-  await expect(page.getByText('scheduled', { exact: true })).toHaveCount(1);
++  await expect(page.getByText('Scheduled', { exact: true })).toHaveCount(1);
+   await action.selectOption('special');
+   await expect(page.getByText(/Unavailable on these terms/)).toBeVisible();
+   await expect(review).toBeDisabled();
+   await action.selectOption('cancel');
+   await submit(page);
+-  await expect(page.getByText('cancelled', { exact: true })).toBeVisible();
++  await expect(page.getByText('Withdrawn', { exact: true })).toBeVisible();
+   await action.selectOption('special');
+   await submit(page);
+-  await expect(page.getByText('scheduled', { exact: true })).toHaveCount(1);
+-  await expect(page.getByText('cancelled', { exact: true })).toHaveCount(1);
++  await expect(page.getByText('Scheduled', { exact: true })).toHaveCount(1);
++  await expect(page.getByText('Withdrawn', { exact: true })).toHaveCount(1);
+ });
+ 
+ test('worker interruption, retry, superseded price and signed funding', async ({ page }) => {
+@@ -101,7 +101,7 @@ test('worker interruption, retry, superseded price and signed funding', async ({
+   await expect(page.getByText(/matched months/)).toHaveCount(0);
+   await page.getByLabel(/Face or facility/).fill('1000000');
+   await submit(page);
+-  await expect(page.getByText(/Pending #1/)).toBeVisible();
++  await expect(page.getByText(/^Waiting: /)).toBeVisible();
+   await tab(page, 'Dividends');
+   await page.getByLabel('Dividend instruction').selectOption('policy');
+   await page.getByLabel('Execution', { exact: true }).selectOption('delegated');
+@@ -163,7 +163,7 @@ for (const kind of ['group', 'otc', 'national', 'premier'] as const)
+       await expect(page.getByRole('button', { name: 'Review terms' })).toBeDisabled();
+       await page.getByLabel('Instrument', { exact: true }).selectOption('line');
+       await submit(page);
+-      await expect(page.getByText(/Pending #1/)).toBeVisible();
++      await expect(page.getByText(/^Waiting: /)).toBeVisible();
+     } else {
+       await tab(page, 'Shareholders & stock');
+       await expect(page.getByText(fixture.stock.count.toLocaleString('en-US'), { exact: true }).first()).toBeVisible();
+@@ -177,7 +177,7 @@ for (const kind of ['group', 'otc', 'national', 'premier'] as const)
+       await page.getByLabel('Capital instruction').selectOption('split');
+       await expect(page.getByText(/Adjusted EPS change/)).toBeVisible();
+       await submit(page);
+-      await expect(page.getByText(/Pending #2/)).toBeVisible();
++      await expect(page.getByText(/^Waiting: /)).toBeVisible();
+     }
+   });
+ 
+@@ -231,11 +231,11 @@ test('a listing remains pending through review and settles on its authorized dat
+   await page.getByLabel('Venue', { exact: true }).selectOption('national');
+   await submit(page);
+   for (let i = 0; i < 3; i++) {
+-    await expect(page.getByText(/Pending #1/)).toBeVisible();
++    await expect(page.getByText(/^Waiting: /)).toBeVisible();
+     await playMonth(page);
+   }
+-  await expect(page.getByText('settled', { exact: true })).toBeVisible();
+-  await expect(page.getByText(/Pending #1/)).toHaveCount(0);
++  await expect(page.getByText('Settled', { exact: true })).toBeVisible();
++  await expect(page.getByText(/^Waiting: /)).toHaveCount(0);
+   await rail(page, 'Reports').click();
+   await expect(
+     page.getByText(formatMoneyFull(fixture.report.balance.totalEquity / 100), { exact: true }).first(),
 diff --git a/denovo/apps/web/e2e/game.spec.ts b/denovo/apps/web/e2e/game.spec.ts
 index 971249bf..2c528216 100644
 --- a/denovo/apps/web/e2e/game.spec.ts
@@ -1579,10 +1745,10 @@ index 9ad10aaf..bafb4663 100644
    // The bank never comes to own a purchase, so none of the rest is still to come.
 diff --git a/denovo/apps/web/src/screens/corporate/CapitalPath.tsx b/denovo/apps/web/src/screens/corporate/CapitalPath.tsx
 new file mode 100644
-index 00000000..940dd506
+index 00000000..74ddea81
 --- /dev/null
 +++ b/denovo/apps/web/src/screens/corporate/CapitalPath.tsx
-@@ -0,0 +1,30 @@
+@@ -0,0 +1,31 @@
 +import { corporateRecordsUi } from '@denovo/config';
 +import { formatMoney, formatMoneyFull, TimeSeriesChart, type ChartTable } from '@denovo/ui';
 +import type { ForecastApi } from '../../engine/api';
@@ -1590,13 +1756,14 @@ index 00000000..940dd506
 +
 +export type PathMonths = NonNullable<ReturnType<ForecastApi['review']>['projection']>['path'];
 +const { path: words } = corporateRecordsUi;
-+const FIGURES = ['cash', 'capital', 'leverage', 'spare'] as const, PATHS = ['applied', 'proposed'] as const;
++const FIGURES = ['capital', 'leverage', 'cash', 'spare'] as const, PATHS = ['applied', 'proposed'] as const;
 +/** Whole dollars: what a decision changes may be small beside the bank. */
 +const written = (figure: (typeof FIGURES)[number], value: number | null | undefined): string => (typeof value !== 'number' ? '' : figure === 'leverage' ? pct(value) : formatMoneyFull(value / 100, { cents: false }));
 +/** Every month of the path in force and of the one proposed, side by side. What neither has, a holding company's money where there is none, has no column. */
 +export function pathTable(months: PathMonths, at: (month: number) => string): ChartTable {
 +  const shown = FIGURES.filter((figure) => months.some((row) => PATHS.some((path) => typeof row[path]?.[figure] === 'number')));
 +  return {
++    wide: true,
 +    columns: ['Month', ...shown.flatMap((figure) => PATHS.map((path) => words.column.replace('{figure}', words.figures[figure]).replace('{path}', words[path].toLowerCase())))],
 +    rows: months.map((row) => [at(row.month), ...shown.flatMap((figure) => PATHS.map((path) => written(figure, row[path]?.[figure])))]),
 +  };
@@ -1614,7 +1781,7 @@ index 00000000..940dd506
 +  );
 +}
 diff --git a/denovo/apps/web/src/screens/corporate/Equity.tsx b/denovo/apps/web/src/screens/corporate/Equity.tsx
-index 9a5989f9..0909bd86 100644
+index 9a5989f9..129ac436 100644
 --- a/denovo/apps/web/src/screens/corporate/Equity.tsx
 +++ b/denovo/apps/web/src/screens/corporate/Equity.tsx
 @@ -10,6 +10,7 @@ import {
@@ -1647,7 +1814,7 @@ index 9a5989f9..0909bd86 100644
                  {pending ? (
                    <p>
 -                    Pending #{pending.id} ({names[pending.terms.action]}) for {at(pending.terms.settle)}. {pending.reason}
-+                    Waiting: {names[pending.terms.action].toLowerCase()}, to settle in {at(pending.terms.settle)}. {companyText(pending.reason)}
++                    Waiting: {names[pending.terms.action]}, to settle in {at(pending.terms.settle)}. {companyText(pending.reason)}
                    </p>
                  ) : null}
                </div>
@@ -1817,7 +1984,7 @@ index 66b98fa7..817d971d 100644
                            </p>
                            <Grid
 diff --git a/denovo/apps/web/src/screens/corporate/Ticket.tsx b/denovo/apps/web/src/screens/corporate/Ticket.tsx
-index ba0938cc..ba47c3c7 100644
+index ba0938cc..d8937cdf 100644
 --- a/denovo/apps/web/src/screens/corporate/Ticket.tsx
 +++ b/denovo/apps/web/src/screens/corporate/Ticket.tsx
 @@ -2,12 +2,14 @@ import { guidanceConfig } from '@denovo/config';
@@ -1882,6 +2049,15 @@ index ba0938cc..ba47c3c7 100644
              </p>
            ))}
            {comparison ? (
+@@ -175,7 +178,7 @@ function Effects({ v }: { v: Review }) {
+           Unavailable on these terms.{' '}
+           {v.minutes.some((m) => !m.accepted)
+             ? 'Review the board response and change the proposal. Submitting this refusal only records the minutes.'
+-            : (v.restriction ?? 'Check the issuer, outstanding orders, dates and limits.')}
++            : v.restriction ? companyText(v.restriction) : 'Check the issuer, outstanding orders, dates and limits.'}
+         </p>
+       )}
+     </div>
 diff --git a/denovo/apps/web/src/screens/corporate/Workspace.tsx b/denovo/apps/web/src/screens/corporate/Workspace.tsx
 index 7755ccd9..38b05b77 100644
 --- a/denovo/apps/web/src/screens/corporate/Workspace.tsx
@@ -2733,7 +2909,7 @@ index 00000000..ee0e1372
 +  });
 +});
 diff --git a/denovo/apps/web/test/corporate.test.ts b/denovo/apps/web/test/corporate.test.ts
-index 275f99c0..1c4d6bfe 100644
+index 275f99c0..f4d38c45 100644
 --- a/denovo/apps/web/test/corporate.test.ts
 +++ b/denovo/apps/web/test/corporate.test.ts
 @@ -4,6 +4,7 @@ import { it, expect } from 'vitest';
@@ -2744,15 +2920,14 @@ index 275f99c0..1c4d6bfe 100644
  
  const now = '2026-12-18T00:00:00.000Z';
  function open(style: ManagementStyle = 'balanced') {
-@@ -132,3 +133,34 @@ it('ties cash, separate taxes and capital for a quarterly close and separates se
+@@ -132,3 +133,33 @@ it('ties cash, separate taxes and capital for a quarterly close and separates se
    expect(p.severelyAdverse).not.toEqual(p.baseline);
    expect(() => h.statements({ scope: 'parent' })).toThrow(/formation/);
  });
 +
 +it('has every month of a proposed capital path beside the one in force, as Capital plan has them once it is signed', () => {
 +  const { h, advance, preview } = open();
-+  advance(4);
-+  const price = h.common().prices.find((x) => x.action === 'placement')?.quote?.price ?? 0, month = h.shell().shell?.month.period ?? NaN;
++  const month = advance(4).snapshot.shell.month.period, price = h.common().prices.find((x) => x.action === 'placement')?.quote?.price ?? 0;
 +  const order: DecisionPatch = { common: { action: 'placement', issuer: 1, authorized: true, shares: 100000, price, settle: 6, minimum: 1 } };
 +  // The plan's own projection of the game as it is signed: another reading of the engine than the ticket's.
 +  const planned = () => {
@@ -2770,14 +2945,14 @@ index 275f99c0..1c4d6bfe 100644
 +  expect(path.filter((row) => row.applied?.capital !== row.proposed?.capital)[0]?.month).toBe(6);
 +  // Read as they stand in the table, month by month: cents as whole dollars, by hand.
 +  const { columns, rows } = pathTable(path, (at) => `month ${String(at)}`);
-+  expect(columns).toEqual(['Month', 'Bank’s cash, as signed so far', 'Bank’s cash, with this decision', 'Common equity tier 1, as signed so far', 'Common equity tier 1, with this decision', 'Leverage ratio, as signed so far', 'Leverage ratio, with this decision']);
++  expect(columns).toEqual(['Month', 'Common equity tier 1, as signed so far', 'Common equity tier 1, with this decision', 'Leverage ratio, as signed so far', 'Leverage ratio, with this decision', 'Bank’s cash, as signed so far', 'Bank’s cash, with this decision']);
 +  const dollars = (cents: number) => `$${Math.round(cents / 100).toString().replace(/\B(?=(\d{3})+$)/g, ',')}`;
-+  expect(rows.map((row) => [row[0], row[3], row[4]])).toEqual(force.map(([at, before], i) => [`month ${String(at)}`, dollars(before ?? NaN), dollars(signed[i]?.[1] ?? NaN)]));
++  expect(rows.map((row) => [row[0], row[1], row[2], row[5], row[6]])).toEqual(force.map(([at, before, cash], i) => [`month ${String(at)}`, dollars(before ?? NaN), dollars(signed[i]?.[1] ?? NaN), dollars(cash ?? NaN), dollars(signed[i]?.[2] ?? NaN)]));
 +});
 +it('leaves a month blank on a path that has ended, and adds what a holding company can spare where there is one', () => {
 +  const { columns, rows } = pathTable([{ month: 3, applied: { cash: 100_000_00, capital: 2_000_00, leverage: 0.0945, spare: 7_00 }, proposed: null }], String);
 +  expect(columns.slice(-2)).toEqual(['What the holding company can spare, as signed so far', 'What the holding company can spare, with this decision']);
-+  expect(rows).toEqual([['3', '$100,000', '', '$2,000', '', '9.45%', '', '$7', '']]);
++  expect(rows).toEqual([['3', '$2,000', '', '9.45%', '', '$100,000', '', '$7', '']]);
 +});
 diff --git a/denovo/apps/web/test/family-news.test.ts b/denovo/apps/web/test/family-news.test.ts
 index 88f2dab8..9cc689cd 100644
@@ -3321,18 +3496,29 @@ index 9f39a8dd..5bcab683 100644
  }
  
 diff --git a/denovo/packages/ui/src/charts/ChartFrame.tsx b/denovo/packages/ui/src/charts/ChartFrame.tsx
-index 0bd89aff..72e548df 100644
+index 0bd89aff..c3daa290 100644
 --- a/denovo/packages/ui/src/charts/ChartFrame.tsx
 +++ b/denovo/packages/ui/src/charts/ChartFrame.tsx
-@@ -61,7 +61,7 @@ export function ChartFrame({ label, legend = [], table, note, className, childre
+@@ -7,6 +7,8 @@ import styles from './charts.module.css';
+ export interface ChartTable {
+   readonly columns: readonly string[];
+   readonly rows: readonly (readonly string[])[];
++  /** More columns than fit beside each other: their names wrap, and the first column stays in sight as the others are read. */
++  readonly wide?: boolean;
+ }
+ 
+ export interface LegendItem {
+@@ -61,8 +63,8 @@ export function ChartFrame({ label, legend = [], table, note, className, childre
          {children}
        </div>
        {/* Always in the page for screen readers; shown to everyone on request. */}
 -      <div id={tableId} className={view === 'table' ? styles.tableWrap : styles.srOnly}>
+-        <table className={styles.table}>
 +      <div id={tableId} className={view === 'table' ? styles.tableWrap : styles.srOnly} {...(view === 'table' ? { role: 'region', 'aria-label': `${label}, data table`, tabIndex: 0 } : {})}>
-         <table className={styles.table}>
++        <table className={cx(styles.table, table.wide && styles.wide)}>
            <caption className={styles.srOnly}>{label}</caption>
            <thead>
+             <tr>
 diff --git a/denovo/packages/ui/src/charts/TimeSeriesChart.tsx b/denovo/packages/ui/src/charts/TimeSeriesChart.tsx
 index da359960..3b1f5061 100644
 --- a/denovo/packages/ui/src/charts/TimeSeriesChart.tsx
@@ -3399,8 +3585,38 @@ index da359960..3b1f5061 100644
      columns: [xHeader, ...series.map((s) => s.label), ...(band ? [`${band.label}, low`, `${band.label}, high`] : [])],
      rows: x.map((name, i) => [name, ...series.map((s) => show(s.values[i])), ...(band ? [show(band.low[i]), show(band.high[i])] : [])]),
    };
+diff --git a/denovo/packages/ui/src/charts/charts.module.css b/denovo/packages/ui/src/charts/charts.module.css
+index fc632d7e..e61d6e2a 100644
+--- a/denovo/packages/ui/src/charts/charts.module.css
++++ b/denovo/packages/ui/src/charts/charts.module.css
+@@ -217,6 +217,25 @@
+   border-bottom: 0;
+ }
+ 
++/* More columns than fit: their names wrap, and the first column stays while the others are scrolled. */
++.wide thead th {
++  min-width: 8.5rem;
++  vertical-align: bottom;
++  white-space: normal;
++}
++
++.wide th:first-child {
++  position: sticky;
++  left: 0;
++  min-width: 0;
++  background: var(--surface-1);
++  white-space: nowrap;
++}
++
++.wide thead th:first-child {
++  z-index: 1;
++}
++
+ .note {
+   font-size: var(--text-legend);
+   color: var(--ink-muted);
 diff --git a/denovo/packages/ui/src/format/format.ts b/denovo/packages/ui/src/format/format.ts
-index d625c68f..af44da3d 100644
+index d625c68f..93f90b8c 100644
 --- a/denovo/packages/ui/src/format/format.ts
 +++ b/denovo/packages/ui/src/format/format.ts
 @@ -100,6 +100,12 @@ export function formatPercent(value: number | null | undefined, options: Percent
@@ -3427,7 +3643,7 @@ index d625c68f..af44da3d 100644
 +/** A month as it stands under a chart's axis, where there is no room for the whole of it: "July 2026" as "Jul 2026". What is no month stays as it is. */
 +export function monthOnAxis(name: string): string {
 +  const [month = '', year = '', ...rest] = name.split(' ');
-+  return rest.length === 0 && MONTH_NAMES.some((one) => one === month) ? `${month.slice(0, 3)} ${year}` : name;
++  return year !== '' && rest.length === 0 && MONTH_NAMES.some((one) => one === month) ? `${month.slice(0, 3)} ${year}` : name;
  }
  
  /** "Q3 2026". */

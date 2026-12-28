@@ -109,19 +109,6 @@ index 7decba09..31b73ae9 100644
    const month = useGame((s) => s.shell?.month);
    const [changes, setChanges] = useState<Changes>({});
    const [told, setTold] = useState<LaunchField | null>(null);
-diff --git a/denovo/apps/web/src/screens/businesses/partnership-words.ts b/denovo/apps/web/src/screens/businesses/partnership-words.ts
-index 675f76ac..1f59061e 100644
---- a/denovo/apps/web/src/screens/businesses/partnership-words.ts
-+++ b/denovo/apps/web/src/screens/businesses/partnership-words.ts
-@@ -60,7 +60,7 @@ export function endText(row: AgreementRow, now: MonthRef): string {
-   if (until === null || atEnd === null) return kind === 'lender' ? words.ends.lender : license !== null ? words.ends.license.replace('{month}', monthNameAt(now, license)) : words.ends.business;
-   if (closes(row)) return words.ends.closing;
-   const { how, why, signed } = row.renewal, past = until < now.period && kind !== 'program';
--  return `${past ? `It ended in ${monthNameAt(now, until)}.` : until > now.period ? `It ends in ${monthNameAt(now, until)}.` : how === 'none' || how === 'newCover' || (why !== null && signed === null) ? 'It ends this month.' : 'It ends this month, unless it is renewed.'} ${words.ends[atEnd]}`;
-+  return `${past ? `It ended in ${monthNameAt(now, until)}.` : until > now.period ? `It ends in ${monthNameAt(now, until)}.` : how === 'none' || (why !== null && signed === null) ? 'It ends this month.' : 'It ends this month, unless it is renewed.'} ${words.ends[atEnd]}`;
- }
- /** Whether it can be renewed, and how; and where it cannot, what the bank can do instead. */
- export function renewalText(row: AgreementRow): readonly string[] {
 diff --git a/denovo/apps/web/src/screens/businesses/performance-words.ts b/denovo/apps/web/src/screens/businesses/performance-words.ts
 index 2c574919..b654c209 100644
 --- a/denovo/apps/web/src/screens/businesses/performance-words.ts
