@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1419,
+  "sequence": 1420,
   "lock": {
     "id": "fe649dcf57b4bc27404454a4e6f6179bcbbfdfb369af4055f48ab1950c68d931",
     "started": "2026-12-27T19:03:32.629Z",
-    "heartbeat": "2026-12-28T02:49:18.769Z"
+    "heartbeat": "2026-12-28T03:09:52.197Z"
   },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
@@ -8497,11 +8497,25 @@
       "sha256": "a98ea026daeef6522a95fe02277919978fbf3331eaa35475825b0c11b914b5c7"
     },
     {
+      "path": "s36-p2-recheck1.md",
+      "mode": "100644",
+      "blob": "be374058279716edbdcdc715271c4755c666029f",
+      "bytes": 4911,
+      "sha256": "28870c0ee0835035e619479e73917e4b02c754bbc848dfd0320ddd843d7e9039"
+    },
+    {
       "path": "s36-p2-review.md",
       "mode": "100644",
       "blob": "e119650e6b21d521238e98557d74a4d837d69a70",
       "bytes": 6142,
       "sha256": "2c11e3dc4302225a3a807f3ae1a5569acfdc34c08f6422e63d8b73e5c9a6d192"
+    },
+    {
+      "path": "s36-p2-round1-handoff.md",
+      "mode": "100644",
+      "blob": "d0b4818d815af056f0f9bf7dadf14706b25fdeae",
+      "bytes": 4166,
+      "sha256": "8b0c62cc29175138db97d1f72e6d95e59f607742d47c50e91692a7df3f3297eb"
     },
     {
       "path": "s36-p3a-handoff.md",
@@ -8518,6 +8532,13 @@
       "sha256": "cfb7f5c936389a380b1c3aab2d654525631c52e91a4295bea7556dee0c1e3301"
     },
     {
+      "path": "s36-p3a-round1-handoff.md",
+      "mode": "100644",
+      "blob": "2f399fe729c0caf8c5b85b85b27367a313eda829",
+      "bytes": 4230,
+      "sha256": "0e8d9642c640585c10f9f608956062f7f11e8d04728283f4926ad09b83447b2d"
+    },
+    {
       "path": "s36-p3b-handoff.md",
       "mode": "100644",
       "blob": "79d84708eb128c91be8ad36c807042c6cef13e4f",
@@ -8530,6 +8551,13 @@
       "blob": "0ca1d1b8ecbd1bd5217dc2129f2846affa206f16",
       "bytes": 6210,
       "sha256": "51c57ff7634e717e499c1efbac8217ae091b53503c1bafdbbb8bdb2042bad0f0"
+    },
+    {
+      "path": "s36-p3b-round1-handoff.md",
+      "mode": "100644",
+      "blob": "7eb5ebbc3e01da0bcc74c5f3d3776a9bc8876dc1",
+      "bytes": 4340,
+      "sha256": "c6050e8e38dc5f5df4930412b24e37fb2e921cfdbd49cbcd814f343871f25d2c"
     },
     {
       "path": "tool-clock.sh.txt",
@@ -8657,7 +8685,8 @@
       "Piece 2, review (28 December): FAIL, two blocking: Apply by mouse moves the page; the focus of a long table can stay one row behind on a slow machine (older, the cause of the one failed browser test). Correction round 1 of piece 2 begun.",
       "Piece 3 A joined: GitHub run 52202080273 on tree c5c29034: 10,909 of 10,909 unit tests, 367 of 368 browser tests (journeys.spec.ts:326 read the list before it was drawn anew; mended in the test). Examples batch-a and dealer-example moved by row 23 alone: with that rule off dealer-example returns to the cent.",
       "Piece 3 A, review (28 December): FAIL, two blocking, both in row 22 (a held desk cannot be opened as told; the cards' rate moves with every switch of who decides). Rows 21, 23, 24, 25, 30, 31 pass. Correction round 1 begun. All pieces joined, GitHub run 52203948816: 10,968 of 10,968 unit tests, 370 of 373 browser tests (the known focus fault; two images' test looked for an old sentence, mended).",
-      "Piece 3 B, review (28 December): FAIL, three small blocking (a raw code on Home in the month of a listing; a long tail of digits in Compliance programs taken back by hand; a difference of nothing told). Rows 29, 30, 32 pass. Correction round 1 begun."
+      "Piece 3 B, review (28 December): FAIL, three small blocking (a raw code on Home in the month of a listing; a long tail of digits in Compliance programs taken back by hand; a difference of nothing told). Rows 29, 30, 32 pass. Correction round 1 begun.",
+      "Piece 2, recheck after round 1 (28 December): FAIL: B1 and B2 gone; one new blocking made by the round (the page is pulled back from a player who scrolls away after Apply). Round 2, the last of piece 2, begun. Before it, GitHub run 52209033031 on tree c41d5154: 10,992 of 10,992 unit and 378 of 378 browser tests; examples batch-a and dealer-example differ by row 23. Pieces 3 A and 3 B: round 1 of each joined, rechecks under way."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there, 138 to 149 added by parts F to H; before Stage 36 on the owner’s word: 123 (9.35.10) and 141 (9.35.78); Stage 36: 120, 142, 145, 146, 149.",
@@ -8675,8 +8704,8 @@
     "ciCheck": null,
     "nextAction": "Piece 2 under review (side/rv4); piece 3 being built (side/p3a, side/p3b); then join, review of piece 3, whole chain, W13, records, one commit. Never begin the acceptance."
   },
-  "parent": "0843626d607350212167ec8fb09b2ef0bcb2c005",
-  "event": "heartbeat",
-  "nonce": "8e065556-20fe-4c56-9561-a63f6c8bdeba",
-  "recordedAt": "2026-12-28T02:49:18.769Z"
+  "parent": "2ed529898c628902f1ac8ad719c33f1b72f40e12",
+  "event": "save",
+  "nonce": "bf292944-f792-4c15-9cf1-aef19f595d11",
+  "recordedAt": "2026-12-28T03:09:52.197Z"
 }
