@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1462,
+  "sequence": 1463,
   "lock": {
     "id": "ad86fbe3b4cae2a8c5beb094f23bbf0dea002f11b252d725bc5ca61954c7ab89",
     "started": "2026-12-28T14:40:55.727Z",
-    "heartbeat": "2026-12-28T16:00:26.234Z"
+    "heartbeat": "2026-12-28T16:11:50.091Z"
   },
   "base": "a1ee70886a06f92788ca44a8d407ffa0b2c9f844",
   "candidate": "53f00bdf846c3fc754cdce7c8500abec4afc2594",
@@ -8462,6 +8462,13 @@
       "sha256": "eda0b8f29b7e1f716c5f45f5b9a47c25455a8cd5ef0c4b4fce56ccb72e5eb3fa"
     },
     {
+      "path": "s36-first-part-ci.txt",
+      "mode": "100644",
+      "blob": "83008cf3460b8926d03e876b02f23f9ca34848ac",
+      "bytes": 652,
+      "sha256": "bc3390eea1f0610d15d5211db39e879093519bbb18bf47c7a356067ae7db9f83"
+    },
+    {
       "path": "s36-last-mend-brief.md",
       "mode": "100644",
       "blob": "cca4c1ba395d7689fd7e276a17bc88055eaf1211",
@@ -8813,6 +8820,13 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s36-last-mend-review.md"
+      },
+      {
+        "id": "s36-first-part-ci",
+        "command": "De Novo checks, run 52327446330 on a1ee70886a06f92788ca44a8d407ffa0b2c9f844",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s36-first-part-ci.txt"
       }
     ],
     "decisions": [
@@ -8855,11 +8869,11 @@
     "wholeStagePass": true,
     "localGatesPass": true,
     "ciRun": "52327446330",
-    "ciCheck": null,
-    "nextAction": "Commit a1ee7088 (first part of Stage 36) is on phase-9; its six checks are run 52327446330. When they pass: record the check, release the lease, stop. The acceptance, units A to F, waits for the owner in a new session; its commit is titled \"Phase 9, Stage 36 correction: ...\" and reconcile then closes the stage."
+    "ciCheck": "161859145558",
+    "nextAction": "STOPPED as the owner asked. The first part of Stage 36 is commit a1ee7088; its six checks passed on the first attempt (run 52327446330, check 161859145558). The acceptance, units A to F of row 36, is NOT begun: it waits for the owner's word in a new session. Its commit is titled \"Phase 9, Stage 36 correction: ...\" and reconcile then closes the stage; until then safe copies go to that session's own branch."
   },
-  "parent": "ab16b552b08e767a72b0e67299adbfc6aee84185",
-  "event": "heartbeat",
-  "nonce": "180713b6-3162-42d1-95e7-2a5d265cbc61",
-  "recordedAt": "2026-12-28T16:00:26.234Z"
+  "parent": "538c7a6b88e1a1e6c47532ce2f7d10585ffcfb16",
+  "event": "save",
+  "nonce": "b0f5e614-98d2-4849-92d8-0475f69c73f5",
+  "recordedAt": "2026-12-28T16:11:50.091Z"
 }
