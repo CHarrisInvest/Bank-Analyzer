@@ -1,0 +1,676 @@
+diff --git a/denovo/apps/web/e2e/taken-back.spec.ts b/denovo/apps/web/e2e/taken-back.spec.ts
+new file mode 100644
+index 00000000..dfa6b0b2
+--- /dev/null
++++ b/denovo/apps/web/e2e/taken-back.spec.ts
+@@ -0,0 +1,115 @@
++import { expect, test, type Page } from '@playwright/test';
++import { bankConfig } from '@denovo/config';
++import { createEngine, type DecisionPatch } from '@denovo/sim';
++import { marketAssets } from '../test/business-games';
++import { businessGame } from './business-saves';
++import { goTo } from './every-screen';
++import { openSave, prepare } from './support';
++
++/** Marketing taken back into the player's own hands: the page shows what was in force, and to set it puts in force what the page shows (26 §1; piece 3, review of round 1). */
++const main = (page: Page) => page.getByRole('main'), discard = (page: Page) => main(page).getByRole('button', { name: 'Discard changes' }).first();
++const apply = (page: Page) => discard(page).locator('xpath=following-sibling::button[1]'), none = (page: Page) => expect(discard(page).locator('xpath=preceding-sibling::p[1]')).toHaveText('No changes to apply.');
++const radio = (page: Page, name: string) => main(page).getByRole('radio', { name, exact: true }).first();
++const set = async (page: Page) => { await apply(page).press('Enter'); await none(page); };
++const anew = async (page: Page, path: string) => { await goTo(page, 'plan/report'); await goTo(page, path); };
++
++/** The partnered bank after a month of each of the decisions named, opened in the browser. */
++async function open(page: Page, ...months: ((own: readonly number[]) => DecisionPatch)[]): Promise<void> {
++  const engine = createEngine(bankConfig, { checkInvariants: false, assets: await marketAssets(false) }), game = engine.load(Buffer.from((await businessGame('partnered')).bytes, 'base64'));
++  for (const patch of months) {
++    expect(engine.submitDecisions(game, patch(engine.network(game)?.counties.map(({ county }) => county) ?? [])).ok).toBe(true);
++    engine.advanceMonth(game);
++  }
++  await prepare(page, { markets: true });
++  await openSave(page, Buffer.from(engine.save(game, '2026-12-28T00:00:00.000Z')));
++  await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
++}
++/** The first county of the market data the bank has no office in. */
++const beside = (own: readonly number[]): number => [0, 1, 2].find((county) => !own.includes(county)) ?? -1;
++
++test('from a department head: no county beside the bank’s own, until one is named again', async ({ page }) => {
++  test.setTimeout(120_000);
++  await open(page, (own) => ({ modes: { marketing: 'manual' }, marketing: { focus: [beside(own)] } }), () => ({ modes: { marketing: 'delegated' } }));
++  await goTo(page, 'marketing/overview');
++  const named = main(page).getByRole('region', { name: 'Where it reaches' }).getByRole('row');
++  // A department head reaches the bank's own counties and no other; a policy would reach the one the player named.
++  await expect(named).toHaveCount(0);
++  await radio(page, 'Policy').press('Space');
++  await expect(named).toHaveCount(1);
++  await radio(page, 'Manual').press('Space');
++  await expect(named).toHaveCount(0);
++  await set(page);
++  await expect(named).toHaveCount(0);
++  await anew(page, 'marketing/overview');
++  await expect(named).toHaveCount(0);
++  // Named again before it is set, it stays.
++  await radio(page, 'Delegated').press('Space');
++  await set(page);
++  await radio(page, 'Manual').press('Space');
++  await main(page).getByRole('combobox', { name: 'A county to reach beside the bank’s own' }).press('Enter');
++  await expect(page.locator('[role="option"]:focus')).toHaveCount(1);
++  await page.keyboard.press('ArrowDown');
++  await expect(page.getByRole('option').nth(1)).toBeFocused();
++  await page.keyboard.press('Enter');
++  await main(page).getByRole('button', { name: 'Reach this county too' }).press('Enter');
++  await expect(named).toHaveCount(1);
++  await set(page);
++  await anew(page, 'marketing/overview');
++  await expect(named).toHaveCount(1);
++});
++
++for (const from of ['policy', 'delegated'] as const)
++  test(`from the simple settings of ${from === 'policy' ? 'a policy' : 'a department head'}: the lines are kept, and spent where Advanced is chosen`, async ({ page }) => {
++    test.setTimeout(120_000);
++    await open(page, () => ({ modes: { marketing: 'manual' }, marketing: { mode: 'advanced', lines: [{ channel: 'search', target: 'checking', monthly: 5000 }] } }), () => ({ modes: { marketing: from } }));
++    const dollars = main(page).getByRole('textbox', { name: 'Line 1: dollars a month' }), back = async (path: string) => { await anew(page, path); await radio(page, from === 'policy' ? 'Policy' : 'Delegated').press('Space'); await set(page); await radio(page, 'Manual').press('Space'); };
++    // What was in force is the simple settings, and so they are shown and set.
++    await goTo(page, 'marketing/overview');
++    await radio(page, 'Manual').press('Space');
++    await expect(radio(page, 'Simple')).toBeChecked();
++    const budget = main(page).getByRole('textbox', { name: /^A year’s budget/ }), shown = await budget.inputValue();
++    await set(page);
++    await anew(page, 'marketing/overview');
++    await expect(radio(page, 'Simple')).toBeChecked();
++    await expect(budget).toHaveValue(shown);
++    // Advanced, chosen before it is set, is what is set, and the line is there.
++    await back('marketing/overview');
++    await radio(page, 'Advanced').press('Space');
++    await set(page);
++    await anew(page, 'marketing/planner');
++    await expect(radio(page, 'Advanced')).toBeChecked();
++    await expect(dollars).toHaveValue('5000');
++    // The planner starts from the same, and keeps a line changed in the month too.
++    await dollars.fill('6000');
++    await set(page);
++    await back('marketing/planner');
++    await expect(radio(page, 'Simple')).toBeChecked();
++    await expect(dollars).toHaveValue('6000');
++    await set(page);
++    await anew(page, 'marketing/planner');
++    await expect(radio(page, 'Simple')).toBeChecked();
++    await expect(dollars).toHaveValue('6000');
++    await back('marketing/planner');
++    await radio(page, 'Advanced').press('Space');
++    await set(page);
++    await anew(page, 'marketing/planner');
++    await expect(radio(page, 'Advanced')).toBeChecked();
++    await expect(dollars).toHaveValue('6000');
++  });
++
++test('a life of deposits the house reckoned is told in the change list as its field says it', async ({ page }) => {
++  test.setTimeout(120_000);
++  await open(page);
++  await goTo(page, 'treasury/rate-risk');
++  if (!(await radio(page, 'Manual').isChecked())) await radio(page, 'Manual').press('Space');
++  const life = main(page).getByRole('textbox', { name: /^Household savings.*years deposits without a term are taken to stay$/ });
++  await expect(life).toHaveValue('6.67');
++  await life.fill('5');
++  await set(page);
++  await page.getByRole('button', { name: 'Continue', exact: true }).first().press('Enter');
++  await expect(page.getByRole('button', { name: /^Changes/ }).first()).toBeEnabled();
++  await page.getByRole('button', { name: /^Changes/ }).first().press('Enter');
++  const row = page.getByRole('dialog').getByRole('row', { name: /taken to stay/ });
++  await expect(row).toHaveCount(1);
++  expect(await row.getByRole('cell').allInnerTexts()).toEqual(expect.arrayContaining(['6.67 years', '5 years']));
++});
+diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
+index 5d48afb9..bcd38119 100644
+--- a/denovo/apps/web/src/business-words.ts
++++ b/denovo/apps/web/src/business-words.ts
+@@ -134,7 +134,7 @@ function programText(action: string, result: string): string {
+ 
+ const RULES: readonly Rule[] = [
+   // Every business: its filing, its opening, its money (lifecycle.ts, settle.ts, agency-license.ts).
+-  [/^filed (.*)$/, null, (kinds) => `Its papers are filed. It waits for ${kinds.split(', ').map((kind) => lower(words.reviews[kind as keyof typeof words.reviews] ?? kind)).join(', and for ')}.`],
++  [/^filed (.*)$/, null, (kinds) => `Its papers are filed. It waits for ${[...new Set(kinds.split(', ').map((kind) => lower(words.reviews[kind as keyof typeof words.reviews] ?? kind)))].join(', and for ')}.`],
+   [/^(\w+) (granted|refused)$/, null, (kind, answer) => `${words.reviews[kind as keyof typeof words.reviews] ?? 'Its review'}: ${answer}.`],
+   // What a stopped dealer or corporation signed and left, and a stopped processor's papers, are told by their own rules further down.
+   [/^suspended\. (?!Signed |Contracts sent |Notice to )(.*)$/, null, (bars) => `It is stopped and takes nothing new. ${barsText(bars)}`],
+@@ -233,7 +233,11 @@ const RULES: readonly Rule[] = [
+   [/^Draws of (\d+) cents paid, (\d+) of it on the bank’s credit lines\.$/, null, (paid, borrowed) => `${money(paid)} promised earlier was paid${some(borrowed) ? `, ${money(borrowed)} of it borrowed on the bank’s credit lines` : ''}.`],
+   [/^New holdings not taken: (.*)\.$/, null, (reason) => `What it had signed was not taken on. ${why(reason)}`],
+   [/^No new policies: (.*?)((?:\. .*)?)$/, 'insurer', (reason, rest) => `It writes no new policies. ${why(reason)}${told(rest.replace(/^\./, ''))}`],
+-  [/^Open for policies( at (\w+) rates)?((?:, raised because .*?)?(?:\. .*)?)$/, 'insurer', (_, price, rest) => `It writes new policies${price ? ` at ${priced(price)} rates` : ''}${told(rest) || '.'}`],
++  [/^Open for policies( at (\w+) rates)?((?:, raised because .*?)?(?:\. .*)?)$/, 'insurer', (_, price, rest) => {
++    const more = told(rest) || '.';
++    // Open, and with no room for anyone: only that is told.
++    return more.startsWith('. It takes on nobody') ? more.slice(2) : `It writes new policies${price ? ` at ${priced(price)} rates` : ''}${more}`;
++  }],
+   [/^Income tax of (\d+) cents is due and not paid: (.*)$/, 'insurer', (cents, rest) => `Income tax of ${money(cents)} is due and not paid: ${rest}`],
+   [/^Taken over by its state: its surplus of (-?\d+) cents is under (\d+), (.*)$/, 'insurer', (surplus, floor, rest) => `Taken over by its state: its capital of ${money(surplus)} is under ${money(floor)}, ${rest}`],
+   [/^Offered (\d+) cents of premium, room for (\d+) held by (.*?)\. (\d+) wait a month, (\d+) refused\.$/, 'insurer', (offered, room, cause, wait, refused) => asked(offered, room, cause, wait, refused)],
+diff --git a/denovo/apps/web/src/components/NumberField.tsx b/denovo/apps/web/src/components/NumberField.tsx
+index f8abf132..8d289b14 100644
+--- a/denovo/apps/web/src/components/NumberField.tsx
++++ b/denovo/apps/web/src/components/NumberField.tsx
+@@ -1,26 +1,9 @@
+ import { Field, TextField } from '@denovo/ui';
+ import type { ReactNode } from 'react';
++import { asPercent, asReckoned } from '../typed-figures';
+ 
+-/**
+- * A share as the text of a percent field: 0.125 as "12.5", 0.0945 as "9.45", with every decimal it has, so that `readPercent` reads back the same
+- * share: what was typed, what is shown and what is compared are one value. Only the tail of the arithmetic is left out (0.07 as "7").
+- * `least`: the decimals written though they are zeros.
+- */
+-export function asPercent(value: number, least = 0): string {
+-  const text = String(Math.round(value * 1e12) / 1e10), decimals = text.split('.')[1]?.length ?? 0;
+-  return decimals < least ? Number(text).toFixed(least) : text;
+-}
++export { asPercent, asReckoned };
+ 
+-/** The most decimals a figure somebody typed is taken to have. */
+-const MOST_TYPED = 6;
+-/**
+- * The text of a field whose figure the game may have reckoned itself (what a rule ran a program at, taken back by hand), in the field's own unit:
+- * with the decimals it has, or to the hundredth where it has more than anyone types. The field was changed where its text says another figure.
+- */
+-export function asReckoned(value: number, least = 0): string {
+-  const text = asPercent(value / 100, least);
+-  return (text.split('.')[1]?.length ?? 0) > MOST_TYPED ? asPercent(Math.round(value * 100) / 10_000, least) : text;
+-}
+ /** The share such a field of percent holds: the one in force, with all its decimals, while the field still says it. */
+ export const heldShare = (typed: number | null, inForce: number): number | null => (typed !== null && asReckoned(typed * 100) === asReckoned(inForce * 100) ? inForce : typed);
+ 
+diff --git a/denovo/apps/web/src/labels.ts b/denovo/apps/web/src/labels.ts
+index 48299265..193d7ad0 100644
+--- a/denovo/apps/web/src/labels.ts
++++ b/denovo/apps/web/src/labels.ts
+@@ -3,6 +3,7 @@ import type { ApplicationKind, CreditDriver, BenchmarkId, BusinessModel, Charter
+ import { applicationsConfig, corporateRecordsUi, homeUi, depositBehaviorConfig, enforcementConfig, feesConfig, officesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, technologyConfig, tiersConfig, workoutsConfig } from '@denovo/config';
+ import type { Alert, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition, ValidationResult } from '@denovo/sim';
+ import { formatMoney, formatMonth, formatNumber, formatPercent, formatShareSet } from '@denovo/ui/format';
++import { asReckoned } from './typed-figures';
+ import { businessChange, eventText, isBusinessChange, refusalReason, type LineOf } from './business-words';
+ import type { LoadFailure, NamedAlert } from './engine/api';
+ 
+@@ -644,7 +645,7 @@ export const STOP_TEXT: Record<StopCondition | 'removal' | 'failure', string> =
+ 
+ const DEPOSITOR_NAMES = new Map(segmentsConfig.deposits.map((segment) => [segment.id, segment.name]));
+ const FEE_FAMILY_NAMES = new Map(feesConfig.families.map((family) => [family.id, family.name]));
+-const FEE_LEVEL_NAMES = new Map([...feesConfig.presets.map((preset) => [preset.id, preset.name.toLowerCase()] as const), ['custom', 'set control by control'] as const]);
++const FEE_LEVEL_NAMES = new Map([...feesConfig.presets.map((preset) => [preset.id, preset.name] as const), ['custom', 'Set control by control'] as const]);
+ const FEATURE_NAMES = new Map(feesConfig.features.map((feature) => [feature.id, feature.name]));
+ 
+ /** Marketing's channels, emphases and settings, as the change list names them. */
+@@ -841,14 +842,36 @@ export interface ChangeLine {
+ }
+ 
+ const share = (value: number) => formatPercent(value, { kind: 'ratio', decimals: 0 });
+-const late = (value: number | undefined) => formatPercent(value ?? 0, { kind: 'ratio', decimals: 1 });
++
++/** How a figure is written to so many decimals. */
++type Write = (value: number, places: number) => string;
++const asShare: Write = (value, places) => formatPercent(value, { kind: 'ratio', decimals: places });
++const asCount: Write = (value, places) => value.toFixed(places);
++/** A limit somebody set: as it was given, whatever the decimals of the figure beside it. */
++const given = (write: Write): Write => (limit, places) => {
++  const most = Math.max(places, 2), full = write(limit, most);
++  return Array.from({ length: most }, (_, fewer) => write(limit, fewer)).find((text) => says(text) === says(full)) ?? full;
++};
++/** The number a reader takes from a written figure. */
++const says = (text: string) => Number(text.replace('−', '-').replace(/[^\d.-]/g, ''));
++/** The most decimals added to tell two figures apart. */
++const MOST_ADDED = 6;
++/**
++ * A figure and the one it is set against, as the reader sees them: with as many decimals more as it takes for the first to stand over or under the other
++ * as it does, so that no sentence says "under" of two figures that read the same.
++ */
++function beside(value: number, limit: number, places: number, write: Write, writeLimit: Write = given(write)): readonly [string, string] {
++  const at = (more: number) => [write(value, places + more), writeLimit(limit, places + more)] as const;
++  return Array.from({ length: MOST_ADDED + 1 }, (_, more) => at(more)).find(([one, other]) => Math.sign(says(one) - says(other)) === Math.sign(value - limit)) ?? at(0);
++}
+ 
+ /** Why an automated change was made, in a sentence. */
+ function reasonText(change: Pick<ChangeEntry, 'mode' | 'reason'>): string | null {
+   const reason = change.reason;
+   if (!reason) return null;
+-  const loans = reason.ratio === undefined ? 'The bank has no funding to lend yet' : `Loans are ${share(reason.ratio)} of deposits and capital`;
+-  const band = `${formatShareSet(reason.low ?? 0)} to ${formatShareSet(reason.high ?? 0)}`;
++  const { value = 0, limit = 0, ratio, low = 0, high = 0 } = reason;
++  const loans = ratio === undefined ? 'The bank has no funding to lend yet' : `Loans are ${beside(ratio, Math.abs(ratio - low) < Math.abs(ratio - high) ? low : high, 0, asShare)[0]} of deposits and capital`;
++  const band = `${formatShareSet(low)} to ${formatShareSet(high)}`;
+   switch (reason.code) {
+     case 'followedMarket':
+       return 'Followed the rates paid in the bank’s markets.';
+@@ -868,12 +891,21 @@ function reasonText(change: Pick<ChangeEntry, 'mode' | 'reason'>): string | null
+       return change.mode === 'delegated' ? 'The department head took the area over and set it as the house does.' : 'Your policy took the area over.';
+     case 'lendersTightening':
+       return `Lenders everywhere are tightening: a net ${share(reason.value ?? 0)} of them.`;
+-    case 'loansFallingBehind':
+-      return `${late(reason.value)} of these loans are 30 days late or more, against a usual ${late(reason.limit)}.`;
+-    case 'creditEased':
+-      return `${late(reason.value)} of these loans are 30 days late or more, back toward the usual ${late(reason.limit)}.`;
+-    case 'returnBelowFloor':
+-      return reason.value === undefined ? `A new loan returned less than the floor of ${formatShareSet(reason.limit ?? 0)} a year on its capital.` : `A new loan returned ${formatPercent(reason.value, { kind: 'ratio', decimals: 1 })} a year on its capital, under the floor of ${formatShareSet(reason.limit ?? 0)}.`;
++    case 'loansFallingBehind': {
++      const [now, usual] = beside(value, limit, 1, asShare, asShare);
++      return `${now} of these loans are 30 days late or more, against a usual ${usual}.`;
++    }
++    case 'creditEased': {
++      const [now, usual] = beside(value, limit, 1, asShare, asShare);
++      return `${now} of these loans are 30 days late or more, back toward the usual ${usual}.`;
++    }
++    case 'returnBelowFloor': {
++      if (reason.value === undefined) return `A new loan returned less than the floor of ${formatShareSet(limit)} a year on its capital.`;
++      // The bank's funding may have made the loan dearer in the month the floor asked for less.
++      if (value >= limit) return null;
++      const [now, floor] = beside(value, limit, 1, asShare);
++      return `A new loan returned ${now} a year on its capital, under the floor of ${floor}.`;
++    }
+     case 'returnAboveFloor':
+       return `A loan priced a level cheaper would still meet the floor of ${formatShareSet(reason.limit ?? 0)} a year on its capital.`;
+     case 'pipelineFull':
+@@ -881,61 +913,99 @@ function reasonText(change: Pick<ChangeEntry, 'mode' | 'reason'>): string | null
+     case 'pipelineCleared':
+       return 'The bank’s lenders have caught up with the loans approved: the weaker credit tiers are taken again.';
+     case 'mortgagesOverCap':
+-      return `Mortgages that could have been sold are ${share(reason.value ?? 0)} of assets, over the ${formatShareSet(reason.limit ?? 0)} the rule holds.`;
+-    case 'mortgagesUnderCap':
+-      return `Mortgages that could have been sold are ${share(reason.value ?? 0)} of assets, within the ${formatShareSet(reason.limit ?? 0)} the rule holds.`;
++    case 'mortgagesUnderCap': {
++      const [held, cap] = beside(value, limit, 0, asShare);
++      return `Mortgages that could have been sold are ${held} of assets, ${reason.code === 'mortgagesOverCap' ? 'over' : 'within'} the ${cap} the rule holds.`;
++    }
+     case 'loanGrade':
+       return reason.value === undefined ? 'The grade on its file is one the rule acts on.' : `Its file carries the grade ${loanGradePhrase(reason.value)}, which the rule acts on.`;
+-    case 'outsideLiquidityLimit':
++    case 'outsideLiquidityLimit': {
++      const [now, asked] = beside(value, limit, 0, reason.item === 'survivalDays' ? asCount : asShare);
+       return reason.item === 'survivalDays'
+-        ? `The bank would last ${String(Math.round(reason.value ?? 0))} days of its stress scenario, short of the ${String(Math.round(reason.limit ?? 0))} the board asks for.`
++        ? `The bank would last ${now} days of its stress scenario, short of the ${asked} the board asks for.`
+         : reason.item === 'concentration'
+-          ? `${share(reason.value ?? 0)} of deposits are with the depositors who hold the largest accounts, over the ${formatShareSet(reason.limit ?? 0)} the board allows.`
+-          : `Liquid assets are ${share(reason.value ?? 0)} of assets, under the ${formatShareSet(reason.limit ?? 0)} the board asks for.`;
++          ? `${now} of deposits are with the depositors who hold the largest accounts, over the ${asked} the board allows.`
++          : `Liquid assets are ${now} of assets, under the ${asked} the board asks for.`;
++    }
+     case 'borrowedOvernight':
+-      return `The bank owed ${formatMoney(reason.value ?? 0)} overnight: a member of the Home Loan Bank has another lender to turn to.`;
++      return `The bank owed ${formatMoney(value / 100)} overnight: a member of the Home Loan Bank has another lender to turn to.`;
+     case 'rateRiskOutside':
+-      return `${rateMoveText(reason.item)} would take ${late(-(reason.value ?? 0))} off ${rateMeasureText(reason.item)}, more than the ${formatShareSet(reason.limit ?? 0)} the board allows.`;
+-    case 'hedgeWorksAgainst':
+-      return `${rateMoveText(reason.item)} would take ${late(-(reason.value ?? 0))} off ${rateMeasureText(reason.item)}, more than the ${formatShareSet(reason.limit ?? 0)} the board allows, and this swap adds to it.`;
+-    case 'hedgesOverBand':
+-      return `Hedges had come to ${share(reason.value ?? 0)} of ${HEDGED_ITEM_NAMES[reason.item ?? ''] ?? 'what they are set against'}, over the ${formatShareSet(reason.limit ?? 0)} the rule hedges at most.`;
+-    case 'hedgesUnderBand':
+-      return `${share(reason.value ?? 0)} of ${HEDGED_ITEM_NAMES[reason.item ?? ''] ?? 'what the bank holds at fixed rates'} was hedged, under the ${formatShareSet(reason.limit ?? 0)} the rule keeps hedged.`;
++    case 'hedgeWorksAgainst': {
++      const [taken, most] = beside(-value, limit, 1, asShare);
++      return `${rateMoveText(reason.item)} would take ${taken} off ${rateMeasureText(reason.item)}, more than the ${most} the board allows${reason.code === 'hedgeWorksAgainst' ? ', and this swap adds to it' : ''}.`;
++    }
++    case 'hedgesOverBand': {
++      const [now, most] = beside(value, limit, 0, asShare);
++      return `Hedges had come to ${now} of ${HEDGED_ITEM_NAMES[reason.item ?? ''] ?? 'what they are set against'}, over the ${most} the rule hedges at most.`;
++    }
++    case 'hedgesUnderBand': {
++      const [now, least] = beside(value, limit, 0, asShare);
++      return `${now} of ${HEDGED_ITEM_NAMES[reason.item ?? ''] ?? 'what the bank holds at fixed rates'} was hedged, under the ${least} the rule keeps hedged.`;
++    }
+     case 'programWeak':
+-      return `The program stands at ${share(reason.value ?? 0)} of what the bank’s size and complexity call for, under the standard examiners expect: it is run higher until it stands there again.`;
++      return `The program stands at ${beside(value, 1, 0, asShare)[0]} of what the bank’s size and complexity call for, under the standard examiners expect: it is run higher until it stands there again.`;
+     case 'programRestored':
+-      return `The program stands at ${share(reason.value ?? 0)} of what the bank’s size and complexity call for: back at the standard, it is run as the rule starts it.`;
+-    case 'partnersOutgrowOversight':
+-      return `A year’s lending through partners calls for third-party risk at ${share(reason.value ?? 0)} of the standard, where the program stands at ${share(reason.limit ?? 0)}.`;
++      // A level the player set takes the rule's place too, wherever the program stands.
++      return value < limit ? 'The program is run as the rule starts it.' : `The program stands at ${share(value)} of what the bank’s size and complexity call for: back at the standard, it is run as the rule starts it.`;
++    case 'partnersOutgrowOversight': {
++      const [called, stands] = beside(value, limit, 0, asShare, asShare);
++      return `A year’s lending through partners calls for third-party risk at ${called} of the standard, where the program stands at ${stands}.`;
++    }
+     case 'belowCapitalTarget':
+       return 'The bank stands under its own leverage target: nothing is paid over its posture to draw deposits for growth.';
+     case 'losingMoney':
+       return `The bank lost ${reason.value === undefined ? 'money' : formatMoney(Math.abs(reason.value) / 100)} over the last twelve months, past its de novo years: every function but lending is run lean, and those who leave are not replaced.`;
+     case 'backInProfit':
+       return `The bank earned ${reason.value === undefined ? 'money' : formatMoney(reason.value / 100)} over the last twelve months: its functions are back at their postures.`;
+-    case 'satisfactionUnderFloor':
+-      return `Satisfaction stands at ${(reason.value ?? 0).toFixed(0)}, under the floor of ${(reason.limit ?? 0).toFixed(0)}: fees are taken a preset lower.`;
+-    case 'satisfactionRestored':
+-      return `Satisfaction stands at ${(reason.value ?? 0).toFixed(0)}, back over the floor of ${(reason.limit ?? 0).toFixed(0)}: fees are taken back toward your own.`;
+-    case 'paybackOverCeiling':
+-      return `A customer won at the margin took ${(reason.value ?? 0).toFixed(0)} months to pay back what it cost, over the ceiling of ${(reason.limit ?? 0).toFixed(0)}: less of the budget is spent.`;
+-    case 'paybackUnderCeiling':
+-      return reason.value === undefined ? `Customers won at the margin pay back inside the ceiling of ${(reason.limit ?? 0).toFixed(0)} months: more of the budget is spent.` : `A customer won at the margin took ${(reason.value ?? 0).toFixed(0)} months to pay back what it cost, inside the ceiling of ${(reason.limit ?? 0).toFixed(0)}: more of the budget is spent.`;
+-    case 'marginalWorth':
+-      return `A customer won here at the margin is worth ${(reason.value ?? 0).toFixed(1)} times what it cost, against ${(reason.limit ?? 0).toFixed(1)} across what is marketed: spend moves toward what pays best.`;
++    case 'satisfactionUnderFloor': {
++      const [now, floor] = beside(value, limit, 0, asCount);
++      return `Satisfaction stands at ${now}, under the floor of ${floor}: fees are taken a preset lower.`;
++    }
++    case 'satisfactionRestored': {
++      // Fewer presets under the player's own take them back too, wherever satisfaction stands.
++      if (value < limit) return 'Fees are taken back toward your own.';
++      const [now, floor] = beside(value, limit, 0, asCount);
++      return `Satisfaction stands at ${now}, back over the floor of ${floor}: fees are taken back toward your own.`;
++    }
++    case 'paybackOverCeiling': {
++      // Customers who earn the bank nothing never pay back, and the engine gives no months.
++      if (reason.value === undefined) return `Customers won at the margin do not pay back inside the ceiling of ${given(asCount)(limit, 0)} months: less of the budget is spent.`;
++      const [months, ceiling] = beside(value, limit, 0, asCount);
++      return `A customer won at the margin took ${months} months to pay back what it cost, over the ceiling of ${ceiling}: less of the budget is spent.`;
++    }
++    case 'paybackUnderCeiling': {
++      if (reason.value === undefined) return `Customers won at the margin pay back inside the ceiling of ${given(asCount)(limit, 0)} months: more of the budget is spent.`;
++      const [months, ceiling] = beside(value, limit, 0, asCount);
++      return `A customer won at the margin took ${months} months to pay back what it cost, inside the ceiling of ${ceiling}: more of the budget is spent.`;
++    }
++    case 'marginalWorth': {
++      const [here, across] = beside(value, limit, 1, asCount, asCount);
++      return `A customer won here at the margin is worth ${here} times what it cost, against ${across} across what is marketed: spend moves toward what pays best.`;
++    }
+     case 'creativeTired':
+       return `Its creative has run ${String(Math.round(reason.value ?? 0))} months and lost more of its response than a refresh costs.`;
+-    case 'platformAged':
+-      return `The platform is ${String(Math.round(reason.value ?? 0))} months old${reason.limit === undefined ? '' : `, the age the policy refreshes at (${String(reason.limit)})`}.`;
+-    case 'bankGrown':
+-      return `The bank’s assets, ${formatMoney((reason.value ?? 0) / 100)} in dollars of its opening, are past the ${formatMoney((reason.limit ?? 0) / 100)} the house names for it.`;
+-    case 'inHouseBetter':
+-      return `At its size the bank would do it as well as a vendor: ${(reason.value ?? 0).toFixed(2)} against ${(reason.limit ?? 0).toFixed(2)}.`;
+-    case 'vendorBetter':
+-      return `A vendor does it better than the bank would: ${(reason.limit ?? 0).toFixed(2)} against ${(reason.value ?? 0).toFixed(2)}.`;
+-    case 'officeWorn':
+-      return `The office is worth ${share(reason.value ?? 0)} of new to customers as it has aged, under the ${formatShareSet(reason.limit ?? 0)} the rule remodels at.`;
++    case 'platformAged': {
++      const age = Math.round(value);
++      return `The platform is ${String(age)} months old${reason.limit === undefined ? '' : age > limit ? `, past the ${String(limit)} the policy refreshes at` : `, the age the policy refreshes at (${String(limit)})`}.`;
++    }
++    case 'bankGrown': {
++      const [assets, size] = [formatMoney(value / 100), formatMoney(limit / 100)];
++      return assets === size ? `The bank’s assets, in dollars of its opening, have reached the ${size} the house names for it.` : `The bank’s assets, ${assets} in dollars of its opening, are past the ${size} the house names for it.`;
++    }
++    case 'inHouseBetter': {
++      const [bank, vendor] = beside(value, limit, 2, asCount, asCount);
++      return `At its size the bank would do it as well as a vendor: ${bank} against ${vendor}.`;
++    }
++    case 'vendorBetter': {
++      // A rule set to buy every function from a vendor does so whoever would do it better.
++      if (value >= limit) return 'The rule has a vendor do it.';
++      const [vendor, bank] = beside(limit, value, 2, asCount, asCount);
++      return `A vendor does it better than the bank would: ${vendor} against ${bank}.`;
++    }
++    case 'officeWorn': {
++      const [worth, least] = beside(value, limit, 0, asShare);
++      return `The office is worth ${worth} of new to customers as it has aged, under the ${least} the rule remodels at.`;
++    }
+   }
+ }
+ 
+@@ -1067,7 +1137,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string,
+       case 'cents':
+         return formatMoney(value as number);
+       case 'days':
+-        return `${String(value)} ${value === 1 ? 'day' : 'days'}`;
++        return `${asReckoned(value as number)} ${value === 1 ? 'day' : 'days'}`;
+       case 'months':
+         // A product being added says when it will be offered.
+         return head === 'product' ? `Offered in ${monthsText(Number(value))}` : head === 'approval' || head === 'application' ? `Decided in ${monthsText(Number(value))}` : monthsText(Number(value));
+@@ -1101,7 +1171,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string,
+         // What a rule buys: one class, or several with their shares; how it chooses maturities; and durations, in years.
+         if (change.control === 'autoInvest.class') return String(value).split(', ').map((part) => { const [id = '', share] = part.split(' '); return share === undefined ? nameOf(id) : `${nameOf(id)} ${share}`; }).join('; ');
+         if (change.control === 'autoInvest.method') return INVEST_METHOD_NAMES[String(value) as InvestMethod] ?? String(value);
+-        if (change.control === 'autoInvest.durationYears' || change.control === 'investmentLimit.duration' || head === 'depositAssumption') return `${String(value)} years`;
++        if (change.control === 'autoInvest.durationYears' || change.control === 'investmentLimit.duration' || head === 'depositAssumption') return Number(value) === 1 ? '1 year' : `${asReckoned(Number(value))} years`;
+         return head === 'office' || head === 'loan' || head === 'property' || head === 'workouts' || head === 'partner' || head === 'partners' || head === 'participation' ? String(value) : (TEXT_VALUES[String(value)] ?? nameOf(String(value)));
+     }
+   };
+@@ -1110,7 +1180,10 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string,
+   // A loan type taken over is the player's own for its pricing, its standards, its terms and its tier limits alike.
+   const loanTaken = head === 'loanPricingLevel' || head === 'loanStandardsLevel' ? id : head === 'loanTerm' || head === 'loanTierLimit' ? (rest[0] ?? '') : null;
+   const takeOver = automated && head === 'depositRate' ? ({ kind: 'deposits', id } as const) : automated && loanTaken ? ({ kind: 'loans', id: loanTaken } as const) : null;
+-  return { what, from: change.from === undefined ? null : show(change.from), to: show(change.to), why: why === '' ? null : why, takeOver };
++  const [from, to] = [change.from === undefined ? null : show(change.from), show(change.to)];
++  // A rate that moved by less than a hundredth of a percent is told with the decimals that moved.
++  const [was, is] = from === to && (change.unit === 'rate' || change.unit === 'share') ? beside(change.from as number, change.to as number, 2, asShare, asShare) : [from, to];
++  return { what, from: was, to: is, why: why === '' ? null : why, takeOver };
+ }
+ 
+ export const LOAD_PROBLEMS: Record<LoadFailure | 'gone', string> = {
+diff --git a/denovo/apps/web/src/screens/marketing/Overview.tsx b/denovo/apps/web/src/screens/marketing/Overview.tsx
+index ccc42752..6524099c 100644
+--- a/denovo/apps/web/src/screens/marketing/Overview.tsx
++++ b/denovo/apps/web/src/screens/marketing/Overview.tsx
+@@ -42,6 +42,7 @@ interface Draft {
+ const EMPTY: Draft = { mode: null, settings: null, budget: null, emphasis: null, focus: null, ceiling: null };
+ /** The county list with none chosen. */
+ const NONE = 'none';
++const NOWHERE: readonly number[] = [];
+ const { lowest, highest } = marketingConfig.budget;
+ /** A budget over assets as a field shows it: 0.0015 as "0.15". */
+ const asBudget = (value: number) => String(Math.round(value * 10_000) / 100);
+@@ -63,8 +64,9 @@ function Editor({ view, decisions, network }: { readonly view: MarketingView; re
+   const budgetText = draft.budget ?? asPercent(budgetBase);
+   const budget = heldShare(readPercent(budgetText, { min: lowest * 100, max: highest * 100 }), budgetBase);
+   const emphasis = draft.emphasis ?? (who.takenBack ? policy.emphasisInForce : own.emphasis);
+-  const settings = draft.settings ?? (own.mode === 'advanced' ? 'advanced' : 'simple');
+-  const focus = draft.focus ?? own.focus;
++  // A policy and a department head run the simple settings alone, and a department head reaches no county beside the bank's own.
++  const settings = draft.settings ?? (!who.takenBack && own.mode === 'advanced' ? 'advanced' : 'simple');
++  const focus = mode === 'delegated' ? NOWHERE : (draft.focus ?? (who.takenBack && who.saved === 'delegated' ? NOWHERE : own.focus));
+   const ceilingText = draft.ceiling ?? String(policy.rule.paybackCeiling);
+   const ceiling = /^\d+$/.test(ceilingText.trim()) && Number(ceilingText) >= policy.ceilingRange.lowest && Number(ceilingText) <= policy.ceilingRange.highest ? Number(ceilingText) : null;
+   const hand = mode !== 'delegated';
+@@ -74,14 +76,15 @@ function Editor({ view, decisions, network }: { readonly view: MarketingView; re
+   const problem = budgetError ?? ceilingError ?? null;
+ 
+   const patch = useMemo<DecisionPatch | null>(() => {
+-    const next: ModePatch & { marketing?: { mode?: 'simple' | 'advanced'; budget?: number; emphasis?: MarketingEmphasis; focus?: readonly number[] }; marketingPolicy?: { paybackCeiling: number } } = { ...who.patch };
++    const next: ModePatch & { marketing?: { mode?: 'simple' | 'advanced'; budget?: number; emphasis?: MarketingEmphasis; focus?: readonly number[]; lines?: typeof own.lines }; marketingPolicy?: { paybackCeiling: number } } = { ...who.patch };
+     if (hand) {
+       const marketing: NonNullable<typeof next.marketing> = {
+-        ...(mode === 'manual' && settings !== own.mode ? { mode: settings } : {}),
+-        // Taken back, both are sent as shown: the last month's may be others (26 §1).
++        // Taken back, all of it is sent as shown, and the lines as they are kept: the last month's may be others (26 §1).
++        ...(who.takenBack || (mode === 'manual' && settings !== own.mode) ? { mode: settings } : {}),
++        ...(who.takenBack ? { lines: own.lines } : {}),
+         ...(budget !== null && (who.takenBack || Math.abs(budget - own.budget) > 1e-12) ? { budget } : {}),
+         ...(who.takenBack || emphasis !== own.emphasis ? { emphasis } : {}),
+-        ...(JSON.stringify(focus) !== JSON.stringify(own.focus) ? { focus } : {}),
++        ...(who.takenBack || JSON.stringify(focus) !== JSON.stringify(own.focus) ? { focus } : {}),
+       };
+       if (Object.keys(marketing).length > 0) next.marketing = marketing;
+     }
+diff --git a/denovo/apps/web/src/screens/marketing/Planner.tsx b/denovo/apps/web/src/screens/marketing/Planner.tsx
+index 6e2c08d7..012d5021 100644
+--- a/denovo/apps/web/src/screens/marketing/Planner.tsx
++++ b/denovo/apps/web/src/screens/marketing/Planner.tsx
+@@ -74,7 +74,8 @@ function PlannerEditor({ decisions, network }: { readonly decisions: DecisionsVi
+   const policy = decisions.policies.marketing;
+   const own = policy.own;
+   const byHand = who.mode === 'manual';
+-  const settings = draft.settings ?? (own.mode === 'advanced' ? 'advanced' : 'simple');
++  // Taken back by hand, marketing starts from what was in force: the simple settings, with these lines kept (26 §1).
++  const settings = draft.settings ?? (!who.takenBack && own.mode === 'advanced' ? 'advanced' : 'simple');
+   const lines = draft.lines ?? own.lines.map(fromLine);
+   const read = lines.map(readLine);
+   const bad = read.findIndex((entry) => entry.error !== null);
+@@ -83,7 +84,8 @@ function PlannerEditor({ decisions, network }: { readonly decisions: DecisionsVi
+   const assets = shell?.totalAssets ?? 0;
+   const patch = useMemo<DecisionPatch | null>(() => {
+     const marketing: { mode?: 'simple' | 'advanced'; lines?: Line[] } = {};
+-    if (byHand && settings !== own.mode) marketing.mode = settings;
++    if (byHand && (who.takenBack || settings !== own.mode)) marketing.mode = settings;
++    if (who.takenBack) marketing.lines = [...own.lines];
+     if (byHand && draft.lines !== null && bad < 0) {
+       const next = read.map((entry) => entry.line as Line);
+       if (JSON.stringify(next) !== JSON.stringify(own.lines)) marketing.lines = next;
+@@ -92,17 +94,17 @@ function PlannerEditor({ decisions, network }: { readonly decisions: DecisionsVi
+     return Object.keys(next).length > 0 ? next : null;
+     // `read` follows the draft's lines, which are listed.
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+-  }, [who.patch, byHand, settings, draft.lines, bad, own]);
++  }, [who.patch, who.takenBack, byHand, settings, draft.lines, bad, own]);
+   const decision = useDecision(patch, reset, { problem });
+ 
+   const setLine = (at: number, change: Partial<LineDraft>) => setDraft((d) => ({ ...d, lines: lines.map((line, i) => (i === at ? { ...line, ...change } : line)) }));
+-  const counties = [...new Set([...(network?.counties.map((c) => c.county) ?? []), ...own.focus])];
++  const counties = [...new Set([...(network?.counties.map((c) => c.county) ?? []), ...own.focus, ...own.lines.map((line) => line.county).filter((county) => county >= 0)])];
+   const monthOptions = (open: string) => [{ value: OPEN, label: open }, ...Array.from({ length: AHEAD }, (_, k) => ({ value: String(now.period + k), label: monthNameAt(now, now.period + k) }))];
+   const monthly = read.reduce((total, entry) => total + (entry.line?.monthly ?? 0), 0);
+   /** Lines that spend the simple settings' budget as its emphasis would: each channel of it aimed at what it fits best. */
+   const fromSimple = (): LineDraft[] => {
+-    const emphasis = marketingConfig.emphases[own.emphasis];
+-    const budget = (own.budget * assets) / 12;
++    const emphasis = marketingConfig.emphases[who.takenBack ? policy.emphasisInForce : own.emphasis];
++    const budget = ((who.takenBack ? policy.budget.inForce : own.budget) * assets) / 12;
+     return Object.entries(emphasis.channels).map(([id, weight]) => {
+       const channel = id as MarketingChannel;
+       const fit = channelConfig[channel].fit as Record<string, number>;
+diff --git a/denovo/apps/web/src/typed-figures.ts b/denovo/apps/web/src/typed-figures.ts
+new file mode 100644
+index 00000000..a7d4f076
+--- /dev/null
++++ b/denovo/apps/web/src/typed-figures.ts
+@@ -0,0 +1,22 @@
++/** The text of a figure somebody may type, wherever it is told: in its field and in the change list. No component, for the workers load what tells it. */
++
++/**
++ * A share as the text of a percent field: 0.125 as "12.5", 0.0945 as "9.45", with every decimal it has, so that `readPercent` reads back the same
++ * share: what was typed, what is shown and what is compared are one value. Only the tail of the arithmetic is left out (0.07 as "7").
++ * `least`: the decimals written though they are zeros.
++ */
++export function asPercent(value: number, least = 0): string {
++  const text = String(Math.round(value * 1e12) / 1e10), decimals = text.split('.')[1]?.length ?? 0;
++  return decimals < least ? Number(text).toFixed(least) : text;
++}
++
++/** The most decimals a figure somebody typed is taken to have. */
++const MOST_TYPED = 6;
++/**
++ * The text of a field whose figure the game may have reckoned itself (what a rule ran a program at, taken back by hand), in the field's own unit:
++ * with the decimals it has, or to the hundredth where it has more than anyone types. The field was changed where its text says another figure.
++ */
++export function asReckoned(value: number, least = 0): string {
++  const text = asPercent(value / 100, least);
++  return (text.split('.')[1]?.length ?? 0) > MOST_TYPED ? asPercent(Math.round(value * 100) / 10_000, least) : text;
++}
+diff --git a/denovo/apps/web/test/change-reasons.test.ts b/denovo/apps/web/test/change-reasons.test.ts
+new file mode 100644
+index 00000000..acd178cc
+--- /dev/null
++++ b/denovo/apps/web/test/change-reasons.test.ts
+@@ -0,0 +1,82 @@
++import { feesConfig } from '@denovo/config';
++import type { ChangeEntry, ChangeReason } from '@denovo/sim';
++import { describe, expect, it } from 'vitest';
++import { changeLine, rateRuleReason } from '../src/labels';
++
++/** Why a rule made a change, and what it changed, are told by figures that say what the sentence says of them (piece 3, review of round 1). */
++type Code = ChangeReason['code'];
++const why = (code: Code, more: Omit<ChangeReason, 'code'> = {}) => changeLine({ month: 3, area: 'fees', mode: 'policy', kind: 'setting', control: 'fee.x', from: 1, to: 2, unit: 'level', reason: { code, ...more } }, (id) => id, () => '').why;
++const told = (entry: Partial<ChangeEntry>) => { const { from, to } = changeLine({ month: 3, area: 'rateRisk', mode: 'manual', kind: 'setting', control: 'x', to: 0, unit: 'text', ...entry }, (id) => id, () => ''); return [from, to]; };
++
++describe('the reason for a change', () => {
++  it('is told as before where its two figures differ as they are written, and with the decimals that tell them apart where they do not', () => {
++    expect(why('satisfactionUnderFloor', { value: 52.3, limit: 55 })).toBe('Satisfaction stands at 52, under the floor of 55: fees are taken a preset lower.');
++    expect(why('satisfactionUnderFloor', { value: 54.93, limit: 55 })).toBe('Satisfaction stands at 54.9, under the floor of 55: fees are taken a preset lower.');
++    expect(why('satisfactionUnderFloor', { value: 54.97, limit: 55 })).toBe('Satisfaction stands at 54.97, under the floor of 55: fees are taken a preset lower.');
++    expect(why('fundingAmple', { ratio: 0.5962, low: 0.6, high: 0.85 })).toBe('Loans are 59.6% of deposits and capital, below the band of 60% to 85%.');
++    expect(why('fundingShort', { ratio: 0.8504, low: 0.6, high: 0.85 })).toBe('Loans are 85.04% of deposits and capital, above the band of 60% to 85%.');
++    expect(why('fundingInBand', { ratio: 0.71, low: 0.6, high: 0.85 })).toBe('Loans are 71% of deposits and capital, inside the band of 60% to 85%: pricing is easing back.');
++    expect(why('returnBelowFloor', { value: 0.0598, limit: 0.06 })).toBe('A new loan returned 5.98% a year on its capital, under the floor of 6%.');
++    expect(why('outsideLiquidityLimit', { item: 'survivalDays', value: 89.8, limit: 90 })).toBe('The bank would last 89.8 days of its stress scenario, short of the 90 the board asks for.');
++    // A program is under the standard at 99.7% of what is called for, and not at 100%.
++    expect(why('programWeak', { value: 0.997, limit: 1 })).toMatch(/^The program stands at 99\.7% of .*, under the standard/);
++    // A floor of its own decimals is written with them, and the figure is not rounded over it.
++    expect(why('returnBelowFloor', { value: 0.0607, limit: 0.0609 })).toBe('A new loan returned 6.07% a year on its capital, under the floor of 6.09%.');
++  });
++
++  /** By code: which side of its limit the sentence says the figure is on, what it reads of it, and how many of the figure's units make one as it is written. */
++  const SIDES: readonly (readonly [Code, -1 | 1, number, number, string?])[] = [
++    ['returnBelowFloor', -1, 0.06, 100], ['mortgagesOverCap', 1, 0.1, 100], ['mortgagesUnderCap', -1, 0.1, 100], ['outsideLiquidityLimit', -1, 0.15, 100, 'liquidity'], ['outsideLiquidityLimit', 1, 0.25, 100, 'concentration'],
++    ['outsideLiquidityLimit', -1, 90, 1, 'survivalDays'], ['hedgesOverBand', 1, 0.8, 100, 'fixedAssets'], ['hedgesUnderBand', -1, 0.2, 100, 'fixedAssets'], ['satisfactionUnderFloor', -1, 55, 1], ['satisfactionRestored', 1, 55, 1],
++    ['paybackOverCeiling', 1, 24, 1], ['paybackUnderCeiling', -1, 24, 1], ['officeWorn', -1, 0.6, 100], ['loansFallingBehind', 1, 0.015, 100], ['loansFallingBehind', 1, 0.0125, 100], ['creditEased', 1, 0.03, 100], ['partnersOutgrowOversight', 1, 1, 100],
++    ['marginalWorth', 1, 1.4837, 1], ['marginalWorth', -1, 1.4837, 1], ['inHouseBetter', 1, 0.95, 1],
++  ];
++  it('never shows two figures on another side of each other than they are, however near', () => {
++    for (const [code, side, limit, scale, item] of SIDES)
++      for (const part of [0.3, 0.05, 0.009, 0.004, 0.0009, 0.00004]) {
++        const value = limit * (1 + side * part), says = why(code, { value, limit, ...(item ? { item } : {}) }) ?? '';
++        const [figure = NaN, against = NaN] = [...says.replace('30 days', '').matchAll(/\d+(?:\.\d+)?/g)].map(([text]) => Number(text));
++        expect.soft(Math.sign(figure - against), says).toBe(side);
++        // To the last digit shown, each is the figure the rule turned on.
++        expect.soft(Math.abs(figure - value * scale), says).toBeLessThanOrEqual(0.51 * 10 ** -(/^\d+\.(\d+)$/.exec(String(figure))?.[1]?.length ?? 0));
++        expect.soft(Math.abs(against - limit * scale), says).toBeLessThan(0.051);
++      }
++    // A loss is told as what it takes off, in the change list and on the page of the hedges alike.
++    const call = { item: 'netInterestIncome.200.down', value: -0.1004, limit: 0.1 };
++    expect(why('rateRiskOutside', call)).toMatch(/ would take 10\.04% off .*, more than the 10% the board allows\.$/);
++    expect(rateRuleReason({ why: 'hedgeWorksAgainst', ...call })).toMatch(/ would take 10\.04% off .*, more than the 10% the board allows, and this swap adds to it\.$/);
++  });
++  it('claims nothing its figures do not show', () => {
++    // Presets under the player's own that are gone take fees back under the floor too; so does a level the player set, and a rule that buys everything from vendors.
++    expect(why('satisfactionRestored', { value: 50, limit: 55 })).toBe('Fees are taken back toward your own.');
++    expect(why('programRestored', { value: 0.8, limit: 1 })).toBe('The program is run as the rule starts it.');
++    expect(why('vendorBetter', { value: 0.95, limit: 0.9 })).toBe('The rule has a vendor do it.');
++    expect(why('vendorBetter', { value: 0.898, limit: 0.901 })).toBe('A vendor does it better than the bank would: 0.901 against 0.898.');
++    expect(why('returnBelowFloor', { value: 0.07, limit: 0.06 })).toBeNull();
++    // Customers who earn nothing never pay back: the engine gives no months, and none are told.
++    expect(why('paybackOverCeiling', { limit: 24 })).toBe('Customers won at the margin do not pay back inside the ceiling of 24 months: less of the budget is spent.');
++    expect([84, 90].map((value) => why('platformAged', { value, limit: 84 }))).toEqual(['The platform is 84 months old, the age the policy refreshes at (84).', 'The platform is 90 months old, past the 84 the policy refreshes at.']);
++    expect(why('bankGrown', { value: 50_010_000_000, limit: 50_000_000_000 })).toBe('The bank’s assets, in dollars of its opening, have reached the $500M the house names for it.');
++    expect(why('bankGrown', { value: 52_000_000_000, limit: 50_000_000_000 })).toBe('The bank’s assets, $520M in dollars of its opening, are past the $500M the house names for it.');
++  });
++  it('tells what was owed overnight in dollars: the engine reports it in cents', () => {
++    expect(why('borrowedOvernight', { value: 200_000_000 })).toBe('The bank owed $2.00M overnight: a member of the Home Loan Bank has another lender to turn to.');
++  });
++});
++
++describe('the figures of a line', () => {
++  it('are written as their fields write them, with no tail of the arithmetic', () => {
++    expect(told({ control: 'depositAssumption.lifeYears.consumerSavings', from: 20 / 3, to: 5 })).toEqual(['6.67 years', '5 years']);
++    expect(told({ control: 'depositAssumption.lifeYears.consumerSavings', from: 6.125, to: 1 })).toEqual(['6.125 years', '1 year']);
++    expect(told({ control: 'autoInvest.durationYears', from: '2.5', to: '1' })).toEqual(['2.5 years', '1 year']);
++    expect(told({ control: 'liquidityLimit.survivalDays', from: 90, to: 91.25, unit: 'days' })).toEqual(['90 days', '91.25 days']);
++  });
++  it('differ where the change does', () => {
++    expect(told({ control: 'depositRate.savings', from: 0.00401, to: 0.00404, unit: 'rate' })).toEqual(['0.401%', '0.404%']);
++    expect(told({ control: 'depositRate.savings', from: 0.0041, to: 0.0044, unit: 'rate' })).toEqual(['0.41%', '0.44%']);
++    expect(told({ control: 'complianceProgram.privacy', from: 1.366331, to: 1.366338, unit: 'share' })).toEqual(['136.633%', '136.634%']);
++  });
++  it('name a preset of fees as its field does', () => {
++    for (const { id, name } of feesConfig.presets) expect(told({ control: 'feeLevel.household', from: 'custom', to: id })).toEqual(['Set control by control', name]);
++  });
++});
+diff --git a/denovo/apps/web/test/insurer.test.tsx b/denovo/apps/web/test/insurer.test.tsx
+index 29c43b27..89e51a6d 100644
+--- a/denovo/apps/web/test/insurer.test.tsx
++++ b/denovo/apps/web/test/insurer.test.tsx
+@@ -126,6 +126,9 @@ describe('how a company its state wound up is told', () => {
+     expect(say.estateText(-410_389_600)).toBe('Its state wound it up. It owed $4,103,896 more than it still had, which the guaranty fund bears. Nothing came back to the group.');
+     expect(say.estateText(58_000)).toBe('Its state wound it up. What it still had was worth $580 more than it owed, and went to the guaranty fund with the rest. Nothing came back to the group.');
+     expect(say.estateText(0)).toBe('Its state wound it up. What it still had was worth as much as it owed, and went to the guaranty fund with it. Nothing came back to the group.');
++    // Under half a dollar either way is no difference a reader would see.
++    for (const cents of [49, -49]) expect(say.estateText(cents)).toBe(say.estateText(0));
++    expect([50, -50].map((cents) => /\$\d+ more/.exec(say.estateText(cents))?.[0])).toEqual(['$1 more', '$1 more']);
+   });
+ });
+ 
+@@ -280,6 +283,17 @@ describe('what a draft of the insurer would sign', () => {
+     const row = need(s.changes.find((one) => one.month === month && one.control === 'business.insurer.1')), line = changeLine(row, (id) => id, () => '');
+     plain(line.to); expect(line.to).toMatch(/agency places 33\.35% of its new policies here/); expect(line.to).not.toContain('#');
+   });
++  it('tells shares of two decimals as they were signed: bonds in the change list and on its page, and an appointment before it is signed', () => {
++    const { engine } = played, s = start(), now = nowOf(s), policy = need(need(engine.familyView(s, 1) as InsurerView).policy), appointment = { agency: 3, share: 0.3335 };
++    const ahead = need(say.insurerAhead(engine.monthAhead(s, 1, { insurer: { id: 1, month: now.period, appointment } }), { appointment }, now));
++    expect(ahead[0]?.says).toContain('33.35%');
++    expect(engine.submitDecisions(s, { insurer: { id: 1, month: now.period, policy: { ...policy, invest: { share: 0.4525, own: 0.1005, other: 0, months: 24 } } } }).ok).toBe(true);
++    engine.advanceMonth(s);
++    const row = need(s.changes.find((one) => one.month === now.period && one.control === 'business.insurer.1'));
++    expect(changeLine(row, (id) => id, () => '').to).toContain('It puts 45.25% of what it holds for policyholders in bonds');
++    const { bonds } = need(need(caseOf(engine, s).insurer).book), page = say.bondTexts(bonds, null, 0).join(' ');
++    expect(page).toContain('45.25%'); expect(page).toContain('10.05%');
++  });
+   it('may end the appointment it made, and asks for cover the company can pay', () => {
+     const s = start(), { layer, problems } = say.layerOf('500,000', '2000000');
+     expect([layer, problems]).toEqual([{ retention: 50_000_000, limit: 200_000_000 }, {}]);
