@@ -80,6 +80,7 @@ describe('led, titled and guaranteed loans in one group, through every shock in 
     ['a cent of a company’s cash', (x) => { move(need(x.entityBooks?.children[0]).ledger, '1110', -1); }, /: account 1110/],
     ['storm repairs posted a second time, and closed into equity', (x) => { twice(x, 'operations.storms'); }, /repairs after storms/],
     ['the fraud posted a second time, and closed into equity', (x) => { twice(x, 'operations.losses'); }, /losses of \d+, everyday ones and incidents/],
+    ['a cent of the participants’ money kept, as a fee', (x) => { const { ledger } = x.bank, { loanServicingFees: fee, cash } = engine.catalog.roles; post(ledger, 'syndications.remitted', [[cash, 1], [fee, -1]]); post(ledger, 'close.again', [[fee, 1], [EARNINGS, -1]], 'close'); }, /of the participants’ money passed on/],
     ['a claim an insurer owes made a cent less, and its cash with it', (x) => { const { ledger } = need(x.entityBooks?.children.find((c) => c.scope === x.entityBooks?.insurers?.[0]?.id)); post(ledger, 'insurer.claims', [['2382', 1], ['8396', -1]]); post(ledger, 'close.x', [['8396', 1], [EARNINGS, -1]], 'close'); }, /it is worth|written down/],
     ['a company worth a dollar more to its owner than it is', (x) => { const owner = need(x.organization.parent).ledger, id = need(x.entityBooks?.children.find((c) => c.owner !== 1)).id; post(owner, 'entity.pickup', [['1690', 100], ['1110', -100]], 'opex', id); }, /its owner has it at/],
   ])('finds %s', (_, falsify, says) => {

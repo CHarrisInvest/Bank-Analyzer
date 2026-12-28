@@ -58,14 +58,14 @@ describe('every line at work in a bank whose total capital is under nothing', ()
     b.play(s);
     expect(capital(s).tangibleEquity).toBe(350_000_000);
     expect(capital(s).totalCapital).toBeLessThan(0);
-    // No page tells a limit under nothing.
+    const [before, equity] = [s.businesses.cases.map((x) => x.id), capital(s).tangibleEquity];
+    goesOn(b, s);
+    // No page tells a limit under nothing, once the desks have closed a month on that capital.
     for (const x of s.businesses.cases) {
       const view = engine.familyView(s, x.id);
       if (view?.family === 'files' || view?.family === 'correspondent') expect([view.single, view.aggregate].every((n) => n >= 0), x.terms.line).toBe(true);
       if (view?.family === 'swaps') expect(view.most, x.terms.line).toBeGreaterThanOrEqual(0);
     }
-    const [before, equity] = [s.businesses.cases.map((x) => x.id), capital(s).tangibleEquity];
-    goesOn(b, s);
     expect(s.status).toBe('active');
     expect(capital(s).totalCapital).toBeLessThan(0);
     expect(capital(s).tangibleEquity).toBeLessThan(equity);

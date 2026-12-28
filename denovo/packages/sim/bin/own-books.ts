@@ -194,6 +194,9 @@ export function ownBooks(engine: Engine, config: BankConfig, from: GameState): O
       if (h?.work && sum(h.work.reserves, (n) => n) !== owed) wrong(`insurer ${d.id} has written down ${sum(h.work.reserves, (n) => n)} of claims owed, by hand ${owed}`);
       reserved.set(d.id, owed);
     }
+    // What is paid on to those who hold parts of a led credit is all that is taken out of their money: none of it stays behind as a fee.
+    const passed = (...of: string[]) => sum(of, (code) => cost('syndications.remitted', code));
+    if (passed('2377') + passed(...CASH)) wrong(`${passed('2377')} of the participants’ money passed on, ${-passed(...CASH)} of it paid`);
     credits(s, wrong);
   }
 
