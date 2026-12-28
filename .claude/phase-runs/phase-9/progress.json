@@ -2,12 +2,8 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1463,
-  "lock": {
-    "id": "ad86fbe3b4cae2a8c5beb094f23bbf0dea002f11b252d725bc5ca61954c7ab89",
-    "started": "2026-12-28T14:40:55.727Z",
-    "heartbeat": "2026-12-28T16:11:50.091Z"
-  },
+  "sequence": 1464,
+  "lock": null,
   "base": "a1ee70886a06f92788ca44a8d407ffa0b2c9f844",
   "candidate": "53f00bdf846c3fc754cdce7c8500abec4afc2594",
   "files": [],
@@ -8872,8 +8868,8 @@
     "ciCheck": "161859145558",
     "nextAction": "STOPPED as the owner asked. The first part of Stage 36 is commit a1ee7088; its six checks passed on the first attempt (run 52327446330, check 161859145558). The acceptance, units A to F of row 36, is NOT begun: it waits for the owner's word in a new session. Its commit is titled \"Phase 9, Stage 36 correction: ...\" and reconcile then closes the stage; until then safe copies go to that session's own branch."
   },
-  "parent": "538c7a6b88e1a1e6c47532ce2f7d10585ffcfb16",
-  "event": "save",
-  "nonce": "b0f5e614-98d2-4849-92d8-0475f69c73f5",
-  "recordedAt": "2026-12-28T16:11:50.091Z"
+  "parent": "0bce8652ad4378b367c17373651fd562e3025bd5",
+  "event": "release",
+  "nonce": "10ade7d8-5370-494b-b45a-6474ef59e2ad",
+  "recordedAt": "2026-12-28T16:12:02.429Z"
 }
