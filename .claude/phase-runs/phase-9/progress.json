@@ -2,8 +2,12 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1450,
-  "lock": null,
+  "sequence": 1451,
+  "lock": {
+    "id": "ad86fbe3b4cae2a8c5beb094f23bbf0dea002f11b252d725bc5ca61954c7ab89",
+    "started": "2026-12-28T14:40:55.727Z",
+    "heartbeat": "2026-12-28T14:40:58.690Z"
+  },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
   "files": [],
@@ -8788,8 +8792,8 @@
     "ciCheck": null,
     "nextAction": "WAITING FOR THE OWNER: one last small mend of two rare older faults (liquid assets sentence in labels.ts outsideLiquidityLimit; false warning of Continue in MonthOrder.tsx right after an order is signed), or finish without. The whole joined version is tree 704dc5b390e979653c9e8969fb0f2ce8db394342, in commit 8ef24875 of the temporary branch claude/funny-einstein-vbkfg4 (take out .github/suite and the suite workflow). W13 done, records drafted in evidence (s36-draft-*, s36-records-draft.txt). Then: whole chain, records, one commit by publish titled \"Phase 9, Stage 36: Before the acceptance\", six checks, stop. Never begin the acceptance."
   },
-  "parent": "a0310f0106e2da1402732ce8e66acdb7afc8a403",
-  "event": "release",
-  "nonce": "af51e11f-83b8-4a61-9cf7-8b719e0c2d43",
-  "recordedAt": "2026-12-28T12:01:13.465Z"
+  "parent": "7c44e8bf8bd620480bf368ef7626bc84ee56e792",
+  "event": "acquire",
+  "nonce": "8a66037a-b04f-4fc8-8df8-8ddf811d8ad9",
+  "recordedAt": "2026-12-28T14:40:58.690Z"
 }
