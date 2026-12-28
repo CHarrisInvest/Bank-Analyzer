@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1455,
+  "sequence": 1456,
   "lock": {
     "id": "ad86fbe3b4cae2a8c5beb094f23bbf0dea002f11b252d725bc5ca61954c7ab89",
     "started": "2026-12-28T14:40:55.727Z",
-    "heartbeat": "2026-12-28T15:17:47.896Z"
+    "heartbeat": "2026-12-28T15:31:22.105Z"
   },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
@@ -8807,8 +8807,8 @@
     "ciCheck": null,
     "nextAction": "The two last faults are mended (evidence s36-last-mend-handoff.md) and joined: tree 6b0cf5300fe2fd53ec7b5b09693ee1a4ae86e6af. The whole chain runs on it on the temporary branch, and a fresh reviewer (rv14) checks it. After a PASS of both: records (s36-records-draft.txt), one commit by publish titled \"Phase 9, Stage 36: Before the acceptance\", six checks, stop. Never begin the acceptance."
   },
-  "parent": "d4e0dee935738506a503823c756c5332aac43c15",
-  "event": "save",
-  "nonce": "bcc4da2e-b4c3-4789-b206-de8e91f12e39",
-  "recordedAt": "2026-12-28T15:17:47.896Z"
+  "parent": "94384057f1070e7159d93e52621aa95accea48a8",
+  "event": "heartbeat",
+  "nonce": "a7277838-d8f9-49dd-83fe-43a58ded212d",
+  "recordedAt": "2026-12-28T15:31:22.105Z"
 }
