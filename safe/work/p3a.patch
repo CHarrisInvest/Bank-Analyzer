@@ -1283,7 +1283,7 @@ index 88ccd6ce..55eee028 100644
          lockPrimary(parts, work, state, ctx);
          if (desk) decideIndustry();
 diff --git a/denovo/packages/sim/src/governance/consent.ts b/denovo/packages/sim/src/governance/consent.ts
-index 8bcb30b2..904f0065 100644
+index 8bcb30b2..90f6607c 100644
 --- a/denovo/packages/sim/src/governance/consent.ts
 +++ b/denovo/packages/sim/src/governance/consent.ts
 @@ -55,8 +55,10 @@ function voters(state: GameState, kind: Action) {
@@ -1307,7 +1307,14 @@ index 8bcb30b2..904f0065 100644
    const register = p.issuer ? state.organization.entities.find(e => e.id === p.issuer) : voters(state, kind);
    if (!register) throw Error("Missing issuer");
    const major = requiresBoard(catalog, p, equity);
-@@ -93,7 +95,7 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
+@@ -87,13 +89,13 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
+   let decision: 'approved' | 'counter' | 'refused' = 'approved',
+     reason = 'Within mandate';
+   let counter: string | null = null;
+-  if (!authorized || state.status !== 'active' || !Number.isSafeInteger(cost) || cost < 0 || !p.terms || equity <= 0) {
++  if (!authorized || state.status !== 'active' || !Number.isSafeInteger(cost) || cost < 0 || !p.terms || (equity <= 0 && !home)) {
+     decision = 'refused';
+     reason = 'No valid player mandate or positive capital';
    } else if (kind === 'support' && (p.amount ?? 0) > (review?.capacity ?? 0)) {
      decision = 'refused';
      reason = 'Lacks unencumbered parent cash';
@@ -1488,7 +1495,7 @@ index 54ae5841..1adf38b6 100644
  });
  it('reconciles Batch A to the last guaranteed loan and a full exit', () => {
 diff --git a/denovo/packages/sim/test/exits-all-lines.test.ts b/denovo/packages/sim/test/exits-all-lines.test.ts
-index e5ac7411..1751659b 100644
+index e5ac7411..26bd5595 100644
 --- a/denovo/packages/sim/test/exits-all-lines.test.ts
 +++ b/denovo/packages/sim/test/exits-all-lines.test.ts
 @@ -57,22 +57,64 @@ it('closes a swap or syndication desk with nobody hired yet without a fee: no se
@@ -1540,7 +1547,7 @@ index e5ac7411..1751659b 100644
 + it('with the parent worth less than nothing: what it asks is the board’s confidence alone',()=>{
 +  const s=fresh(),{balances}=need(s.organization.parent).ledger;
 +  // Read on made books, and not played.
-+  balances[b.c.chart.retainedEarnings]=Number(balances[b.c.chart.retainedEarnings])+10*Math.abs(equity(s));
++  const owed=need(b.c.chart.leafByCode.get(b.c.roles.accruedExpenses));balances[owed]=Number(balances[owed])-10*Math.abs(equity(s));
 +  expect(b.entity(s,at)).toMatchObject({distributionCeiling:left,distributionBar:''});
 +  s.governance.sentiment=0;expect(b.entity(s,at)).toMatchObject({distributionCeiling:0,waiting:left});
 + });

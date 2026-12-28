@@ -1880,9 +1880,17 @@ index 675f76ac..f0d9e2e8 100644
    if (cover) return `It bears what a storm costs over ${formatMoney(cover.retention / 100)}, up to ${formatMoney(cover.limit / 100)} more, for ${dollars(cover.premium)} a year`;
    return share ? words.shares[share.of].replace('{share}', partText(share.part)) : kind === 'carrier' ? 'The agency is paid its commissions' : words.shares.none;
 diff --git a/denovo/apps/web/src/screens/businesses/restart-words.ts b/denovo/apps/web/src/screens/businesses/restart-words.ts
-index 8fb9a8fc..41279af2 100644
+index 8fb9a8fc..c29fa84d 100644
 --- a/denovo/apps/web/src/screens/businesses/restart-words.ts
 +++ b/denovo/apps/web/src/screens/businesses/restart-words.ts
+@@ -1,6 +1,6 @@
+ /** What stands against starting a stopped business again, what became of one that is over, and what a bank's past in a line means for proposing it again: the engine's own findings, months and sums in words (`stands` and `outcomes` in `ui/businesses.json`). */
+ import { businessesUi, businessOrdersUi } from '@denovo/config';
+-import type { LineHeld, PayIn, Refusal, Stand } from '@denovo/sim';
++import type { CatalogLine, LineHeld, PayIn, Refusal, Stand } from '@denovo/sim';
+ import { formatMoneyFull } from '@denovo/ui';
+ import { stopOf, why, type Stop } from '../../business-words';
+ import { monthOfGame } from '../../game-months';
 @@ -131,13 +131,18 @@ export function refusedTexts(line: string, { reviews, cost }: Refusal): string[]
  /** From when a refused line may be proposed again. */
  export const againText = ({ again }: Refusal, now: number): string => (again > now ? outcomes.later.replace('{month}', monthOfGame(again)) : outcomes.now);
@@ -3157,11 +3165,11 @@ index 88f2dab8..9cc689cd 100644
      const { engine, game } = BUSINESS_GAMES[name](assets.get(WITH_CLIENTS.has(name)) as EngineAssets), s: GameState = game, left = new Set<string>();
 diff --git a/denovo/apps/web/test/had-again.test.ts b/denovo/apps/web/test/had-again.test.ts
 new file mode 100644
-index 00000000..35243cf9
+index 00000000..baba7944
 --- /dev/null
 +++ b/denovo/apps/web/test/had-again.test.ts
-@@ -0,0 +1,93 @@
-+import { businessesUi, handoverOf } from '@denovo/config';
+@@ -0,0 +1,95 @@
++import { bankConfig, businessesUi, handoverOf } from '@denovo/config';
 +import type { GameState } from '@denovo/sim';
 +import { describe, expect, it } from 'vitest';
 +import { companyBench, need } from '../../../packages/sim/bin/company-lines';
@@ -3169,12 +3177,14 @@ index 00000000..35243cf9
 +import { stopOf } from '../src/business-words';
 +import { monthOfGame } from '../src/game-months';
 +import { outcomeTexts } from '../src/screens/businesses/restart-words';
++import { marketAssets } from './business-games';
 +
 +/**
 + * What the page of a proposal that came to nothing says of proposing the line again, held to the game's own answer to a launch signed in that very
 + * month: that it may be, only where one is taken; and where none is, no more than what stops it (piece 3, row 32).
 + */
-+const b = companyBench(), { engine, c } = b, { outcomes } = businessesUi, at = (s: GameState) => s.meta.monthIndex;
++// On data whose counties have clients: a desk with some of them takes its months to wind down.
++const b = companyBench(bankConfig, true, await marketAssets(true)), { engine, c } = b, { outcomes } = businessesUi, at = (s: GameState) => s.meta.monthIndex;
 +const propose = (s: GameState, line: string): number => { const id = s.businesses.next; b.sign(s, { business: { action: 'launch', id, month: at(s), terms: need(engine.launchProposal(s, line, 'build')).terms } }); return id; };
 +function setUp(s: GameState, id: number): number {
 +  for (let k = 0; b.caseOf(s, id).status !== 'effective'; k++) {
@@ -3218,7 +3228,7 @@ index 00000000..35243cf9
 +  });
 +  it.each(['trust', 'treasury'])('may not be, withdrawn as what was to take over from a desk that still winds down, until nothing is left of that: %s', (line) => {
 +    const s = b.opening(), desk = setUp(s, propose(s, line));
-+    b.play(s);
++    b.play(s, 6);
 +    const next = handOver(s, desk);
 +    b.play(s);
 +    b.sign(s, b.act(s, 'cancel', next));
@@ -3237,21 +3247,21 @@ index 00000000..35243cf9
 +    expect(b.caseOf(s, id).status).toBe('cancelled');
 +    expect(holds(s, id)).toBe(false);
 +  });
-+  it('may not be, refused, while a service of the old desk is open, though its wait is over', () => {
-+    const s = b.opening(), desk = setUp(s, propose(s, 'treasury')), box = setUp(s, propose(s, 'lockbox'));
++  it('may not be, declined, while a service of the old desk is open', () => {
++    const s = b.opening(), desk = setUp(s, propose(s, 'trust')), service = propose(s, 'custody'), over = () => need(engine.businesses(s).cases.find((x) => x.id === desk)).standing.finished;
 +    b.play(s);
 +    const next = handOver(s, desk);
-+    b.play(s);
-+    // No seed is looked for in which a review turns it down: the answer is written into the case, as the engine writes it.
-+    const due = Math.max(...b.caseOf(s, next).reviews.map((review) => review.due));
-+    s.businesses = { ...s.businesses, cases: s.businesses.cases.map((x) => (x.id === next ? { ...x, status: 'refused' as const, reviews: x.reviews.map((review) => ({ ...review, granted: false })) } : x)) };
-+    const again = due + c.config.applications.reapplyMonths;
-+    expect(told(s, next).text).toContain(`It may not be proposed again before ${monthOfGame(again)}.`);
-+    while (at(s) < again || engine.businesses(s).cases.find((x) => x.id === desk)?.standing.finished !== true) { if (at(s) > 60) throw Error('never over'); b.play(s); }
-+    expect(told(s, next).why).toBe('The business the bank had in this line is over, but a service of it is not. Close or withdraw every service of it first.');
-+    expect(holds(s, next)).toBe(false);
-+    b.sign(s, b.act(s, 'runoff', box));
-+    for (let k = 0; !holds(s, next); k++) { if (k > 6) throw Error('never open again'); b.play(s); }
++    for (let k = 0; !over(); k++) { if (k > 24) throw Error('never over'); b.play(s); }
++    // No game is looked for in which the outside company declines: its answer is written into the case, and the engine asked in that month what it takes.
++    const declined = { ...s, businesses: { ...s.businesses, cases: s.businesses.cases.map((x) => (x.id === next ? { ...x, status: 'refused' as const, effective: null } : x)) } };
++    const { text, taken, why } = told(declined, next);
++    expect([taken, why]).toEqual([false, 'The business the bank had in this line is over, but a service of it is not. Close or withdraw every service of it first.']);
++    expect([text.startsWith(outcomes.declined), text.endsWith(` ${outcomes.not.replace('{why}', stopOf(need(why)).says)}`)]).toEqual([true, true]);
++    // It is the service on its way that stands there, which can only be withdrawn.
++    expect([need(engine.businessCatalog(declined).lines.find((x) => x.id === 'trust')).held?.business, b.caseOf(declined, service).effective]).toEqual([service, null]);
++    // The month after a refusal by a review names the first month it may be asked for, and nothing it cannot know.
++    const reviewed = { ...need(engine.businesses(declined).cases.find((x) => x.id === next)) }, refusal = { reviews: [{ kind: 'plan' as const, month: at(s) - 1 }], cost: 0, again: at(s) + 5 };
++    expect(outcomeTexts({ ...reviewed, standing: { ...reviewed.standing, refusal } }, at(s), false, { open: false, held: null, bars: [] }).at(-1)).toBe(`It may not be proposed again before ${monthOfGame(at(s) + 5)}.`);
 +  }, 60_000);
 +});
 diff --git a/denovo/apps/web/test/held-choices.test.tsx b/denovo/apps/web/test/held-choices.test.tsx
@@ -3442,7 +3452,7 @@ index 5785b404..da03ddc8 100644
      const [table] = tables.indicationTables(options.common), rules = bankConfig.common, { result, claim } = need(s.valuation.history.at(-1)), value = result.value ?? result.residual;
      for (const [action, discount, fee, open] of [['An offer to its shareholders', rules.rightsDiscount, rules.rightsFee, 'Yes'], ['A sale to a few investors', rules.stressDiscount, rules.placementFee, 'Yes'], ['First public offering', bankConfig.access.discount, bankConfig.access.fee, 'No']] as const)
 diff --git a/denovo/apps/web/test/restart-words.test.tsx b/denovo/apps/web/test/restart-words.test.tsx
-index b9c39c5b..9ea6e3fb 100644
+index b9c39c5b..5c1f4729 100644
 --- a/denovo/apps/web/test/restart-words.test.tsx
 +++ b/denovo/apps/web/test/restart-words.test.tsx
 @@ -74,8 +74,8 @@ describe('what a company short of money is told beside the order to pay it in',
@@ -3487,6 +3497,22 @@ index b9c39c5b..9ea6e3fb 100644
      plain(text);
      for (const part of says) expect(text).toContain(part);
    });
+@@ -200,11 +200,11 @@ describe('the end of a line', () => {
+   it.each([true, false])('is told before the order is signed, of one at work and of one never set up: set up %s', (opened) => {
+     const says = (line: string) => closingTexts(view([{ id: 'treasury' }, { id: 'lockbox', addonOf: 'treasury' }, { id: 'abl' }]), business({ opened }, { line, status: 'effective' })).at(-1);
+     expect([says('abl'), says('lockbox'), says('treasury')]).toEqual([businessOrdersUi.closing.again, businessOrdersUi.closing.again, businessOrdersUi.closing.againWith]);
+-    expect(says('treasury')).toContain('every service that works through it is closed too');
++    expect(says('treasury')).toContain('every service that works through it is closed, or withdrawn where it is not set up.');
+   });
+-  it('is told of one that is over by whether a service of it is still open', () => {
+-    const over = (services: readonly number[]) => outcomeTexts(business({ finished: true, services }, { line: 'treasury', status: 'runoff' }), 40, false);
+-    expect([over([]), over([4])]).toEqual([[businessesUi.outcomes.over, businessesUi.outcomes.again], [businessesUi.outcomes.over, businessesUi.outcomes.againWith]]);
++  it('is told of one that is over by what the catalog has of its line, and not at all before that is known', () => {
++    const over = (line?: Parameters<typeof outcomeTexts>[3]) => outcomeTexts(business({ finished: true }, { line: 'treasury', status: 'runoff' }), 40, false, line);
++    expect([over(), over({ open: true, held: null, bars: [] }), over({ open: false, held: null, bars: ['pca'] })]).toEqual([[businessesUi.outcomes.over], [businessesUi.outcomes.over, businessesUi.outcomes.again], [businessesUi.outcomes.over, 'The line cannot be proposed now. The bank is short of capital and may not enter new lines of business.']]);
+   });
+ });
+ 
 diff --git a/denovo/apps/web/test/storm-truth.test.tsx b/denovo/apps/web/test/storm-truth.test.tsx
 index 2dac084a..f619cb89 100644
 --- a/denovo/apps/web/test/storm-truth.test.tsx
