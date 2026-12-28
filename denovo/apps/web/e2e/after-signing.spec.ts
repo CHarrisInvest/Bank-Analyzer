@@ -30,8 +30,8 @@ test('cover against storms signed and withdrawn stands in its form as not in for
   await expect(buys).toBeEnabled();
   const was = (await month(page).textContent()) ?? '';
   await forward(page).click();
-  await expect(asks(page)).toContainText(`Continuing now plays ${was} without them.`);
-  await asks(page).getByRole('button', { name: 'Continue without them' }).click();
+  await expect(asks(page)).toContainText(`Continuing now plays ${was}, with only what you have applied.`);
+  await asks(page).getByRole('button', { name: 'Continue anyway' }).click();
   await expect(month(page)).not.toHaveText(was);
   await expect(page.getByRole('region', { name: insurerUi.insurer.cover.title })).not.toContainText('bears what each storm costs over');
 });

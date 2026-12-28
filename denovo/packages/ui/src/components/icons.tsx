@@ -23,7 +23,7 @@ export const ArrowUpIcon = icon(<path d="M8 13V3M4 7l4-4 4 4" />);
 export const ArrowDownIcon = icon(<path d="M8 3v10M4 9l4 4 4-4" />);
 export const FlatIcon = icon(<path d="M3.5 8h9" />);
 /** What is worth a look, beside its color. */
-export const NoteIcon = icon(<path d="M8 3.5v5.5M8 12v.2" />);
+export const NoteIcon = icon(<path d="M8 2.2L14.8 13.8H1.2zM8 6.4v3.4M8 11.6v.2" />);
 export const SearchIcon = icon(
   <>
     <circle cx="7" cy="7" r="4.25" />

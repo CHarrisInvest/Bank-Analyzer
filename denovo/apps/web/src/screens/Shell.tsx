@@ -22,6 +22,8 @@ const ONE_MONTH: AdvanceRequest = { target: { months: 1 }, stopOn: [] };
 const APP_NAME = 'De Novo';
 
 const counted = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+/** What a request to play on plays, as its menu says it. */
+const playedBy = (request: AdvanceRequest | null, month: string) => (!request ? month : 'until' in request.target ? 'to the quarter end' : request.target.months === 1 ? month : `${String(request.target.months)} months`);
 /** A change in a ratio, in percentage points. */
 const points = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value * 100).toFixed(1)} pts`;
 
@@ -245,9 +247,9 @@ export function Shell() {
       <Dialog
         open={held !== null}
         onOpenChange={(open) => (open ? undefined : setHeld(null))}
-        // An order may still have been on its way as Continue was pressed: once the engine has taken it, nothing is left out.
-        title={pendingDraft ? 'Changes on this screen are not in force' : 'Your changes are in force'}
-        description={pendingDraft ? `Select ${pendingDraft} to put them in force. Continuing now plays ${monthName(shell.month)} without them.` : `The bank has taken them since you pressed Continue. Continuing now plays ${monthName(shell.month)} with them.`}
+        // The changes may go while the question stands: applied, discarded, or left behind with their screen. It then says no more than that none waits.
+        title={pendingDraft ? 'Changes on this screen are not in force' : 'No changes on this screen wait to be applied'}
+        description={`${pendingDraft ? `Select ${pendingDraft} to put them in force. ` : ''}Continuing now plays ${playedBy(held, monthName(shell.month))}${pendingDraft ? ', with only what you have applied' : ''}.`}
         width="narrow"
         footer={
           <>
@@ -258,7 +260,7 @@ export function Shell() {
                 if (request) void advance(request);
               }}
             >
-              {pendingDraft ? 'Continue without them' : 'Continue with them'}
+              {pendingDraft ? 'Continue anyway' : 'Continue'}
             </Button>
             <Button variant="primary" onClick={() => setHeld(null)}>
               {pendingDraft ? 'Go back to the changes' : 'Go back to the screen'}

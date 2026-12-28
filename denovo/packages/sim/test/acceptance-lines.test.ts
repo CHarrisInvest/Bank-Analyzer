@@ -1,11 +1,15 @@
 import { addOnsUi, authority, authoritySchema, bankConfig, businessCatalogUi, businessesUi, serviceConfig, serviceRoutes, type AuthorityProfile } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
-import type { GameState } from '../src/index';
+import { createEngine, type DecisionPatch, type GameState } from '../src/index';
 import rawAuthority from '../../config/data/businesses/authority.json' with { type: 'json' };
 import { discharged } from '../src/businesses/companies';
 import { commercialCards, exposure } from '../src/businesses/powers';
+import { unpack } from '../src/businesses/profit';
 import { companyBench, need } from '../bin/company-lines';
+import { example as brokerage, openBroker } from '../bin/brokerage';
 import { stormAssets } from '../bin/insurer-market';
+import { setup as bookSetup } from '../bin/servicing';
+import { engine as broker } from '../bin/treasury';
 
 /**
  * Phase 9's acceptance, line by line (23_roadmap.md; Stage 36, A1): "each business has config, engine, P&L, KPIs, add-ons,
@@ -30,10 +34,10 @@ interface Catalogued {
   readonly services?: Readonly<Record<string, readonly [Letter, readonly Way[]]>>;
   /** The size 12 §3 recommends, as the player reads it. */
   readonly advice?: RegExp;
-  /** The bank's own books from its first day (9.P1; `productAttribution`): products that must belong to it. */
-  readonly books?: readonly string[];
-  /** A part of other lines' agreements, by the steps of the add-on trees that open it. */
-  readonly within?: readonly string[];
+  /** The bank's own book from its first day (9.P1): its name in the catalog, its row in the accounts, and the products that are of it and of no other. */
+  readonly books?: { readonly name: string; readonly row: string; readonly products: readonly string[] };
+  /** A part of other lines' agreements: each step of the add-on trees that opens it, with the lines whose agreement has it (none for an approval of the bank's) and where it stands in the agreement. */
+  readonly within?: Readonly<Record<string, readonly [lines: readonly string[], term: string | null]>>;
   /** Not built, by a decision of the owner. */
   readonly left?: string;
 }
@@ -41,36 +45,38 @@ interface Catalogued {
 const M = 100_000_000;
 const desk = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, ['B', ALL]] as const));
 const CATALOG: readonly Catalogued[] = [
-  { no: 1, name: 'Consumer deposits & debit', books: ['Consumer deposits and debit cards'] },
-  { no: 2, name: 'Business deposits & cash management basics', books: ['Business deposits'] },
+  { no: 1, name: 'Consumer deposits & debit', books: { name: 'Consumer deposits and debit cards', row: 'consumerDeposits', products: ['dda_consumer', 'checking_interest', 'savings', 'cd_3m', 'cd_60m'] } },
+  { no: 2, name: 'Business deposits & cash management basics', books: { name: 'Business deposits', row: 'businessDeposits', products: ['dda_business'] } },
   { no: 3, name: 'Treasury management', lines: desk('treasury'), advice: /^\$300 million of assets, or 150 business customers/,
     services: Object.fromEntries(['achOrigin', 'remoteCapture', 'positivePay', 'lockbox', 'reconciliation', 'domesticWire', 'internationalWire', 'sweep', 'integratedPayables'].map((id) => [id, ['B', SERVICE]] as const)) },
   { no: 4, name: 'Merchant services', lines: { ...desk('merchant', 'merchantSub'), merchantCompany: ['H', ALL] }, advice: /\$1 billion of card sales a year/ },
   { no: 5, name: 'Credit cards — agent bank program', lines: desk('agentCards'), advice: /^Any size/ },
   { no: 6, name: 'Credit cards — own issuing', lines: desk('ownCards'), advice: /25,000 card accounts/ },
-  { no: 7, name: 'Consumer lending', books: ['Consumer lending'] },
-  { no: 8, name: 'Indirect auto / dealer finance', books: ['Auto loans through dealers'] },
-  { no: 9, name: 'Residential mortgage — portfolio', books: ['Home loans kept'] },
+  { no: 7, name: 'Consumer lending', books: { name: 'Consumer lending', row: 'consumer', products: ['auto_direct', 'personal_installment'] } },
+  { no: 8, name: 'Indirect auto / dealer finance', books: { name: 'Auto loans through dealers', row: 'indirect', products: ['auto_indirect'] } },
+  { no: 9, name: 'Residential mortgage — portfolio', books: { name: 'Home loans kept', row: 'portfolio', products: ['res_1st_fixed30'] } },
   { no: 10, name: 'Mortgage banking', lines: { ...desk('mortgage'), mortgageOffice: ['H', OWN] }, advice: /\$250 million of home loans made in a year/ },
   { no: 11, name: 'Mortgage servicing', lines: { ...desk('servicing'), servicingOffice: ['H', OWN] }, advice: /^5,000 loans/ },
-  { no: 12, name: 'FHA/VA/USDA lending; Ginnie Mae issuer', within: ['fhaVaLender', 'mortgageGovernment', 'ginnie', 'servicingGovernment'] },
+  { no: 12, name: 'FHA/VA/USDA lending; Ginnie Mae issuer', within: {
+    fhaVaLender: [[], null], mortgageGovernment: [['mortgage', 'mortgageOffice'], 'mortgage.product'], ginnie: [['mortgage', 'mortgageOffice'], 'mortgage.agency'], servicingGovernment: [['servicing', 'servicingOffice'], 'servicing.government'],
+  } },
   { no: 13, name: 'Mortgage warehouse lending', lines: desk('warehouse_lending'), advice: /^\$1 billion of assets/ },
-  { no: 14, name: 'Commercial lending', books: ['Commercial lending'] },
+  { no: 14, name: 'Commercial lending', books: { name: 'Commercial lending', row: 'commercial', products: ['ci_term', 'cre_owner_occ'] } },
   { no: 15, name: 'SBA lending (7(a), 504), USDA B&I', lines: desk('sba'), advice: /^(20|Twenty|twenty) guaranteed loans a year/ },
-  { no: 16, name: 'Agricultural lending', books: ['Farm lending'] },
+  { no: 16, name: 'Agricultural lending', books: { name: 'Farm lending', row: 'agriculture', products: ['farmland', 'ag_production'] } },
   { no: 17, name: 'Asset-based lending', lines: desk('abl'), advice: /^\$2 billion of assets/ },
   { no: 18, name: 'Equipment leasing', lines: { ...desk('equipment', 'leasing'), leasingCompany: ['H', ALL] }, advice: /^\$500 million of assets/ },
   { no: 19, name: 'NDFI / fund finance / specialty lending', lines: desk('fund_finance'), advice: /^\$5 billion of assets/ },
   { no: 20, name: 'Loan syndications and participations desk', lines: desk('syndications'), advice: /^\$3 billion of assets/ },
   { no: 21, name: 'Customer interest-rate derivatives', lines: desk('customerSwaps', 'swapOffice'), advice: /^\$1 billion of assets/ },
-  { no: 22, name: 'Public finance', books: ['Public finance'] },
+  { no: 22, name: 'Public finance', books: { name: 'Public finance', row: 'public', products: ['municipal_loans', 'public_funds'] } },
   { no: 23, name: 'Correspondent banking', lines: desk('correspondent_banking'), advice: /^\$5 billion of assets/ },
   { no: 24, name: 'Trust department', lines: desk('trust'), advice: /^\$300 million of assets, or \$250 million of clients’ assets/,
     services: Object.fromEntries(['estate', 'custody', 'institutional', 'retirement', 'collective'].map((id) => [id, ['B', ['build']]] as const)) },
   { no: 25, name: 'Wealth management / private banking', lines: { privateBanking: ['B', OWN], ria: ['H', OWN], advisory: ['B', OWN] }, advice: /^\$100 million of clients’ assets/ },
   { no: 26, name: 'Retail brokerage — networking arrangement', lines: { networking: ['B', ['partner']] }, advice: /^Any size/ },
   { no: 27, name: 'Broker-dealer subsidiary', lines: { brokerDealer: ['H', OWN] }, advice: /^\$500 million of clients’ assets/ },
-  { no: 28, name: 'Annuity sales', within: ['brokerAnnuity'] },
+  { no: 28, name: 'Annuity sales', within: { brokerAnnuity: [['brokerDealer', 'networking'], 'annuity'] } },
   { no: 29, name: 'Credit-related insurance / debt protection', lines: { protection: ['B', SERVICE] }, advice: /^Any size/ },
   // One number and three powers: a small place's bank, a holding company's credit insurance alone, and a full agency.
   { no: 30, name: 'Insurance agency', lines: { localAgency: ['B', ALL], limitedAgency: ['H', ALL], agency: ['F', ALL] }, advice: /^(\$3 million of premiums a year|Any size)/ },
@@ -112,7 +118,9 @@ Object.assign(assets.regional.table.columns, { population: Float64Array.from([40
 const b = companyBench(bankConfig, true, assets);
 const { engine } = b;
 const strong = engine.save(b.opening());
-const view = engine.businessCatalog(engine.load(strong));
+/** The same bank, to be read and never played. */
+const looked = engine.load(strong);
+const view = engine.businessCatalog(looked);
 const profileOf = (id: string): AuthorityProfile => need(authority.profiles.find((one) => one.id === id));
 
 /** Takes a desk's first customers in at the pace a player may set. */
@@ -144,6 +152,8 @@ const EARNS: readonly string[] = [
   'agentCards', 'ownCards', 'merchant', 'merchantSub', 'merchantCompany', 'mortgage', 'servicingOffice', 'correspondent_banking', 'trust', 'networking', 'privateBanking', 'ria', 'advisory', 'brokerDealer',
   'protection', 'localAgency', 'limitedAgency', 'agency', 'muniDealer', 'investmentBank', 'insurer', 'communityDesk', 'cdc', 'cdcCompany', 'settlement', 'title',
 ];
+/** What has customers by then, and so something a price may be asked for. */
+const SELLS: readonly string[] = ['treasury', ...EARNS];
 /** What a player signs a month after the desk stands, so that work may come: wide bounds, a contract, or the bank's home loans sold. */
 function ask(s: GameState, line: string, id: number) {
   const at = { id, month: s.meta.monthIndex }, by = { mode: 'policy', review: true } as const;
@@ -167,6 +177,18 @@ function earned(s: GameState, id: number): number {
   if (month.why !== null) throw Error(month.why);
   const figures = month.rows.find((one) => one.business === id)?.figures;
   return Math.max(figures?.fees ?? 0, figures?.interestIncome ?? 0);
+}
+
+/** The bank with this line at work, for the services that are part of it. */
+const hosts = new Map<string, Uint8Array>();
+function hosting(line: string): Uint8Array {
+  let saved = hosts.get(line);
+  if (!saved) {
+    const s = engine.load(strong);
+    enter(s, line);
+    hosts.set(line, (saved = engine.save(s)));
+  }
+  return saved;
 }
 
 describe('Phase 9 acceptance: the catalog of 12 §3', () => {
@@ -198,20 +220,51 @@ describe('Phase 9 acceptance: the catalog of 12 §3', () => {
     expect(authoritySchema.safeParse(broken).success).toBe(false);
   });
 
-  it.each(CATALOG.flatMap((row) => (row.books ?? []).map((name) => [row.no, name] as const)))('%i is the bank’s own book from its first day: %s', (_, name) => {
+  /** A bank with borrowers for each book in its county, a dealer who sends it car loans, and a town that banks with it: a year and a half of it. */
+  const lender = () => {
+    const demand = { auto_direct: 0.03, personal_installment: 0.02, res_1st_fixed30: 0.1, ci_term: 0.05, cre_owner_occ: 0.03, farmland: 0.03, ag_production: 0.03, municipal_loans: 0.03 };
+    const { standin } = bankConfig, books = createEngine({ ...bankConfig, standin: { ...standin, loans: { ...standin.loans, annualDemandShareOfDeposits: demand } } }, { checkInvariants: true });
+    const s = books.newGame(bookSetup), sign = (patch: DecisionPatch) => { expect(books.submitDecisions(s, patch)).toMatchObject({ ok: true }); };
+    // A new bank's plan has none of these books in it: this is of the books, not of the plan.
+    s.plan = null;
+    sign({ loanOffered: Object.fromEntries(Object.keys(demand).map((id) => [id, true])), partners: { development: 'active' }, wholesale: { publicFunds: { bid: true, spread: 0.01 } } });
+    for (let k = 0; k < 18; k++) {
+      const { offers, programs } = s.programs.partners, dealer = offers.find((one) => books.catalog.loans[one.product]?.id === 'auto_indirect');
+      if (dealer && programs.length === 0) sign({ partnerActions: [{ kind: 'accept', offer: dealer.id }] });
+      books.advance(s, { target: { months: 1 }, stopOn: [] });
+    }
+    const accounts = books.performance(s, { cut: 'line', span: 'trailing', books: 'bank' });
+    if (accounts.why !== null) throw Error(accounts.why);
+    return { books, s, accounts, facts: unpack(books.catalog, need(s.management.history.at(-1))), income: books.statements(s, { scope: 'bank', span: 'trailing' }).income.totals };
+  };
+  let kept: ReturnType<typeof lender> | undefined;
+  const bank = () => (kept ??= lender());
+  const own = CATALOG.flatMap(({ no, books }) => (books ? [[no, books.name, books] as const] : []));
+
+  it.each(own)('%i, %s, is the bank’s own book: its products, and a row of the accounts that earns', (_, name, { row, products }) => {
     expect(businessCatalogUi.books.filter((book) => book.name === name)).toHaveLength(1);
+    const { accounts, facts } = bank();
+    // Each product is told under this book and under no other.
+    for (const id of products) expect([id, [...new Set(facts.filter((fact) => fact.product === id).map((fact) => fact.line))]]).toEqual([id, [row]]);
+    const told = accounts.rows.filter((one) => one.key === row);
+    expect(told).toHaveLength(1);
+    expect(told[0]?.kind).toBe('book');
+    const { averageBalance, interestIncome, interestExpense, fees } = need(told[0]).figures;
+    expect(averageBalance).toBeGreaterThan(0);
+    // Loans earn interest; deposits are paid it, or bring fees.
+    expect(row.endsWith('Deposits') ? Math.min(interestExpense, fees) : interestIncome).toBeGreaterThan(0);
   });
 
-  it('gives those books a result of their own in the bank’s accounts, beside its businesses', () => {
-    const s = engine.load(strong), accounts = engine.performance(s, { cut: 'line', span: 'trailing', books: 'bank' });
-    if (accounts.why !== null) throw Error(accounts.why);
-    expect(accounts.rows.some((row) => row.kind === 'book')).toBe(true);
-    expect(accounts.rows.reduce((sum, row) => sum + row.figures.net, 0)).toBe(accounts.statement);
+  it('gives those eight books rows that add up to the bank’s income statement, line by line', () => {
+    const { accounts, income } = bank(), of = (what: 'net' | 'interestIncome' | 'interestExpense' | 'provision') => accounts.rows.reduce((sum, one) => sum + one.figures[what], 0);
+    expect(accounts.rows.filter((one) => one.kind === 'book' && one.key !== 'alm').map((one) => one.key).sort()).toEqual(own.map(([, , { row }]) => row).sort());
+    expect([of('net'), of('interestIncome'), of('interestExpense'), of('provision')]).toEqual([income.netIncome, income.interestIncome, income.interestExpense, income.provision]);
+    expect(of('net')).toBe(accounts.statement);
   });
 });
 
 describe('Phase 9 acceptance: the add-on trees of 12 §5', () => {
-  const { steps } = engine.addonTrees(engine.load(strong));
+  const { steps } = engine.addonTrees(looked);
   it.each(Object.entries(TREES))('has %s, under %s', (id, under) => {
     const step = need(steps.find((one) => one.id === id));
     expect(steps.filter((one) => one.id === id)).toHaveLength(1);
@@ -226,9 +279,65 @@ describe('Phase 9 acceptance: the add-on trees of 12 §5', () => {
   });
 });
 
+describe('Phase 9 acceptance: the two numbers that are parts of other lines', () => {
+  const { steps } = engine.addonTrees(looked);
+  const parts = CATALOG.flatMap(({ no, within = {} }) => Object.entries(within).map(([id, [lines, term]]) => [no, id, lines, term] as const));
+  it.each(parts)('%i: %s is a step of the game, in the agreement of its lines', (_, id, lines, term) => {
+    const found = steps.filter((one) => one.id === id);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ lines, term });
+    expect(need(addOnsUi.steps[id]).name).toMatch(/^[A-Z]/);
+  });
+
+  it('12: makes, pools and services loans the government insures, once each approval is in hand and not before', () => {
+    const { standin } = bankConfig, house = createEngine({ ...bankConfig, standin: { ...standin, loans: { ...standin.loans, annualDemandShareOfDeposits: { res_fha_va: 0.1 } } } }, { checkInvariants: true });
+    const s = house.newGame(bookSetup), play = (months: number) => { house.advance(s, { target: { months }, stopOn: [] }); }, sign = (patch: DecisionPatch) => { expect(house.submitDecisions(s, patch)).toMatchObject({ ok: true }); };
+    const offered = { loanOffered: { res_fha_va: true } }, route = { mode: 'build', producers: 2, rampMonths: 1, platformCents: 0 } as const;
+    expect(house.submitDecisions({ ...s }, offered).ok).toBe(false);
+    sign({ approvals: ['fhaVaLender'] });
+    play(5);
+    sign({ ...offered, modes: { mortgageSales: 'manual' }, loanSales: { mortgageShare: { res_fha_va: 1 } }, business: { action: 'launch', id: 1, month: 5, terms: { line: 'mortgage', route, mortgage: { product: 'res_fha_va', agency: 'ginnie', rural: false } } } });
+    play(1);
+    sign({ business: { action: 'launch', id: 2, month: 6, terms: { line: 'servicing', route, servicing: { government: true, fairValue: false } } } });
+    // Issuing for Ginnie Mae is a review of its own.
+    expect(need(s.businesses.cases[0]).reviews.map((review) => review.kind)).toContain('ginnie');
+    for (const id of [1, 2]) {
+      for (let k = 0; need(s.businesses.cases[id - 1]).status !== 'effective'; k++) {
+        if (k > 20) throw Error('Never effective');
+        play(1);
+        if (need(s.businesses.cases[id - 1]).status === 'expired') sign({ business: { action: 'renew', id, month: s.meta.monthIndex } });
+      }
+      sign({ entityOrders: [{ action: 'commit', id, month: s.meta.monthIndex, amount: 0 }] });
+      play(1);
+    }
+    const month = s.meta.monthIndex, policy = { limit: 640_000_000 };
+    sign({ mortgage: { id: 1, month, policy: { ...policy, channel: 'retail', hedge: 1, processors: 2, execution: 'ginnie' } }, servicing: { id: 2, month, policy: { ...policy, retain: true, utilization: 1 } } });
+    play(8);
+    // Pooled through Ginnie Mae, with the rights to service them kept.
+    const made = need(s.mortgages?.[0]).history, kept = need(s.entityBooks?.servicing?.[0]).history;
+    expect(made.some((h) => h.delivered > 0 && h.delivery === 'ginnie')).toBe(true);
+    expect(made.some((h) => h.msr > 0)).toBe(true);
+    expect(kept.some((h) => h.fees > 0)).toBe(true);
+  });
+
+  it('28: sells annuities to the clients of a broker’s program, and earns by it', () => {
+    const months = (contract: typeof brokerage) => {
+      const s = openBroker(contract);
+      // Its broker's licenses take three months more than its other services.
+      broker.advance(s, { target: { months: 13 }, stopOn: [] });
+      return need(s.entityBooks?.services?.desks[0]).history.flatMap((h) => h.wealth?.broker ?? []);
+    };
+    const { annuity, ...none } = brokerage, most = (closes: ReturnType<typeof months>, what: 'annuity' | 'insurance') => Math.max(...closes.map((close) => close[what]));
+    expect(annuity).toBeDefined();
+    const sold = months(brokerage), without = months(none);
+    expect([most(sold, 'annuity') > 0, most(sold, 'insurance') > 0]).toEqual([true, true]);
+    expect([most(without, 'annuity'), most(without, 'insurance')]).toEqual([0, 0]);
+  });
+});
+
 describe('Phase 9 acceptance: every business, from its proposal to its end', () => {
   it.each(table)('%i %s: its note, its owner, its ways in and what each must reach', (_, id, { owner, ways, advice }) => {
-    const p = profileOf(id), s = engine.load(strong), words = need(businessesUi.lines[id]);
+    const p = profileOf(id), s = looked, words = need(businessesUi.lines[id]);
     expect(LETTER[p.entity]).toBe(owner);
     expect(words.name).toMatch(/^[A-Z]/);
     expect(words.what).toMatch(/\.$/);
@@ -248,8 +357,10 @@ describe('Phase 9 acceptance: every business, from its proposal to its end', () 
   });
 
   it.each(table)('%i %s: works in the month, has accounts and measures of its own, and an end', (_, id, { service }) => {
-    const s = engine.load(strong), at = enter(s, id), p = profileOf(id);
-    const early = engine.save(s);
+    const p = profileOf(id), s = engine.load(p.addonOf ? hosting(p.addonOf) : strong), at = enter(s, id);
+    // As it stands once it is open, for closing it at once below: a save of it opens as the same game.
+    const soon = engine.load(engine.save(s));
+    expect(engine.hash(soon)).toBe(engine.hash(s));
     if (serviceRoutes[id] && !service) welcome(s, at, 4);
     else b.play(s, 2);
     ask(s, id, at);
@@ -283,11 +394,22 @@ describe('Phase 9 acceptance: every business, from its proposal to its end', () 
     expect(act('runoff').why).toBeNull();
     if (act('convert').why === null) expect(orders.handover?.route.mode).toBe('partner');
     else expect(act('convert').why).toMatch(/^[A-Z].*\.$/);
+    // Selling it: a price asked while it has customers, or why not. Until Phase 10 nobody answers (9.P1a): it stays the bank's and no cent moves.
+    expect(act('offer').why === null).toBe(SELLS.includes(id));
+    if (act('offer').why !== null) expect(act('offer').why).toMatch(/^There is nothing to sell/);
+    else {
+      const asked = structuredClone(s), never = s;
+      b.sign(asked, { business: { action: 'offer', id: at, month: s.meta.monthIndex, share: 1, askingCents: M } });
+      b.play(asked);
+      b.play(never);
+      expect(b.caseOf(asked, at)).toMatchObject({ status: b.caseOf(never, at).status, offer: { askingCents: M, share: 1 } });
+      expect(asked.bank.ledger.balances).toEqual(never.bank.ledger.balances);
+      expect(asked.entityBooks?.children.map((child) => child.ledger.balances)).toEqual(never.entityBooks?.children.map((child) => child.ledger.balances));
+    }
     b.sign(s, b.act(s, 'runoff', at));
     b.play(s);
     expect(b.caseOf(s, at).status).toBe('runoff');
     // Closed as soon as it stands, nothing is left of it within a year; a service of the trust department ends with the department.
-    const soon = engine.load(early);
     b.sign(soon, b.act(soon, 'runoff', at));
     b.play(soon);
     if (host !== at) { b.sign(soon, b.act(soon, 'runoff', host)); b.play(soon); }
@@ -295,6 +417,5 @@ describe('Phase 9 acceptance: every business, from its proposal to its end', () 
       if (k > 12) throw Error(`${id} never ends`);
       b.play(soon);
     }
-    expect(engine.hash(engine.load(engine.save(soon)))).toBe(engine.hash(soon));
   });
 });

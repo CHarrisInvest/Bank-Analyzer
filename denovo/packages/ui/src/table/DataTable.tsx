@@ -646,7 +646,7 @@ export function DataTable<T>({
                           {selected ? <CheckIcon size={12} /> : null}
                         </span>
                       ) : null}
-                      {tone === 'caution' && column.kind === 'number' ? <span role="img" aria-label="Worth a look" className={styles.caution}><NoteIcon size={12} /></span> : null}
+                      {tone === 'caution' && column.kind === 'number' ? <span role="img" aria-label="Worth a look" className={styles.note}><NoteIcon /></span> : null}
                       {column.render ? column.render(row.original) : <span className={styles.text}>{display(column, value)}</span>}
                     </div>
                   );

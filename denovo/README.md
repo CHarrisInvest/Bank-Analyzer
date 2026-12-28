@@ -1018,18 +1018,21 @@ $images | Group-Object { ($_.BaseName -split '-', 3)[0..1] -join '-' }
 Compare-Object $old $images.Name | Group-Object SideIndicator
 ```
 
-For the first refresh from Stage 15 expect 200 additions (`=>`) and no
-missing names (`<=`) among the 106 existing files. Investigate differences
-before accepting any removals. Expect 306 images across Vault and Ledger.
+Counted at Stage 36 of Phase 9: for the first refresh expect 356 additions
+(`=>`) and no missing names (`<=`) among the 106 existing files. Investigate
+differences before accepting any removals. Expect 462 images across Vault and
+Ledger (306 at Phase 8). `business-approval-ran-out` and `corporate-parent`
+were taken while the page still said "Calculating": let their tests wait for
+the engine's answer first.
 Each theme has the following
 inventory in `visual.spec.ts`. The interface tests exercise both widths at
 every density. The reference suite selects representative dense views.
 
 | Per theme | 1280 × 800 | 1440 × 900 |
 |---|---:|---:|
-| Comfortable | 140 | 1 |
-| Compact | 4 | 2 |
-| Touch | 4 | 2 |
+| Comfortable | 204 | 1 |
+| Compact | 11 | 2 |
+| Touch | 11 | 2 |
 
 The former 256-image checklist preceded the two Stage 5 removal
 captures. The suite adds 24 comfortable images per theme in Stage 14.
@@ -1089,7 +1092,7 @@ Leave `CHROMIUM` unset and set `$env:DEBUG = 'pw:browser'` in the tour
 shell. Retain both launch logs and verify the running executable is
 `msedge.exe` each time. The automatic Chrome fallback cannot count.
 Check `$LASTEXITCODE` immediately after each tour and remove `Env:DEBUG`
-when done. Expect 106 images per tour, separate from the 306 references.
+when done. Expect 116 images per tour, separate from the 462 references.
 Stop the preview after the tour. Inspect the images and both exit statuses.
 The tour fails on console errors and uncaught page errors. The bank is
 founded interactively, so names and figures can vary. Use the pinned CLI
@@ -9223,3 +9226,35 @@ pnpm sim:run --dealer-example
 | Batch A and the owned broker-dealer | Moved by incidents that stop four more lines (9.36.15). With that rule taken out Batch A's whole output is as at Stage 35, and the broker-dealer's but for two new fields of a view |
 | Looked at | 296 states before and after at 1280 and 1440, 100%: place, size and color of every text the same but for columns widened on purpose. Every screen with a table at 200% in both themes. Windows Edge is the owner's |
 | Reviews | Every report, by fresh reviewers, in the evidence of `phase-9-checkpoints` (`s36-…`) |
+
+### Stage 36 verification
+
+Phase 9 Stage 36, the acceptance, 28 December 2026. What it judged is in the [record](../docs/spec/phase_9_acceptance.md). Commands from `denovo/`, in the order of its checklist:
+
+```sh
+pnpm exec vitest run packages/sim/test/acceptance-lines.test.ts                      # A1: every line of 12 §3
+pnpm sim:run --title-example                                                         # A2: one study; the record names each line's command
+pnpm --filter @denovo/web exec playwright test e2e/all-screens.spec.ts e2e/on-its-way.spec.ts e2e/after-signing.spec.ts   # C1, C2
+pnpm sim:calibrate --layer operations --markets --strategies                         # D1: six strategies, ten years
+pnpm sim:calibrate --layer failures --markets --seeds 30 --years 20 --earnings --detail   # E: over two hours
+pnpm sim:run --group-example                                                         # D2
+node --expose-gc --import tsx packages/sim/bin/history-profile.ts                    # D2: books of 10, 30 and 50 years
+pnpm sim:run --months 120 --budgets --strict                                         # S1, alone on its machine
+pnpm verify --acceptance                                                             # the strict chain
+```
+
+The volume, credit and profitability experiments and the four history profiles run as in [Phase 8's acceptance](#phase-8-stage-15-acceptance). TBD-B
+
+| Check | Result |
+|---|---|
+| Joined version on GitHub | Run [52362854115](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52362854115), tree `d672d063`: 11,313 unit tests in 522 files and 409 browser tests, each exactly once; lint, types, web build; 45 examples as at a1ee7088; the 15 new browser tests five times over, 75 of 75 |
+| Long diagnostics | Run [52336872793](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52336872793), tree `53f00bdf`: all exit 0. The panel whole and in ten parts gives the same rows to the byte |
+| Strategies at Stages 32, 33 and 34 part 1 | Run [52340068387](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52340068387): 180 years, all tie |
+| Six games with businesses; three again | Runs [52342673674](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52342673674) and [52347820597](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52347820597): 972 months, no fault; the replays the same to the line |
+| Screens measured | Runs [52353919424](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52353919424) and [52355507722](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52355507722). One of the six jobs of the first failed: its script asked for a group in debt that never came about on the supplied data. That group was left out and the job run again in the second |
+| Long games and combined shocks | Run [52358455185](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52358455185), tree `2f70534e`: TBD-B |
+| Strict ten-year game, this session's machine (Xeon at 2.10 GHz, four CPUs, idle) | Exit 1. Mean month 1,209 ms, slowest quarter-end 1,924, **forecast 210 where 150 are allowed**, preview 275, save 27.3 MB. The forecast took 179 to 185 ms later that day |
+| The same on GitHub, run [52362594624](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52362594624) | Exit 0 three times. Forecast 146, 141 and 116 ms; preview 172, 168 and 132; mean month 879, 905 and 662; slowest quarter-end 1,254, 1,229 and 918 (Xeon Platinum 8370C, EPYC 7763, Xeon 6975P-C) |
+| W13 | Not run: no engine or config file differs from the first part's commit |
+| Looked at | 302 of the 462 pictures of the visual tests, both tours on the supplied data (116 pictures each) in whole or in part, 114 whole pages. Windows Edge is the owner's |
+| Final strict chain | TBD-CHAIN |

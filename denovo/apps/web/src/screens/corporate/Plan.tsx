@@ -123,11 +123,10 @@ export function Plan() {
                           </p>
                           <Grid
                             title="Capital constraints"
-                            wide={{ Ratio: 260 }}
                             rows={[row.bank, row.group].flatMap((g, i) =>
                               g
                                 ? g.constraints.map((x) => ({
-                                    Ratio: `${i ? 'Group' : 'Bank'}: ${RATIO_NAMES[x.id]}`,
+                                    Ratio: `${i ? 'Group' : 'Bank'} ${RATIO_NAMES[x.id].replace(/ ratio$/, '').toLowerCase()}`,
                                     Actual: x.ratio,
                                     Minimum: x.required,
                                     Unrestricted: x.unrestricted,
