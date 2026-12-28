@@ -1,5 +1,18 @@
+diff --git a/denovo/apps/web/e2e/every-screen.spec.ts b/denovo/apps/web/e2e/every-screen.spec.ts
+index e278041c..5f494a2d 100644
+--- a/denovo/apps/web/e2e/every-screen.spec.ts
++++ b/denovo/apps/web/e2e/every-screen.spec.ts
+@@ -77,7 +77,7 @@ test('the counties of a new bank, and the headings of its steps', async ({ page
+   await page.getByLabel('Seed').fill('E2E-1');
+   await next(page);
+   await expect(page.getByRole('grid', { name: 'Counties' })).toBeVisible();
+-  for (const [width, height] of [[1280, 800], [1440, 900]] as const) {
++  for (const [width, height] of [[1280, 600], [1280, 680], [1280, 800], [1440, 900]] as const) {
+     await page.setViewportSize({ width, height });
+     const { clientHeight, header, row } = await page.getByRole('grid', { name: 'Counties' }).evaluate((grid) => { const [head, first] = [...grid.querySelectorAll<HTMLElement>('[role="row"]')]; return { clientHeight: grid.clientHeight, header: head?.offsetHeight ?? 0, row: first?.offsetHeight ?? 1 }; });
+     const seen = Math.floor((clientHeight - header) / row);
 diff --git a/denovo/apps/web/e2e/focus-kept.spec.ts b/denovo/apps/web/e2e/focus-kept.spec.ts
-index a1b94767..fe35062a 100644
+index a1b94767..6aa893d7 100644
 --- a/denovo/apps/web/e2e/focus-kept.spec.ts
 +++ b/denovo/apps/web/e2e/focus-kept.spec.ts
 @@ -1,17 +1,18 @@
@@ -36,7 +49,7 @@ index a1b94767..fe35062a 100644
      if (at < from) continue;
      if (!(await control.isVisible())) continue;
      const kind = await control.evaluate((el) => (el instanceof HTMLInputElement ? el.type : (el.getAttribute('role') ?? '')));
-@@ -58,11 +60,59 @@ async function change(page: Page, from: number): Promise<number | null> {
+@@ -58,13 +60,67 @@ async function change(page: Page, from: number): Promise<number | null> {
    return null;
  }
  
@@ -50,10 +63,10 @@ index a1b94767..fe35062a 100644
 +  while (scrolls.parentElement && !/auto|scroll/.test(getComputedStyle(scrolls).overflowY)) scrolls = scrolls.parentElement;
 +  const held = (one: Element | null): boolean => one !== null && one !== scrolls && (getComputedStyle(one).position === 'sticky' || held(one.parentElement)), { top, bottom } = scrolls.getBoundingClientRect();
 +  const places = [...scrolls.querySelectorAll('*')].flatMap((one) => { const box = one.getBoundingClientRect(); return box.height > 0 && box.top >= top && box.bottom <= bottom && !held(one) ? [{ one, at: box.top }] : []; });
-+  const seen = { scrolls, down: scrolls.scrollTop, most: Infinity, places }, own = window as Marked;
-+  own.seen = seen;
-+  const watch = () => { seen.most = Math.min(seen.most, scrolls.scrollHeight - scrolls.clientHeight); if (own.seen === seen) requestAnimationFrame(watch); };
-+  watch();
++  const seen = { scrolls, down: scrolls.scrollTop, most: Infinity, places }, shortest = () => { seen.most = Math.min(seen.most, scrolls.scrollHeight - scrolls.clientHeight); };
++  (window as Marked).seen = seen;
++  shortest();
++  new MutationObserver(shortest).observe(scrolls, { subtree: true, childList: true, characterData: true, attributes: true });
 +  return places.length;
 +});
 +/**
@@ -86,33 +99,50 @@ index a1b94767..fe35062a 100644
 +  await page.mouse.click((box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2);
 +}
 +
++const EACH = [...PAGES, 'businesses/line/2', 'businesses/line/5'];
 +const WAYS = ['by the keyboard', 'with the mouse'] as const, SIZES = ['100%', '200%'] as const, PARTS = 3;
-+/** Screens that take one order a month: it is given the one way or the other. */
-+const ONE_A_MONTH: ReadonlySet<string> = new Set(['network/boxes', 'businesses/line/5']);
-+/** How many screens decide something, in each part. */
-+const DECIDE = [15, 0, 10];
++/** Screens that take one order a month: it is given the one way or the other, and the form goes with it. On a desk's page the bar goes too, and the line that says the order is signed has the focus. */
++const ONE_A_MONTH: ReadonlySet<string> = new Set(['network/boxes', 'businesses/line/5']), GOES = 'businesses/line/5';
++/** Every screen that decides something. */
++const DECIDE: ReadonlySet<string> = new Set([
++  'bank/capital', 'bank/liquidity', 'lending/products', 'lending/pricing', 'lending/tiers', 'lending/credit-quality', 'lending/material-loans', 'lending/workouts', 'lending/sales', 'lending/programs', 'lending/participations',
++  'deposits/rates', 'treasury/securities', 'treasury/trade', 'treasury/rate-risk', 'treasury/hedges', 'treasury/funding', 'treasury/contingency', 'businesses/active', 'businesses/line/2', 'businesses/line/5',
++  'network/offices', 'network/planner', 'network/facilities', 'network/boxes', 'marketing/overview', 'marketing/planner', 'marketing/campaigns', 'customers/fees', 'operations/staffing', 'operations/technology', 'operations/back-office',
++  'risk/compliance', 'risk/cra', 'risk/applications', 'delegation',
++]);
++test('every screen named here is one of the game’s', () => expect([...DECIDE].filter((path) => !EACH.includes(path))).toEqual([]));
 +for (const size of SIZES) for (let part = 0; part < PARTS; part++)
 +  test(`the focus stays on the page, and the page where it is, after a draft is applied or discarded, text at ${size}, part ${String(part + 1)} of ${String(PARTS)}`, async ({ page }) => {
      test.setTimeout(170_000);
      await openBusinesses(page, 'partnered');
+-    const decide: string[] = [];
+-    for (const path of [...PAGES, 'businesses/line/2', 'businesses/line/5'].filter((_, i) => i % PARTS === part)) {
 +    await textAt(page, size);
-     const decide: string[] = [];
-     for (const path of [...PAGES, 'businesses/line/2', 'businesses/line/5'].filter((_, i) => i % PARTS === part)) {
++    for (const path of EACH.filter((_, i) => i % PARTS === part)) {
        if (path === 'risk/cra') {
-@@ -74,25 +124,35 @@ for (let part = 0; part < PARTS; part++)
+         // What a department head decides there is open once the player has taken compliance by hand.
+         await goTo(page, 'risk/compliance');
+@@ -72,35 +128,51 @@ for (let part = 0; part < PARTS; part++)
+         if (!(await manual.isChecked())) { await manual.press('Space'); await apply(page).press('Enter'); await expect(main(page).getByText('No changes to apply.')).toBeFocused(); }
+       }
        await goTo(page, path);
-       if ((await discard(page).count()) === 0) continue;
+-      if ((await discard(page).count()) === 0) continue;
++      if (!DECIDE.has(path)) {
++        expect.soft(await discard(page).count(), `${path} decides something and is not named here`).toBe(0);
++        continue;
++      }
++      await expect(discard(page), path).toBeVisible();
        const left = discard(page).locator('xpath=preceding-sibling::p[1]');
 -      expect(await change(page, 0), `${path} has something to change`).not.toBeNull();
 -      await discard(page).press('Enter');
 -      await expect(left, path).toHaveText('No changes to apply.');
 -      await expect.soft(left, `${path}, after discarding`).toBeFocused();
-+      const stays = async (way: Way, where: string) => {
-+        await expect.soft(left, where).toBeFocused();
++      const stays = async (way: Way, where: string, formGoes = false) => {
 +        // The page asks the engine again for what is in force.
 +        await settled(page);
++        await expect.soft(left, where).toBeFocused();
 +        // By the keyboard the button is reached first, and the browser scrolls to it: the page is no longer where it was, and who decides, changed there, brings another page over it.
-+        if (way === WAYS[1]) expect.soft(await moved(left), `${where}: px the page moved`).toBeLessThanOrEqual(1);
++        if (way === WAYS[1] && !formGoes) expect.soft(await moved(left), `${where}: px the page moved`).toBeLessThanOrEqual(1);
 +        await expect.soft(left, where).toBeInViewport({ ratio: 0.9 });
 +      };
 +      for (const way of WAYS) {
@@ -131,10 +161,16 @@ index a1b94767..fe35062a 100644
 +        if (changed === null) throw new Error(`nothing can be applied on ${path}`);
 +        await use(page, apply(page), way);
          const refused = page.getByRole('dialog');
-         await expect(left.filter({ hasText: 'No changes to apply.' }).or(refused).first(), path).toBeVisible({ timeout: 10_000 });
+-        await expect(left.filter({ hasText: 'No changes to apply.' }).or(refused).first(), path).toBeVisible({ timeout: 10_000 });
++        const signed = main(page).getByRole('status').filter({ hasText: /^Signed for / });
++        await expect((path === GOES ? signed : left.filter({ hasText: 'No changes to apply.' })).or(refused).first(), path).toBeVisible({ timeout: 10_000 });
          done = (await refused.count()) === 0;
 -        if (done) await expect.soft(left, `${path}, after applying`).toBeFocused();
-+        if (done) await stays(way, `${path}, after applying ${way}`);
++        if (done && path === GOES) {
++          await settled(page);
++          await expect.soft(signed, `${path}, after applying ${way}`).toBeFocused();
++          await expect.soft(signed, `${path}, after applying ${way}`).toBeInViewport({ ratio: 0.9 });
++        } else if (done) await stays(way, `${path}, after applying ${way}`, ONE_A_MONTH.has(path));
          else {
            await page.keyboard.press('Escape');
            await expect(refused).toHaveCount(0);
@@ -145,14 +181,13 @@ index a1b94767..fe35062a 100644
          }
        }
        // The next Tab goes on from there, and does not start again at the top.
-@@ -101,6 +161,7 @@ for (let part = 0; part < PARTS; part++)
+       await page.keyboard.press('Tab');
+       expect.soft(await page.evaluate(() => document.activeElement?.closest('main') !== null), path).toBe(true);
        await settled(page);
-       decide.push(path);
+-      decide.push(path);
      }
-+    console.log(part, decide.length, decide.join(' '));
-     // Each screen that decides something was tried, so a page that no longer shows its bar is noticed.
+-    // Each screen that decides something was tried, so a page that no longer shows its bar is noticed.
 -    expect(decide.length).toBeGreaterThanOrEqual(17);
-+    expect(decide.length).toBeGreaterThanOrEqual(DECIDE[part] ?? 0);
    });
 diff --git a/denovo/apps/web/src/components/DecisionPage.tsx b/denovo/apps/web/src/components/DecisionPage.tsx
 index 0ebcce0a..96342346 100644
@@ -184,6 +219,42 @@ index 0ebcce0a..96342346 100644
    const view = closed || impact.pending ? null : impact.view;
    const closure = view?.baseline.failure || view?.changed.failure;
    // Changes too small to show are shown as none.
+diff --git a/denovo/apps/web/src/screens/new-game/NewGame.tsx b/denovo/apps/web/src/screens/new-game/NewGame.tsx
+index 62dca509..41382b3e 100644
+--- a/denovo/apps/web/src/screens/new-game/NewGame.tsx
++++ b/denovo/apps/web/src/screens/new-game/NewGame.tsx
+@@ -1,6 +1,6 @@
+ import { BUSINESS_MODELS, CHARTERS, ECONOMIC_VOLATILITIES, LOAN_FAMILIES, MANAGEMENT_STYLES, PLATFORM_TIERS, PLATFORMS, capitalConfig, enforcementConfig, gameConfig, loanProducts, newGameConfig, officesConfig, operationsConfig, playerDefaults, taxConfig, technologyConfig, type BusinessModel, type Charter, type EconomicVolatility, type ManagementStyle, type Platform, type PlatformTier, type Tenure } from '@denovo/config';
+ import type { PlanYear } from '@denovo/sim';
+-import { Button, DataTable, Field, Figure, Figures, Panel, Seal, Select, Slider, TextField, Under, cx, formatCount, formatMoney, formatMoneyFull, formatNumber, formatPercent, type DataColumn } from '@denovo/ui';
++import { Button, DataTable, Field, Figure, Figures, Panel, Seal, Select, Slider, TextField, Under, cx, formatCount, formatMoney, formatMoneyFull, formatNumber, formatPercent, useUi, type DataColumn } from '@denovo/ui';
+ import { useNavigate } from '@tanstack/react-router';
+ import { useEffect, useMemo, useRef, useState } from 'react';
+ import { nameProblem, suggestNames, type CountyOption, type GameData } from '../../data/assets';
+@@ -114,11 +114,11 @@ const COUNTY_COLUMNS: readonly DataColumn<CountyOption>[] = [
+ ];
+ 
+ const ALL_STATES = 'all';
+-/** What the window leaves the list of counties with text at its usual size, a hair under it: the bars, the heading and the choice of a state take the rest. */
+-const COUNTY_ROOM = 'max(320px, calc(100dvh - 266px))';
++/** What the window leaves the list of counties with text at its usual size, a hair under it: the bars, the heading and the choice of a state take the rest. In a low window it is as tall as the county's figures beside it make it, which goes by the density. */
++const COUNTY_ROOM = { compact: 'max(392px, calc(100dvh - 266px))', comfortable: 'max(438px, calc(100dvh - 266px))', touch: 'max(566px, calc(100dvh - 266px))' };
+ 
+ function CountyStep({ data, selected, onSelect }: { readonly data: GameData; readonly selected: CountyOption; readonly onSelect: (idx: number) => void }) {
+-  const [state, setState] = useState(ALL_STATES);
++  const [state, setState] = useState(ALL_STATES), { density } = useUi();
+   const rows = useMemo(() => (state === ALL_STATES ? data.counties : data.counties.filter((c) => c.state === state)), [data, state]);
+   return (
+     <div className={styles.countyStep}>
+@@ -136,7 +136,7 @@ function CountyStep({ data, selected, onSelect }: { readonly data: GameData; rea
+             filterPlaceholder="Filter counties"
+             emptyText="No county matches the filter."
+             height="100%"
+-            usualHeight={COUNTY_ROOM}
++            usualHeight={COUNTY_ROOM[density]}
+           />
+         </div>
+       </div>
 diff --git a/denovo/apps/web/test/alert-names.test.ts b/denovo/apps/web/test/alert-names.test.ts
 index 34b9c3fb..3762ce0c 100644
 --- a/denovo/apps/web/test/alert-names.test.ts
@@ -222,6 +293,42 @@ index 34b9c3fb..3762ce0c 100644
    it('is its family’s where only the sentence is known, and none is named twice', () => {
      const says = 'Wealth advisor left. Service interrupted. 80.00 mandates, score 58.67, fees 4500000 cents';
      expect([eventText(says), eventText(says, 'ria')].map((text) => text.split(': ')[0])).toEqual(['Wealth management', 'Registered adviser of the holding company']);
+diff --git a/denovo/packages/ui/src/charts/CategoryCharts.tsx b/denovo/packages/ui/src/charts/CategoryCharts.tsx
+index 68945882..f2ff841a 100644
+--- a/denovo/packages/ui/src/charts/CategoryCharts.tsx
++++ b/denovo/packages/ui/src/charts/CategoryCharts.tsx
+@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+ import { cx } from '../components/cx';
+ import { useUi } from '../theme/UiProvider';
+ import { typeSizePx } from '../tokens/tokens';
+-import { layOut, type Measure } from './axis-labels';
++import { asDrawn, layOut, type Measure } from './axis-labels';
+ import { ChartFrame, ChartTooltip, type ChartTable } from './ChartFrame';
+ import styles from './charts.module.css';
+ 
+@@ -59,7 +59,7 @@ function useGrownText(): [React.RefObject<HTMLSpanElement>, { readonly size: num
+   if (size <= typeSizePx('legend', density) * 1.02) return [ref, null];
+   const pen = document.createElement('canvas').getContext('2d'), style = ref.current ? getComputedStyle(ref.current) : null;
+   if (pen && style) pen.font = `600 ${style.fontSize} ${style.fontFamily}`;
+-  return [ref, { size, measure: (text) => (pen ? pen.measureText(text).width : text.length * size * 0.6) }];
++  return [ref, { size, measure: (text) => (pen ? pen.measureText(asDrawn(text)).width : text.length * size * 0.6) }];
+ }
+ 
+ /** The names along the bottom, each over as many lines as it takes, the first one's middle at `x`. */
+diff --git a/denovo/packages/ui/src/charts/axis-labels.ts b/denovo/packages/ui/src/charts/axis-labels.ts
+index 36a8c3e8..6baafdf9 100644
+--- a/denovo/packages/ui/src/charts/axis-labels.ts
++++ b/denovo/packages/ui/src/charts/axis-labels.ts
+@@ -2,6 +2,9 @@
+ 
+ export type Measure = (text: string) => number;
+ 
++/** A text as it is to be measured: a chart draws every digit as wide as the widest, which the pen that measures does not. */
++export const asDrawn = (text: string): string => text.replace(/\d/g, '8');
++
+ export interface AxisLabels {
+   /** One name in how many is written, from `first` on. */
+   readonly every: number;
 diff --git a/denovo/packages/ui/src/table/DataTable.tsx b/denovo/packages/ui/src/table/DataTable.tsx
 index 3443fec1..c2fc443d 100644
 --- a/denovo/packages/ui/src/table/DataTable.tsx
@@ -390,14 +497,37 @@ index 3443fec1..c2fc443d 100644
                      >
                        {c === 0 && onChoose ? (
                          <span className={cx(styles.box, selected && styles.boxChosen)} aria-hidden="true">
+diff --git a/denovo/packages/ui/test/charts.test.tsx b/denovo/packages/ui/test/charts.test.tsx
+index c9e984bc..a84f770f 100644
+--- a/denovo/packages/ui/test/charts.test.tsx
++++ b/denovo/packages/ui/test/charts.test.tsx
+@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
+ import userEvent from '@testing-library/user-event';
+ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+ import { ChartFrame, ColumnChart, Gauge, PointChart, tableHeight, TimeSeriesChart, UiProvider, DENSITY } from '../src/index';
+-import { layOut, wrap } from '../src/charts/axis-labels';
++import { asDrawn, layOut, wrap } from '../src/charts/axis-labels';
+ import { grownHeight } from '../src/table/height';
+ 
+ beforeAll(() => {
+@@ -167,6 +167,9 @@ describe('the names under a chart once the text has grown', () => {
+     expect([every, first, lines]).toEqual([2, 1, [[], ['Local', 'governments'], [], ['Larger']]]);
+     for (const line of lines.flat()) expect(measure(line)).toBeLessThanOrEqual(2 * 60 - 8);
+   });
++  it('are measured by the widest digit, as a chart draws every digit', () => {
++    expect(['$1.00M', '+10.0%', 'Q1 2026', 'Small'].map(asDrawn)).toEqual(['$8.88M', '+88.8%', 'Q8 8888', 'Small']);
++  });
+   it('are one where there is no room at all', () => {
+     expect(layOut(['One', 'Two'], 0, 8, measure).every).toBe(2);
+     expect(layOut([], 40, 8, measure).lines).toEqual([]);
 diff --git a/denovo/packages/ui/test/table-focus.test.tsx b/denovo/packages/ui/test/table-focus.test.tsx
 new file mode 100644
-index 00000000..7a1e390a
+index 00000000..8b75c380
 --- /dev/null
 +++ b/denovo/packages/ui/test/table-focus.test.tsx
 @@ -0,0 +1,142 @@
 +// @vitest-environment jsdom
-+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
++import { act, cleanup, render, screen } from '@testing-library/react';
 +import { startTransition, useLayoutEffect, useState } from 'react';
 +import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 +import { DataTable, DENSITY, type DataColumn } from '../src/index';
