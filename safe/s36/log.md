@@ -12,7 +12,7 @@ Three pieces built on the owner's word before the acceptance (9.36.1–3). Units
 
 **Found on the way, older, and mended.** Own cards handed over for a sum left a save that did not open. A placement of 33.35% was signed as 33.4%. Money owed overnight was told a hundred times too large in the change list. Reasons contradicted their own rounded figures. Marketing taken back by hand showed counties and lines that were not in force. A title company's price crept up at each change of hands. In a long table on a slow machine the ring stood one row behind the keys.@FOUND@
 
-**Left out**, with the reason, in `s36-checklist-3.md` of the recovery record: balance and judgment figures (Phase 12), source checks and the raw data (the owner), files altered by hand, long histories and speed (the acceptance). New items 150 to 153.
+**Left out**, with the reason, in `s36-checklist-3.md` of the recovery record: balance and judgment figures (Phase 12), source checks and the raw data (the owner), files altered by hand, long histories and speed (the acceptance). New items 150 to 154.
 
 **Saved.** `SAVE_VERSION` 119: `renewals` on a business, `own` beside a desk's terms, `said` on a kept order, each there only once used. No account, no draw, no order of steps is new.
 

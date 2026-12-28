@@ -2,12 +2,40 @@
   "stage": 36,
   "stageBase": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "lastApprovedStage": 35,
-  "status": "PLANNED",
-  "unit": "before the acceptance: piece 1",
+  "status": "PENDING_CI",
+  "unit": "before the acceptance",
   "role": "coordinator",
-  "completedUnits": [],
+  "completedUnits": [
+    "Before the acceptance, piece 1: renewing and starting again",
+    "Before the acceptance, piece 2: accessibility",
+    "Before the acceptance, piece 3 A: older items in the game",
+    "Before the acceptance, piece 3 B: older items on the screens",
+    "Before the acceptance, last mend (9.36.23)"
+  ],
   "fixAttemptsUsed": 2,
-  "checks": [],
+  "checks": [
+    {
+      "id": "s36-chain",
+      "command": "the fourteen steps of pnpm verify on GitHub, run 52324225264, tree 6b0cf530",
+      "result": "passed",
+      "exit": 0,
+      "evidence": "s36-chain.txt"
+    },
+    {
+      "id": "s36-w13",
+      "command": "pnpm sim:run --months 120 --budgets --strict, three runs each in turn",
+      "result": "passed",
+      "exit": 0,
+      "evidence": "s36-w13.txt"
+    },
+    {
+      "id": "s36-review-last",
+      "command": "independent review of the last mend on tree 6b0cf530",
+      "result": "passed",
+      "exit": 0,
+      "evidence": "s36-last-mend-review.md"
+    }
+  ],
   "decisions": [
     "Owner, 27 December 2026 ('proceed as recommended'): open items 139, 122 and 147 join the piece of 9.35.10 (item 123), and 142, 140 in part, 145 and 149 join item 141, before Stage 36's acceptance.",
     "Owner, 27 December 2026 ('Can you fix/implement those items before stage 36 now? Then after I'll start stage 36 in a new session'): both pieces are built in the session that closed Stage 35. They are recorded as the first part of Stage 36; its acceptance (units A to F) is begun by the owner in a new session.",
@@ -31,7 +59,8 @@
     "Piece 3 B, recheck after round 1 (28 December): rv7's three gone; three more found, all older than the round (a raw number and contradicting reasons in the change list; marketing taken back by hand shows what is not in force). Round 2, the last of 3 B, begun. GitHub run 52214776440 on tree d01ca82b: 11,076 of 11,076 unit and 379 of 379 browser tests.",
     "Piece 3 A, recheck after round 1 (28 December): rv6's two gone as shown; one blocking left in row 22 (an order for one term in the month staffing is taken by hand loses the player's other terms), and the older ratchet of a title company's and insurer's price is reached by play. Round 2, the last of 3 A, begun, with both.",
     "Piece 2, recheck after round 2 (28 December): PASS, no blocking. Piece 3 B, recheck after round 2: one blocking left, rare and older (the change list says liquid assets are under the board's figure where the rule looks at what is left once certificates are paid). GitHub run 52229493055 on tree 704dc5b3, every correction joined: 11,133 of 11,133 unit tests, 387 of 388 browser tests, 24 random games of 83 to 200 months without a fault. pools.spec.ts:22 failed once and passed 40 of 40 repeats (run 52231639608): by reading, an older race: right after an order of a business is signed the page still holds it for unsent, and Continue warns wrongly. Both go to the owner with the last recheck of 3 A.",
-    "Piece 3 A, recheck after round 2 (28 December): PASS, nothing blocking. Left to the owner: whether two rare older faults get one last small mend (the liquid assets sentence; the false warning of Continue right after an order is signed)."
+    "Piece 3 A, recheck after round 2 (28 December): PASS, nothing blocking. Left to the owner: whether two rare older faults get one last small mend (the liquid assets sentence; the false warning of Continue right after an order is signed).",
+    "Last mend (28 December, on the owner's word): PASS by a fresh reviewer, nothing blocking; three small things are item 154 of STATUS. The whole chain passes on tree 6b0cf530: 11,134 unit and 394 browser tests, each once; the examples batch-a and dealer-example differ as decided (9.36.15)."
   ],
   "openItems": [
     "Every open item of STATUS with the destination written there, 138 to 149 added by parts F to H; before Stage 36 on the owner\u2019s word: 123 (9.35.10) and 141 (9.35.78); Stage 36: 120, 142, 145, 146, 149.",
@@ -40,12 +69,13 @@
     "Stage 35, withdrawal: a kept row altered by hand in a save file is held to its shape and not to its value (note 2 of s35-B2a-review-2.md); to be looked at with the other checks of saves before the beta.",
     "Stage 35, found by C2, inherited: cards, trust and wealth have no order that renews their agreement (at most 120 months) and cannot be started again once closed, so each has one life; other lines lack one of the two. The screens say so. New engine orders would be a decision of the owner's. Decided 26 December 2026: to be built as a piece of its own between Stage 35 and Stage 36 (see decisions).",
     "Stage 35, review of A to D: customers of the bank's own cards hardly answer to a yearly fee or a dearer rate (a $1,000 fee loses 2 of 711 customers over 54 months). A rule of the game, inherited. Phase 12 balance; E2 for the running desk's screen.",
-    "After Stage 35, before Stage 36 C, on the owner's word: tables keep their height at 200% text while rows double (`height.ts`), so a table of one row shows its heading alone until scrolled; six headings of the table of peers are cut. Closed by a browser test at 200% and a look at every screen with a table."
+    "After Stage 35, before Stage 36 C, on the owner's word: tables keep their height at 200% text while rows double (`height.ts`), so a table of one row shows its heading alone until scrolled; six headings of the table of peers are cut. Closed by a browser test at 200% and a look at every screen with a table.",
+    "Items 150 to 154 of STATUS, added by the first part of Stage 36. The acceptance itself, units A to F, is not begun and waits for the owner's word in a new session."
   ],
   "blockers": [],
-  "wholeStagePass": false,
-  "localGatesPass": false,
-  "ciRun": null,
+  "wholeStagePass": true,
+  "localGatesPass": true,
+  "ciRun": "52327446330",
   "ciCheck": null,
-  "nextAction": "The two last faults are mended (evidence s36-last-mend-handoff.md) and joined: tree 6b0cf5300fe2fd53ec7b5b09693ee1a4ae86e6af. The whole chain runs on it on the temporary branch, and a fresh reviewer (rv14) checks it. After a PASS of both: records (s36-records-draft.txt), one commit by publish titled \"Phase 9, Stage 36: Before the acceptance\", six checks, stop. Never begin the acceptance."
+  "nextAction": "Commit a1ee7088 (first part of Stage 36) is on phase-9; its six checks are run 52327446330. When they pass: record the check, release the lease, stop. The acceptance, units A to F, waits for the owner in a new session; its commit is titled \"Phase 9, Stage 36 correction: ...\" and reconcile then closes the stage."
 }
