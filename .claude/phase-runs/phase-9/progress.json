@@ -2,15 +2,2424 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1456,
+  "sequence": 1457,
   "lock": {
     "id": "ad86fbe3b4cae2a8c5beb094f23bbf0dea002f11b252d725bc5ca61954c7ab89",
     "started": "2026-12-28T14:40:55.727Z",
-    "heartbeat": "2026-12-28T15:31:22.105Z"
+    "heartbeat": "2026-12-28T15:34:41.113Z"
   },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
-  "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
-  "files": [],
+  "candidate": "53f00bdf846c3fc754cdce7c8500abec4afc2594",
+  "files": [
+    {
+      "path": "denovo/README.md",
+      "mode": "100644",
+      "blob": "a6ba8bb9b5a00f4ca0067460fea19b27d0b99ce4",
+      "bytes": 681915,
+      "sha256": "b53557743380061120ac78980416cee14431609c234bcc8660388a89b9d69d63"
+    },
+    {
+      "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
+      "mode": "100644",
+      "blob": "4a8f0b04d10ffdf27ea5202d62ddbc36fb56cc6f",
+      "bytes": 33960,
+      "sha256": "fc7e3e0d50816fbf7f0bddd7a7512366ff83a205f12f19061235b1248679e19d"
+    },
+    {
+      "path": "denovo/apps/web/e2e/capital-markets.spec.ts",
+      "mode": "100644",
+      "blob": "5228d4e4e9179c914db9a67551b1c7759faed3dc",
+      "bytes": 9845,
+      "sha256": "fb8eb13ec5e858b718119c8b8c2f94a812eba7f230747c4958edbec1e21920e8"
+    },
+    {
+      "path": "denovo/apps/web/e2e/corporate-words.spec.ts",
+      "mode": "100644",
+      "blob": "eafe465beb2d4786867dd6860a7f25f3ea35231a",
+      "bytes": 4697,
+      "sha256": "b4f7cb3b1bbcdfd21aae29d5b52dbc3942252c169d3b2042446d5a5c16c5397c"
+    },
+    {
+      "path": "denovo/apps/web/e2e/corporate.spec.ts",
+      "mode": "100644",
+      "blob": "eff8a3fbb469616bd4e6c00f1e5f73990964e89d",
+      "bytes": 12243,
+      "sha256": "e97bed2a904181cc95e76b3377a5ae7dfd093fc29d4320d139dfbd5b409bea73"
+    },
+    {
+      "path": "denovo/apps/web/e2e/every-screen.spec.ts",
+      "mode": "100644",
+      "blob": "2d0b594eb04730f9c02981404c9817bd1ebc875f",
+      "bytes": 11806,
+      "sha256": "deff6aa9cabc78735043fab00a752b83fe63c448e54215fcc9ac561726142464"
+    },
+    {
+      "path": "denovo/apps/web/e2e/every-screen.ts",
+      "mode": "100644",
+      "blob": "6cd3795216d8e46e466de0910016abe81f0ee68e",
+      "bytes": 6551,
+      "sha256": "034cd09ac01684f8811b220c7bc8e0b6f6d74906fa3e75d13497cde95565383e"
+    },
+    {
+      "path": "denovo/apps/web/e2e/focus-kept.spec.ts",
+      "mode": "100644",
+      "blob": "5241994b4da235d1e3caab6b4c6855608168b05c",
+      "bytes": 18380,
+      "sha256": "de4eec1ea9d71c25f9a32b1b3ab6fcf9df66f23a5f111a8128ab50ccf377ceb2"
+    },
+    {
+      "path": "denovo/apps/web/e2e/game.spec.ts",
+      "mode": "100644",
+      "blob": "2c5282162b26207c93031d168549ee1d185e395d",
+      "bytes": 44084,
+      "sha256": "5844c272b23c21a904cc303ab68c9e7662650d03ed2f1c8ef03b1dc3a613104c"
+    },
+    {
+      "path": "denovo/apps/web/e2e/insurer.spec.ts",
+      "mode": "100644",
+      "blob": "377279f0f031d8c3453ee4ca589e5218c21b9b1f",
+      "bytes": 8442,
+      "sha256": "0c0bfe358ca52821f3cb60bd75f81685e029bb7df264dac05deb075110a5cc65"
+    },
+    {
+      "path": "denovo/apps/web/e2e/journeys.spec.ts",
+      "mode": "100644",
+      "blob": "19941bc5454ccf12242ddcba825c06d8c409549d",
+      "bytes": 38832,
+      "sha256": "a27c932c839c0e8bed835a71b796527b514768dff994d6da24596ff675a4dd08"
+    },
+    {
+      "path": "denovo/apps/web/e2e/just-signed.spec.ts",
+      "mode": "100644",
+      "blob": "e4266d20784c044ffcf224526c68660190220069",
+      "bytes": 10860,
+      "sha256": "748260931ca15356aa75069913010714dced654a353da1ed6fb7e9bd99c89fb2"
+    },
+    {
+      "path": "denovo/apps/web/e2e/launch.spec.ts",
+      "mode": "100644",
+      "blob": "2ba3b51c1630390e593730833c6f0b69f7a1a798",
+      "bytes": 31044,
+      "sha256": "53ee75b9a3bfcfeca2b7a2ad73a7661e4d9d85017693311bca539c544c417738"
+    },
+    {
+      "path": "denovo/apps/web/e2e/looks.spec.ts",
+      "mode": "100644",
+      "blob": "724af975ae0deb88063da747eaa267c75dbd5ef4",
+      "bytes": 11452,
+      "sha256": "34dc1279c649361319d766893f7933e2a4642193608b267a1ba38781115ffc90"
+    },
+    {
+      "path": "denovo/apps/web/e2e/looks.ts",
+      "mode": "100644",
+      "blob": "924093c4911b65c883aef1e0ab3ef62d47678a78",
+      "bytes": 9528,
+      "sha256": "980fe48f910765819e77b2025aa9405ac3237a5d26cb4debfdc0f9d56182a8e0"
+    },
+    {
+      "path": "denovo/apps/web/e2e/partnerships.spec.ts",
+      "mode": "100644",
+      "blob": "8aaf00eb33d16c3bdedcdb893881039faa283dde",
+      "bytes": 11509,
+      "sha256": "a23a1f5b27f07c4a2fe4dc6791393a1596c3c079f0bf186645327d7fa9905f95"
+    },
+    {
+      "path": "denovo/apps/web/e2e/percent-fields.spec.ts",
+      "mode": "100644",
+      "blob": "c30c39403208d684757cef899259586ce7596137",
+      "bytes": 11018,
+      "sha256": "9a676896c39de38d0b63e3060032a1c06912cb301d7619f1dda912fea8045fef"
+    },
+    {
+      "path": "denovo/apps/web/e2e/starting-again.spec.ts",
+      "mode": "100644",
+      "blob": "07b615e5d545fb73635dc1222196e280d2136b67",
+      "bytes": 7888,
+      "sha256": "785de1941a852b015b4723215d3fb74fd2dac11684f78113b9291bcd13b6f2af"
+    },
+    {
+      "path": "denovo/apps/web/e2e/support.ts",
+      "mode": "100644",
+      "blob": "68f36976cf3573eb5b9011a874c1f9fb6035cc30",
+      "bytes": 12676,
+      "sha256": "d1aafdd7d4bd75d22d9fa4b05119c1c5a2973fe4099188e4acd0fcecf94b24b6"
+    },
+    {
+      "path": "denovo/apps/web/e2e/taken-back.spec.ts",
+      "mode": "100644",
+      "blob": "dfa6b0b26ec298e140b63c999f84ea90dd7c4f4b",
+      "bytes": 7101,
+      "sha256": "b7ba405f54b4d73e9451447204dcd19d75988da9b4643f0bdd201c8a0ca72b99"
+    },
+    {
+      "path": "denovo/apps/web/e2e/tour.ts",
+      "mode": "100644",
+      "blob": "62482beea746692e483ab1575d543dc2087fb93d",
+      "bytes": 10573,
+      "sha256": "bc91e3da63a069a260041d10a66cc65ab7a638b14c38eb55bf83c46f0adde11b"
+    },
+    {
+      "path": "denovo/apps/web/e2e/treasury.spec.ts",
+      "mode": "100644",
+      "blob": "78d147be2cacb4263e747d6b6780996518f77926",
+      "bytes": 16797,
+      "sha256": "d8b6f68d65c57e32ecfc491b506b84f184854ec0a6e3b1bb7e4817e5b570d310"
+    },
+    {
+      "path": "denovo/apps/web/e2e/trust-wealth.spec.ts",
+      "mode": "100644",
+      "blob": "775afa882258c83899ef74b11fd0d1f5639f408a",
+      "bytes": 12811,
+      "sha256": "52850d9044739c8fdf8fc3a2364a8ce139d4a303ae59f6858383e9777ce2d05c"
+    },
+    {
+      "path": "denovo/apps/web/e2e/visual.spec.ts",
+      "mode": "100644",
+      "blob": "8544887144133784ce0aa2c0b7621c4ac0f7ee86",
+      "bytes": 49270,
+      "sha256": "f3fdb97921982e27887aa34727cbe3ef342a79d584638f40086ff51c914fc697"
+    },
+    {
+      "path": "denovo/apps/web/src/business-words.ts",
+      "mode": "100644",
+      "blob": "8bf81ae914f7c523cdb922681e291a75a44071a8",
+      "bytes": 53758,
+      "sha256": "f61ca5a0f7c01160e5ba9f0828da4df0c188423f7216cf45bccc1f2b3e9a126d"
+    },
+    {
+      "path": "denovo/apps/web/src/components/DecisionPage.tsx",
+      "mode": "100644",
+      "blob": "5afeb6e7ec63e220a448b0a5bde618f0769eb070",
+      "bytes": 11588,
+      "sha256": "7c38eeb7f170c1eb262e2262f5d4b2b258dc961f759658ca36685e3e7c154827"
+    },
+    {
+      "path": "denovo/apps/web/src/components/FundingBand.tsx",
+      "mode": "100644",
+      "blob": "9cca7b700eadde1becc1daeb592334af779cb1ad",
+      "bytes": 2905,
+      "sha256": "b33a8c02f11025cf89a9e2d7953c9c91e5cb8e93f38749205e3fb3f74ff9ba1a"
+    },
+    {
+      "path": "denovo/apps/web/src/components/NumberField.tsx",
+      "mode": "100644",
+      "blob": "8d289b147a892f99bdddcbb2eaabc1d832dc02c4",
+      "bytes": 2169,
+      "sha256": "f9a3b803dc1118f9e5babe872916a3253b80d5c8252216979dc51a1b70c88e8b"
+    },
+    {
+      "path": "denovo/apps/web/src/components/table-room.ts",
+      "mode": "100644",
+      "blob": "21ca31d4eb54ddf4c3ed01799dde58958a9ce1d5",
+      "bytes": 369,
+      "sha256": "8ed1eb3e2c71e896ddcfe86ef81a985f43774fb135ff8ab075edf17db5f05efb"
+    },
+    {
+      "path": "denovo/apps/web/src/corporate-words.ts",
+      "mode": "100644",
+      "blob": "23eb9b8aa34d8c8c3cf94734920e5152a92389ba",
+      "bytes": 8413,
+      "sha256": "a7481af1a28f140887d10115a4c71d0372dd977879323c850a60f511dd26bb7e"
+    },
+    {
+      "path": "denovo/apps/web/src/engine/api.ts",
+      "mode": "100644",
+      "blob": "b3ac6fdb8e91bbb0deceafb94fd6b964666dcf6b",
+      "bytes": 32594,
+      "sha256": "88f5f6afcce7c19f70d9bab9134486665b0d9bde19325d9917cfc7bd344810bd"
+    },
+    {
+      "path": "denovo/apps/web/src/engine/corporate.ts",
+      "mode": "100644",
+      "blob": "36b95cdfcc311f0c986c1dd057f65a29cf2f507f",
+      "bytes": 11464,
+      "sha256": "bd50abeca9b833b65123636233cb9f035595e9f719bfe384912c21736b9e41a7"
+    },
+    {
+      "path": "denovo/apps/web/src/engine/host.ts",
+      "mode": "100644",
+      "blob": "aedad504d28b6bf546d7d3143bfe1f605f4467d2",
+      "bytes": 32581,
+      "sha256": "f85943279e62bae88d203ec0914550380f04ea143abe9481e139aab6cef29437"
+    },
+    {
+      "path": "denovo/apps/web/src/figures.ts",
+      "mode": "100644",
+      "blob": "d8423e5706aeb6dc8933a80b2f652f9bd24a90fe",
+      "bytes": 5269,
+      "sha256": "533bc7f2e5c72b377f30c06b4b684687d5adfe6f673aca8f43cd51bfc73a4832"
+    },
+    {
+      "path": "denovo/apps/web/src/game-months.ts",
+      "mode": "100644",
+      "blob": "8f844ed72e85a2e78f55c82c0bd090ba50d43b50",
+      "bytes": 777,
+      "sha256": "9a22917819565065a27892359e1b38d2e45637d57dccecb39e9682f6378575bb"
+    },
+    {
+      "path": "denovo/apps/web/src/home-words.ts",
+      "mode": "100644",
+      "blob": "1745fc9ec2baf654fb19f98b04db08e2a0d42769",
+      "bytes": 18344,
+      "sha256": "eab71b9a07fb307cd5d8691142eb277e6e5db1997227b82ad521b28b447bdb4e"
+    },
+    {
+      "path": "denovo/apps/web/src/labels.ts",
+      "mode": "100644",
+      "blob": "9f4efdbb0ff3c5fd5eefd9b32f106ec50bd8c4c8",
+      "bytes": 107638,
+      "sha256": "ffc1728a6226be34a86f879f51c6ce6b652a5093eb8e5182796a9c35c46370cc"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/Alco.tsx",
+      "mode": "100644",
+      "blob": "aff12ad39dc7e47e775c6756b4ec931e8c8db177",
+      "bytes": 13535,
+      "sha256": "62f371ba6e8b29bd7eeb15ae259614c5e273f41a9f43fd0b1a81de8d60204be7"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/CreditQuality.tsx",
+      "mode": "100644",
+      "blob": "3338b5cafad23a88a9bb657e503b213f9fb73e0f",
+      "bytes": 22375,
+      "sha256": "ff060f9c9fb3fbae547298d2a781d7a6a89436aa1d613877af4992f7851768cd"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/DepositRates.tsx",
+      "mode": "100644",
+      "blob": "1bc6735b1fe979505ebb384dbfaa7d0dd1ab2b8b",
+      "bytes": 36870,
+      "sha256": "689c2133187567b3652ed27ff3f1499f28caa2ea501a1170298d530b4cf0f714"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/DepositViews.tsx",
+      "mode": "100644",
+      "blob": "390b42879eb71c178e0c462115d3e17773a7e19f",
+      "bytes": 30962,
+      "sha256": "2d056782cb902dcd883ff8ba62f9aa383fab0ab490dab7c59a8b33750ba0c55c"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/Forecast.tsx",
+      "mode": "100644",
+      "blob": "39b3a75d3499c35298f8dd2f1480d839999afc53",
+      "bytes": 19647,
+      "sha256": "de00d7b373adf1a96eb932848b42385cf8584e83e3a836b727479e80e40fe737"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/Funding.tsx",
+      "mode": "100644",
+      "blob": "3a7bd91539bc6a34968c179ef6c54f83822bf1c2",
+      "bytes": 30595,
+      "sha256": "be88fcb3eaaa530c1d83c1d14713501f650cb7bedaaeab9662afa953c8ca8dd2"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/Hedges.tsx",
+      "mode": "100644",
+      "blob": "a97ca9260354ae3cda6c4bdd312076ec158a42fd",
+      "bytes": 21713,
+      "sha256": "924a746b79f01facd239023c9bcdff8f570dab66302a8c273bc80e632d0d99ef"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/Home.tsx",
+      "mode": "100644",
+      "blob": "ba9b3956e1eacf0d2e600dd120595619e4ae4701",
+      "bytes": 15971,
+      "sha256": "310b45239c59b2f3f2c7e38e49dc8bcf5ace190728f88a388ee4b97cf1ceacd2"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/Industry.tsx",
+      "mode": "100644",
+      "blob": "c107525e59433da62cd01c20075e172fb02a416a",
+      "bytes": 14973,
+      "sha256": "1281e453e1c874a1ffe03c1c3d8a71330d915e99fd05408a157b91ea619d8eec"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/IndustryRegulation.tsx",
+      "mode": "100644",
+      "blob": "b971d0a70b546034180c55390dceea8c6e37c1f1",
+      "bytes": 14208,
+      "sha256": "08d0fd3a2f10a7b316ece730a418918ad1c32ca488d4563bd9e1abc32ebe8fb9"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/LoanSales.tsx",
+      "mode": "100644",
+      "blob": "c8287633987047f4ff5e5a19fd8ed484cd3f11fe",
+      "bytes": 26882,
+      "sha256": "34f82be007c1224544e074515e921eda30816d5d6b4a90eaa16c5fe3ce99ffa3"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/Markets.module.css",
+      "mode": "100644",
+      "blob": "6950b01c128807bf45e34218abcbc52598cb005c",
+      "bytes": 616,
+      "sha256": "747bd2722a654d1d0af959280f74aa8e21af03d940d911371b641d692eca4c29"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/Markets.tsx",
+      "mode": "100644",
+      "blob": "72052a913de1fba8cfec87636d562c66f54d4d05",
+      "bytes": 13241,
+      "sha256": "9f4a68e48919304605fc0a377476aa6f9d78638c0b27f69e1d2ab443717f915f"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/MaterialLoans.tsx",
+      "mode": "100644",
+      "blob": "4f432c6b402fcd1a8167efd7667ccb2709d3d5f6",
+      "bytes": 27008,
+      "sha256": "c0502e91cfe0aeb4a4f0fe06082a4afffead51d982962a854df17b8b53427dd9"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/PlanStanding.tsx",
+      "mode": "100644",
+      "blob": "ab92fb7db871be10648940494118d77779faf6b7",
+      "bytes": 10533,
+      "sha256": "de64ebe025b0f755a30eca7a93eff502cd23d175d30cdf97cb61a802391d25d5"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/Programs.tsx",
+      "mode": "100644",
+      "blob": "c1f3c775e313c3737071a2809bf82b6f1fb29d6c",
+      "bytes": 25455,
+      "sha256": "4e2d074acaf90750999b6e3f26163514202da5eccf2bc0509dff8f2edf83c635"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/RateRisk.tsx",
+      "mode": "100644",
+      "blob": "d4a4837e9eb3920e96131bc3f5074403fdb1d57f",
+      "bytes": 32410,
+      "sha256": "8a234c364c4d67416504fa7ce3f78faec989606ec650b179ab0c25016e8953f8"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/Securities.tsx",
+      "mode": "100644",
+      "blob": "43561b0c714d840c53cc00901267922c870dd033",
+      "bytes": 36398,
+      "sha256": "d2996940a0ae8605cd0c8a48bc3638750ba2cbf59aa2d4451d30e19da645a134"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/Shell.tsx",
+      "mode": "100644",
+      "blob": "ac560b9c7f3c463da290970b5023b26e1e5d02b6",
+      "bytes": 18770,
+      "sha256": "29a3532f5cc08d4adceb2ff3f4a660e94974ccadc1be5960ef16cdb553f57655"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/Statement.tsx",
+      "mode": "100644",
+      "blob": "9ac259f877c18059882b86232d24ed6f3518eeda",
+      "bytes": 13623,
+      "sha256": "20a9c7e5c0f55cb4b2c91813ab440df7b3d99d7f35e2e53ab15bec80f4d4ba5b"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/TradeTicket.tsx",
+      "mode": "100644",
+      "blob": "b57237c9b0e4ba061d7a174a02c3c69fb9f6f03d",
+      "bytes": 21171,
+      "sha256": "3cd7fb4a4f79a3cdf5437c4f5c5a8a8a1ccffcca977870c8492f4c9e90178fc0"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/Workouts.tsx",
+      "mode": "100644",
+      "blob": "0c3540cb3255215dca4c06f4213f87278fa5f002",
+      "bytes": 28369,
+      "sha256": "90ae543d81b19a55f303603e12e7b96b56c42b96f663f23a544ad28faef4f900"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/BusinessPage.tsx",
+      "mode": "100644",
+      "blob": "9b7c32a61bc664c667050e6e281fcf76cd4a6be5",
+      "bytes": 13911,
+      "sha256": "f18ba2b721d3a31bfc2b9ac8a4ae6beb5651ce992aaa3aa7e749df3cf293d940"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/Businesses.module.css",
+      "mode": "100644",
+      "blob": "93cd46e0530604b5801540861b94cd5a78b10076",
+      "bytes": 15681,
+      "sha256": "20108566a677557d9979c7cc7e1765c7787d07573429cd7192d488b36db97d16"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/DeskOrders.tsx",
+      "mode": "100644",
+      "blob": "c20dd237de3fef28ad7d6efdabf4d2f2872aa709",
+      "bytes": 4275,
+      "sha256": "ce4f60a412ef262030094bed96d9d9ff43a5d5934d5c7cd5d75713e8bda56d51"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/DeskPolicy.tsx",
+      "mode": "100644",
+      "blob": "28799222adc81c96ee07be446439693d2e072320",
+      "bytes": 15490,
+      "sha256": "4324a760d0d2dd372f6be3e1b0da0db4c8e9b6113fa662daba90763d58bb3cdf"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/FamilyFigures.tsx",
+      "mode": "100644",
+      "blob": "ec45267b0b8033f8c9936cab8de13ffb28434fc3",
+      "bytes": 5160,
+      "sha256": "94dc8922db36fec3ff6df5e65392cc2d0fad4027c3af66342f728e2121cd78ae"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/Health.tsx",
+      "mode": "100644",
+      "blob": "6252eaf3d2a4f4084e77b8fab7f9d5706319cd87",
+      "bytes": 25444,
+      "sha256": "091131aba1e75c31e0b9fc5e7c8580242f4978c391ed19492ecada1e6fb62179"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/LineDetail.tsx",
+      "mode": "100644",
+      "blob": "49477c74cdbba03ba9c7f9683799b8430609573d",
+      "bytes": 13016,
+      "sha256": "134666c52ce57704bc200935e48ea9ba237fe2f2edaa06fa7e2981fe5e236644"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/MonthOrder.tsx",
+      "mode": "100644",
+      "blob": "5c31d024267792f6ae7613a10cc7815314cbf394",
+      "bytes": 5272,
+      "sha256": "60a6430bde5fdc272af6a9697434d51db6a069063b2de3aaeaef0aab5c433a69"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/Opening.tsx",
+      "mode": "100644",
+      "blob": "b36bd983f74fcad6f2f492eefadb89b74a1f49bb",
+      "bytes": 7024,
+      "sha256": "81f39ca8011c16b6e14088ecd905410c561d9ea3386bbf4120a9d9dd9bb14190"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/Orders.tsx",
+      "mode": "100644",
+      "blob": "31b73ae90759cc29482d4ce618f85bb4660f9b6a",
+      "bytes": 13849,
+      "sha256": "63b763d3d3a1e8a05fb0aeac6bd003ef09e1e39f0c28e0e722faa8511d3d90df"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/Partnerships.tsx",
+      "mode": "100644",
+      "blob": "6330d95ed606514dea883c124bf318c329053b2f",
+      "bytes": 21194,
+      "sha256": "b484c8bd5e513a340467578c6b5ad01e61563c8590da027c558e908cf50b2f57"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/Performance.tsx",
+      "mode": "100644",
+      "blob": "bc2cd4b38e1790077c97aec222aa9f7de217ee06",
+      "bytes": 19259,
+      "sha256": "da5aa3bf6a74a252c0af9bb21859e3d89e21d61a329128fe1868339bbba51a91"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/StartBusiness.tsx",
+      "mode": "100644",
+      "blob": "c3afc6a93dcd013db376da555b3ed3ea3069687e",
+      "bytes": 35064,
+      "sha256": "883dd1bca650e656b6b57e0fa446459245d8d7ddace751bb5ad91a8a64f88c6e"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/add-on-words.ts",
+      "mode": "100644",
+      "blob": "f1f9291e7a4dcd652a5e0c9e9874abc9fe400bd9",
+      "bytes": 8585,
+      "sha256": "606f6967ace7358cf878f7cd7a68a8379c1819857147834d6e35dfa4a0763847"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/family/agreement.tsx",
+      "mode": "100644",
+      "blob": "34c5326111c1cba93ef6c723ea12160eae180aa5",
+      "bytes": 4091,
+      "sha256": "94636725eb0d85f826a3cfb4551d07d5603942513a9b27f6d35abc461534b9b3"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/family/capital-markets-words.ts",
+      "mode": "100644",
+      "blob": "fde9ec3293f0825ee6a8b0ffb0468ca2d1028a5c",
+      "bytes": 15987,
+      "sha256": "9b5f8dd08351564344297e5f362959362b230a79336aa022d67dc8101ac9313c"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/family/capital-markets.tsx",
+      "mode": "100644",
+      "blob": "2f863e1d8c710c231cc92b78e4878b0f4f1003e8",
+      "bytes": 24085,
+      "sha256": "3d6ebf3aa8343eae649f128533b03928e01da8c315d2ccd82d89f76b40ce551c"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/family/cards.tsx",
+      "mode": "100644",
+      "blob": "77299d1ef2b952f830f6fc83d9bfb4c033ee67d6",
+      "bytes": 19914,
+      "sha256": "f1a5ba91d063d3a7b318ffc941bdd34981fb3280efc86198766ba56a9db8992c"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/family/community-words.ts",
+      "mode": "100644",
+      "blob": "3939754e1e4467169797ba9c552919bffdc64546",
+      "bytes": 14768,
+      "sha256": "c1b90862af98a2cbd7fb99cc41aee29abbc1aef468eb9f2579ad810259d5f184"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/family/community.tsx",
+      "mode": "100644",
+      "blob": "eee0cdc872a9a3743d1dfb33d2682821f8206be0",
+      "bytes": 18084,
+      "sha256": "660e2a0f5931150ad640d1f5e51ff1878e1e22393a28e17f49847b7e1aefa355"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/family/insurer-words.ts",
+      "mode": "100644",
+      "blob": "f4ff5e49547596225039a7f7e0c00349ca13d805",
+      "bytes": 20861,
+      "sha256": "783c74b8ec72007b7790b6f30d6b948afc65345c1f1bd6415e20514895f6fdec"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/family/insurer.tsx",
+      "mode": "100644",
+      "blob": "fd57ba5f03897d375ef2a7b3340cf6a4af6c16c7",
+      "bytes": 29335,
+      "sha256": "f5a18965611c2a4a0fc815f9d741242e1d7b9197a973242493019242e9bd8b27"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/family/lending.tsx",
+      "mode": "100644",
+      "blob": "90c0c170a044e5edddd88828153f91b35cb16855",
+      "bytes": 32495,
+      "sha256": "41763e4d96cf08a13a1ed662b5e7330795ec9c8896bea772a93036441f605964"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/family/pools-words.ts",
+      "mode": "100644",
+      "blob": "dada8e1f6f9d7fada12a429753bebf36e30a0cc8",
+      "bytes": 12422,
+      "sha256": "36c40ee207d1b4d4797a8c4464250217b886e18360236aa741b0bf67720414d2"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/family/pools.tsx",
+      "mode": "100644",
+      "blob": "2abab6120466635b2297a7fd8da0fe4fc8d5701e",
+      "bytes": 25886,
+      "sha256": "85e3fbe132cece982e1e4ed78cb503a75b13cb4555bcff92e43d1935825b482f"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/family/swaps-words.ts",
+      "mode": "100644",
+      "blob": "8973039d325434651cc0806da82ab39023f811ae",
+      "bytes": 8201,
+      "sha256": "b3d077fa85b804e3a306798392a215017a426de4964a007aaf762eba4dc639e1"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/family/syndications-words.ts",
+      "mode": "100644",
+      "blob": "31742a36994cb3798e73df0994c46b9bed778685",
+      "bytes": 8142,
+      "sha256": "59d3b5b8b6863a4323f85751a6c193e05693f40abcb3c958d26bcb6b268516b4"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/family/treasury-words.ts",
+      "mode": "100644",
+      "blob": "51973a14dcf5c6b65e5504d05539bc984d8b47b7",
+      "bytes": 9151,
+      "sha256": "44f5f7d891ce76136bd64b49525a79499dc1e26903d8aa9d4a46696f277aff0f"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/family/trust.tsx",
+      "mode": "100644",
+      "blob": "fd56b6a73b1f2c3eb7cbb627339496f6c7c8967b",
+      "bytes": 8735,
+      "sha256": "600dfb634755c28735fe2e15355ea0c60285455831ff6f618f4760fbf04e0dc0"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/family/wealth.tsx",
+      "mode": "100644",
+      "blob": "5d0c9a1a5eb0bd46f5c4ae9d5815e3511b3892bb",
+      "bytes": 17486,
+      "sha256": "d27c6c188854f16e3012c7d230b314c2feba33b928625dd4785c23676c4f257a"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/launch-words.ts",
+      "mode": "100644",
+      "blob": "5cc1fb1163accf548b1d079da75547c9d7da1f65",
+      "bytes": 12619,
+      "sha256": "a4c10cebaf0af4fbe7a0650b65abe99a73d11b949fa6e189ab3f8f434ba6127d"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/line-product-words.ts",
+      "mode": "100644",
+      "blob": "418a25e93456d6038d11f5ccbe627df9db5cccab",
+      "bytes": 2504,
+      "sha256": "16d397666fc6e69a1c888720f578c1b139cbe35e9a886ff24ba7d31fa90182d8"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/partnership-words.ts",
+      "mode": "100644",
+      "blob": "f0d9e2e8ef0cbd3d394f6c6ab7aee0e512ea5bad",
+      "bytes": 10638,
+      "sha256": "d0b8077e5950dd3e591fac8b589b42c692243654e7b1c8b24ed8235c5aeb46f8"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/performance-words.ts",
+      "mode": "100644",
+      "blob": "b654c20939464cf03174f819aa2b5afc5238c1e4",
+      "bytes": 12334,
+      "sha256": "543fc60b220fc7db4b6e6fe72f8ec483138a1b114ae4e49dc02a6ab6846290a2"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/restart-words.ts",
+      "mode": "100644",
+      "blob": "c29fa84d2851bbbcf575e5d8332e0db08b531057",
+      "bytes": 13655,
+      "sha256": "37a657e93e751392f3b59eaeb532a3252dc2f1392a41e5a41e82018b27295d67"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/terms-words.ts",
+      "mode": "100644",
+      "blob": "4c1b78b93cc2e9eb61745b9adf585a9db6a89b68",
+      "bytes": 6529,
+      "sha256": "27384466364ba4d81a2e11aae85b135c2d1eb81f80f49ec8ae6b66e4f4fe5faf"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/use-said.tsx",
+      "mode": "100644",
+      "blob": "9e5135b32475c1cdbad33b2b12de9aa5ac841110",
+      "bytes": 2181,
+      "sha256": "53cd231cc10af35bf0d115d14752f852df885497ab8d50ddea891764f7c3b2e1"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/businesses/words.ts",
+      "mode": "100644",
+      "blob": "b4e4aa4819ee8679cb3b3a8bc5cd55ece6861ac6",
+      "bytes": 29625,
+      "sha256": "aaa0b7e172334d37c9a2d3ca355ba0c7ab1b6cbfde8fac676de62d0aebe45e8f"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/corporate/CapitalPath.tsx",
+      "mode": "100644",
+      "blob": "381dd5157f071484ec14e6c3bec8b84c134651e0",
+      "bytes": 2216,
+      "sha256": "2bb3457ccb19ca65caff81ed9a2585284496f47414a5b5783884943160ce6a68"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/corporate/Equity.tsx",
+      "mode": "100644",
+      "blob": "129ac436f465344178c2ddf7a498a0cab2a9a11a",
+      "bytes": 20517,
+      "sha256": "caeb43f41c883e147159f582643fe4a488924c3048b8c04863bdd91ed4540bf7"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/corporate/Group.tsx",
+      "mode": "100644",
+      "blob": "700afdd5ef8c455827b6bd1fd21d0b95aec4c435",
+      "bytes": 15118,
+      "sha256": "1bc1980c24a441376f242b2a677384fbb1e2c28c31029690bac950f10b17172a"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/corporate/Income.tsx",
+      "mode": "100644",
+      "blob": "f6e5cac2f6a552caa20933759af7b45e7ea1e7a7",
+      "bytes": 22897,
+      "sha256": "7afb3b9ad8622e1438b44a2560bd225d563b861e782052bb8673b662320cfd21"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/corporate/Plan.tsx",
+      "mode": "100644",
+      "blob": "817d971d2e468de0917ebca782cb1a2cc5a956cc",
+      "bytes": 11767,
+      "sha256": "beb9abb1d4ab910a4306c73245123faf32702681cc734d135fe1034221f1db00"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/corporate/Records.tsx",
+      "mode": "100644",
+      "blob": "91d7418e7d296056f09c6f1f690ca9cfba04722c",
+      "bytes": 1322,
+      "sha256": "e425d891d35d0712c4f238caaf8b06fdafd85082ec35c58e14f4f7acbc6d2645"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/corporate/Ticket.tsx",
+      "mode": "100644",
+      "blob": "d8937cdff0c399079e3cbf768965c310e2df5459",
+      "bytes": 12189,
+      "sha256": "514af47867ceeba10eb077769c8eae15628524df57c85352d492282279f6cb7c"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/corporate/Workspace.tsx",
+      "mode": "100644",
+      "blob": "38b05b77cd3fed461f43c9f8dd6cadde4275dfbd",
+      "bytes": 20252,
+      "sha256": "b36f2f17a80d4337aa2b55b1770446b9afc2831718500bb464054da39dc39bc0"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/corporate/display.tsx",
+      "mode": "100644",
+      "blob": "34293837bd16b42a61ca04639a4375cffc154fbb",
+      "bytes": 6793,
+      "sha256": "c5c6f5e1d1bb70432031620186725d0263645b048e12b29477432939ddea6ac4"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/corporate/record-tables.ts",
+      "mode": "100644",
+      "blob": "c7339bc0203c6adb51f9a312cfbd84d1fcbe71e5",
+      "bytes": 36767,
+      "sha256": "8c994562780a06eee8245dbceddc0eaacf6b251f75a1952fc79e1cd3992c181d"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/corporate/report-words.ts",
+      "mode": "100644",
+      "blob": "f80285335c7959106ab198b1e0eeb20fd519f4ab",
+      "bytes": 20143,
+      "sha256": "56939ff282c225870355b934ad75c2bdc2bfe203eca77350151eb2380a605151"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/customers/FeesFeatures.tsx",
+      "mode": "100644",
+      "blob": "09482537201e56109fe1b68e33e64a6557c9317c",
+      "bytes": 20305,
+      "sha256": "dfc7a298d92e7ceaf18ce3637d3354fe4d3e10d70d8439298fe5cde21e9a4c45"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/economy/Disasters.tsx",
+      "mode": "100644",
+      "blob": "c0e74bbb70887e29185fc08cc65c968021a3d2a4",
+      "bytes": 9578,
+      "sha256": "2a30373a9c6456d15130ddc477e132e01690e5ab8ad1959e99b528109dfa1c55"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/economy/Economy.module.css",
+      "mode": "100644",
+      "blob": "8117c6418e9c23ebfceb49ab697d5762b3c1a9cc",
+      "bytes": 2734,
+      "sha256": "d44786ab818e2511c88a551473e12e1a55f12a13d49b9218fb7df51565909dc8"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/economy/Fed.tsx",
+      "mode": "100644",
+      "blob": "13922eead5ec7a8aa248f190ab414d1d983cbe06",
+      "bytes": 6550,
+      "sha256": "495eaa8a6a09d6c2114d340e9256d578f6b7d45250d98e231f5aff1a7fe6d9e6"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/economy/National.tsx",
+      "mode": "100644",
+      "blob": "ab4a7e1a7700cdcb7b42aba2ac76b5882611c133",
+      "bytes": 9444,
+      "sha256": "b56dc263c8f5fe52bc95eb875e043669958e727291b16a2449fae269e831eada"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/economy/Regional.tsx",
+      "mode": "100644",
+      "blob": "570251aff4044e984293e189ecd75d7f2ec74143",
+      "bytes": 10345,
+      "sha256": "b5428392b3300cb069a3f64e5b27f74e18ba2d7a776166cb1b98eef39d9094ac"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/economy/shared.tsx",
+      "mode": "100644",
+      "blob": "6a85873d0b2bdf212eda610f1c4e19b95c3bff62",
+      "bytes": 5124,
+      "sha256": "a759d03d0f4ce6ff14e226360a9242e29b1fb7016dcbbb94d4741029f9e1a991"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/marketing/Overview.tsx",
+      "mode": "100644",
+      "blob": "6524099c4d378fbd77df70b130d5f8b39d463efb",
+      "bytes": 17015,
+      "sha256": "21e57a53e03d07d4228012461de7f860788df71ed00ef3b614f45f605992e99e"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/marketing/Planner.tsx",
+      "mode": "100644",
+      "blob": "012d5021f064dbc0e0b6ed4c17e5e332a1e266a1",
+      "bytes": 21136,
+      "sha256": "2dc530fae7f7ecc04aa967c23f444c2e702d93fbf502376cdc6a445cf2b451c4"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/network/Network.module.css",
+      "mode": "100644",
+      "blob": "e5942e9cdfb96a173bf4e387732ea22b00fd2fec",
+      "bytes": 730,
+      "sha256": "79744e1be53813fc92fa96a26b931589333de624909238e35e629524c47ba821"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/network/Offices.tsx",
+      "mode": "100644",
+      "blob": "e0dde8054d748ec7d1de41de4f6ca1f12d4ac606",
+      "bytes": 20018,
+      "sha256": "6030c3a1c33277fb3450f91a6fbe7248e56d7509f6db3c6c2e27cb55a4c25aa1"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/network/Planner.tsx",
+      "mode": "100644",
+      "blob": "edfd86d8fee1ffd2ee6aff066198cfed63e74d0e",
+      "bytes": 21456,
+      "sha256": "bc01fdd17d0b6c66caff8d122bf534c2d03a2c6c574c3de5b836a68569065a20"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/new-game/NewGame.module.css",
+      "mode": "100644",
+      "blob": "ec345351bfcd0512e24755e3297c6e10deca553d",
+      "bytes": 6657,
+      "sha256": "59bf2c9fa84434c1483d58e6c68364ecbeb5d2ad6d7d4ca401eeb5ceee252065"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/new-game/NewGame.tsx",
+      "mode": "100644",
+      "blob": "41382b3e65702c58bdf3c187108f73543e27023f",
+      "bytes": 41659,
+      "sha256": "bf28c41a985120f447875fff569ec2f7c8cd6cafa7acc3b1d8b840039a5b04fa"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/risk/Applications.tsx",
+      "mode": "100644",
+      "blob": "26d400ab7d76c5aaa9f3ea9bcb8db52fa0e039fe",
+      "bytes": 17863,
+      "sha256": "625ca8c5f4d282c9c8261ecf02ab3b8e02886f00f68ba17c430c8deb51d0a7d4"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/risk/CompliancePrograms.tsx",
+      "mode": "100644",
+      "blob": "ca668119ac74f323242d54caa4cc7ba31bd4a3c0",
+      "bytes": 14918,
+      "sha256": "f16dd5d4c944e72a07bfc70fb32bfd881454233e333fc26ccb4f26bfd87b3025"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/risk/Concentrations.tsx",
+      "mode": "100644",
+      "blob": "e8b02de169405e305c151b2487d564d9145c0061",
+      "bytes": 11141,
+      "sha256": "7717444bde42f13d6d82ff99dffd2f712361c3ccc666c7462d5a78d0c4e7edc2"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/risk/Cra.tsx",
+      "mode": "100644",
+      "blob": "206b896aa53b73138fa537c22c06dbaf8d5e4f4f",
+      "bytes": 16105,
+      "sha256": "7f6f90eb602635d7bb97ac210616239aad91f4e195bbed485555ac27e76ee7a3"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/risk/Exams.tsx",
+      "mode": "100644",
+      "blob": "8198078860de01dc1999e6766c1d32f02415a500",
+      "bytes": 10503,
+      "sha256": "ad500fbbbddeb2e32925a7a8a693eea59f5e9424ce88410fcdb8a453800de7af"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/risk/Limits.tsx",
+      "mode": "100644",
+      "blob": "037161e8676324ace2eb10ca6ccee281c536f7d9",
+      "bytes": 9300,
+      "sha256": "685499503ade61ee15ae0ee59f66f37f98c09f782cefa53349a9388e198c5551"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/risk/RegulatoryStatus.tsx",
+      "mode": "100644",
+      "blob": "61e09afaae76c36882729a156e90f9681e2fb820",
+      "bytes": 18435,
+      "sha256": "317e5271a2c35eb85c4dba2dd4efb95532f23200f8f78d1d8155a54cfddf4ac0"
+    },
+    {
+      "path": "denovo/apps/web/src/state/game.ts",
+      "mode": "100644",
+      "blob": "19943c9d7eabb79a2f2649d9965556064b07cabb",
+      "bytes": 15312,
+      "sha256": "34aa95b5b1a29aac3b5b9c7f55ffc6b375630d7b333655c4809b2e51f736fc42"
+    },
+    {
+      "path": "denovo/apps/web/src/typed-figures.ts",
+      "mode": "100644",
+      "blob": "a7d4f0769b3a397547e3f662b714a2e1677aec4e",
+      "bytes": 1347,
+      "sha256": "0430836784a781b62b5b20c9eb1d5fede97bfb8920bd32df83d07b6e44313c26"
+    },
+    {
+      "path": "denovo/apps/web/test/add-ons.test.tsx",
+      "mode": "100644",
+      "blob": "ce13e13265dd7a36306127c1c750ce815633326b",
+      "bytes": 9449,
+      "sha256": "74a72c6ebf7ae8d08d9b787e89e99b616ea418ebb0c9f917b53386746ff64bed"
+    },
+    {
+      "path": "denovo/apps/web/test/agreement.test.tsx",
+      "mode": "100644",
+      "blob": "4feefe1a0ec2d4208d0580e2e663c821ff4178f3",
+      "bytes": 6455,
+      "sha256": "a5e6726765cc11e7c05762f632f097a951e0ab6e0c3fbbda34ef9f6a181f472e"
+    },
+    {
+      "path": "denovo/apps/web/test/alert-names.test.ts",
+      "mode": "100644",
+      "blob": "3762ce0c1e5c4d9f54d3cf9ae148287a047e269e",
+      "bytes": 7635,
+      "sha256": "b06443324bfdc2c9c7bbc37f10ec3a65224590576d6fffb94a58bd8b6568796f"
+    },
+    {
+      "path": "denovo/apps/web/test/answer-stop.test.ts",
+      "mode": "100644",
+      "blob": "d08a4d4ff306d17d61c24a1607d389f7d55b2158",
+      "bytes": 5864,
+      "sha256": "ba1b7291c912a126523b02fd3798ee0181920acd46aef27238e8f4cf7422d0b1"
+    },
+    {
+      "path": "denovo/apps/web/test/business-frame.test.tsx",
+      "mode": "100644",
+      "blob": "c34842dae455b4df1b2fd18d487d5b9214527338",
+      "bytes": 30302,
+      "sha256": "19c89475cdc6801899dbdc916e8d77a714a77cabfaddf3f15abd7713c220ac49"
+    },
+    {
+      "path": "denovo/apps/web/test/business-games.ts",
+      "mode": "100644",
+      "blob": "2689b5ec2533314238353297832527465b4773de",
+      "bytes": 31692,
+      "sha256": "4d5dfee6132fa7141c7ce334929b05c7d2da28e1110160233f7efa1a9418cc44"
+    },
+    {
+      "path": "denovo/apps/web/test/business-sentences.ts",
+      "mode": "100644",
+      "blob": "4648a6b6c31d74bbe1fd94d6360814d0c8c0faae",
+      "bytes": 23409,
+      "sha256": "8839bc48752c7fbea99f0fc4e9bf34e2d4b6d708525e8500e6881f96996dace8"
+    },
+    {
+      "path": "denovo/apps/web/test/business-words.test.ts",
+      "mode": "100644",
+      "blob": "05188f685d47680ec1e59950cf45569732bec51a",
+      "bytes": 23153,
+      "sha256": "aa83d5db9ceaf4fd284a0265cbe2ddfa175e05d2f8f94ae83f700b89e3729102"
+    },
+    {
+      "path": "denovo/apps/web/test/businesses.test.tsx",
+      "mode": "100644",
+      "blob": "4a69c4269d91bad6cddd915e709493829eb57d22",
+      "bytes": 12244,
+      "sha256": "59403109e5eefa52b26b1cb9bba16865ec9408632eb85c99b25264e34b731728"
+    },
+    {
+      "path": "denovo/apps/web/test/capital-markets.test.tsx",
+      "mode": "100644",
+      "blob": "6b318a844a658c1f6b19cfe2342fcf5e4592d99b",
+      "bytes": 11159,
+      "sha256": "fafbabec58fb9dca81a4cd85a457ea68ac209cf40226fad266d687e7a113e1d9"
+    },
+    {
+      "path": "denovo/apps/web/test/change-reasons.test.ts",
+      "mode": "100644",
+      "blob": "ddf0e904a165361fc1eff844deed7a8ae5b5a890",
+      "bytes": 10947,
+      "sha256": "e53cdf7f81e3a4b6ba800e451031078a63a434c76610ecfa178caa615ed0e05c"
+    },
+    {
+      "path": "denovo/apps/web/test/closing-clients.test.ts",
+      "mode": "100644",
+      "blob": "910d5e625547a7b77a7f115360cd839827f60a5c",
+      "bytes": 22388,
+      "sha256": "d365407f14fffaad05066a7f8693f7506a442e4a5d0e4d08d65854aa4cb430ab"
+    },
+    {
+      "path": "denovo/apps/web/test/corporate-words.test.ts",
+      "mode": "100644",
+      "blob": "9c230c2001b45f7134a082c20062e93f34c38ad4",
+      "bytes": 13400,
+      "sha256": "82a7c9b9ed62cd11524d5d57ca2d3635e3c7ba15a9cca2d7b44993303d077aaa"
+    },
+    {
+      "path": "denovo/apps/web/test/corporate.test.ts",
+      "mode": "100644",
+      "blob": "f4d38c45743854e06b2ac4f8e9078f285f8770f8",
+      "bytes": 8693,
+      "sha256": "f664f1829c16db2f01a538c2b037395d28ddb6d5d71867750c52f5b4ec8bd0ff"
+    },
+    {
+      "path": "denovo/apps/web/test/dealer-agency.test.tsx",
+      "mode": "100644",
+      "blob": "f49ab97bb7d295be3ac41299e1980b7d24059f1d",
+      "bytes": 12419,
+      "sha256": "e85267edc41ff24f6603e3e5d27764e2be22933db1ce9a3c4bf81d42b3f6a74b"
+    },
+    {
+      "path": "denovo/apps/web/test/desk-lines.ts",
+      "mode": "100644",
+      "blob": "51dbfc2bd8d6b79dae2a672c364f6bcdbdc9d9cf",
+      "bytes": 11760,
+      "sha256": "72763c16e0768cdf416941d270ebcd56c04cde358fdfa7ab8218658f6b3a3273"
+    },
+    {
+      "path": "denovo/apps/web/test/family-news.test.ts",
+      "mode": "100644",
+      "blob": "9cc689cdbaf8c26a451338dbec274b1681620b4a",
+      "bytes": 6620,
+      "sha256": "2efc6d1ee8de4c98d2def052836beee4b6c09e7235fff0a98553f4cb27735fde"
+    },
+    {
+      "path": "denovo/apps/web/test/figures-home.test.tsx",
+      "mode": "100644",
+      "blob": "96c8c02111e9dbc7daf83ebfb47601b9882a7aed",
+      "bytes": 16738,
+      "sha256": "db2397ec9c2024935e073ddf1b4dfb472ab69a4d5347404c1b0000ee44d6c483"
+    },
+    {
+      "path": "denovo/apps/web/test/had-again.test.ts",
+      "mode": "100644",
+      "blob": "e760582e356d0c37fb8f8cfcbd3b66d52ddfaf9a",
+      "bytes": 6979,
+      "sha256": "d7b9ccd4af2f50af25d3b2c088ce6ff2bfdff857e7b3c5e965fb536afa2b3723"
+    },
+    {
+      "path": "denovo/apps/web/test/handover-form.test.tsx",
+      "mode": "100644",
+      "blob": "108a2028aacd99a0009bb203f4e023a6ec038c3f",
+      "bytes": 3877,
+      "sha256": "c516e287d506cc9f4ac0ce52ca2f3356a02abd3573c12fdf370252cdb76f42ce"
+    },
+    {
+      "path": "denovo/apps/web/test/held-choices.test.tsx",
+      "mode": "100644",
+      "blob": "743c1ab0f2d4eea816158d97c399655b25b34906",
+      "bytes": 10742,
+      "sha256": "079340793eac3a2d29ed8a80be037e76e898167ae2a381437b252c9c43674090"
+    },
+    {
+      "path": "denovo/apps/web/test/home-words.test.tsx",
+      "mode": "100644",
+      "blob": "5e8804db9353d517bd735859a14a0d99d3d46e62",
+      "bytes": 16783,
+      "sha256": "a4bd34d3c7c687b7265dd49b20ec812d12329effd923d95ff109125e9b7383b6"
+    },
+    {
+      "path": "denovo/apps/web/test/insurer.test.tsx",
+      "mode": "100644",
+      "blob": "89e51a6d54ac6d86ec5f94b22f2f2761fb501a60",
+      "bytes": 30913,
+      "sha256": "a916952bed353da6e7e70bd0070926bf8ca5124ffa69e09d99e2b9b92eafedbc"
+    },
+    {
+      "path": "denovo/apps/web/test/left-services.test.tsx",
+      "mode": "100644",
+      "blob": "934e9e097225fa431c1d66ec0c6ecd25b10b554b",
+      "bytes": 14790,
+      "sha256": "ac1907845ba9b379f83800139fd238669a3a4114ceeea9f00c95c93aa8dfb129"
+    },
+    {
+      "path": "denovo/apps/web/test/line-names.test.ts",
+      "mode": "100644",
+      "blob": "dbb76f04b12517a46e96da1f98d86ece79476e82",
+      "bytes": 4772,
+      "sha256": "e1a9efee87d427db75335105391ac107211bc9f15cf6de4c9febbe3ff21df9b3"
+    },
+    {
+      "path": "denovo/apps/web/test/listed-game.ts",
+      "mode": "100644",
+      "blob": "146b6879ba9ffc46f1f826be59e496b934a86bc4",
+      "bytes": 5909,
+      "sha256": "44b8c197c75b34bb92682d5ff87b5a77e1cd37588c57e4c035a1bcbfd21b9efb"
+    },
+    {
+      "path": "denovo/apps/web/test/news-faults.ts",
+      "mode": "100644",
+      "blob": "483f8e500012cb80ac317c3ce1b7b0ab810720ad",
+      "bytes": 3384,
+      "sha256": "f04e08f534a0d401fef38f2f264748e92611a431261dd5b44d027856722d4e0c"
+    },
+    {
+      "path": "denovo/apps/web/test/owner-asks.test.tsx",
+      "mode": "100644",
+      "blob": "bebf25595ba53d719405dc33e6df0536ac4dfa5c",
+      "bytes": 21055,
+      "sha256": "80ef3820e2c19196b56260807c865779b9cbf618457b158b861d2a82c2050339"
+    },
+    {
+      "path": "denovo/apps/web/test/owner-debts.test.ts",
+      "mode": "100644",
+      "blob": "ccfeed0f8ff2b382c52c5d8fdc862d7d5bffad39",
+      "bytes": 21918,
+      "sha256": "eea2a0265126cb670643bcc016c306e451ae64ae58561b1c8e66f7e6291cb84b"
+    },
+    {
+      "path": "denovo/apps/web/test/partnerships.test.tsx",
+      "mode": "100644",
+      "blob": "baecbad57a74d3b006e205d1ebdda84b2ca7df94",
+      "bytes": 9230,
+      "sha256": "dea44f074b25b0c05ee9bc2cd62c49958663996b1137a4b3aff1bcdfb8bb3e26"
+    },
+    {
+      "path": "denovo/apps/web/test/percent-fields.test.ts",
+      "mode": "100644",
+      "blob": "c4b0f595f5fb225fc8983a605c29f308457f8023",
+      "bytes": 10599,
+      "sha256": "d59be432d6fe5d1af46c3c8b14118168785c07cfa2552236d66b249c40c5fee9"
+    },
+    {
+      "path": "denovo/apps/web/test/performance.test.tsx",
+      "mode": "100644",
+      "blob": "617410a87a1180777d7a51b826068e1abb15230a",
+      "bytes": 17291,
+      "sha256": "2153ed2d6aa3f7bb5a29fdf1e21435fb06475058d5a24e4ca8c2a1a8c5df4b81"
+    },
+    {
+      "path": "denovo/apps/web/test/record-figures-market.test.ts",
+      "mode": "100644",
+      "blob": "1dee20764a1b97a7c3e879f3ba4ca18986f3ac12",
+      "bytes": 46443,
+      "sha256": "391a31f280de2991a17ba9f9a57f4c38adfc717eccb8be120ec721fddc9ec9ea"
+    },
+    {
+      "path": "denovo/apps/web/test/record-figures.test.ts",
+      "mode": "100644",
+      "blob": "da03ddc81eda4efea586cf5fd98ecb67593f300c",
+      "bytes": 40628,
+      "sha256": "5a438b4431e36239da07e9dcd085871f2aa35c433da7f9014095b72becf9f651"
+    },
+    {
+      "path": "denovo/apps/web/test/record-tables.test.ts",
+      "mode": "100644",
+      "blob": "c61e508ab7f40cdf046438e25b3a97c4f181a77f",
+      "bytes": 19214,
+      "sha256": "110d739533975b734410b0786bdd158427362ba8b949bd19b52758355cee1e96"
+    },
+    {
+      "path": "denovo/apps/web/test/restart-words.test.tsx",
+      "mode": "100644",
+      "blob": "5c1f472968669017bf169120aefeb843eb045a20",
+      "bytes": 22419,
+      "sha256": "0c6d97a68405339021884b935cdb5d27b69ad71a1dffc6ff9ee9fca6787d3fd0"
+    },
+    {
+      "path": "denovo/apps/web/test/start-business.test.tsx",
+      "mode": "100644",
+      "blob": "2012155751bfb164d87d0efe1f0abdb94b5353f8",
+      "bytes": 23760,
+      "sha256": "2efc3638ffe705fc9bcb4c5b3ea46be140173eb78011682b5c2497f297d8722b"
+    },
+    {
+      "path": "denovo/apps/web/test/storm-truth.test.tsx",
+      "mode": "100644",
+      "blob": "f619cb89d088f26e7042abaff251eb6b5c077154",
+      "bytes": 5508,
+      "sha256": "c6b01a4779ce370dabc38e80bde52209cc37af1093cc04ba2ce51fa4a53a8171"
+    },
+    {
+      "path": "denovo/apps/web/test/touched-screens.test.tsx",
+      "mode": "100644",
+      "blob": "b8f1bf8d4a040d36a381efc535967ae57855da6a",
+      "bytes": 10454,
+      "sha256": "a3626a8527d555fbd857a432f85c3915abc6b947139344c10638dffad9f6a757"
+    },
+    {
+      "path": "denovo/apps/web/test/two-lives.test.ts",
+      "mode": "100644",
+      "blob": "efd6b10b6bde833dffa9cae22d47de520d764db8",
+      "bytes": 17079,
+      "sha256": "3074c2c1b43c4f5d03fc15fedc283d29f3762f460a04e014dceaa71ef6b24e96"
+    },
+    {
+      "path": "denovo/apps/web/test/word-lists.test.ts",
+      "mode": "100644",
+      "blob": "9888dabdf914463c191d1015a6e8c88af085ef06",
+      "bytes": 9425,
+      "sha256": "d3e5be64483e0806d88214367c523b0f78e269da43bf8de35f05541d6b19223c"
+    },
+    {
+      "path": "denovo/packages/config/data/businesses/profit.json",
+      "mode": "100644",
+      "blob": "5f5d4a1196741e83e414f29dcac592f433941bae",
+      "bytes": 1503,
+      "sha256": "c12ecf9f7d976505d621a24bf673216937649d46c4c84ddfa2c81691d8d82cd2"
+    },
+    {
+      "path": "denovo/packages/config/data/ui/add-ons.json",
+      "mode": "100644",
+      "blob": "8ca87e69a65d2276707e50fd36b39ebcfbbb1af7",
+      "bytes": 16015,
+      "sha256": "fc7a6266f850c1e323791e2404b9e44d40f9a3f73a69b85a2f880616ba6b2cc0"
+    },
+    {
+      "path": "denovo/packages/config/data/ui/business-orders.json",
+      "mode": "100644",
+      "blob": "48e5fa734b8b0e644fbcd22637a7b96f82c36169",
+      "bytes": 15944,
+      "sha256": "b389dfc1c3bb3cb686154eee062e0769fb90960dc66fc4ffff103f74a33e7380"
+    },
+    {
+      "path": "denovo/packages/config/data/ui/businesses.json",
+      "mode": "100644",
+      "blob": "2fa8128561f215551969828d9dd5d5d2494558cb",
+      "bytes": 61499,
+      "sha256": "ca0caeda28b5a5c6406924525863d11d959ab070631452ab89f90c646862fdbf"
+    },
+    {
+      "path": "denovo/packages/config/data/ui/corporate-records.json",
+      "mode": "100644",
+      "blob": "4e6db68b3928925d35da360f9582e4f73cf2943b",
+      "bytes": 32939,
+      "sha256": "d7ac47313c14d2f76c1d301ae0e76ebef2a85a9cf5dda4a9df36ca5a5122a4c7"
+    },
+    {
+      "path": "denovo/packages/config/data/ui/families/lending.json",
+      "mode": "100644",
+      "blob": "7b3dbd8b93b8976af4121c51378c666dcbb77f45",
+      "bytes": 42095,
+      "sha256": "632b8c944dccae0722a4d00920772fce40e78b1521b36cb510b7d0028f937b46"
+    },
+    {
+      "path": "denovo/packages/config/data/ui/families/swaps.json",
+      "mode": "100644",
+      "blob": "f662d08d78d4d4c580587147b4ddea45c37e9f97",
+      "bytes": 8983,
+      "sha256": "264623274db2ed17a854fa79b818d0aa3a16ae7f5d889dd89bf34a65ecd15720"
+    },
+    {
+      "path": "denovo/packages/config/data/ui/group-money.json",
+      "mode": "100644",
+      "blob": "27cb14e53949c36147343c5dfa7dff81cad44e8d",
+      "bytes": 11604,
+      "sha256": "93271082ba45d242c980f257d09a38884b85acab6e85f72a0f14f6d02a8c6ba0"
+    },
+    {
+      "path": "denovo/packages/config/data/ui/guidance.json",
+      "mode": "100644",
+      "blob": "5bef501485fcf467c8fc1320aa05314b45d01ab4",
+      "bytes": 79731,
+      "sha256": "81105d4997b5b5935b8164199f81844975a5a3ff64fd5519f55522113792f790"
+    },
+    {
+      "path": "denovo/packages/config/data/ui/home.json",
+      "mode": "100644",
+      "blob": "aca85696d52e3509c271f338a30a421785d4a61b",
+      "bytes": 9934,
+      "sha256": "45318262a60fd6036c7b31f1d4ca4d9c868d966622b9307379dc7ccd201cd363"
+    },
+    {
+      "path": "denovo/packages/config/data/ui/launch-fields.json",
+      "mode": "100644",
+      "blob": "4772e28dd8bdf1308b3625be881bdf46ad535e2c",
+      "bytes": 63620,
+      "sha256": "e8cb4257dad7141c894da719c48a516fb56ccc991978ff26de57ab23dd75e611"
+    },
+    {
+      "path": "denovo/packages/config/data/ui/launch-terms.json",
+      "mode": "100644",
+      "blob": "d486dd1cf2143f0864de375aa0efe82a2cd99097",
+      "bytes": 10915,
+      "sha256": "877c48b78b124b8a1428a1a18d78bb634c896ff34ce29f865e113b22fe31cc63"
+    },
+    {
+      "path": "denovo/packages/config/data/ui/line-products.json",
+      "mode": "100644",
+      "blob": "7b883bd2ba6238bdf049ffa62313820302d6777c",
+      "bytes": 5191,
+      "sha256": "fc1dfe1a6b59224f3e12b364fd7b79aa5d253ba57faebd5b55459075495a3cb4"
+    },
+    {
+      "path": "denovo/packages/config/data/ui/partnerships.json",
+      "mode": "100644",
+      "blob": "6877290c83c5659b929a7024fa97db58537108d2",
+      "bytes": 9679,
+      "sha256": "8d2d5027a50eb52af355023cb2508e6cc2898733e1759f4b6453d4780180e088"
+    },
+    {
+      "path": "denovo/packages/config/src/add-ons-ui.ts",
+      "mode": "100644",
+      "blob": "2af53e870d6889cd3052595922b1af9ce443849d",
+      "bytes": 2871,
+      "sha256": "e8324d6ae46b50f7b726d8afc3bddee7eaa355f61fd9b7aa69b2775ab7f004b1"
+    },
+    {
+      "path": "denovo/packages/config/src/authority.ts",
+      "mode": "100644",
+      "blob": "12acd1f4ef7ff38155126959b6a281adb2bac430",
+      "bytes": 12268,
+      "sha256": "2609253a85ce481e821135914c58ec041705537831600e2770d72b3b90a7cb83"
+    },
+    {
+      "path": "denovo/packages/config/src/business-orders-ui.ts",
+      "mode": "100644",
+      "blob": "c9028825f4aa14693ee4739363465d9018355aea",
+      "bytes": 7787,
+      "sha256": "5386a7e6a49316fcd200cdc5db3ee9811c90543812addaaf12adeec945c24ca8"
+    },
+    {
+      "path": "denovo/packages/config/src/businesses-ui.ts",
+      "mode": "100644",
+      "blob": "5cb35f062099dd0c93211ff598c6f201a3d3890f",
+      "bytes": 10056,
+      "sha256": "e396d704577405f9d3143737c63f3bb7bae04f9a73a82b6bb13940ebb608bbfc"
+    },
+    {
+      "path": "denovo/packages/config/src/corporate-records-ui.ts",
+      "mode": "100644",
+      "blob": "2156e698c76184f4fc72588aa0fd8b6b187f2a15",
+      "bytes": 2118,
+      "sha256": "e00d4fc2d09960991144c66933df178b00a27e75553db75060ffd2334026423f"
+    },
+    {
+      "path": "denovo/packages/config/src/home-ui.ts",
+      "mode": "100644",
+      "blob": "278242a1b47252a72bea78f9778215e84f81c6e1",
+      "bytes": 4275,
+      "sha256": "271b7768b7d16838af27cf42d4c6ebdec6658eec5bbb1bc9e3c0ee52e781a4b8"
+    },
+    {
+      "path": "denovo/packages/config/src/launch-fields.ts",
+      "mode": "100644",
+      "blob": "f9dd1332aeb91298162f92ad57c9765c015f0885",
+      "bytes": 18286,
+      "sha256": "1255c880794e7840e2107f9b4559ce11831493fd9d2f58f686a5b4ac81bb9398"
+    },
+    {
+      "path": "denovo/packages/config/src/launch-terms.ts",
+      "mode": "100644",
+      "blob": "c24b3aefea7770e099f12a8c426fe7d3bf9cc959",
+      "bytes": 5205,
+      "sha256": "0b0362296beb76d0bb2545562ac29a0231560fb70b443bffe29cef2482f06a57"
+    },
+    {
+      "path": "denovo/packages/config/src/line-products-ui.ts",
+      "mode": "100644",
+      "blob": "d657583d3df0807c60dc9d8e4446f2c08e1e28c2",
+      "bytes": 3157,
+      "sha256": "059c67f361559d595bcb8eed7a547713156166cffe478522011d98b80291e52a"
+    },
+    {
+      "path": "denovo/packages/config/src/mortgage.ts",
+      "mode": "100644",
+      "blob": "5f04f9739e47437498bc6ffbc4945065712135e8",
+      "bytes": 5059,
+      "sha256": "e652a28b7f82c44e52bef9572a3db14e33a5b0f570039e15b51dc6c50e3cf3ee"
+    },
+    {
+      "path": "denovo/packages/config/src/partner-orders.ts",
+      "mode": "100644",
+      "blob": "2417fed5abc4ae912689ce2a668f366386d13788",
+      "bytes": 4015,
+      "sha256": "c6232a1cf5d5ee2b8d41a3486a1eedf2fa2e9e9b2042060ab66b954151a5ee80"
+    },
+    {
+      "path": "denovo/packages/config/src/partnerships-ui.ts",
+      "mode": "100644",
+      "blob": "598e9b5e28ea7099ea221407bbb51cbe382771c9",
+      "bytes": 3851,
+      "sha256": "a198fd87fa7680dad5763940ede408f21a3e6b081090f5703e8ce250b00eb7a5"
+    },
+    {
+      "path": "denovo/packages/config/src/profit.ts",
+      "mode": "100644",
+      "blob": "20857bb327b384458fd197693f455d5c1e8dcaa1",
+      "bytes": 1397,
+      "sha256": "08caf274490d21a5d35882272914de2346fc9ee20845cfd193de084da706d2f9"
+    },
+    {
+      "path": "denovo/packages/data-schema/src/save.ts",
+      "mode": "100644",
+      "blob": "c5c8451c4f8c3b5486696a5311974192b5778dbe",
+      "bytes": 2689,
+      "sha256": "d8c276568368554a1957548639b2565aac736abf8d6e83423bc5ad2016b4b01e"
+    },
+    {
+      "path": "denovo/packages/sim/bin/company-lines.ts",
+      "mode": "100644",
+      "blob": "a1582a93eb21fc4e9fccfccf3bac9969dc5fcc1c",
+      "bytes": 7093,
+      "sha256": "df4bf0b06133b5c6e8fd65ccb587ec09ee35563f3f59f2c759bfa0bf4d32509d"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/abl.ts",
+      "mode": "100644",
+      "blob": "c9bb1d8ebcbc289fc58406636083acee995b748d",
+      "bytes": 26606,
+      "sha256": "9692d8b143b14ff146d24f98e2d98ba69de9fd3a6c570e9c55380e5691639fc4"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/addon-trees.ts",
+      "mode": "100644",
+      "blob": "2b7cfc75a428436c1e462fdd56eef2c5a2707ff6",
+      "bytes": 33080,
+      "sha256": "f9d4447b0dc090024ad1ddac069c270e4acc152fd84d9fbddcfdcdb93fef4cc3"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/agency-license.ts",
+      "mode": "100644",
+      "blob": "49a2ee26931222ae6f5593c1e07bb3478bd6cc07",
+      "bytes": 6864,
+      "sha256": "e5bcec9569b123b8413a69a9f99fa4d10f64fa8353dff99267ca466af7a629b6"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/agency-validation.ts",
+      "mode": "100644",
+      "blob": "8e7907daea29555a1c31ce85518550891c8bc2a3",
+      "bytes": 6626,
+      "sha256": "3ebf25a81b6e45d16676c2e35233e8c77aa75f4003e7b6f4f6472d046cb14a02"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/agreement.ts",
+      "mode": "100644",
+      "blob": "9e86c07e69b0df53219af7de8bacf700566d061b",
+      "bytes": 5524,
+      "sha256": "1d9c34605f7177aa138c2d0cf1494aacd900feebf6da28a3a29201ae9a43a3c7"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/break-even.ts",
+      "mode": "100644",
+      "blob": "a4fead516b046c176668f5278c78851cf81972f9",
+      "bytes": 20981,
+      "sha256": "7dc1e711d577bda43a4483e2ad8a3cfad41be33d92777d993b4d3181dea3ce0b"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/brokerage-books.ts",
+      "mode": "100644",
+      "blob": "8f732b7ed2b32621028f105e27e551266065094d",
+      "bytes": 19528,
+      "sha256": "199bf486f0cf4fc3f0b78c6b6782ee008c4bd6f54d1d5ead981f3b20fea01c1b"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/brokerage.ts",
+      "mode": "100644",
+      "blob": "d6e0a29c624c9a0394e4b555fe7659d6c968a0cc",
+      "bytes": 16441,
+      "sha256": "3d393c29dae6a3e5c618a783ead311b3cb0df9f87bb33724649712566f1be0fb"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/business-health.ts",
+      "mode": "100644",
+      "blob": "d1b54453c92b615002279b718c17fe3e2cf82395",
+      "bytes": 8353,
+      "sha256": "50d51189168a182d3a03995b65f7bcb9f1325540ec076db65bba1a77c903c7bc"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/card-desks.ts",
+      "mode": "100644",
+      "blob": "9a633a8b22dd592b0d2b14258b4f711aaf81ace8",
+      "bytes": 1428,
+      "sha256": "6ecd5fa454491dd3683fd282859b482e88600008cbe2e7dbe0164422133833c0"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/cards-view.ts",
+      "mode": "100644",
+      "blob": "1dcb585edc6d198ac668f8b52c179e4524e28e6c",
+      "bytes": 10200,
+      "sha256": "5a22c6fb51f16c099f20c8074a67d66c42ba240027c8ec0b8225d2a95be34069"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/cards.ts",
+      "mode": "100644",
+      "blob": "bf96b299f9922b7e12e272a6b71a9f4f2133e940",
+      "bytes": 7872,
+      "sha256": "e88e8f78dc2b0f1a08fc0ccfa54e883c9314aae5a0fd5cfc86e42bee2b4327fc"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/clearing.ts",
+      "mode": "100644",
+      "blob": "cdfb5229a62c72b583defa0653956a7af590eed4",
+      "bytes": 38929,
+      "sha256": "b8ac67c64582042c83e99424bd5a5539f95ec406e6160f93dbdba0987135e9be"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/closing.ts",
+      "mode": "100644",
+      "blob": "14a15e902e03bd3d582a8e2a2c16d348754c4d42",
+      "bytes": 9497,
+      "sha256": "46ef387d9801fb2e7441643a70b0e082d2adb1f7cc6c9baee0cf3d1c7befbf09"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/community.ts",
+      "mode": "100644",
+      "blob": "e95e8e8f4f58a870d2c3b8c87e66f912183b5fbb",
+      "bytes": 41805,
+      "sha256": "c2dd41c29e82160afe3b4a5f02587ae63d71874c697f2260eb2729292e3c00eb"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/companies.ts",
+      "mode": "100644",
+      "blob": "9a7155a1d08a8d4d480c98c13c5c04fca1a079d3",
+      "bytes": 5467,
+      "sha256": "b474ea6979d65e194349c00c2a1cabeaf486d45b2fe61704f6beb6955ce01627"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/correspondent.ts",
+      "mode": "100644",
+      "blob": "1287c51e936cf6d987363eb32590fb88d9351f36",
+      "bytes": 28653,
+      "sha256": "b57e1f7ff38e8156d0ad543db3769f45721d779f8f00a4cf0214aae5adf0865b"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/data-services.ts",
+      "mode": "100644",
+      "blob": "e317f30c5a3b7610816c0cd8f51bbeeacfe20409",
+      "bytes": 45662,
+      "sha256": "7341d780cccbfe4b4ec5ac7ec4507b2d39faca0f1300f61cb0693fb097cebd43"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/dealer.ts",
+      "mode": "100644",
+      "blob": "2c821670ddaca0a35c4241cbdbbb20a408975f61",
+      "bytes": 11768,
+      "sha256": "739786b495da4235b9161d1fcd5d733becc989b47e3f013341abd3973f11d949"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/delivery-view.ts",
+      "mode": "100644",
+      "blob": "c60ea2c366489d50372b0e44eec4be3ba12f8bc0",
+      "bytes": 3389,
+      "sha256": "cedc869cb3ea252461b00fa57aa04c4e2274e7490570dedf38410b770e211fc8"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/desk-terms.ts",
+      "mode": "100644",
+      "blob": "66b6a8493da4038c3ab45bd9a6f0ca9c35841634",
+      "bytes": 20463,
+      "sha256": "60458861b833e9eeed9c3192d6b4b83cf2632cd96a0a02f211beaa84b8aac575"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/economics.ts",
+      "mode": "100644",
+      "blob": "d7b47fa734fb0e8701ba66ff95bc484fd5d0c72c",
+      "bytes": 24716,
+      "sha256": "0c3d1104473aaed69c7b911cc63c43648f151232369eb8c482ff1d273aa6e4a1"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/entity-validation.ts",
+      "mode": "100644",
+      "blob": "63ca80925a7900b7968c00473a3aea5038b15e72",
+      "bytes": 22368,
+      "sha256": "306d6b0f2efc671b114a06c774adc5cb619c48eab095298cba79ba3368b4d230"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/equipment.ts",
+      "mode": "100644",
+      "blob": "f335dcfafe6b7dbddeac68eb863143c39a54dfa1",
+      "bytes": 19904,
+      "sha256": "f4a2c1bb2d90e1cffe85921410198d44054510a5f8505b9a56f314c9d162f96a"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/forecast-lines.ts",
+      "mode": "100644",
+      "blob": "dc35ec64841f20dc9cf428cdc6ce0eb2e003661b",
+      "bytes": 5722,
+      "sha256": "92253682d28b4c2058b9e0e86062f68ca2b2e3a53355ca8b9317a12dc14ceb5c"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/group-money.ts",
+      "mode": "100644",
+      "blob": "40b1c38b5e85e54e6ad5a36265275abf9097d466",
+      "bytes": 25542,
+      "sha256": "d7274c8932db5f3f6d581e40695fccc961dae2fc7639ac51c87bbbf02233cb30"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/health.ts",
+      "mode": "100644",
+      "blob": "d0e2977884bc646d63087a600fc7c0dafb2a5824",
+      "bytes": 20491,
+      "sha256": "1cb20d27460a7cadb806b03831c29e0babce7b16b9098c11633f0e2260d62720"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/holds.ts",
+      "mode": "100644",
+      "blob": "feb8a368b06b06c231c8a3d0d82cc9e422772eda",
+      "bytes": 8266,
+      "sha256": "1fd304660b0be4273315a6ad42acb6359577f140d348791a84b44dfe2a613737"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/insurer-view.ts",
+      "mode": "100644",
+      "blob": "bf295e1eddc5a5513ed7af4e7ac67d542f814e5f",
+      "bytes": 15090,
+      "sha256": "51c7e065f58137057177c8d0e86446230f7303293155634838ea57dba0518ea9"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/insurer.ts",
+      "mode": "100644",
+      "blob": "d11cf1083da7e8eb6544aa75a00d256e8ac3c465",
+      "bytes": 38587,
+      "sha256": "9d78e7b05a94d4ac32a8c1537b861ae4fa38d122a52e11e86b0eae3e51cd9ecb"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/intake.ts",
+      "mode": "100644",
+      "blob": "38053161929c6de89dd9ea9d83d67b626514cf67",
+      "bytes": 2912,
+      "sha256": "00b3fc9a012f47a7c430f48939f4e3c956d01df4ff11f577e798590220c56d87"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/issuing-validation.ts",
+      "mode": "100644",
+      "blob": "7f02f08b1986581d745c6b97a0177afcba742eee",
+      "bytes": 10003,
+      "sha256": "0805e81913511e18c5254b5beb42a78687b7cd48a26afd82d9d8a54bb89e99c3"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/issuing.ts",
+      "mode": "100644",
+      "blob": "c17d120650ede036bf6a55eea56eb68d8d91a2c4",
+      "bytes": 13249,
+      "sha256": "a58138c30484c395748b3f99cef9db989766cb255c3faaa99a1651f18cc1bd34"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/leases-view.ts",
+      "mode": "100644",
+      "blob": "b9f5f3b36b904a3bab785636e81661e36ddd19ac",
+      "bytes": 4777,
+      "sha256": "e53574378e8393aafa082020e79d4674d632eb2e2c907f9cd9c0e4cd38de74a6"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/lifecycle.ts",
+      "mode": "100644",
+      "blob": "bda52b7504f1b60478d0701480bf4181eb256f0c",
+      "bytes": 40820,
+      "sha256": "1b1d267e1cfd75589586aa9bbc2e3dd7a37895db85f418b4c641ea13110fa8ca"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/line-catalog.ts",
+      "mode": "100644",
+      "blob": "a7fead88f243e64ff15fcfe560d1ba3a401ba874",
+      "bytes": 8810,
+      "sha256": "90c8a52f8d116eb7c76d84be78b0661e8620c659ec6ddb6524c6d7dae555fe27"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/line-history.ts",
+      "mode": "100644",
+      "blob": "caf540a14534d99ece7e9edb19f511ba14e22791",
+      "bytes": 10109,
+      "sha256": "d275507bfb36c53721d0c8f04f55d33e815e957ae4c84b6139734b58d92873ec"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/line-rules.ts",
+      "mode": "100644",
+      "blob": "907e26a1f157deffa8720d882ca2608772a30679",
+      "bytes": 4860,
+      "sha256": "c56c9072ab939123cb8671ece17fef246fc9784c59de13cea78de2d5b47407d2"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/merchant.ts",
+      "mode": "100644",
+      "blob": "16f5ffc8a6de23b001f233f5da0ef539d8462890",
+      "bytes": 13203,
+      "sha256": "7a4490b9823a373c510d44d72d725eb62a82fe6633164f74a74fc0163b4ce9eb"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/mortgage.ts",
+      "mode": "100644",
+      "blob": "cdeb4dbbc855f289ca6e8c85436b8ca642f29104",
+      "bytes": 25154,
+      "sha256": "b7e65a510353446ec2a4f72f3a2a276fc8dfd95214bd3691cb3b91b61b294995"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/ndfi.ts",
+      "mode": "100644",
+      "blob": "6813e01e2c45b1a03a9b865d3073e44beb99b2b0",
+      "bytes": 25391,
+      "sha256": "2dc7515919d69f9cca2d2ce3cd5f2e29f48918f61b0c151e3a7fb9ff5acab398"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/own-terms.ts",
+      "mode": "100644",
+      "blob": "8c366915f0c5dc93b9067a0b25d59058ba631322",
+      "bytes": 3510,
+      "sha256": "a450566cc708d46a3501f8573e89a7f47a8dc22609df4c3569fb4d0ed8ace6ab"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/partnerships.ts",
+      "mode": "100644",
+      "blob": "ea5edc0f874d361701107ce997bb8bcb3dfba42e",
+      "bytes": 26644,
+      "sha256": "43a64b4f3e5e2e5a9e4f0ed13e0556e91db12f7eab21e02130312b732d24c3ab"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/pay-in.ts",
+      "mode": "100644",
+      "blob": "0292779c5647f441646445314965bc72c083cffa",
+      "bytes": 17775,
+      "sha256": "d1989ea1195afd22367e9de004ac22aa859dad501c296c1b7b9da6751e1166b5"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/performance.ts",
+      "mode": "100644",
+      "blob": "9fad4e097267dcb13c84b1114d7c9f8d60b129d8",
+      "bytes": 15114,
+      "sha256": "c44778bde09a6e41042f8015e280d2e4116f1be2ad02332d48b252a272f2caea"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/pools-view.ts",
+      "mode": "100644",
+      "blob": "a05507838fa8868e6184055f01eda39a1acb2ea7",
+      "bytes": 9766,
+      "sha256": "ede52f961960666e19e3c5bfbedf0e10a503dd8598726a05437a23474f113fd7"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/powers.ts",
+      "mode": "100644",
+      "blob": "05d5fede391e2ca614c83cbae004e02e3a7cd46c",
+      "bytes": 10113,
+      "sha256": "6fbb4bdbdc14ac9ad86a2627822fec8ac6c11e518b521300e2514b841b795562"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/profit.ts",
+      "mode": "100644",
+      "blob": "7239ea25123ecf6c2367b6a1b6da82d608cebb01",
+      "bytes": 68209,
+      "sha256": "cdf49aff81e1def976796967faffc5ffa56f884c167f67e6ddfcddb93603f6ae"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/proposed-terms.ts",
+      "mode": "100644",
+      "blob": "2b6c5e98480fbbb1239833a037c477b04aebc955",
+      "bytes": 10922,
+      "sha256": "a2ef697edbcd450ecf07690a287a743ed857b08fcf30c512a3893ad769f644f2"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/refusals.ts",
+      "mode": "100644",
+      "blob": "666c6e08942e37b64633041df5d5dddb6938dffc",
+      "bytes": 2077,
+      "sha256": "de165cf3a28c16d7579da563eeb5eb9f8582128e5ac2510b41bc5cdc0fef0cd0"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/restart.ts",
+      "mode": "100644",
+      "blob": "275827e531affe8353bb1dd0533f16588396f42f",
+      "bytes": 8833,
+      "sha256": "7143f4583de5251b85c0004ca52526a702bce0f811aaf02ca6e47a8f4144f00f"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/sba.ts",
+      "mode": "100644",
+      "blob": "03cfaaf8097225c3e346fa751ebd47d4e502d1dc",
+      "bytes": 31004,
+      "sha256": "b5aabdab352c7694f3f9b320750ad68ebf54bd586c5e1c2249e74fe93f1ac450"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/securitization.ts",
+      "mode": "100644",
+      "blob": "fd70667a03eebff1af53156562b19995d695df10",
+      "bytes": 32458,
+      "sha256": "0d6c36d760874d38dc2c26916261abdc021678d7b3cfdb431d3e2e00819f69f7"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/selectors.ts",
+      "mode": "100644",
+      "blob": "39f49cebbf72f9132f87803b9fff59dcea445c6f",
+      "bytes": 67823,
+      "sha256": "28ab48b45af0343b9230029688880eebc744b735d187556f6abd19bb372b7861"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/service-validation.ts",
+      "mode": "100644",
+      "blob": "4b23f1db236f02b642e2faa51642a20ee04934d2",
+      "bytes": 24546,
+      "sha256": "902c966a800707a2b66b9a8c59044d0eab7ca2ee4b1ea8dbf2deea15e43bec3a"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/service.ts",
+      "mode": "100644",
+      "blob": "d09ee686ea8c95492738f1b4fd66d18c893a6737",
+      "bytes": 27461,
+      "sha256": "7ede270a3f0336b151db06ab86bc9eada8ff9e575a43a8c06b7a397b369d8609"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/servicing.ts",
+      "mode": "100644",
+      "blob": "437a8469c47d8a88e1d685311d682265a8b9922a",
+      "bytes": 16272,
+      "sha256": "74e34d2631fa96ffca3d59e9d5b8d6ac35efe3b9b059553bb8cb73ec13315b5d"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/settle.ts",
+      "mode": "100644",
+      "blob": "7825fff8faaa1b1ef6bd16e24842e73591f6cac2",
+      "bytes": 45382,
+      "sha256": "90f29035bbc54d3eabf17f35125ffe1cdff3274e920303057c6f3bdc963d049d"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/standing.ts",
+      "mode": "100644",
+      "blob": "043f68065480bba5dedf47ffb5c3a7abc85d917d",
+      "bytes": 13271,
+      "sha256": "c6f40edfaaff0b66b991c20f97e4b64af756cda4aaa88d5aea4c51e8a71aaa7e"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/swaps.ts",
+      "mode": "100644",
+      "blob": "5777daa21f8bf65df864f488ff6aae61c831c0f8",
+      "bytes": 30248,
+      "sha256": "7a832759d490bad6313c8a595888d15c29387a0e98378e9f7bb5c7a9bf5e7ccb"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/syndications.ts",
+      "mode": "100644",
+      "blob": "7148285f1d4a6b1999119c883047ac14e1ceeba4",
+      "bytes": 51187,
+      "sha256": "275ced196aa1e761bd8c05f8ee0ae892ca2e97e9b7d526b97fd00975cf32789d"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/title-company.ts",
+      "mode": "100644",
+      "blob": "46b0531b09080ee2355186d659b5dd1255150014",
+      "bytes": 42403,
+      "sha256": "fc08b6624289ad5f5fe74a8c3ed0ffee994ca5dee2714dd1ce5e75de9cfff5b1"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/treasury-validation.ts",
+      "mode": "100644",
+      "blob": "a26784c19ea0c5a4df9bbf160aaedc7dd8b4af08",
+      "bytes": 9750,
+      "sha256": "d00e552ef0723bf612b6b0d563423a417f037b5578c29b94c1ae1ff022406a65"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/treasury-view.ts",
+      "mode": "100644",
+      "blob": "be14227b61f95fb1171f3ca12211d68160e80906",
+      "bytes": 7724,
+      "sha256": "8db374eab0b9facb09636612f8bccc3d99ded05a4b235fd31a6d52cde595cddc"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/treasury.ts",
+      "mode": "100644",
+      "blob": "9293e8700fb7dccccbc6ad743b48c8e1c8b01682",
+      "bytes": 32136,
+      "sha256": "159277f9e92105011d972198a2a11b4ba5a0859f9001a0651f36280365999286"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/trust-office.ts",
+      "mode": "100644",
+      "blob": "0a9a3e415464d01b2f8d436d2e296d668a9a0d1b",
+      "bytes": 5103,
+      "sha256": "8fbe7454bde86c4239c1a3841aee514249c6e4fa4f3c8644cab80973a06347cb"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/trust-validation.ts",
+      "mode": "100644",
+      "blob": "e96ffd43cdbdd14651df551bd40edc77915aefd9",
+      "bytes": 8421,
+      "sha256": "442e618cc16dc2b70daeb2e4dfc1c239a1c4b425ddbbd0dc1e742f9d3130bc10"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/trust-view.ts",
+      "mode": "100644",
+      "blob": "664b02f191579378477aaa8ad2f9c79d9a289be1",
+      "bytes": 10565,
+      "sha256": "1fbaf9143deb4c7598d594e6fae1721496ed16da4a3c57854873ea71455d12b8"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/validation.ts",
+      "mode": "100644",
+      "blob": "7b748f0a0997b529535c1359ce3c7466a01f4c46",
+      "bytes": 15784,
+      "sha256": "9f8dd02f1a05d77229abb30fcb00cda25f8afd4c886d9a9f410caaba34606192"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/warehouse.ts",
+      "mode": "100644",
+      "blob": "4e2375b467df3ae3b9faa28658e241730c63faa2",
+      "bytes": 22015,
+      "sha256": "aebf49de7eb49e065342c8429aaaecbbecabb95314cedbb93f6ef8345b0b1793"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/wealth-validation.ts",
+      "mode": "100644",
+      "blob": "85b7e2409a8fb2a1e04c3f95381e3afce7b71a14",
+      "bytes": 5613,
+      "sha256": "ce1b13158e75111558406d12b89e83142793d77c1d3c084e521df714d738dbde"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/wealth-view.ts",
+      "mode": "100644",
+      "blob": "b21db46d1986bc512944851c00a5094fe2b04fc8",
+      "bytes": 15510,
+      "sha256": "c33e005f1e1e24ea0b48e48e1278f71ae97ca58ee5dc7c0923a7cae0f8ab742f"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/wealth.ts",
+      "mode": "100644",
+      "blob": "87dea70ebf508d43df6eddf2695bb8b28ab6af6c",
+      "bytes": 18668,
+      "sha256": "8cdce1f441a4ed71ac65c032e1fa97552ec3a936e915296b23c06d9fd236efee"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/who-decides.ts",
+      "mode": "100644",
+      "blob": "81b8e1e76b8b76fec4d03c137a568a56825cc486",
+      "bytes": 14457,
+      "sha256": "f42819c60d27f2ea45b8539f927f5e2de9497e5287e9c2c3d60a8c53681e32c3"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/withdraw.ts",
+      "mode": "100644",
+      "blob": "b17c2edb1d9e635a1d7e06de138bd08d54a31cde",
+      "bytes": 22102,
+      "sha256": "f2e726a32594b6de53c2e2ddfb53b0f79bb270a5cb75fc808ed558bc5517cc30"
+    },
+    {
+      "path": "denovo/packages/sim/src/game/customers.ts",
+      "mode": "100644",
+      "blob": "637bad0a6c77c1f633e9c4e0a4adabaf8763678d",
+      "bytes": 43572,
+      "sha256": "e29b4ea32a5b09d3ba9d471197611f9494bec93f33a60666bcd30a5ea178d164"
+    },
+    {
+      "path": "denovo/packages/sim/src/game/decisions/securities.ts",
+      "mode": "100644",
+      "blob": "caa9723ea21c74236dfcf4ba2d2a7aa26cd8770e",
+      "bytes": 16621,
+      "sha256": "03a2adab3f12bdcbac57500a9b6d4310b22f4193ddf67b40b1ef02d3373eafe0"
+    },
+    {
+      "path": "denovo/packages/sim/src/game/kept.ts",
+      "mode": "100644",
+      "blob": "f8ce1106a2a292825b27df63f31993794c8d8cfd",
+      "bytes": 13931,
+      "sha256": "653f7ede6d0e3c1b1a4ee68f70bcc8fa3c20d0a48175b8d79530e0d14d3c6df0"
+    },
+    {
+      "path": "denovo/packages/sim/src/game/lending-views.ts",
+      "mode": "100644",
+      "blob": "d1489950465528aa2bdac37182b06dd0b85fa634",
+      "bytes": 16295,
+      "sha256": "aeeef1460eb54892c3b54afe486f564ee34db2a6e34b404478ffdffc3ae3800c"
+    },
+    {
+      "path": "denovo/packages/sim/src/game/loop.ts",
+      "mode": "100644",
+      "blob": "bae83bbc2c8f03285332123a030f27ea232b62c2",
+      "bytes": 108184,
+      "sha256": "0f0067d5f04e24cbfa799462c9bcffaa5d27c499eb275d690a8364af2c6cce22"
+    },
+    {
+      "path": "denovo/packages/sim/src/game/marketing.ts",
+      "mode": "100644",
+      "blob": "86c04a0daf172b7e55ad798123305611ec616fea",
+      "bytes": 66023,
+      "sha256": "ddd77714964af841af804032595f9ca98098195d5e416f86a976101fc3134061"
+    },
+    {
+      "path": "denovo/packages/sim/src/game/month/decide.ts",
+      "mode": "100644",
+      "blob": "579485c00ff1c1758b602a2fc13ca69b38133fb4",
+      "bytes": 14971,
+      "sha256": "21c771a876ca964ca0bdfc93ecfec07195e91e6e3c80a4540321b429ebdf4e12"
+    },
+    {
+      "path": "denovo/packages/sim/src/game/satisfaction.ts",
+      "mode": "100644",
+      "blob": "fa3a386d4f94dc9e88e07b18e21d6c99beb482c7",
+      "bytes": 34343,
+      "sha256": "0d76e184ce721edd356da277d90513348187eb8f9087fce7db1cc1835e836777"
+    },
+    {
+      "path": "denovo/packages/sim/src/game/views.ts",
+      "mode": "100644",
+      "blob": "77640c1acd2a510ccd0f9d39e8e6a6de8f1a052d",
+      "bytes": 81691,
+      "sha256": "f8d82be1c26f7ce40c8e08f184153aab3bfda8e3b0d907e7187a8f87ef02a33d"
+    },
+    {
+      "path": "denovo/packages/sim/src/governance/consent.ts",
+      "mode": "100644",
+      "blob": "90f6607c25e35ad7970ecc4884db8cf4e10f3434",
+      "bytes": 16798,
+      "sha256": "59f74fc17911ca327556f003262c876962d18610e308c8e91fc058b16563e14a"
+    },
+    {
+      "path": "denovo/packages/sim/src/index.ts",
+      "mode": "100644",
+      "blob": "b39462aa0a989df85241e91b58d578264b6a9e25",
+      "bytes": 43956,
+      "sha256": "2b62067793d0ca3a1e76d704b4d0e444af02c5afa5b995eb1d51275d08da4603"
+    },
+    {
+      "path": "denovo/packages/sim/src/macro/outlook.ts",
+      "mode": "100644",
+      "blob": "bd2d68478320a0d256972b932d1aa5827c07e074",
+      "bytes": 17202,
+      "sha256": "7aa1ea07cce7f26da70aca23ed30c95296f7f71babe85e7b1911776bb85cf756"
+    },
+    {
+      "path": "denovo/packages/sim/src/macro/scenarios.ts",
+      "mode": "100644",
+      "blob": "1a8518faf40916067dde0266b07823cdb3910ff9",
+      "bytes": 8086,
+      "sha256": "6fe676f55503a71a52d79b0966f7b9ecf13aaf7d1bd4ae17a3c37ca4832b33aa"
+    },
+    {
+      "path": "denovo/packages/sim/src/shocks/companies.ts",
+      "mode": "100644",
+      "blob": "8099dbb57d371eff8c89a7ed734f4b134e40e2a2",
+      "bytes": 7719,
+      "sha256": "9316fcc537b5a281e2b58b708add2e0e5ac61a8525eb45e2501ae5797086b126"
+    },
+    {
+      "path": "denovo/packages/sim/src/shocks/interrupted.ts",
+      "mode": "100644",
+      "blob": "970bd98dea766583af54737318ed3069dc778201",
+      "bytes": 2395,
+      "sha256": "4c47358661ffda3d3908ed9865fad428568a3673eed54888c7ed2f7a62b70fcd"
+    },
+    {
+      "path": "denovo/packages/sim/test/addon-trees.test.ts",
+      "mode": "100644",
+      "blob": "a81f1eff08edcb828999001660a241cb1f168821",
+      "bytes": 19820,
+      "sha256": "6bf716ba8b72296631216a9163b202dd7842e67cdf5116980e4dfae069b5cb58"
+    },
+    {
+      "path": "denovo/packages/sim/test/agreement-renewals.test.ts",
+      "mode": "100644",
+      "blob": "48a640c3fb760e495417cf322a5b8bdd5c76069d",
+      "bytes": 24456,
+      "sha256": "fd71a9ee03469cb6918a943cfee2955613bbc82e7ce0c700e5d6599c4c1cfe14"
+    },
+    {
+      "path": "denovo/packages/sim/test/business-authority.test.ts",
+      "mode": "100644",
+      "blob": "0721ccbf638922a1cbb16eac3133a94b6338f963",
+      "bytes": 17618,
+      "sha256": "355413bfa2d1e2208e124f7ba27997094ec7a946f4db5dd3183c9909c561d085"
+    },
+    {
+      "path": "denovo/packages/sim/test/capital-markets-exit.test.ts",
+      "mode": "100644",
+      "blob": "e0e226c9cba08c22ba61f7bd855de6b32a36090f",
+      "bytes": 18191,
+      "sha256": "137ba6c7ad72c1d89cd8f24d9196fec28d29d7caa7eaa8ded416fbc428499007"
+    },
+    {
+      "path": "denovo/packages/sim/test/community-cash.test.ts",
+      "mode": "100644",
+      "blob": "877c1c9926400873f8adbe5f1692ce1e46458d1c",
+      "bytes": 24866,
+      "sha256": "fc7a0a5288b550fc4159ee2c0d3e1eed7160d4c3f6e1dd70320bdaa7f57c99ff"
+    },
+    {
+      "path": "denovo/packages/sim/test/data-services-game.test.ts",
+      "mode": "100644",
+      "blob": "7e4167b5daf61da79f7b5b21a65827b63ca05798",
+      "bytes": 42698,
+      "sha256": "510649e502fb161896232860a3fb072133c48a1d09034877fb1987ab564b8ca0"
+    },
+    {
+      "path": "denovo/packages/sim/test/desk-policy-by-hand.test.ts",
+      "mode": "100644",
+      "blob": "072d7767e3a7d65710c53c902f4e80645feba058",
+      "bytes": 11343,
+      "sha256": "68de9bd4f7b349144428f318658e244f8aa6c800c0b114a7142625f8ff2ce9bf"
+    },
+    {
+      "path": "denovo/packages/sim/test/equipment.test.ts",
+      "mode": "100644",
+      "blob": "1adf38b6d5e7be2c8da78c4eb77dbd8b3d7c232f",
+      "bytes": 20247,
+      "sha256": "93f9363539918ab85b859aa3f4fc8afa803e187767f002fa9345b4066d09e3c8"
+    },
+    {
+      "path": "denovo/packages/sim/test/exits-all-lines.test.ts",
+      "mode": "100644",
+      "blob": "694682657c98e7cc0d49b9909cfd2f2bd552b2d1",
+      "bytes": 13604,
+      "sha256": "8ce6c49e29c914229f563b9c238216e132eafb1b57527552aed6e77d6d06da13"
+    },
+    {
+      "path": "denovo/packages/sim/test/group-shocks.test.ts",
+      "mode": "100644",
+      "blob": "7dba10691c5b203a66c3a1eafce7eba87c4b9036",
+      "bytes": 32551,
+      "sha256": "190505a4aaf808dea2c8ec8ae37d6a9cf95ea553b8f7a2c7e5798d7f44f1dbfe"
+    },
+    {
+      "path": "denovo/packages/sim/test/launch-ahead.test.ts",
+      "mode": "100644",
+      "blob": "9a4c4c52bab5cc1c9c5b0f0459c5c2856c7f8b86",
+      "bytes": 16586,
+      "sha256": "900e1008f4ef2d669a974c40d56309d6e223894091f434374dc0c371564443a5"
+    },
+    {
+      "path": "denovo/packages/sim/test/launch-terms-form.test.ts",
+      "mode": "100644",
+      "blob": "175c18df1a48c0fd79f7e8cb01045e76dc52f417",
+      "bytes": 19046,
+      "sha256": "c6c403eac623e663de8c56154e74d65a1ff4784291c65fad63bfc56027f49d87"
+    },
+    {
+      "path": "denovo/packages/sim/test/leaving-pay.test.ts",
+      "mode": "100644",
+      "blob": "52ce021711ffe587a3227274ea15f4ab3ad9e671",
+      "bytes": 3814,
+      "sha256": "e644ff2bddfe96814fd731546f293644f37c734e837dc6717d0a862c5f8d61c5"
+    },
+    {
+      "path": "denovo/packages/sim/test/line-history.test.ts",
+      "mode": "100644",
+      "blob": "7048a81a478795ce50dd8101fb11ceaf972dc54e",
+      "bytes": 10331,
+      "sha256": "263a75f75f59a42480654a69999d94ad10c1892320bf5bed006becad2b9afded"
+    },
+    {
+      "path": "denovo/packages/sim/test/merchant.test.ts",
+      "mode": "100644",
+      "blob": "24432c3c3483f75c65430f0a2340921de9986188",
+      "bytes": 18671,
+      "sha256": "797fc036e1796958eb5cf9d6154e659eca15dd41e2ebb8974f812404fcd72e32"
+    },
+    {
+      "path": "denovo/packages/sim/test/one-term.test.ts",
+      "mode": "100644",
+      "blob": "447744135dc57bb618e34695a495ff49da50a70b",
+      "bytes": 18518,
+      "sha256": "b03531c09c39bae87f320c8cb44269015c37a081364bb6c8b01f63bba1861cc6"
+    },
+    {
+      "path": "denovo/packages/sim/test/outlook.test.ts",
+      "mode": "100644",
+      "blob": "89c0d70c0831cbd04903a1e2c94f42ecd35cf494",
+      "bytes": 20088,
+      "sha256": "b47ebbdc055dbdd71aaa17cd4ff4c70cb8864e8eb0aa32177eb0a1f9a67b6ce6"
+    },
+    {
+      "path": "denovo/packages/sim/test/partnerships.test.ts",
+      "mode": "100644",
+      "blob": "eae8e6789735ec6b956bdf2a93a53173ecaf89bd",
+      "bytes": 24716,
+      "sha256": "42d0121687e560188b65909ee1c56ba852bfec2f5bcf8c919469ae181e572e25"
+    },
+    {
+      "path": "denovo/packages/sim/test/restart.test.ts",
+      "mode": "100644",
+      "blob": "17d09826c2ca603288bd5d1998eb1670fd9dd3d5",
+      "bytes": 14207,
+      "sha256": "d1bea2559300050047d888e993f18e3297d7d4b0e75e2f5949e4bec2ccd38236"
+    },
+    {
+      "path": "denovo/packages/sim/test/rule-and-back.test.ts",
+      "mode": "100644",
+      "blob": "efddcd46e9eae3c370bcdcfa71a041c7bf63e295",
+      "bytes": 5976,
+      "sha256": "b5d55ed4a72dcf5a199db10398008ba4e2d5d8e2bfdc5d821c8f6081febfbc38"
+    },
+    {
+      "path": "denovo/packages/sim/test/shocks-lines.test.ts",
+      "mode": "100644",
+      "blob": "e780e1e514045719aca4c6c60964f132ee1b5b7a",
+      "bytes": 17242,
+      "sha256": "a5cf787fed79774969f1a7dfc9885caa02bf2360ba2bed177aa3a6f2fdcee7eb"
+    },
+    {
+      "path": "denovo/packages/sim/test/starting-again.test.ts",
+      "mode": "100644",
+      "blob": "d5c17be47622f4ee009d6f8e610d885898469f2c",
+      "bytes": 31209,
+      "sha256": "50a0b5bb38a9d8bd2fb323065d1a1aa2cc1e6dda29c6a747ab1566e7094a209e"
+    },
+    {
+      "path": "denovo/packages/sim/test/syndication-reconciliation.test.ts",
+      "mode": "100644",
+      "blob": "7cc5f05262b2d891958b69e48a632f9330d93527",
+      "bytes": 29189,
+      "sha256": "9a8f3740b28875dca6e3636045053bff46e2bd86cb8b2795d7c4a623add70e4e"
+    },
+    {
+      "path": "denovo/packages/sim/test/terms-by-hand.test.ts",
+      "mode": "100644",
+      "blob": "00e8c5e797916017fdfe159bb76a5c84ddfd7c80",
+      "bytes": 16688,
+      "sha256": "21675506c245a772512e78a8a2c942ed910e197a3315fdc5845cdca72c966c7d"
+    },
+    {
+      "path": "denovo/packages/sim/test/terms-in-force.test.ts",
+      "mode": "100644",
+      "blob": "4717ae1172e01d41b6f2488e3f2d8d0d0e022e0a",
+      "bytes": 12698,
+      "sha256": "01593e4c1dfd33c67a5faf3b5d989ae6ca37d66b34ec4bbe71505195360213d3"
+    },
+    {
+      "path": "denovo/packages/sim/test/title-company-with-community.test.ts",
+      "mode": "100644",
+      "blob": "e70c290e13ab59ebd8b03c7a308d511b224bce15",
+      "bytes": 16634,
+      "sha256": "fda8d0f947df67387f15b7b2edc7a8776ba2acb0cae2bb88881e8d90a07cb18a"
+    },
+    {
+      "path": "denovo/packages/sim/test/treasury-policies.test.ts",
+      "mode": "100644",
+      "blob": "c5262ac7ad4e6aa0abcae6101f2b338a743d2d02",
+      "bytes": 60951,
+      "sha256": "88cc0ce36be36c132aee2781af13e95a6adc017a0c88238d3e3701b1509dd2a2"
+    },
+    {
+      "path": "denovo/packages/sim/test/untested-room.test.ts",
+      "mode": "100644",
+      "blob": "6bec5ac100bae93ec75f40a56ca4cd24439f9bf1",
+      "bytes": 5232,
+      "sha256": "0e986eb1b3651d983cc0c4cb421d9c4aa562cf817430734661693796046e33d7"
+    },
+    {
+      "path": "denovo/packages/ui/src/charts/CategoryCharts.tsx",
+      "mode": "100644",
+      "blob": "f2ff841a9b0a779fabac80a596fbfd011c2b1379",
+      "bytes": 16342,
+      "sha256": "08137b921c82ae990241fc411bb8fefd005809ade9d24d9ba3fc0f9c912a4317"
+    },
+    {
+      "path": "denovo/packages/ui/src/charts/ChartFrame.tsx",
+      "mode": "100644",
+      "blob": "c3daa290c2ca64305183bcfe502675e784ca1f19",
+      "bytes": 4794,
+      "sha256": "4f07f0bf4bc1adab27d4c1f4aff19c5e87e1c0fa31c4bcf9effc7820c82f1c54"
+    },
+    {
+      "path": "denovo/packages/ui/src/charts/TimeSeriesChart.tsx",
+      "mode": "100644",
+      "blob": "3b1f5061c20ca904f830efc20524465ef9545b71",
+      "bytes": 10882,
+      "sha256": "f04cb4a8b1e896c329f6a55a5f5023698571a689d941f51cdcbd9c0779393884"
+    },
+    {
+      "path": "denovo/packages/ui/src/charts/axis-labels.ts",
+      "mode": "100644",
+      "blob": "5f562bec8718bfaedc1dd5ac650085061c02f1a8",
+      "bytes": 1944,
+      "sha256": "291eca3f8c2dcdf898a57f66a09ae89b346f57a13ffcadd4ea2ac3e3c7ffc8f8"
+    },
+    {
+      "path": "denovo/packages/ui/src/charts/charts.module.css",
+      "mode": "100644",
+      "blob": "b82c03eea218b2f4353fd1bde82d039553ec5b1a",
+      "bytes": 5045,
+      "sha256": "8e89ed950ceb5f94db30f1a1979f8e9aac64d4358d4fae8be2b5f5f5080727ed"
+    },
+    {
+      "path": "denovo/packages/ui/src/components/Dialog.tsx",
+      "mode": "100644",
+      "blob": "d31cdc8c2ecb25bb9d8347580099b36b72b4e6ea",
+      "bytes": 3232,
+      "sha256": "077de9e60617d063908a79c57d2bcc3ad13de6f01fdc91d5cf6ef3a6ee507584"
+    },
+    {
+      "path": "denovo/packages/ui/src/components/HeadingLevel.tsx",
+      "mode": "100644",
+      "blob": "9e2295d826e17b61423699e84c4210cb155c07f5",
+      "bytes": 1373,
+      "sha256": "515110d88b0a47650f7f116db6f63de5555a186d9e72d33b3372e96e32bf55de"
+    },
+    {
+      "path": "denovo/packages/ui/src/components/Panel.module.css",
+      "mode": "100644",
+      "blob": "16e6525027467b39a0c005937aed43bca9f05b52",
+      "bytes": 780,
+      "sha256": "bb1ab3794d52111a2e6e5c984749246bca123359e6d1efec9bc288e8cfcc8178"
+    },
+    {
+      "path": "denovo/packages/ui/src/components/Panel.tsx",
+      "mode": "100644",
+      "blob": "4bda3a294b77604049c5cb51f7c36a7fa28afe42",
+      "bytes": 1357,
+      "sha256": "c7d005b7f787fce9561c34811ab18ce5ba6772e6a27b2229ee25419a51d65cdb"
+    },
+    {
+      "path": "denovo/packages/ui/src/components/SegmentedControl.module.css",
+      "mode": "100644",
+      "blob": "e3a1ba277aec09eb2bf6b358816594209b53f6cf",
+      "bytes": 1377,
+      "sha256": "312967a84abd6d54f031cba6d46c44d762785183c54dc16144040850a65f8c82"
+    },
+    {
+      "path": "denovo/packages/ui/src/components/SegmentedControl.tsx",
+      "mode": "100644",
+      "blob": "277bcf4b782dee8309c4eeecda79c8a71b1eb0fe",
+      "bytes": 1308,
+      "sha256": "93f0849e13573929de72e45088d64605c5c1351b403b798f82c38cd83d8a4486"
+    },
+    {
+      "path": "denovo/packages/ui/src/format/format.ts",
+      "mode": "100644",
+      "blob": "93f90b8cb363bc192e126e1123e798e1256f8642",
+      "bytes": 7975,
+      "sha256": "e6e1fad2e9011903eec0599f83c466080413a73ac2398fc91b50436e18a5abd8"
+    },
+    {
+      "path": "denovo/packages/ui/src/index.ts",
+      "mode": "100644",
+      "blob": "f9fd963399a852b4ee5e547c50ddea0b138cd40d",
+      "bytes": 2968,
+      "sha256": "1864390982c78ad58714496fd06bbd7b5bca51de0664e40b1d99c73335920faf"
+    },
+    {
+      "path": "denovo/packages/ui/src/styles/base.css",
+      "mode": "100644",
+      "blob": "1573850e7cdb17af6f139486df16e8d78b58498a",
+      "bytes": 1599,
+      "sha256": "bf9abe9e94f41b1e909053b8b94a4d91445d411d8010252db36e1fe26f36d18b"
+    },
+    {
+      "path": "denovo/packages/ui/src/table/DataTable.module.css",
+      "mode": "100644",
+      "blob": "85dfc9bae18133de3ccedb888dec0439ee1df291",
+      "bytes": 4036,
+      "sha256": "d8861fbfc3b8f2fcc5c5b5f41958dfa2d70f2b029182703771bb5974a77ce49c"
+    },
+    {
+      "path": "denovo/packages/ui/src/table/DataTable.tsx",
+      "mode": "100644",
+      "blob": "8701b43ad275706a53230c93f174d34de36b0469",
+      "bytes": 31451,
+      "sha256": "15765e7930c63b05dad2d179719aacb166e8d0e9330abfb29651d790d8d7913f"
+    },
+    {
+      "path": "denovo/packages/ui/src/table/height.ts",
+      "mode": "100644",
+      "blob": "838a732c61f31c273b4d91a9bbe881cb079c5f25",
+      "bytes": 1714,
+      "sha256": "67cbe5853dd71826a4d29c58a639b2989624dbddf0b2811684a771c11ea07401"
+    },
+    {
+      "path": "denovo/packages/ui/test/charts.test.tsx",
+      "mode": "100644",
+      "blob": "a84f770f95a46f374371bb9a9bc34bf4a8b47fa5",
+      "bytes": 11369,
+      "sha256": "851c8ed2b62cdffdd4edd1a694a8c9fd6da5ced08d8be533cf61165f33071714"
+    },
+    {
+      "path": "denovo/packages/ui/test/components.test.tsx",
+      "mode": "100644",
+      "blob": "78b32a5bb561957ff5a46f2ccbe5a2f6b908ac1b",
+      "bytes": 21914,
+      "sha256": "c0d3d190c7ed949d97a558e53e372319e9b8b89da9fcf65dc1147da7078ebad4"
+    },
+    {
+      "path": "denovo/packages/ui/test/format.test.ts",
+      "mode": "100644",
+      "blob": "32296ea9c8df901ebdeccd935a1dbccbeab0a654",
+      "bytes": 4403,
+      "sha256": "838ef80a8ec80705c1d47a6a5cdeb874d65c4d09964e276a72d0e1fcdee6eec0"
+    },
+    {
+      "path": "denovo/packages/ui/test/table-focus.test.tsx",
+      "mode": "100644",
+      "blob": "08bf85ec3f1b013a3de2a0970cfd45dd85ed4352",
+      "bytes": 9943,
+      "sha256": "deee3fb6b6d4df2c6b0e77c2507bbad865c134251d008c882a011e202e86dafa"
+    },
+    {
+      "path": "docs/spec/24_design_decisions_and_realism_notes.md",
+      "mode": "100644",
+      "blob": "58e8065474b4228fc35794f30071b5073a4a1ea9",
+      "bytes": 1240319,
+      "sha256": "5c394e1558b299ce1aacd5f30b6c1a1d74c73cde0b04616e7ef61089d1293603"
+    },
+    {
+      "path": "docs/spec/LESSONS_FOR_BUILDERS.md",
+      "mode": "100644",
+      "blob": "f01761537ad5ea2b720b70051a2a389fe07507c5",
+      "bytes": 9697,
+      "sha256": "b0e4036281949d26e7959b60084d2bb67991e6c10a22466d078c1b03e7ee4630"
+    },
+    {
+      "path": "docs/spec/OWNER_DECISIONS.md",
+      "mode": "100644",
+      "blob": "f992c48dd6a72fa0af52c298f5340bf6e1962a7c",
+      "bytes": 728364,
+      "sha256": "02ff37c57da525a0949c05ba9c81e98d7707a090dc73a3065a1a8688ff8ab6e5"
+    },
+    {
+      "path": "docs/spec/STATUS.md",
+      "mode": "100644",
+      "blob": "f08e4d85440445a8f5a8b9b827548b77a67a8371",
+      "bytes": 367511,
+      "sha256": "ab123526dff134089ec581edc9fa1d90d853e03cd96df74d20bd0ee47dfada66"
+    }
+  ],
   "evidence": [
     {
       "path": "builder-lessons.md",
@@ -8406,6 +10815,13 @@
       "sha256": "fea8cf4aa643d296975d3f18c1db76266285064875b71066c1e442f96be82af8"
     },
     {
+      "path": "s36-chain.txt",
+      "mode": "100644",
+      "blob": "9d34251fe2b3033899c636b29bb3d45c0c43ac2a",
+      "bytes": 7557,
+      "sha256": "d1bee0614d96a1ba2b01f9a553158bd41d3be048eb699c4b634f16b949afa393"
+    },
+    {
       "path": "s36-checklist-3.md",
       "mode": "100644",
       "blob": "d0ef280f5c9c526bc042639c5776c07bc8d2c24a",
@@ -8467,6 +10883,13 @@
       "blob": "b52888bfecdab0b3e02d41e51d32848e1c9f7eb8",
       "bytes": 3277,
       "sha256": "43d8e72f06d5fc8d7168a76e172d2d76f268033e9adbbcbd7d8966c2731a7c42"
+    },
+    {
+      "path": "s36-last-mend-review.md",
+      "mode": "100644",
+      "blob": "79d343a0975fd20ef0ba91f71156fc9182b1e9aa",
+      "bytes": 3577,
+      "sha256": "e154afcd703a1fcb98aabcdc4d3c7491da2fd76f03a81d7af68535a937ee4ea7"
     },
     {
       "path": "s36-p1-again-handoff.md",
@@ -8658,6 +11081,13 @@
       "sha256": "09d0ec4e490b0bf58d279827f4aed24db604804e34f1abb54eaa59667c970167"
     },
     {
+      "path": "s36-w13.txt",
+      "mode": "100644",
+      "blob": "2ef1ee9c14ed16e768bff1a2ec63993daaaf7d86",
+      "bytes": 37161,
+      "sha256": "6a9da96628c65bda5c7f0aae12b0913246970a5286824da7a528d7eaf0854d0a"
+    },
+    {
       "path": "tool-clock.sh.txt",
       "mode": "100644",
       "blob": "3038d3fa6a94ae5305db9424b40b90fe919e0333",
@@ -8760,12 +11190,40 @@
     "stage": 36,
     "stageBase": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
     "lastApprovedStage": 35,
-    "status": "PLANNED",
-    "unit": "before the acceptance: piece 1",
+    "status": "VERIFYING",
+    "unit": "before the acceptance",
     "role": "coordinator",
-    "completedUnits": [],
+    "completedUnits": [
+      "Before the acceptance, piece 1: renewing and starting again",
+      "Before the acceptance, piece 2: accessibility",
+      "Before the acceptance, piece 3 A: older items in the game",
+      "Before the acceptance, piece 3 B: older items on the screens",
+      "Before the acceptance, last mend (9.36.23)"
+    ],
     "fixAttemptsUsed": 2,
-    "checks": [],
+    "checks": [
+      {
+        "id": "s36-chain",
+        "command": "the fourteen steps of pnpm verify on GitHub, run 52324225264, tree 6b0cf530",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s36-chain.txt"
+      },
+      {
+        "id": "s36-w13",
+        "command": "pnpm sim:run --months 120 --budgets --strict, three runs each in turn",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s36-w13.txt"
+      },
+      {
+        "id": "s36-review-last",
+        "command": "independent review of the last mend on tree 6b0cf530",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s36-last-mend-review.md"
+      }
+    ],
     "decisions": [
       "Owner, 27 December 2026 ('proceed as recommended'): open items 139, 122 and 147 join the piece of 9.35.10 (item 123), and 142, 140 in part, 145 and 149 join item 141, before Stage 36's acceptance.",
       "Owner, 27 December 2026 ('Can you fix/implement those items before stage 36 now? Then after I'll start stage 36 in a new session'): both pieces are built in the session that closed Stage 35. They are recorded as the first part of Stage 36; its acceptance (units A to F) is begun by the owner in a new session.",
@@ -8789,7 +11247,8 @@
       "Piece 3 B, recheck after round 1 (28 December): rv7's three gone; three more found, all older than the round (a raw number and contradicting reasons in the change list; marketing taken back by hand shows what is not in force). Round 2, the last of 3 B, begun. GitHub run 52214776440 on tree d01ca82b: 11,076 of 11,076 unit and 379 of 379 browser tests.",
       "Piece 3 A, recheck after round 1 (28 December): rv6's two gone as shown; one blocking left in row 22 (an order for one term in the month staffing is taken by hand loses the player's other terms), and the older ratchet of a title company's and insurer's price is reached by play. Round 2, the last of 3 A, begun, with both.",
       "Piece 2, recheck after round 2 (28 December): PASS, no blocking. Piece 3 B, recheck after round 2: one blocking left, rare and older (the change list says liquid assets are under the board's figure where the rule looks at what is left once certificates are paid). GitHub run 52229493055 on tree 704dc5b3, every correction joined: 11,133 of 11,133 unit tests, 387 of 388 browser tests, 24 random games of 83 to 200 months without a fault. pools.spec.ts:22 failed once and passed 40 of 40 repeats (run 52231639608): by reading, an older race: right after an order of a business is signed the page still holds it for unsent, and Continue warns wrongly. Both go to the owner with the last recheck of 3 A.",
-      "Piece 3 A, recheck after round 2 (28 December): PASS, nothing blocking. Left to the owner: whether two rare older faults get one last small mend (the liquid assets sentence; the false warning of Continue right after an order is signed)."
+      "Piece 3 A, recheck after round 2 (28 December): PASS, nothing blocking. Left to the owner: whether two rare older faults get one last small mend (the liquid assets sentence; the false warning of Continue right after an order is signed).",
+      "Last mend (28 December, on the owner's word): PASS by a fresh reviewer, nothing blocking; three small things are item 154 of STATUS. The whole chain passes on tree 6b0cf530: 11,134 unit and 394 browser tests, each once; the examples batch-a and dealer-example differ as decided (9.36.15)."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there, 138 to 149 added by parts F to H; before Stage 36 on the owner’s word: 123 (9.35.10) and 141 (9.35.78); Stage 36: 120, 142, 145, 146, 149.",
@@ -8798,17 +11257,18 @@
       "Stage 35, withdrawal: a kept row altered by hand in a save file is held to its shape and not to its value (note 2 of s35-B2a-review-2.md); to be looked at with the other checks of saves before the beta.",
       "Stage 35, found by C2, inherited: cards, trust and wealth have no order that renews their agreement (at most 120 months) and cannot be started again once closed, so each has one life; other lines lack one of the two. The screens say so. New engine orders would be a decision of the owner's. Decided 26 December 2026: to be built as a piece of its own between Stage 35 and Stage 36 (see decisions).",
       "Stage 35, review of A to D: customers of the bank's own cards hardly answer to a yearly fee or a dearer rate (a $1,000 fee loses 2 of 711 customers over 54 months). A rule of the game, inherited. Phase 12 balance; E2 for the running desk's screen.",
-      "After Stage 35, before Stage 36 C, on the owner's word: tables keep their height at 200% text while rows double (`height.ts`), so a table of one row shows its heading alone until scrolled; six headings of the table of peers are cut. Closed by a browser test at 200% and a look at every screen with a table."
+      "After Stage 35, before Stage 36 C, on the owner's word: tables keep their height at 200% text while rows double (`height.ts`), so a table of one row shows its heading alone until scrolled; six headings of the table of peers are cut. Closed by a browser test at 200% and a look at every screen with a table.",
+      "Items 150 to 154 of STATUS, added by the first part of Stage 36. The acceptance itself, units A to F, is not begun and waits for the owner's word in a new session."
     ],
     "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "The two last faults are mended (evidence s36-last-mend-handoff.md) and joined: tree 6b0cf5300fe2fd53ec7b5b09693ee1a4ae86e6af. The whole chain runs on it on the temporary branch, and a fresh reviewer (rv14) checks it. After a PASS of both: records (s36-records-draft.txt), one commit by publish titled \"Phase 9, Stage 36: Before the acceptance\", six checks, stop. Never begin the acceptance."
+    "nextAction": "The final version (tree 53f00bdf846c3fc754cdce7c8500abec4afc2594: the tested tree 6b0cf530 with the records) stands staged in the main checkout. Save READY_TO_PUSH, commit once as \"Phase 9, Stage 36: Before the acceptance\", publish, watch the six checks, stop. Never begin the acceptance."
   },
-  "parent": "94384057f1070e7159d93e52621aa95accea48a8",
-  "event": "heartbeat",
-  "nonce": "a7277838-d8f9-49dd-83fe-43a58ded212d",
-  "recordedAt": "2026-12-28T15:31:22.105Z"
+  "parent": "1932fe53e2ca3f7d94765adf6cec61e8eb6d60d1",
+  "event": "save",
+  "nonce": "13272136-694a-4197-a39c-928c1327449e",
+  "recordedAt": "2026-12-28T15:34:41.113Z"
 }

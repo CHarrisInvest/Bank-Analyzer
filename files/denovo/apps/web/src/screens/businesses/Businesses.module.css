@@ -1,0 +1,847 @@
+.page {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 1480px;
+  align-items: start;
+}
+
+/* The lines of the catalog, each with its owner, its ways in and what the bank has of it. */
+.catalog {
+  table-layout: fixed;
+}
+
+.catalog .name {
+  width: 48%;
+}
+
+.catalog tbody th {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  font-weight: 500;
+  white-space: normal;
+}
+
+.catalog tbody th[scope='rowgroup'] {
+  padding-top: var(--space-5);
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+/* The last row of a family keeps its rule: the next family follows it. */
+.catalog tbody:not(:last-child) tr:last-child > * {
+  border-bottom: 1px solid var(--rule);
+}
+
+/* A service that is part of another line's desk sits under it. */
+.catalog tbody th.part {
+  padding-left: calc(var(--pad-x) * 2.5);
+}
+
+/* The line another screen led to. Its heading takes the focus too. */
+.asked > * {
+  background: var(--selection);
+}
+
+/* On that wash brass and muted ink are both under 4.5:1: what is written there is in ink, and a link keeps its brass line. */
+.asked {
+  --ink-muted: var(--ink);
+}
+
+.asked .link,
+.asked .choose {
+  color: var(--ink);
+  text-decoration-color: var(--brass);
+}
+
+.what {
+  display: block;
+  max-width: 68ch;
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+.link {
+  color: var(--brass);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* A business's name, its owner and where it stands, over its panels. */
+.head {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.head > :last-child {
+  margin-top: var(--space-4);
+}
+
+/* On the ground of the page brass is under 4.5:1 in the light theme: the line under the link carries it. */
+.head .link,
+.links .link {
+  color: var(--ink);
+  text-decoration-color: var(--brass);
+}
+
+.head h2 {
+  font-size: var(--text-page);
+  font-weight: 600;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.column {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.answer {
+  width: 6.5em;
+  font-weight: 500;
+}
+
+@container (max-width: 60em) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The list of lines, and the line chosen in full beside it. */
+.beside {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+/* The ways into a line stand side by side, up to four of them: they need half the page. */
+.beside:has(.ways) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* It keeps its place while the list runs on, and scrolls by itself where it is longer than the window. */
+.chosen {
+  position: sticky;
+  top: 0;
+  min-width: 0;
+  max-height: calc(100dvh - 12rem);
+  overflow: auto;
+}
+
+/* A long title wraps beside the way back to the list, which keeps its place at the right. */
+.chosen > section > header {
+  flex-wrap: nowrap;
+}
+
+.chosen > section > header > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.chosen > section > header > :first-child + div {
+  flex: none;
+}
+
+.finder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-4) var(--space-5);
+  padding: var(--space-4) var(--pad-x) var(--space-5);
+  border-bottom: 1px solid var(--rule);
+}
+
+.count {
+  margin-left: auto;
+  color: var(--ink-muted);
+}
+
+.choose {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brass);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.catalog .open {
+  width: 5.8em;
+}
+
+.block {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.caption {
+  padding: 0 0 var(--space-3);
+  font-weight: 600;
+  text-align: left;
+}
+
+.stops {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.mend {
+  color: var(--ink-muted);
+}
+
+/* The ways side by side: a column for each, its figures one under the other. */
+.ways {
+  table-layout: fixed;
+  /* Room for "$3,200,000" and "September" in each of five columns. */
+  min-width: 32.5em;
+}
+
+.ways :is(th, td):not([colspan]) {
+  padding-inline: var(--space-2);
+}
+
+.ways thead > tr > :first-child {
+  width: 5.4em;
+}
+
+.ways thead th,
+.ways tbody th[scope='row'],
+.ways td.way {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  white-space: normal;
+  vertical-align: top;
+}
+
+.said {
+  display: block;
+}
+
+/* A name with its number, never broken between the two. */
+.whole {
+  white-space: nowrap;
+}
+
+.said + .said {
+  color: var(--ink-muted);
+}
+
+/* What the figures of the rows under it are counted in. */
+.ways tbody .measured {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+.likes {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.likes dt {
+  font-weight: 500;
+}
+
+.likes dd {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.books th {
+  white-space: normal;
+}
+
+/* On a narrow screen, or with large text, the line chosen stands over the list. */
+@container (max-width: 60em) {
+  .beside,
+  .beside:has(.ways) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chosen {
+    position: static;
+    order: -1;
+    max-height: none;
+  }
+}
+
+/* Starting a business: its steps, and the step the player is at. */
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0 0 var(--space-4);
+  border-bottom: 1px solid var(--rule);
+  list-style: none;
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.step:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.step:not(:disabled):hover {
+  color: var(--ink);
+}
+
+.stepCurrent {
+  border-bottom-color: var(--brass);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.stepNumber {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stepBody {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.stepBody > .stepTitle {
+  font-size: var(--text-section);
+  font-weight: 600;
+}
+
+.stepTitle:focus {
+  outline: none;
+}
+
+/* The ways into a line, one to be chosen. */
+.choices {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.choice {
+  display: flex;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+  cursor: pointer;
+}
+
+.choice:not(.choiceClosed):hover {
+  border-color: var(--rule-strong);
+}
+
+.choiceClosed {
+  cursor: default;
+}
+
+.choice input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+  accent-color: var(--brass);
+}
+
+.choice:has(input:focus-visible) {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+.choiceCurrent {
+  border-color: var(--brass);
+  background: var(--selection);
+}
+
+/* Muted ink falls below 4.5:1 on the selection wash in the light theme. */
+.choiceCurrent .choiceBody > span,
+.choiceCurrent .facts dt {
+  color: var(--ink);
+}
+
+.choiceBody {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.choiceTitle {
+  font-weight: 600;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--ink-muted);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+/* The terms, two fields to a row where there is room. */
+.terms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr));
+  gap: var(--space-6) var(--space-7);
+  align-items: start;
+}
+
+.terms > * {
+  min-width: 0;
+}
+
+/* A long choice stays within its column, on a second line if need be. */
+.family [role='combobox'],
+.terms [role='combobox'] {
+  max-width: 100%;
+  height: auto;
+  min-height: var(--control-height);
+  text-align: left;
+  white-space: normal;
+}
+
+.family [role='combobox'] > span:first-child,
+.terms [role='combobox'] > span:first-child {
+  white-space: normal;
+}
+
+.barNote {
+  flex: 1;
+  color: var(--ink-muted);
+}
+
+/* A term that is no longer the one proposed. */
+.changed {
+  display: block;
+  color: var(--ink-muted);
+}
+
+.reach {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* In the narrow panel the figures keep whole, and their labels wrap. */
+.reach .facts {
+  grid-template-columns: minmax(0, 1fr) fit-content(55%);
+  overflow-wrap: normal;
+}
+
+.reach .facts dd {
+  text-align: right;
+}
+
+.reached .reach .facts {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
+.reached .reach .facts dd {
+  text-align: left;
+}
+
+/* Under a panel's own title the heading of the study would say the same twice. */
+.reached .reach > h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.answered > :last-child {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* The orders open to a business: each opens under its own name. */
+.acts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acts > li {
+  border-bottom: 1px solid var(--rule);
+}
+
+.act {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: calc(var(--control-height) + var(--space-4));
+  padding: 0 var(--pad-x);
+  border: 0;
+  background: none;
+  color: var(--brass);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* A chevron, turned where the order is open: the button says so to a screen reader. */
+.act::after {
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 2px;
+  border-right: 1.5px solid currentcolor;
+  border-bottom: 1.5px solid currentcolor;
+  content: '';
+  transform: translateY(-25%) rotate(45deg);
+}
+
+.act[aria-expanded='true']::after {
+  transform: translateY(25%) rotate(-135deg);
+}
+
+.act:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.act:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: -2px;
+}
+
+.actBody {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--pad-x) var(--space-6);
+}
+
+.signedNote {
+  margin: 0;
+  padding: var(--space-4) var(--pad-x);
+  border-bottom: 1px solid var(--rule);
+}
+
+/* Two links under a page, apart from each other. */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-7);
+  margin: 0;
+}
+
+/* The controls of one change for several businesses, side by side where there is room. */
+.change {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr));
+  gap: var(--space-5) var(--space-6);
+  align-items: start;
+}
+
+.change > * {
+  min-width: 0;
+}
+
+.unstated {
+  color: var(--ink-muted);
+}
+
+/* One reason in a cell of a table is no list to look at. */
+.reason ul {
+  padding: 0;
+  list-style: none;
+}
+
+/* A name that keeps to its row in the list of businesses. */
+.whole {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.changing {
+  display: block;
+}
+
+.changing + .changing {
+  margin-top: var(--space-2);
+}
+
+.trend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  white-space: nowrap;
+}
+
+/* The trees of add-ons: a step stands to the right of the one it grows out of, which the column beside it names. */
+.trees .name {
+  width: 36%;
+}
+
+.trees tbody tr > * {
+  vertical-align: top;
+}
+
+.trees tbody th.branch {
+  padding-left: calc(var(--pad-x) + var(--depth, 0) * var(--space-6));
+}
+
+/* Where a step is taken up, one place to a line. */
+.leads {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The agreements with outside companies: the company and what it is for, then short columns. */
+.partners .name {
+  width: 38%;
+}
+
+.partners tbody td {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  vertical-align: top;
+}
+
+.agreed {
+  gap: var(--space-3) var(--space-5);
+}
+
+.partners tbody th {
+  vertical-align: top;
+}
+
+/* The answers to an offer, inside a panel that has its own margins. */
+.answers {
+  border-top: 1px solid var(--rule);
+}
+
+.answers .act,
+.answers .actBody {
+  padding-right: 0;
+  padding-left: 0;
+}
+
+/* Muted ink falls below 4.5:1 on the selection wash in the light theme. */
+.partners .asked .what,
+.partners .asked .unstated {
+  color: var(--ink);
+}
+
+/* Each figure of a part of the company, with how it is reckoned beside it. */
+.reckoned th[scope='row'],
+.reckoned td {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  vertical-align: top;
+}
+
+.reckoned th[scope='row'] {
+  white-space: normal;
+}
+
+.reckoned tbody td.prose {
+  font-weight: 400;
+}
+
+.reckoned .prose > * {
+  display: block;
+  max-width: 78ch;
+}
+
+.reckoned .what {
+  overflow-wrap: anywhere;
+}
+
+/* It takes the focus so that a reader is brought here; the panel in it shows where that is. */
+.told {
+  scroll-margin-block: var(--space-4);
+}
+
+.told:focus {
+  outline: none;
+}
+
+/* What to know of a table's rows, one thing to a line. */
+.notes {
+  margin: 0;
+  list-style: none;
+  color: var(--ink-muted);
+}
+
+.notes > li {
+  max-width: 100ch;
+}
+
+/* The lines and how each does: its name with a sentence, then figures. */
+.health {
+  min-width: 60em;
+}
+
+.health .name {
+  width: 27%;
+}
+
+/* Words in place of a figure may take a second line. */
+.health.health td.wordy {
+  white-space: normal;
+}
+
+/* Its edges are the panel's, and words beside a figure stand clear of it. */
+.health.health.health tr > :first-child {
+  padding-left: var(--pad-x);
+}
+
+.health.health.health tr > :last-child {
+  padding-right: var(--pad-x);
+}
+
+.health.health.health tr > .aside {
+  padding-left: var(--space-6);
+}
+
+/* The name stays as the rest is scrolled under it, and keeps the wash of the line chosen. */
+.health.health.health .asked > th:first-child {
+  background: var(--selection);
+}
+
+.health .counted {
+  width: 26%;
+}
+
+.health .toGo {
+  width: 13%;
+}
+
+.health tfoot > tr > *,
+.partners tfoot > tr > * {
+  text-align: right;
+}
+
+.partners tfoot > tr > th,
+.partners tfoot > tr > td.words,
+.health tfoot > tr > td.words {
+  text-align: left;
+}
+
+.reading > p {
+  max-width: 75ch;
+}
+
+/* The caption of a table that has a panel to itself. */
+.inset {
+  padding: var(--space-4) var(--pad-x) var(--space-3);
+}
+
+.distance {
+  border-top: 1px solid var(--rule);
+}
+
+.sum {
+  white-space: nowrap;
+}
+
+/* A family's tables keep to the edge of their panel, as its words do, however closely their columns stand. */
+.family [data-ledger] table tr > :first-child,
+.family caption {
+  padding-left: var(--pad-x);
+}
+.family [data-ledger] table tr > :last-child {
+  padding-right: var(--pad-x);
+}
+
+/* What the control in focus does, set over the form it belongs to. */
+.explained {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-left: 2px solid var(--rule-strong);
+}
+.explained [data-sub] {
+  font-weight: 600;
+}
+.explained p {
+  max-width: 78ch;
+}
+
+/* What the section says of itself: over its page the first time, and by the button beside its tabs. */
+.introduction {
+  max-width: 1480px;
+  margin-bottom: var(--space-6);
+}
+
+.introduction p {
+  max-width: 90ch;
+}
+
+.ask {
+  flex: none;
+  margin: 0 0 var(--space-3) auto;
+}
+
+.questions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
+  gap: var(--space-5) var(--space-6);
+}
+
+.questions dt {
+  font-weight: 600;
+}
+
+.questions dd {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+}
+
+/* With large text the columns beside the names want room for "department" and "management". */
+@container (max-width: 36em) {
+  .catalog .name {
+    width: 40%;
+  }
+}
+
+/* Where the reader's own colors stand washes are gone: a line says what is chosen. */
+@media (forced-colors: active) {
+  .step:not(.stepCurrent) {
+    border-bottom-color: Canvas;
+  }
+
+  .asked,
+  .choiceCurrent {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
