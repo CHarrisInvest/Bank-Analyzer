@@ -1,9 +1,9 @@
 diff --git a/denovo/apps/web/e2e/just-signed.spec.ts b/denovo/apps/web/e2e/just-signed.spec.ts
 new file mode 100644
-index 00000000..6ce75d00
+index 00000000..e4266d20
 --- /dev/null
 +++ b/denovo/apps/web/e2e/just-signed.spec.ts
-@@ -0,0 +1,203 @@
+@@ -0,0 +1,202 @@
 +import { expect, test, type Page } from '@playwright/test';
 +import { poolsUi } from '@denovo/config';
 +import { goToBusiness, openBusinesses } from './business-saves';
@@ -183,10 +183,9 @@ index 00000000..6ce75d00
 +  await expect.poll(() => waiting(page, 'businesses')).toBeGreaterThan(0);
 +  await expect(signedAt).toHaveCount(0);
 +  await page.getByRole('list', { name: 'Steps' }).getByRole('button', { name: /Terms$/ }).press('Enter');
-+  const field = page.getByRole('main').getByRole('textbox').first(), was = await field.inputValue();
-+  await field.fill(String(Number(was.replaceAll(',', '')) + 1));
++  const field = page.getByRole('main').getByRole('textbox').first();
++  await field.fill(String(Number((await field.inputValue()).replaceAll(',', '')) + 1));
 +  await asks(page, 'Sign the proposal');
-+  await field.fill(was);
 +  await page.getByRole('button', { name: 'Go back to the terms proposed' }).press('Enter');
 +  await catalog.press('Enter');
 +  await expect(leaving).toHaveCount(0);
@@ -261,7 +260,7 @@ index f13fbfa3..5c31d024 100644
              });
            }}
 diff --git a/denovo/apps/web/src/screens/businesses/StartBusiness.tsx b/denovo/apps/web/src/screens/businesses/StartBusiness.tsx
-index 8536a7e5..4869c18d 100644
+index 8536a7e5..c3afc6a9 100644
 --- a/denovo/apps/web/src/screens/businesses/StartBusiness.tsx
 +++ b/denovo/apps/web/src/screens/businesses/StartBusiness.tsx
 @@ -25,6 +25,7 @@ import { boardText, firstCapital, isCompany, laneText, payerOf, reachedText, rea
@@ -272,14 +271,14 @@ index 8536a7e5..4869c18d 100644
  import { catalogLink, catalogPath, dollars, hasText, isPurchase, lineName, pageLink, reviewName, stageOf, type Business, type BusinessesView, type Line } from './words';
  
  const { routes } = businessesUi;
-@@ -408,6 +409,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
-   const way = line.ways.some((one) => one.mode === picked && one.open) ? picked : (line.ways.find((one) => one.open && !one.proposal)?.mode ?? line.ways.find((one) => one.open)?.mode ?? null);
-   const [topic, setTopic] = useState<LaunchField | 'businessLaunch' | 'businessRoute' | 'businessCapital'>('businessLaunch');
-   const [busy, setBusy] = useState(false);
-+  const drawn = JSON.stringify([picked, drafts, money]), { settled, settle } = useSettled(drawn);
- 
+@@ -412,6 +413,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
    const answer = useView(async (engine) => (way ? { way, proposal: await engine.launchProposal(id, way) } : null), [id, way]);
    const proposal = answer?.way === way ? (answer?.proposal ?? null) : null;
+   const changes = (way && drafts[way]) ?? NOTHING;
++  const drawn = JSON.stringify([picked, changes, money]), { settled, settle } = useSettled(drawn);
+   const draft = useMemo(() => (proposal ? drawUp(proposal.terms, changes, now.period) : null), [proposal, changes, now.period]);
+   const held = draft ? termsHold(draft.terms) : true;
+   // Whatever form drew them up, terms better than the usual are not signed.
 @@ -441,14 +443,16 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
      setBusy(true);
      const result = await submit({ business: { action: 'launch', id: view.next, month: now.period, terms: sound } }, revision);
@@ -329,3 +328,47 @@ index 15b7f969..9e5135b3 100644
 +    },
 +  };
 +}
+diff --git a/denovo/apps/web/test/change-reasons.test.ts b/denovo/apps/web/test/change-reasons.test.ts
+index a10e31a3..ddf0e904 100644
+--- a/denovo/apps/web/test/change-reasons.test.ts
++++ b/denovo/apps/web/test/change-reasons.test.ts
+@@ -1,5 +1,5 @@
+ import { feesConfig } from '@denovo/config';
+-import type { ChangeEntry, ChangeReason } from '@denovo/sim';
++import { fundingCalls, fundingReason, type ChangeEntry, type ChangeReason, type FundingSignals } from '@denovo/sim';
+ import { describe, expect, it } from 'vitest';
+ import { changeLine, rateRuleReason } from '../src/labels';
+ 
+@@ -59,6 +59,32 @@ describe('the reason for a change', () => {
+     expect(why('bankGrown', { value: 50_010_000_000, limit: 50_000_000_000 })).toBe('The bank’s assets, in dollars of its opening, have reached the $500M the house names for it.');
+     expect(why('bankGrown', { value: 52_000_000_000, limit: 50_000_000_000 })).toBe('The bank’s assets, $520M in dollars of its opening, are past the $500M the house names for it.');
+   });
++  it('says of liquid assets over the limit what the certificates that come due would take from them, and of those under it where they stand', () => {
++    const rule = { joinHomeLoanBank: true, useNetwork: true, bidForPublicFunds: false }, plan = { order: [{ step: 'brokered' as const, use: true }], brokeredMonths: 12, lot: 100_000 };
++    const quiet: FundingSignals = { liquidityRatio: 0.6, liquidityFloor: 0.46, liquidShort: 0, liquidShortOnceDue: 0, survivalDays: 360, survivalLimit: 90, survivalShort: 0, concentration: 0.1, concentrationLimit: 0.25, borrowedOvernight: 0, member: true, lenderOpen: true, networkOpen: true, inNetwork: false, advanceRoom: 0, certificateRoom: 1e12 };
++    /** What the change list says of the rule's own call, for a bank of $100M with these liquid assets and certificates due next month, in cents. */
++    const line = (liquid: number, due: number, floor = 0.46) => {
++      const assets = 10_000_000_000, short = (of: number, has: number) => Math.max(0, Math.ceil(floor * of - has));
++      const signals = { ...quiet, liquidityFloor: floor, liquidityRatio: liquid / assets, liquidShort: short(assets, liquid), liquidShortOnceDue: short(assets - due, liquid - due) }, reason = fundingReason(fundingCalls(rule, signals, plan).why, signals);
++      return reason && why(reason.code, reason);
++    };
++    const once = 'Liquid assets would fall under the 46% the board asks for once the brokered certificates that come due are paid.';
++    // $46.3M of $100M; with $2M of certificates paid, $44.3M of $98M: 45.2%.
++    expect(line(4_630_000_000, 200_000_000)).toBe(once);
++    // A cent over the limit is over it, and stands at 46% as it is rounded; the limit itself is not under it.
++    expect(line(4_600_000_001, 200_000_000)).toBe(once);
++    expect(line(4_600_000_000, 200_000_000)).toBe(once);
++    expect(line(5_300_000_000, 200_000_000, 0.5275)).toBe('Liquid assets would fall under the 52.75% the board asks for once the brokered certificates that come due are paid.');
++    // Under it already, it is told as it stands, whatever comes due; and with room left once they are paid, the rule does nothing.
++    expect(line(4_570_000_000, 200_000_000)).toBe('Liquid assets are 45.7% of assets, under the 46% the board asks for.');
++    expect(line(4_599_000_000, 0)).toBe('Liquid assets are 45.99% of assets, under the 46% the board asks for.');
++    expect(line(4_900_000_000, 200_000_000)).toBeNull();
++    // The days and the depositors are acted on only where they stand outside.
++    for (const signals of [{ ...quiet, survivalDays: 89, survivalShort: 1 }, { ...quiet, concentration: 0.2501 }]) {
++      const reason = fundingReason(fundingCalls(rule, signals, plan).why, signals);
++      expect(reason && why(reason.code, reason)).toMatch(/^The bank would last 89 days .*, short of the 90 |^25\.01% of deposits .*, over the 25% /);
++    }
++  });
+   it('tells what was owed overnight in dollars: the engine reports it in cents', () => {
+     expect(why('borrowedOvernight', { value: 200_000_000 })).toBe('The bank owed $2.00M overnight: a member of the Home Loan Bank has another lender to turn to.');
+   });
