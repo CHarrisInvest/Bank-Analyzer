@@ -1,0 +1,27 @@
+# Recheck of piece 3 B after round 1, copy rv10: FAIL. Three blocking findings, all older than the round, each a line or two
+Scripts, outputs, pictures in `s36/rv10` (`run.sh SCRIPT OUT args`, `t/`; browser spec `specs-mine/zz-rv.spec.ts`). The copy is as it was (tree d01ca82b).
+## rv7's findings
+| | | How known |
+|---|---|---|
+| B1 `unmeasured` | GONE | Home of `corporateSave('national')` in the browser; random game 3 (premier). It is written only with no price and no earlier filing (`access.ts:30, 222`), so the sentence is true |
+| B2 long tail in a field | GONE | `cover.denovo` in the browser: 136.63 on Manual, after Apply with another field, after the month; retyped (136.63, 136.630) no draft; blank refused; 136.64 a draft; Discard returns |
+| B3 $0.00 better | GONE | Same game, month 19: "about what was forecast". Each side of every threshold of the round tried, negative and none (`edge.mts`): right. The like of it: STILL THERE, B2 below |
+| nb 1, 2, 3, 4, 5, 8 | GONE | Betas and lives of three decimals stay, a month on too; a mix of two decimals has its line; placement 33.35 in the browser; the chart's note by reading; budget by the builder's test; −0.00 by `edge.mts` |
+| nb 6, 7 | left | As the handoff says; the reasons hold |
+## BLOCKING
+1. **The change list says "6.666666666666667 years".** `labels.ts:1104` (`String(value) years`). The house's life of household savings is 6.67 years by its own reckoning, so the first change of it by hand shows this under From. *Show*: `partnered`, Treasury > Interest-rate risk, Manual, household savings 5, Set, Continue, Changes (`life.png`). *Why*: ordinary play, the same fault as rv7's B2, in the row whose field the round mended. Older (Phase 5). *Way out*: write it as the field does (`asReckoned`).
+2. **Reasons that contradict their own figures.** `labels.ts` `reasonText`, 852 to 938: "Satisfaction stands at 55, under the floor of 55" (54.95; my game 1, month 31); "Loans are 60% of deposits and capital, below the band of 60% to 85%" (6 of 1,072 in six games of the default style); "A new loan returned 6.0%, under the floor of 6%" (1 of 43). `eq.mts`, `mine.mts`. By reading, the same in 884, 891 to 904, 920, 922, 924, 938. *Why*: fix5 asked for every sentence of a difference; the alert beside it (`feesAtRisk`) was mended and this list not. Older. *Way out*: one helper that adds a decimal, or says "just under", where both show the same.
+3. **Marketing taken back by hand shows what is then not in force** (asked, item 3: yes, play reaches it, in two forms). (a) A county named by hand, then a department head for a month, then Manual: the page lists the county with Remove; Set marketing, and it is gone (`focus.png`). (b) Not told by the builder: Advanced with lines, then Policy or a department head, then Manual: the page shows Advanced, the budget line by line; Set, and Simple is in force with the bank's budget of $140K a year in place of the player's lines (`advanced.png`). To press Advanced before Set does nothing, since it equals the old setting. The engine starts from what was in force (`decisions/marketing.ts:235, 238`); the screen reads the player's old (`Overview.tsx:66, 67, 80, 86`). Since 2026-12-12 (Phase 7); the round mended budget and emphasis in the same object and left these. *A mend touches* `Overview.tsx` alone: send both as shown when taken back, as the budget now is; or show Simple and no county, which 26 §1 asks. While delegated the panel also lists a county that is not reached.
+## NON-BLOCKING
+1. Lines whose two figures are the same: "Savings rate 0.40% → 0.40%", 136 in three plain games of 60 months (`same.mts`). The change is real and its effect is told beside it. Older.
+2. "It writes new policies at usual rates. It takes on nobody: your bound lets it write nothing." (insurer, change list, 6 times). The second sentence takes back the first. Older.
+3. "…for the state license, …, and for the state license": a broker-dealer's papers name it twice. Two licenses, one name. Older.
+4. A fee preset is told "low", "medium", "none" with a small letter. Older.
+5. Errors no test caught: the estate at under 50 cents, the bonds' share on the insurer's page and in the engine's "Puts" text to two decimals, the chart's note. All right as they stand.
+6. Typed 0.3333333 for a beta: in force so, shown 0.33, 33.33% in the change list. The builder's choice, told.
+## Play and tests
+- My games (`mine.mts`): 3 groups of 5 to 8 lines, 60 months each from month 14, storms on, random corporate orders, settings and modes; Home, change list, Corporate's tables, every business's answers read by me, not quite all. No raw code, no number for a name; what I met is above. "$0 of its own" and a dividend "to $0" are true.
+- 16 deliberate errors: 9 caught, 4 missed (nb 5), 1 (the appointment told ahead to a tenth) missed by the unit tests and held by `insurer.spec` by reading, 2 with no answer (the tests I named ran past 100 s: the drawn commitments, a partner's rate; no test names either sentence).
+- Changed tests: `insurer.test`, `insurer.spec` stricter; `looks.ts` still tells a table out of reach after two seconds. Run and passing: six Vitest files (149), `percent-fields`, `insurer`, `corporate-words`, `looks` for bankers.
+## Not run
+Whole suite, types, lint, pins, hashes, `looks` whole, `visual`, `journeys`, light theme, supplied data; the partner's and loan sales' sentences on their screens (by reading); set-all with a tail in force (by reading: the same draft).
