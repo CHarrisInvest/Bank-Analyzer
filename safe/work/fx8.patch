@@ -803,10 +803,10 @@ index 619536c5..072d7767 100644
  
 diff --git a/denovo/packages/sim/test/one-term.test.ts b/denovo/packages/sim/test/one-term.test.ts
 new file mode 100644
-index 00000000..8d4d2c83
+index 00000000..621e7c70
 --- /dev/null
 +++ b/denovo/packages/sim/test/one-term.test.ts
-@@ -0,0 +1,213 @@
+@@ -0,0 +1,214 @@
 +import {describe,expect,it} from 'vitest';
 +import {need} from '../bin/company-lines';
 +import * as brokers from '../bin/brokerage';
@@ -979,7 +979,8 @@ index 00000000..8d4d2c83
 +   expect([titleLast(x).price,titleLast(x).seats,titleDesk(x).policy]).toEqual(['standard',1,{mode:'policy',review:true,price:'discount',closers:3,share:1}]);
 +   b.sign(x,hand);b.play(x);expect(titleDesk(x).policy).toEqual({mode:'manual',review:true,price:'standard',closers:1,share:1});
 +   expect(titleLast(x)).toMatchObject({price:'standard',own:{price:'discount',closers:3}});expect(said(x)).toEqual(['Kept by hand: price standard, closers 1']);
-+   b.engine.load(b.engine.save(x));b.sign(x,rule);b.play(x,3);b.engine.load(b.engine.save(x));
++   // Told in that month alone.
++   b.play(x);expect(said(x)).toEqual([]);expect(titleLast(x).own).toEqual({price:'discount',closers:3});b.engine.load(b.engine.save(x));b.sign(x,rule);b.play(x,3);b.engine.load(b.engine.save(x));
 +  }
 + });
 + it.each([['price','premium'],['price','standard'],['closers',2],['share',.5]] as const)('%s alone is signed (%s), whenever it is',(term,figure)=>{
