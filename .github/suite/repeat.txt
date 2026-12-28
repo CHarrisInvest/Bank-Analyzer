@@ -1,0 +1,1 @@
+pnpm e2e e2e/trust-wealth.spec.ts e2e/performance.spec.ts -g "closes the trust department and hands|the parts add up to the income statement" --repeat-each=40 --retries=0 --reporter=list,json

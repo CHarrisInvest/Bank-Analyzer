@@ -1,0 +1,20 @@
+panel	pnpm sim:calibrate --layer failures --markets --seeds 30 --years 20 --earnings --detail
+strategies	pnpm sim:calibrate --layer operations --markets --strategies
+volume	pnpm --filter @denovo/sim exec tsx bin/deposit-volume.ts
+pairs	pnpm --filter @denovo/sim exec tsx bin/credit-pairs.ts
+profit	pnpm --filter @denovo/sim exec tsx bin/profitability.ts
+group	pnpm sim:run --group-example
+hist1	node --expose-gc --import tsx packages/sim/bin/history-profile.ts
+hist2	node --expose-gc --import tsx packages/sim/bin/history-profile.ts --bhc
+hist3	node --expose-gc --import tsx packages/sim/bin/history-profile.ts --bhc --distributions --ratings --instruments --common
+hist4	node --expose-gc --import tsx packages/sim/bin/history-profile.ts --public --programs
+part0	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=0 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+part1	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=3 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+part2	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=6 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+part3	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=9 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+part4	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=12 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+part5	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=15 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+part6	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=18 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+part7	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=21 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+part8	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=24 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+part9	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=27 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
