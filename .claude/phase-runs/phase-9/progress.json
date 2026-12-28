@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1454,
+  "sequence": 1455,
   "lock": {
     "id": "ad86fbe3b4cae2a8c5beb094f23bbf0dea002f11b252d725bc5ca61954c7ab89",
     "started": "2026-12-28T14:40:55.727Z",
-    "heartbeat": "2026-12-28T15:06:59.292Z"
+    "heartbeat": "2026-12-28T15:17:47.896Z"
   },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
@@ -8455,6 +8455,20 @@
       "sha256": "eda0b8f29b7e1f716c5f45f5b9a47c25455a8cd5ef0c4b4fce56ccb72e5eb3fa"
     },
     {
+      "path": "s36-last-mend-brief.md",
+      "mode": "100644",
+      "blob": "cca4c1ba395d7689fd7e276a17bc88055eaf1211",
+      "bytes": 2667,
+      "sha256": "5d4dfafd2867ea681f3ab13ffa50574d31b916b64f54be8e31cc39ef1f774f04"
+    },
+    {
+      "path": "s36-last-mend-handoff.md",
+      "mode": "100644",
+      "blob": "b52888bfecdab0b3e02d41e51d32848e1c9f7eb8",
+      "bytes": 3277,
+      "sha256": "43d8e72f06d5fc8d7168a76e172d2d76f268033e9adbbcbd7d8966c2731a7c42"
+    },
+    {
       "path": "s36-p1-again-handoff.md",
       "mode": "100644",
       "blob": "96abcc0e361bbabab446cbeec4bacf3403817322",
@@ -8791,10 +8805,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "THE OWNER APPROVED (2026-12-28, \"Proceed as recommended\"): mend the two rare older faults (labels.ts outsideLiquidityLimit; the false warning of Continue after an order is signed in MonthOrder.tsx) with one fresh builder in a copy of tree 704dc5b390e979653c9e8969fb0f2ce8db394342 (commit 8ef24875 of the temporary branch, without .github/suite and the suite workflow) and one fresh reviewer. Then join, the whole chain, records (s36-records-draft.txt), one commit by publish titled \"Phase 9, Stage 36: Before the acceptance\", six checks, stop. Never begin the acceptance."
+    "nextAction": "The two last faults are mended (evidence s36-last-mend-handoff.md) and joined: tree 6b0cf5300fe2fd53ec7b5b09693ee1a4ae86e6af. The whole chain runs on it on the temporary branch, and a fresh reviewer (rv14) checks it. After a PASS of both: records (s36-records-draft.txt), one commit by publish titled \"Phase 9, Stage 36: Before the acceptance\", six checks, stop. Never begin the acceptance."
   },
-  "parent": "c542e35f32d428476481c657b35c6b608a0a73be",
-  "event": "heartbeat",
-  "nonce": "48413c68-0689-4280-83a5-f3c1709be7f0",
-  "recordedAt": "2026-12-28T15:06:59.292Z"
+  "parent": "d4e0dee935738506a503823c756c5332aac43c15",
+  "event": "save",
+  "nonce": "bcc4da2e-b4c3-4789-b206-de8e91f12e39",
+  "recordedAt": "2026-12-28T15:17:47.896Z"
 }
