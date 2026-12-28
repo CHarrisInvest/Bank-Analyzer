@@ -27,7 +27,7 @@ index 682d96ed..b3ac6fdb 100644
    /** What came to need the player's answer in the last month of the run, where that stop was chosen. */
    readonly answers: readonly Waiting[];
 diff --git a/denovo/apps/web/src/engine/host.ts b/denovo/apps/web/src/engine/host.ts
-index 5b0b9ea9..ac15055d 100644
+index 5b0b9ea9..aedad504 100644
 --- a/denovo/apps/web/src/engine/host.ts
 +++ b/denovo/apps/web/src/engine/host.ts
 @@ -1,5 +1,5 @@
@@ -37,16 +37,16 @@ index 5b0b9ea9..ac15055d 100644
  /**
   * The engine behind `EngineApi`: holds the game and answers the UI. It runs in a worker in the
   * app and directly in tests.
-@@ -350,7 +350,7 @@ export function createHost(options: HostOptions): EngineApi & {
-       }
+@@ -351,6 +351,8 @@ export function createHost(options: HostOptions): EngineApi & {
        const cents = 100;
        const point = (s: MonthSummary): RecapPoint => ({ totalAssets: s.totalAssets / cents, loans: s.loans / cents, deposits: s.deposits / cents, equity: s.equity / cents, leverageRatio: s.leverageRatio });
--      const come = recap.turns.at(-1)?.answers ?? [];
-+      const come = recap.turns.at(-1)?.answers ?? [], view = current.businesses.cases.length > 0 ? engine.businesses(current) : null;
+       const come = recap.turns.at(-1)?.answers ?? [];
++      let seen: ReturnType<typeof engine.businesses> | null = null;
++      const view = () => (seen ??= engine.businesses(current));
        const result: RecapView = {
          months: recap.turns.length,
          from: monthOf(first),
-@@ -359,7 +359,7 @@ export function createHost(options: HostOptions): EngineApi & {
+@@ -359,7 +361,7 @@ export function createHost(options: HostOptions): EngineApi & {
          netIncome: recap.turns.reduce((total, turn) => total + turn.summary.netIncome, 0) / cents,
          start: recap.start ? point(recap.start) : null,
          end: point(recap.end),
@@ -56,7 +56,7 @@ index 5b0b9ea9..ac15055d 100644
          answers: come.length > 0 ? waiting(current).filter((one) => come.includes(answerKey(one))) : [],
        };
 diff --git a/denovo/apps/web/src/home-words.ts b/denovo/apps/web/src/home-words.ts
-index 50419922..3fc88777 100644
+index 50419922..e03681f5 100644
 --- a/denovo/apps/web/src/home-words.ts
 +++ b/denovo/apps/web/src/home-words.ts
 @@ -65,8 +65,8 @@ export function waitingOf(view: BusinessesView, owing?: Owing): { readonly answe
@@ -74,13 +74,14 @@ index 50419922..3fc88777 100644
    /** The page of the business where the answer is given. */
    readonly link: { readonly to: string; readonly name: string } | null;
  }
-+/** The business a piece of news is of, by its number. */
-+const aboutOf = (alert: NamedAlert): number | undefined => { const id = alert.kind === 'organization' ? /^[A-Za-z_]+ #(\d+) /.exec(alert.policy ?? '')?.[1] : undefined; return id === undefined ? undefined : Number(id); };
- /** The news of a service that stopped with its business names the one it waits for; where that never comes back to it, it says so. */
+-/** The news of a service that stopped with its business names the one it waits for; where that never comes back to it, it says so. */
 -function saidOf(alert: NamedAlert, c: BusinessesView['cases'][number] | undefined): string {
 -  const says = alertText(alert), closed = c && leftAs(c) ? c.standing.bars.find((bar) => lineClosed(bar) !== null) : undefined, needs = /Requires active \w+/.exec(alert.policy ?? '')?.[0];
-+export function saidOf(alert: NamedAlert, view: BusinessesView | null): string {
-+  const says = alertText(alert), c = view?.cases.find((one) => one.id === aboutOf(alert)), closed = c && leftAs(c) ? c.standing.bars.find((bar) => lineClosed(bar) !== null) : undefined, needs = /Requires active \w+/.exec(alert.policy ?? '')?.[0];
++/** The business a piece of news is of, by its number. */
++const aboutOf = (alert: NamedAlert): number | undefined => { const id = alert.kind === 'organization' ? /^[A-Za-z_]+ #(\d+) /.exec(alert.policy ?? '')?.[1] : undefined; return id === undefined ? undefined : Number(id); };
++/** The news of a service that stopped with its business names the one it waits for; where that never comes back to it, it says so. The view is asked for only where the news names one. */
++export function saidOf(alert: NamedAlert, view: () => BusinessesView | null): string {
++  const says = alertText(alert), needs = /Requires active \w+/.exec(alert.policy ?? '')?.[0], c = needs ? view()?.cases.find((one) => one.id === aboutOf(alert)) : undefined, closed = c && leftAs(c) ? c.standing.bars.find((bar) => lineClosed(bar) !== null) : undefined;
    return closed && needs ? says.replace(barText(needs), barText(closed)) : says;
  }
  const ORDER: readonly AlertKindOfNews[] = ['serious', 'answer', 'notice', 'news'];
@@ -92,7 +93,7 @@ index 50419922..3fc88777 100644
 +      const id = aboutOf(alert), waiting = id === undefined ? undefined : waits.get(id);
        const kind = alert.severity === 'red' ? 'serious' : waiting ? 'answer' : alert.kind === 'organization' && tell(alert.policy ?? '').about !== null ? 'news' : 'notice';
 -      return { kind, says: saidOf(alert, view?.cases.find((one) => one.id === Number(id))), link: waiting ? { to: waiting.link, name: waiting.name } : null };
-+      return { kind, says: saidOf(alert, view), link: waiting ? { to: waiting.link, name: waiting.name } : null };
++      return { kind, says: saidOf(alert, () => view), link: waiting ? { to: waiting.link, name: waiting.name } : null };
      })
      .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
  }
