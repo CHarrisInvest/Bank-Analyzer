@@ -12,7 +12,8 @@
     "Owner, 27 December 2026 ('proceed as recommended'): open items 139, 122 and 147 join the piece of 9.35.10 (item 123), and 142, 140 in part, 145 and 149 join item 141, before Stage 36's acceptance.",
     "Owner, 27 December 2026 ('Can you fix/implement those items before stage 36 now? Then after I'll start stage 36 in a new session'): both pieces are built in the session that closed Stage 35. They are recorded as the first part of Stage 36; its acceptance (units A to F) is begun by the owner in a new session.",
     "Owner, 27 December 2026 (\"Handle the discovered items as part of this stage if appropriate. I'd like to address any potential older issues if possible before going too much further.\"): piece 3 is added, rows 21 to 30 of s36-checklist-3.md, chosen by the coordinator; what is left and why stands there.",
-    "Owner, 27 December 2026 (\"Proceed as recommended\"): the last money of a company that has wound down goes up to its owner also while the owner is restricted or the bank short of capital (item 121, first half; changes 9.34.80). Row 31 of the checklist."
+    "Owner, 27 December 2026 (\"Proceed as recommended\"): the last money of a company that has wound down goes up to its owner also while the owner is restricted or the bank short of capital (item 121, first half; changes 9.34.80). Row 31 of the checklist.",
+    "2026-12-28: the owner approved a last small correction of the two rare older faults, checked by a fresh reviewer, before the final chain and the commit."
   ],
   "assumptions": [],
   "reviewFindings": [
@@ -46,5 +47,5 @@
   "localGatesPass": false,
   "ciRun": null,
   "ciCheck": null,
-  "nextAction": "WAITING FOR THE OWNER: one last small mend of two rare older faults (liquid assets sentence in labels.ts outsideLiquidityLimit; false warning of Continue in MonthOrder.tsx right after an order is signed), or finish without. The whole joined version is tree 704dc5b390e979653c9e8969fb0f2ce8db394342, in commit 8ef24875 of the temporary branch claude/funny-einstein-vbkfg4 (take out .github/suite and the suite workflow). W13 done, records drafted in evidence (s36-draft-*, s36-records-draft.txt). Then: whole chain, records, one commit by publish titled \"Phase 9, Stage 36: Before the acceptance\", six checks, stop. Never begin the acceptance."
+  "nextAction": "THE OWNER APPROVED (2026-12-28, \"Proceed as recommended\"): mend the two rare older faults (labels.ts outsideLiquidityLimit; the false warning of Continue after an order is signed in MonthOrder.tsx) with one fresh builder in a copy of tree 704dc5b390e979653c9e8969fb0f2ce8db394342 (commit 8ef24875 of the temporary branch, without .github/suite and the suite workflow) and one fresh reviewer. Then join, the whole chain, records (s36-records-draft.txt), one commit by publish titled \"Phase 9, Stage 36: Before the acceptance\", six checks, stop. Never begin the acceptance."
 }
