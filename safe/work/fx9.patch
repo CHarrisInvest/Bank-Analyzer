@@ -1,0 +1,331 @@
+diff --git a/denovo/apps/web/e2e/just-signed.spec.ts b/denovo/apps/web/e2e/just-signed.spec.ts
+new file mode 100644
+index 00000000..6ce75d00
+--- /dev/null
++++ b/denovo/apps/web/e2e/just-signed.spec.ts
+@@ -0,0 +1,203 @@
++import { expect, test, type Page } from '@playwright/test';
++import { poolsUi } from '@denovo/config';
++import { goToBusiness, openBusinesses } from './business-saves';
++import { holdBack, letThrough, waiting, wired } from './wire';
++
++/** The moment after an order is signed: the engine has it and the page is still drawn from the answer before. What was signed is no change left unsigned, and Continue plays on; what is changed then is one, and is asked about. The engine's next answer is held back, so that the moment lasts. */
++const words = poolsUi, banner = (page: Page) => page.getByRole('banner'), form = (page: Page) => page.getByRole('region', { name: /^Its order for / }).first();
++const said = (page: Page) => form(page).getByRole('status').filter({ hasText: /^Signed for / }), held = (page: Page) => page.getByRole('dialog', { name: 'Changes on this screen are not in force' });
++const hand = (page: Page) => form(page).getByRole('button', { name: words.orders.poolHandover.apply }), discard = (page: Page) => form(page).getByRole('button', { name: 'Discard changes' });
++const forward = (page: Page) => page.getByRole('button', { name: 'Continue', exact: true });
++const month = (page: Page) => banner(page).getByText(/^[A-Z][a-z]+ 20\d\d$/).first();
++/** Continue plays the month: nothing is asked. */
++async function plays(page: Page) {
++  const was = (await month(page).textContent()) ?? '';
++  await forward(page).click();
++  await expect(month(page)).not.toHaveText(was);
++  await expect(held(page)).toHaveCount(0);
++}
++/** Continue asks first, and the month stays. */
++async function asks(page: Page, apply: string) {
++  const was = (await month(page).textContent()) ?? '';
++  await forward(page).click();
++  await expect(held(page)).toContainText(`Select ${apply} to put them in force.`);
++  await held(page).getByRole('button', { name: 'Go back to the changes' }).click();
++  await expect(held(page)).toHaveCount(0);
++  await expect(month(page)).toHaveText(was);
++}
++/** Everything held back comes in, in its order, and whatever comes after it. */
++async function release(page: Page) {
++  await holdBack(page);
++  await page.evaluate(() => { setInterval(() => { while (window.wire.held.length > 0) window.wire.held.shift()?.deliver(); }, 10); });
++}
++async function company(page: Page, at: number): Promise<string> {
++  await form(page).getByRole('combobox', { name: 'Company' }).click();
++  const one = page.getByRole('option').nth(at), name = await one.innerText();
++  await one.click();
++  await expect(page.getByRole('option')).toHaveCount(0);
++  return name;
++}
++/** Loans sold in an issue, by a business that winds down: its form draws up the handing over of its collecting by itself, and nothing else is open. */
++async function winding(page: Page) {
++  await wired(page);
++  const game = await openBusinesses(page, 'lessor');
++  await goToBusiness(page, game, 'securitization');
++  await form(page).getByRole('button', { name: 'Choose all that may go in' }).press('Enter');
++  await form(page).getByRole('button', { name: words.orders.issue.apply }).press('Enter');
++  await expect(page.locator(':focus')).toHaveText(/^Signed for /);
++  await plays(page);
++  await page.getByRole('button', { name: 'Close it', exact: true }).press('Enter');
++  await page.getByRole('button', { name: /^Order the closing in / }).press('Enter');
++  await expect(page.locator(':focus')).toHaveText(/^Signed for /);
++  await plays(page);
++  await expect(hand(page)).toBeEnabled();
++}
++const served = (page: Page) => page.getByRole('region', { name: 'Its agreement and room' });
++
++test.setTimeout(120_000);
++
++test('an order just signed is no change left unsigned: Continue plays on, whatever the form draws up by itself', async ({ page }) => {
++  await winding(page);
++  const { apply } = words.orders.poolHandover;
++  // Unsigned, it is asked about.
++  await asks(page, apply);
++  await holdBack(page, 'familyView');
++  await hand(page).press('Enter');
++  await expect(page.locator(':focus')).toHaveText(/^Signed for .*: Hand over the collecting\./);
++  await expect(form(page)).toContainText('No changes to apply.');
++  await expect(hand(page)).toBeDisabled();
++  await plays(page);
++  await release(page);
++  await expect(served(page)).toContainText('Loan servicer 1');
++  await expect(hand(page)).toHaveCount(0);
++  await plays(page);
++});
++
++test('what is changed once an order is signed is asked about: discarded, refused, and drawn up again after a withdrawal', async ({ page }) => {
++  await winding(page);
++  const { apply } = words.orders.poolHandover;
++  await holdBack(page, 'familyView');
++  await hand(page).press('Enter');
++  await expect(said(page)).toBeVisible();
++  await company(page, 1);
++  await expect(form(page)).toContainText(`Not yet in force. Select ${apply}`);
++  await asks(page, apply);
++  // The engine has an order for the month and takes no other: what it refused is still a change.
++  await hand(page).press('Enter');
++  await expect(page.getByRole('dialog')).toContainText('The change was not accepted.');
++  await page.keyboard.press('Escape');
++  await expect(page.getByRole('dialog')).toHaveCount(0);
++  await asks(page, apply);
++  // Back to the company that was signed, nothing is left to sign.
++  await company(page, 0);
++  await expect(form(page)).toContainText('No changes to apply.');
++  await release(page);
++  await expect(hand(page)).toHaveCount(0);
++  // Withdrawn, the form is as unsigned as it was before.
++  const signed = page.getByRole('region', { name: /^Signed for / });
++  await signed.getByRole('button', { name: /^Withdraw/ }).press('Enter');
++  await page.getByRole('button', { name: 'Withdraw the order', exact: true }).press('Enter');
++  await expect(hand(page)).toBeEnabled();
++  await asks(page, apply);
++  // Signed again, with the answer not held back, it stands and the month is played.
++  await hand(page).press('Enter');
++  await expect(page.locator(':focus')).toHaveText(/^Signed for /);
++  await plays(page);
++  await expect(served(page)).toContainText('Loan servicer 1');
++});
++
++test('what is changed while the engine answers is kept, and asked about', async ({ page }) => {
++  await winding(page);
++  const { apply } = words.orders.poolHandover;
++  await holdBack(page, 'submitDecisions', 'familyView');
++  await hand(page).press('Enter');
++  await expect.poll(() => waiting(page, 'submitDecisions')).toBe(1);
++  // Not yet taken by the engine, it may still be refused.
++  await asks(page, apply);
++  const other = await company(page, 1);
++  await letThrough(page, 'first');
++  await expect(said(page)).toBeVisible();
++  await expect(form(page).getByRole('combobox', { name: 'Company' })).toHaveText(other);
++  await expect(discard(page)).toBeEnabled();
++  await asks(page, apply);
++  await release(page);
++  await expect(hand(page)).toHaveCount(0);
++  await plays(page);
++});
++
++test('terms typed as the engine answers stay in their fields, and those of the month after are asked about', async ({ page }) => {
++  await wired(page);
++  const game = await openBusinesses(page, 'lessor');
++  await goToBusiness(page, game, 'equipment');
++  const pace = form(page).getByRole('textbox', { name: words.topics.leasePace.label }), { apply } = words.orders.leaseTerms, sign = form(page).getByRole('button', { name: apply });
++  await pace.fill('50');
++  await holdBack(page, 'submitDecisions', 'familyView');
++  await sign.press('Enter');
++  await expect.poll(() => waiting(page, 'submitDecisions')).toBe(1);
++  // A figure out of bounds is a change too.
++  await pace.fill('120');
++  await letThrough(page, 'first');
++  await expect(said(page)).toBeVisible();
++  await expect(pace).toHaveValue('120');
++  await asks(page, apply);
++  await discard(page).press('Enter');
++  await expect(form(page)).toContainText('No changes to apply.');
++  await pace.fill('40');
++  await asks(page, apply);
++  await discard(page).press('Enter');
++  await plays(page);
++  await release(page);
++  await expect(pace).toHaveValue('50');
++  await pace.fill('60');
++  await asks(page, apply);
++  await sign.press('Enter');
++  await expect(page.locator(':focus')).toHaveText(/^Signed for /);
++  // Left and come back to, nothing is drafted.
++  await page.goBack();
++  await plays(page);
++});
++
++test('a launch just signed is no draft: Continue plays on and leaving asks nothing, until a term of it is changed', async ({ page }) => {
++  await wired(page);
++  await openBusinesses(page, 'lenders');
++  const next = (step: string) => page.getByRole('button', { name: `Next: ${step}`, exact: true }), sign = page.getByRole('button', { name: 'Sign the proposal' }), leaving = page.getByRole('dialog', { name: 'Leave without signing?' });
++  const catalog = page.getByRole('link', { name: /^Go back to .* in the catalog$/ }), signedAt = page.getByRole('heading', { name: 'The proposal is signed' });
++  await page.evaluate(() => { location.hash = '#/play/businesses/start/treasury?way=partner'; });
++  for (const step of ['terms', 'approvals and dates', 'projection', 'review and sign']) await next(step).press('Enter');
++  await asks(page, 'Sign the proposal');
++  await catalog.press('Enter');
++  await expect(leaving).toBeVisible();
++  await leaving.getByRole('button', { name: 'Stay on this screen' }).click();
++  await holdBack(page, 'submitDecisions', 'businesses', 'businessCatalog');
++  await sign.press('Enter');
++  await expect.poll(() => waiting(page, 'submitDecisions')).toBe(1);
++  await asks(page, 'Sign the proposal');
++  await letThrough(page, 'first');
++  // The page still shows the steps: it has not heard that there is a business.
++  await expect.poll(() => waiting(page, 'businesses')).toBeGreaterThan(0);
++  await expect(signedAt).toHaveCount(0);
++  await page.getByRole('list', { name: 'Steps' }).getByRole('button', { name: /Terms$/ }).press('Enter');
++  const field = page.getByRole('main').getByRole('textbox').first(), was = await field.inputValue();
++  await field.fill(String(Number(was.replaceAll(',', '')) + 1));
++  await asks(page, 'Sign the proposal');
++  await field.fill(was);
++  await page.getByRole('button', { name: 'Go back to the terms proposed' }).press('Enter');
++  await catalog.press('Enter');
++  await expect(leaving).toHaveCount(0);
++  await expect(page).toHaveURL(/catalog/);
++  await release(page);
++  await plays(page);
++});
++
++test('a launch just signed is played by Continue at once', async ({ page }) => {
++  await wired(page);
++  await openBusinesses(page, 'lenders');
++  await page.evaluate(() => { location.hash = '#/play/businesses/start/treasury?way=partner'; });
++  for (const step of ['terms', 'approvals and dates', 'projection', 'review and sign']) await page.getByRole('button', { name: `Next: ${step}`, exact: true }).press('Enter');
++  await holdBack(page, 'businesses', 'businessCatalog');
++  await page.getByRole('button', { name: 'Sign the proposal' }).press('Enter');
++  await expect.poll(() => waiting(page, 'businesses')).toBeGreaterThan(0);
++  await plays(page);
++  await release(page);
++  await expect(page.getByRole('link', { name: /^Go to the page of / })).toBeVisible();
++});
+diff --git a/denovo/apps/web/src/labels.ts b/denovo/apps/web/src/labels.ts
+index 7d3e24b3..9f4efdbb 100644
+--- a/denovo/apps/web/src/labels.ts
++++ b/denovo/apps/web/src/labels.ts
+@@ -925,7 +925,10 @@ function reasonText(change: Pick<ChangeEntry, 'mode' | 'reason'>): string | null
+         ? `The bank would last ${now} days of its stress scenario, short of the ${asked} the board asks for.`
+         : reason.item === 'concentration'
+           ? `${now} of deposits are with the depositors who hold the largest accounts, over the ${asked} the board allows.`
+-          : `Liquid assets are ${now} of assets, under the ${asked} the board asks for.`;
++          : value < limit
++            ? `Liquid assets are ${now} of assets, under the ${asked} the board asks for.`
++            : // The rule acts too on what is left once next month's brokered certificates are paid.
++              `Liquid assets would fall under the ${asked} the board asks for once the brokered certificates that come due are paid.`;
+     }
+     case 'borrowedOvernight':
+       return `The bank owed ${formatMoney(value / 100)} overnight: a member of the Home Loan Bank has another lender to turn to.`;
+diff --git a/denovo/apps/web/src/screens/businesses/MonthOrder.tsx b/denovo/apps/web/src/screens/businesses/MonthOrder.tsx
+index f13fbfa3..5c31d024 100644
+--- a/denovo/apps/web/src/screens/businesses/MonthOrder.tsx
++++ b/denovo/apps/web/src/screens/businesses/MonthOrder.tsx
+@@ -22,7 +22,7 @@ import { useImpact } from '../../state/use-impact';
+ import table from '../decision-table.module.css';
+ import styles from './Businesses.module.css';
+ import { Stops } from './LineDetail';
+-import { useSaid } from './use-said';
++import { useSaid, useSettled } from './use-said';
+ 
+ /** What the coming month would make of an order, or of nothing signed: the month played on a copy by the game itself (`Engine.monthAhead`). */
+ export function useMonthAhead(business: number, order: UndatedOrders | null) {
+@@ -58,6 +58,7 @@ export function MonthOrder<K extends string>({ now, closed, kinds, kind, onKind,
+   const patch = useMemo(() => (order ? signed(order) : null), [signed, key]);
+   const projected = useImpact(problem ? null : patch, true), impact = untold ? { view: null, pending: projected.pending, refused: projected.refused ?? null } : projected;
+   const { line, say, done } = useSaid(now, closed !== null), name = kinds.find((one) => one.id === kind)?.name ?? apply;
++  const draft = order ? key : (problem ?? ''), { settled, settle } = useSettled(draft), signedNow = done !== null && settled;
+   const title = `Its order for ${monthName(now)}`;
+   return (
+     <section className={table.stack} aria-label={`${title}, with what it comes to`}>
+@@ -70,12 +71,13 @@ export function MonthOrder<K extends string>({ now, closed, kinds, kind, onKind,
+         ) : null
+       ) : (
+         <DecisionPage
+-          topic={topic.label} topicLabel={topic.label} guidance={topic} impact={impact} dirty={patch !== null || Boolean(problem)} problem={problem} applyLabel={apply} onReset={onReset} preview={untold && patch ? <p>{untold}</p> : null}
++          topic={topic.label} topicLabel={topic.label} guidance={topic} impact={impact} dirty={!signedNow && (patch !== null || Boolean(problem))} problem={problem} applyLabel={apply} onReset={onReset} preview={untold && patch ? <p>{untold}</p> : null}
+           onApply={() => {
+             if (!patch) return;
+             void submit(patch).then((result) => {
+               if (!result.ok) return;
+-              onReset();
++              // What was changed while the engine answered is a draft of its own.
++              if (settle(draft)) onReset();
+               say(`${name}.`);
+             });
+           }}
+diff --git a/denovo/apps/web/src/screens/businesses/StartBusiness.tsx b/denovo/apps/web/src/screens/businesses/StartBusiness.tsx
+index 8536a7e5..4869c18d 100644
+--- a/denovo/apps/web/src/screens/businesses/StartBusiness.tsx
++++ b/denovo/apps/web/src/screens/businesses/StartBusiness.tsx
+@@ -25,6 +25,7 @@ import { boardText, firstCapital, isCompany, laneText, payerOf, reachedText, rea
+ import { Closed, Stops } from './LineDetail';
+ import { Facts, TermFields, drawUp, type Changes, type TermsProps } from './TermFields';
+ import { useArrival } from './use-chosen';
++import { useSettled } from './use-said';
+ import { catalogLink, catalogPath, dollars, hasText, isPurchase, lineName, pageLink, reviewName, stageOf, type Business, type BusinessesView, type Line } from './words';
+ 
+ const { routes } = businessesUi;
+@@ -408,6 +409,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
+   const way = line.ways.some((one) => one.mode === picked && one.open) ? picked : (line.ways.find((one) => one.open && !one.proposal)?.mode ?? line.ways.find((one) => one.open)?.mode ?? null);
+   const [topic, setTopic] = useState<LaunchField | 'businessLaunch' | 'businessRoute' | 'businessCapital'>('businessLaunch');
+   const [busy, setBusy] = useState(false);
++  const drawn = JSON.stringify([picked, drafts, money]), { settled, settle } = useSettled(drawn);
+ 
+   const answer = useView(async (engine) => (way ? { way, proposal: await engine.launchProposal(id, way) } : null), [id, way]);
+   const proposal = answer?.way === way ? (answer?.proposal ?? null) : null;
+@@ -441,14 +443,16 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
+     setBusy(true);
+     const result = await submit({ business: { action: 'launch', id: view.next, month: now.period, terms: sound } }, revision);
+     setBusy(false);
+-    if (result.ok) onSigned(view.next);
++    if (!result.ok) return;
++    settle(drawn);
++    onSigned(view.next);
+   };
+   const guidance: GuidanceTopic | undefined = typeof topic === 'string' ? undefined : { what: topic.what, affects: topic.affects, peers: launchForm.peers, ...(topic.risks ? { risks: topic.risks } : {}) };
+   // Once it is reckoned, on the terms as drafted: a longer way to full pace serves fewer in the first month.
+   const lane = review?.lane ?? proposal?.lane;
+   const Family = FAMILY_TERMS[id] ?? TermFields;
+   const form: Omit<TermsProps, 'fields'> | null = draft && { terms: draft.terms, changes, problems: draft.problems, now: now.period, set: change, explain: setTopic, ...(lane?.each && 'producers' in draft.terms.route ? { beside: { 'route.producers': laneText(lane, draft.terms.route.producers) } } : {}) };
+-  const fields = draft && proposal ? fieldsOf(draft.terms, proposal.terms) : [], drafted = Object.keys(changes).length > 0, unsaved = drafted || money !== null || reached > 0;
++  const fields = draft && proposal ? fieldsOf(draft.terms, proposal.terms) : [], drafted = Object.keys(changes).length > 0, unsaved = !settled && (drafted || money !== null || reached > 0);
+   const waiting = <p role="status">Drawing up the terms.</p>;
+   return (
+     <DecisionPage
+diff --git a/denovo/apps/web/src/screens/businesses/use-said.tsx b/denovo/apps/web/src/screens/businesses/use-said.tsx
+index 15b7f969..9e5135b3 100644
+--- a/denovo/apps/web/src/screens/businesses/use-said.tsx
++++ b/denovo/apps/web/src/screens/businesses/use-said.tsx
+@@ -25,3 +25,25 @@ export function useSaid(now: MonthRef, stands: boolean) {
+     ),
+   };
+ }
++
++/**
++ * What was just signed is no draft left unsaved. The engine has it, but the page is drawn from its last answer until the next is in: the form
++ * still holds the order, or draws up another by itself. `settled` says so until the draft is changed from there. `draft` is the draft as text.
++ */
++export function useSettled(draft: string) {
++  // The draft as the form was left by the signing; null until it is drawn again.
++  const [left, setLeft] = useState<{ readonly draft: string | null } | null>(null), latest = useRef(draft);
++  if (left?.draft === null) setLeft({ draft });
++  useEffect(() => {
++    latest.current = draft;
++  });
++  return {
++    settled: left !== null && (left.draft === null || left.draft === draft),
++    /** The engine has taken `signed`. True where nothing was changed while it answered, so that the form may be cleared. */
++    settle(signed: string): boolean {
++      const same = latest.current === signed;
++      setLeft({ draft: same ? null : signed });
++      return same;
++    },
++  };
++}
