@@ -1,0 +1,1063 @@
+diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
+index 5d48afb9..3d51f0bd 100644
+--- a/denovo/apps/web/src/business-words.ts
++++ b/denovo/apps/web/src/business-words.ts
+@@ -132,6 +132,27 @@ function programText(action: string, result: string): string {
+   return says ? `${says}. ` : '';
+ }
+ 
++/** The terms that go on by hand as a rule had them, by the engine's name for each. */
++const KEPT_TERMS: Readonly<Record<string, (figure: string) => string>> = {
++  growth: (most) => (some(most) ? `It may take up to ${many(most, 'new customer')} a month.` : 'The most new customers it may take a month is set to 0.'),
++  posture: (posture) => (posture === 'lean' ? 'Its team is kept lean.' : 'Its team is kept at its usual size.'),
++  concession: (share) => (some(share) ? `A concession of ${percent(share)} on fees.` : 'No concession on fees.'),
++  fraction: (share) => (some(share) ? `Up to ${percent(share)} of spare balances swept.` : 'No sweeps.'),
++  tier: (tier) => `Cards go to customers down to ${lower(tiersConfig.consumer.names[Number(tier) - 1] ?? `tier ${tier}`)} credit.`,
++  spread: (spread) => `The cards charge prime plus ${(100 * Number(spread)).toFixed(2)}%.`,
++  review: (review) => (review === 'true' ? 'Its files are reviewed.' : `Credit lines are ${{ hold: 'kept', raise: 'raised', cut: 'cut' }[review] ?? 'kept'} at review.`),
++  rate: (rate) => `Cash swept into deposits is paid ${formatPercent(Number(rate))}.`,
++  free: (free) => `Research is ${free === 'true' ? 'free' : 'charged for'}.`,
++  ltv: (ltv) => `Clients may borrow up to ${percent(ltv)} of their securities.`,
++  rent: (cents) => `Boxes cost ${money(cents)} a month.`,
++  price: (price) => `It charges the ${priced(price)} fee.`,
++  closers: (closers) => `It is to have ${many(closers, 'closer')}.`,
++  'writing.price': (price) => `It writes policies at ${priced(price)} rates.`,
++  'invest.share': (share) => (some(share) ? `Up to ${percent(share)} of what it holds for policyholders goes into bonds.` : 'It puts nothing it holds for policyholders into bonds.'),
++  'invest.own': (share) => (some(share) ? `Up to ${percent(share)} of its own money goes into bonds.` : 'It puts none of its own money into bonds.'),
++  'invest.other': (share) => (some(share) ? `Up to ${percent(share)} of its bonds are companies’.` : 'It buys no companies’ bonds.'),
++};
++
+ const RULES: readonly Rule[] = [
+   // Every business: its filing, its opening, its money (lifecycle.ts, settle.ts, agency-license.ts).
+   [/^filed (.*)$/, null, (kinds) => `Its papers are filed. It waits for ${kinds.split(', ').map((kind) => lower(words.reviews[kind as keyof typeof words.reviews] ?? kind)).join(', and for ')}.`],
+@@ -153,9 +174,8 @@ const RULES: readonly Rule[] = [
+   [/^([A-Za-z_]+) (service backlog|cash short|intake stopped) → \d+ producers, \w+, intake room 0\.00$/, (line) => line, (_, cause) => ({ 'service backlog': 'It takes nobody new: work waiting comes first.', 'cash short': 'It takes nobody new: it is short of cash.' }[cause] ?? 'It takes nothing new.')],
+   [/^([A-Za-z_]+) (service backlog|cash short|intake stopped|controls pending|hiring|staff and utilization limits) → (\d+) producers, (\w+), intake room ([\d.]+)$/, (line) => line, (_, cause, people, price, room) =>
+     `${some(room) ? `Room for ${many(room, 'new customer')}.` : 'No room for new customers.'} ${some(people) ? `It aims at ${many(people, 'person', 'people')} to bring in business, at the ${priced(price)} price.` : `Nobody is planned to bring in business. Its price is the ${priced(price)} one.`} ${{ 'service backlog': 'Work waiting comes first.', 'cash short': 'It is short of cash.', 'intake stopped': 'It takes nothing new.', 'controls pending': 'What it runs on is not ready for it, or not working.', hiring: 'It is hiring.' }[cause] ?? 'Its people and your limits set the room.'}`],
+-  // What a rule had in force, going on by hand (who-decides.ts): told as the line it stands for.
+-  [/^Kept by hand: (.*)$/, null, (what) => `Kept as it was when staffing was taken by hand. ${tell(what, true).says}`],
+-  [/^at most (\d+) new customers a month, (\w+) team$/, null, (most, posture) => `${some(most) ? `It may take up to ${many(most, 'new customer')} a month.` : 'The most new customers it may take a month is set to 0.'}${posture === 'lean' ? ' Its team is kept lean.' : ''}`],
++  // What a rule had in force, going on by hand (who-decides.ts): those terms alone, each by its name.
++  [/^Kept by hand: (.*)$/, null, (terms) => `Kept as it was when you took it by hand. ${terms.split(', ').map((term) => { const [name = '', figure = ''] = term.split(' '); return KEPT_TERMS[name]?.(figure) ?? ended(capital(plain(term))); }).join(' ')}`],
+   [/^([A-Za-z_]+) queue ([\d.]+), refused ([\d.]+)( — cash short)?$/, (line) => line, (_, queue, refused, short) =>
+     [tally([[queue, (n) => `${many(n, 'customer')} waiting to be served`], [refused, (n) => (some(queue) ? `${count(n)} turned away` : `${many(n, 'customer')} turned away`)]], short ? '' : 'Nobody waits to be served, and nobody was turned away.'), short ? 'It is short of cash.' : ''].filter(Boolean).join(' ')],
+   [/^Runoff, contract termination (\d+) cents$/, null, (cents) => `It has begun to wind down. Ending its contracts costs ${some(cents) ? money(cents) : 'nothing'}.`],
+diff --git a/denovo/apps/web/test/business-sentences.ts b/denovo/apps/web/test/business-sentences.ts
+index 0c11b9fa..4648a6b6 100644
+--- a/denovo/apps/web/test/business-sentences.ts
++++ b/denovo/apps/web/test/business-sentences.ts
+@@ -57,9 +57,15 @@ export const SAMPLES: readonly string[] = [
+   'trust controls pending → 2 producers, standard, intake room 0.00',
+   'privateBanking hiring → 2 producers, standard, intake room 0.00',
+   'merchant queue 4.50, refused 2.00 — cash short',
+-  'Kept by hand: at most 0 new customers a month, lean team',
+-  'Kept by hand: at most 25 new customers a month, lean team',
+-  'Kept by hand: Issue up to tier 3, prime + 15.00%, cut lines, cash rewards',
++  'Kept by hand: growth 0, posture lean',
++  'Kept by hand: posture lean',
++  'Kept by hand: tier 3, review cut, spread 0.15',
++  'Kept by hand: concession 0, fraction 0',
++  'Kept by hand: rate 0.012, free false, ltv 0.5',
++  'Kept by hand: rent 4500',
++  'Kept by hand: review true, price premium, closers 1',
++  'Kept by hand: review true, writing.price standard, invest.share 0, invest.own 0',
++  'Kept by hand: invest.other 0',
+   'treasury queue 1.00, refused 0.00',
+   'Runoff, contract termination 500000 cents',
+   'Service duties discharged, no sale proceeds',
+diff --git a/denovo/packages/sim/src/businesses/insurer.ts b/denovo/packages/sim/src/businesses/insurer.ts
+index 76cfa36a..d11cf108 100644
+--- a/denovo/packages/sim/src/businesses/insurer.ts
++++ b/denovo/packages/sim/src/businesses/insurer.ts
+@@ -25,6 +25,7 @@ import {log} from './lifecycle';
+ import {exposure} from './powers';
+ import {ANOTHER_MONTH,firstOf,NOT_FILLED_IN,refused} from './refusals';
+ import {deskCash} from './service';
++import {decided,laid,wrongOwn,type Own} from './own-terms';
+ import {takenBack} from './who-decides';
+ 
+ /**
+@@ -36,7 +37,7 @@ import {takenBack} from './who-decides';
+  * own cash pays claims, then people; at 11a it closes, before the month's entity orders.
+  */
+ interface Plan {
+- month:number;policy:InsurerPolicy;order?:InsurerOrder;review:boolean;finding:boolean;reason:string;
++ month:number;policy:InsurerPolicy;/** By hand, the player's own of the terms that go on as a rule had them (`who-decides.ts`). */own?:Own;order?:InsurerOrder;review:boolean;finding:boolean;reason:string;
+  officers:number;seats:number;payroll:number;cost:number;paid:number;unpaid:number;
+  estate?:number;/** Beside it, a year's premium by county of the policies handed over. */places?:number[];
+  /** Its policies and claims of the month, where the game has a market. `quote` and `next` last until the close. */quote?:Quote;work?:Work;next?:Book;
+@@ -45,7 +46,7 @@ interface Plan {
+ export interface Close extends Omit<Plan,'quote'|'next'> {stock:number;queue:number}
+ export interface Desk {
+  id:number;/** The month its setup was paid for: until then it is a licensed company with nobody in it. */paid?:number;
+- officers:number;seats:number;policy:InsurerPolicy;pending?:InsurerOrder|undefined;plan?:Plan;
++ officers:number;seats:number;policy:InsurerPolicy;pending?:InsurerOrder|undefined;plan?:Plan;/** The player's own terms beside those in force, from the month's opening to its lock. */own?:Own;
+  hire?:number;exit?:number;completed?:number;/** The month at whose close its state took it over. */seized?:number;history:Close[];
+  book?:Book;/** Its cover against storms, until the lock after it ends. */cover?:Cover;/** The numbers of the reinsurers that failed it, in turn. */failed?:number[];/** The group's agency that places policies with it. */appointment?:InsurerAppointment;/** The share of a hired team's customers free to follow it, once that is settled. */moves?:number;
+ }
+@@ -60,10 +61,10 @@ function drawnIn(c:Catalog,s:GameState,d:Pick<Desk,'id'|'history'>,h:Close,was:I
+  const invest=investing({...was,mode:h.policy.mode},warnedAt(c,s,d.id,h.month-1)),{writing}=was;
+  return {...(writing?{writing:{...writing,price:INSURANCE_PRICES[Math.min(INSURANCE_PRICES.length-1,INSURANCE_PRICES.indexOf(writing.price)+step)]??writing.price}}:{}),...(invest?{invest}:{})};
+ }
+-/** Its terms once `mode` decides (`who-decides.ts`). Taken back by hand it keeps what was in force. */
++/** Its terms once `mode` decides (`who-decides.ts`). Taken back by hand it keeps what was in force; given to a rule, it has the player's own again. */
+ export function handedTo(c:Catalog,s:GameState,d:Pick<Desk,'id'|'policy'|'history'>,mode:InsurerPolicy['mode'],terms?:InsurerPolicy):InsurerPolicy{
+- const h=d.history.at(-1),was=terms??h?.policy??d.policy;
+- return !h||mode!=='manual'||was.mode==='manual'?{...was,mode}:{...was,mode,review:was.review||h.review,...drawnIn(c,s,d,h,was)};
++ const h=d.history.at(-1),was=h?.policy??d.policy;
++ return decided(mode,m=>!h||m!=='manual'||was.mode==='manual'?{...laid(was,m==='manual'?undefined:h?.own),mode:m}:{...was,mode:m,review:was.review||h.review,...drawnIn(c,s,d,h,was)},terms);
+ }
+ /** What the coming month runs on: the order signed for it, as the hand has it where staffing was taken back this month, or its standing terms. */
+ const signedTerms=(c:Catalog,s:GameState,d:Desk)=>{const p=d.pending?.policy;return !p?d.policy:p.mode!=='manual'&&takenBack(s)?handedTo(c,s,d,'manual',p):p;};
+@@ -209,8 +210,8 @@ export function lockInsurers(c:Catalog,s:GameState){
+  const month=s.meta.monthIndex;
+  for(const d of s.entityBooks?.insurers??[]){
+   if(d.completed!==undefined||d.paid===undefined)continue;
+-  const {b,route,partner}=agreement(s,d.id),prior=d.history.at(-1),o=d.pending;
+-  delete d.pending;
++  const {b,route,partner}=agreement(s,d.id),prior=d.history.at(-1),o=d.pending,own=d.exit===undefined?d.own:undefined;
++  delete d.pending;delete d.own;
+   d.policy=o?.policy??d.policy;
+   if(o?.appointment)d.appointment=o.appointment;
+   if(d.cover&&!inForce(d.cover,month)){
+@@ -238,7 +239,7 @@ export function lockInsurers(c:Catalog,s:GameState){
+   }
+   const {officers,seats}=d,live=d.exit===undefined||obliged(prior);
+   const reason=d.exit!==undefined?'runoff':b.status!=='effective'?b.status:!seats?'Hiring':'';
+-  d.plan={month,policy,...(o?{order:o}:{}),review,finding,reason,officers,seats,...costOf(c,partner,officers,seats,review,live,d.exit===undefined?undefined:month-d.exit),paid:0,unpaid:0};
++  d.plan={month,policy,...(own?{own}:{}),...(o?{order:o}:{}),review,finding,reason,officers,seats,...costOf(c,partner,officers,seats,review,live,d.exit===undefined?undefined:month-d.exit),paid:0,unpaid:0};
+   const quote=quoted(c,s,d,d.plan,prior);
+   if(quote)d.plan.quote=quote;
+   if(!live)d.officers=d.seats=0;
+@@ -418,7 +419,7 @@ export function invalidInsurers(c:Catalog,s:GameState,packet:boolean,tick:boolea
+    const m=h.month,at=d.history.length-rows.length+i,prev=d.history[at-1],before=d.history[at-2],out=d.exit!==undefined&&m>=d.exit,given=h.order?.policy,{policy:p,reason:r}=h;
+    if(m!==end+i+1-rows.length||!insurerPolicy.safeParse(p).success||h.order&&(!insurerOrder.safeParse(h.order).success||h.order.id!==d.id||h.order.month!==m)||
+      !whole(h.officers,h.seats,h.payroll,h.cost,h.paid,h.unpaid)||h.seats&&h.seats!==staff||
+-     (given?!same(p,given):!!standing&&!stands(prev,standing,p)))return true;
++     (prev||m===d.paid+1)&&wrongOwn(h.own,out?undefined:prev,p,!!given)||(given?!same(p,given):!!standing&&!stands(prev,standing,p)))return true;
+    standing=p;
+    if(h.review!==(p.review||p.mode==='delegated')||!h.finding&&(!h.review||!!prev?.unpaid||!!taxLate(child,m-1))||out!==(r==='runoff')||
+      !out&&(!['','suspended','Hiring'].includes(r)||r!=='suspended'&&(h.finding||(r==='Hiring')===!!h.seats)))return true;
+diff --git a/denovo/packages/sim/src/businesses/own-terms.ts b/denovo/packages/sim/src/businesses/own-terms.ts
+new file mode 100644
+index 00000000..8bbd3e50
+--- /dev/null
++++ b/denovo/packages/sim/src/businesses/own-terms.ts
+@@ -0,0 +1,61 @@
++/**
++ * Terms of a business set beside one another, term by term (`who-decides.ts`): which of them an order names, and what the player's
++ * own were. A term within a part of the whole (an insurer's `writing` and `invest`) is named with it: `writing.price`.
++ */
++export type Own=Readonly<Record<string,unknown>>;
++type Whole=Record<string,unknown>;
++const PARTS=['writing','invest'];
++const at=(key:string)=>key.split('.') as [string,string?];
++/** Every term by its name, but who decides. */
++function flat(terms:object):Whole{
++ const out:Whole={};
++ for(const [key,value] of Object.entries(terms)){
++  if(PARTS.includes(key)&&value)for(const [k,x] of Object.entries(value as object))out[key+'.'+k]=x;
++  else if(key!=='mode'&&value!==undefined)out[key]=value;
++ }
++ return out;
++}
++const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
++/** The names of the terms two wholes differ in. */
++export function differ(a:object,b:object):string[]{
++ const x=flat(a),y=flat(b);
++ return [...new Set([...Object.keys(x),...Object.keys(y)])].filter(k=>!same(x[k],y[k]));
++}
++/** These terms of a whole, by name. */
++export const pick=(terms:object,keys:readonly string[]):Own=>{const x=flat(terms);return Object.fromEntries(keys.filter(k=>x[k]!==undefined).map(k=>[k,x[k]]));};
++/** A company's terms once `mode` decides: `stands` gives those no order names, and what an order names of its own stands as signed. */
++export function decided<T extends {mode:string}>(mode:T['mode'],stands:(mode:T['mode'])=>T,terms?:T):T{
++ return !terms?stands(mode):terms.mode===mode?{...terms}:{...carry(stands(mode),terms,differ(stands(terms.mode),terms)),mode};
++}
++/** Whether a close keeps other terms of the player's beside its own (`now`) than the close before it left him. An order of the month may have taken any of them. */
++export function wrongOwn(own:Own|undefined,prior:{policy:{mode:string};own?:Own}|undefined,now:{mode:string},ordered:boolean):boolean{
++ const left=now.mode!=='manual'||!prior?{}:prior.policy.mode==='manual'?prior.own??{}:pick(prior.policy,differ(prior.policy,now));
++ return !!own&&!Object.keys(own).length||(ordered?Object.entries(own??{}).some(([k,x])=>!same(left[k],x)):!same(own??{},left));
++}
++/** The rest of some terms once those named are left out. */
++export const rest=(own:Own|undefined,named:readonly string[]):Own=>Object.fromEntries(Object.entries(own??{}).filter(([k])=>!named.includes(k)));
++/** A whole with these terms put in; one of a part it does not have is left out. */
++export function laid<T extends object>(terms:T,own:Own|undefined):T{
++ const out={...terms} as Whole;
++ for(const [key,value] of Object.entries(own??{})){
++  const [part,inner]=at(key);
++  if(inner===undefined)out[part]=value;
++  else if(out[part])out[part]={...(out[part] as object),[inner]:value};
++ }
++ return out as T;
++}
++/** A whole with the terms of these names as another has them, a part of its own with them, or gone where the other has none. */
++export function carry<T extends object>(terms:T,from:T,keys:readonly string[]):T{
++ const out={...terms} as Whole,x=from as Whole;
++ for(const key of keys){
++  const [part,inner]=at(key),value=x[part];
++  if(value===undefined)delete out[part];
++  else if(inner===undefined||!out[part])out[part]=value;
++  else{
++   const own={...(out[part] as object)} as Whole,to=(value as Whole)[inner];
++   if(to===undefined)delete own[inner];else own[inner]=to;
++   out[part]=own;
++  }
++ }
++ return out as T;
++}
+diff --git a/denovo/packages/sim/src/businesses/service-validation.ts b/denovo/packages/sim/src/businesses/service-validation.ts
+index b7b8b1a5..778abca7 100644
+--- a/denovo/packages/sim/src/businesses/service-validation.ts
++++ b/denovo/packages/sim/src/businesses/service-validation.ts
+@@ -1,7 +1,7 @@
+ import { asOf } from './agreement';
+ import {badOrder,heldByBank} from './merchant';
+ import {invalidMerchant} from './merchant-validation';
+-import type {ServiceClose} from './service';
++import type {Desk,ServiceClose} from './service';
+ import {invalidProgram,conflict} from './baas';
+ import {invalidNdfi,invalidNdfiBook} from './ndfi-validation';
+ import {invalidAbl,invalidAblBook} from './abl-validation';
+@@ -29,6 +29,8 @@ import {invalidNotice,invalidBanks,position,deposit} from './correspondent';
+ import {instructions} from '@denovo/config';
+ import {programAction,CUSTOMER_KINDS,HOLDINGS, servicePolicy, serviceRoutes, deskPools } from '@denovo/config';
+ import { openPeriod } from '../accounting/ledger';
++import {laid} from './own-terms';
++import {ownLeft} from './who-decides';
+ import type { Catalog } from '../bank/catalog';
+ import type { GameState } from '../game/state';
+ import { profile } from './powers';
+@@ -40,7 +42,18 @@ function positive(v: number) {
+   return Number.isFinite(v) && v >= 0;
+ }
+ 
+-const ownTerms=z.strictObject({terms:treasuryTerms,issuing:issuePolicy,brokerage:brokeragePolicy,policy:servicePolicy}).partial();
++/** What a desk may keep of the player's own beside the terms in force: those a rule holds, each as he may set it. */
++const kept=<T extends z.ZodRawShape>(shape:T)=>z.strictObject(shape).partial().refine(x=>!!Object.keys(x).length);
++const ownTerms=z.strictObject({
++ terms:kept({concession:treasuryTerms.shape.concession,fraction:treasuryTerms.shape.fraction}),issuing:kept({tier:issuePolicy.shape.tier,review:issuePolicy.shape.review,spread:issuePolicy.shape.spread}),
++ brokerage:kept(brokeragePolicy.shape),policy:kept({growth:servicePolicy.shape.growth,posture:servicePolicy.shape.posture}),
++}).partial();
++/** Of a kind the desk has, beside a last month by hand, and with the rest of its terms still terms it may work on. */
++const wrongOwn=(s:GameState,d:Desk)=>{
++ const own=ownTerms.safeParse(d.own).data;
++ return !own||!Object.keys(own).length||d.history.at(-1)?.policy.mode!=='manual'||
++  !!own.terms&&!(d.terms&&treasuryTerms.safeParse(laid(d.terms,ownLeft(s,d,'terms'))).success)||!!own.issuing&&!d.issuing||!!own.brokerage&&!d.brokerage;
++};
+ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: boolean) {
+   if((s.bank.loans.grid.ndfi||s.entityBooks?.services)&&invalidNdfiBook(c,s,openPeriod(s.bank.ledger)))return true;
+   if((s.bank.loans.grid.abl||s.entityBooks?.services)&&invalidAblBook(c,s,openPeriod(s.bank.ledger)))return true;
+@@ -157,7 +170,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick:
+         (!brokerProgram(b.terms.wealth)?.sweep || d.ownership.month !== next ||
+           (d.ownership.existing !== null && (!Number.isSafeInteger(d.ownership.existing) || d.ownership.existing < 0)))) ||
+       (!!d.brokerage!==!!brokerProgram(b.terms.wealth))||(d.brokerage&&!brokeragePolicy.safeParse(d.brokerage).success)||
+-      (d.own!==undefined&&(!ownTerms.safeParse(d.own).success||!Object.keys(d.own).length||d.history.at(-1)?.policy.mode!=='manual'))||
++      (d.own!==undefined&&wrongOwn(s,d))||
+       (!!b.terms.issuing!==!!d.issuing)||(d.issuing&&!issuePolicy.safeParse(d.issuing).success)||
+       serviceRoutes[b.terms.line] !== d.pool ||
+       (!!d.fiduciary!==!!b.terms.trust)||
+diff --git a/denovo/packages/sim/src/businesses/service.ts b/denovo/packages/sim/src/businesses/service.ts
+index 29922f9a..d09ee686 100644
+--- a/denovo/packages/sim/src/businesses/service.ts
++++ b/denovo/packages/sim/src/businesses/service.ts
+@@ -46,6 +46,7 @@ import type { Provider, CountyPool } from './demand';
+ import type {CardClose} from './cards';
+ import { profile } from './powers';
+ import { ANOTHER_MONTH, firstOf, NOT_FILLED_IN, refused } from './refusals';
++import type { Own } from './own-terms';
+ import { serviceHanded, takenBack } from './who-decides';
+ 
+ export interface Team {
+@@ -93,8 +94,8 @@ export interface Desk {
+   hires: { due: number; team: Team }[];
+   history: ServiceClose[];
+ }
+-/** The player's own terms, kept beside what a rule had in force while that goes on by hand (`who-decides.ts`): its clients', and the policy whose pace or posture was held. */
+-export type OwnTerms = Partial<Readonly<{ terms: TreasuryTerms; issuing: IssuePolicy; brokerage: BrokeragePolicy; policy: ServicePolicy }>>;
++/** The player's own terms, each kept beside what a rule had in force while that goes on by hand (`who-decides.ts`): its clients', and the pace or posture that was held. */
++export type OwnTerms = Partial<Readonly<Record<'policy' | 'terms' | 'issuing' | 'brokerage', Own>>>;
+ export interface Services {
+   advisers?: Provider[];
+   desks: Desk[];
+diff --git a/denovo/packages/sim/src/businesses/title-company.ts b/denovo/packages/sim/src/businesses/title-company.ts
+index d94e6537..46b0531b 100644
+--- a/denovo/packages/sim/src/businesses/title-company.ts
++++ b/denovo/packages/sim/src/businesses/title-company.ts
+@@ -20,6 +20,7 @@ import {answer,drawErrors,earn,emptyBook,lateOf,moveFiles,openFiles,partnerPart,
+ import {log} from './lifecycle';
+ import {ANOTHER_MONTH,firstOf,NOT_FILLED_IN,refused} from './refusals';
+ import {deskCash} from './service';
++import {decided,laid,wrongOwn,type Own} from './own-terms';
+ import {takenBack} from './who-decides';
+ 
+ /**
+@@ -34,6 +35,7 @@ interface Plan {
+  seats:number;/** Closers let go this month. */severed:number;/** Whether it still has files to see through, or takes new ones. */live:boolean;ending:boolean;
+  price:ClosingPrice;room:number;places:Place[];/** States whose files it could take. */states:string[];licensed:number;/** What the bank had on its way when the company opened. */before:number;
+  payroll:number;fixed:number;filing:number;
++ /** By hand, the player's own of the terms that go on as a rule had them (`who-decides.ts`). */own?:Own;
+  /** Whether hiring was frozen at the lock, and the hire or layoff under way after it. */frozen:boolean;change?:Move;
+ }
+ /** Closers on their way in or out: how many there will be, and the month. A hire a freeze has held past its month comes once the freeze ends. */
+@@ -47,19 +49,18 @@ type Done=ReturnType<typeof work>;
+ export interface Close extends Plan,Done {cost:number;paid:number;unpaid:number;stock:number;queue:number}
+ export interface Desk {
+  id:number;paid:number;seats:number;policy:TitleCompanyPolicy;pending?:TitleCompanyOrder|undefined;change?:Move;
++ /** The same, from the month's opening to its lock. */own?:Own;
+  plan?:Plan&{done?:Done};exit?:number;completed?:number;licenses:License[];places:Place[];book:Book;history:Close[];
+ }
+ export function titleCompanyDesk(b:BusinessCase,paid:number,mode:TitleCompanyPolicy['mode'],places:Place[]):Desk{
+  return {id:b.id,paid,seats:0,policy:{mode,review:true,price:'standard',closers:staffOf(b.terms.route),share:1},licenses:[],places,book:emptyBook(),history:[]};
+ }
+-/** Its terms once `mode` decides (`who-decides.ts`). Taken back by hand it keeps the closers in force, with the move under way, a price that a rule had raised and the file reviews a department head had put on. */
++/** Its terms once `mode` decides (`who-decides.ts`). Taken back by hand it keeps the closers in force, with the move under way, a price that a rule had raised and the file reviews a department head had put on; given to a rule, it has the player's own again. */
+ export function handedTo(_c:unknown,_s:unknown,d:Pick<Desk,'policy'|'history'>,mode:TitleCompanyPolicy['mode'],terms?:TitleCompanyPolicy):TitleCompanyPolicy{
+- const h=d.history.at(-1),was=terms??h?.policy??d.policy;
+- if(!h||mode!=='manual'||was.mode==='manual')return {...was,mode};
+- const step=CLOSING_PRICES.indexOf(h.price)-CLOSING_PRICES.indexOf(h.policy.price),price=CLOSING_PRICES[Math.min(CLOSING_PRICES.length-1,CLOSING_PRICES.indexOf(was.price)+step)]??was.price;
+- return {...was,mode,review:was.review||h.review,price,
++ const h=d.history.at(-1),was=h?.policy??d.policy;
++ return decided(mode,m=>!h||m!=='manual'||was.mode==='manual'?{...laid(was,m==='manual'?undefined:h?.own),mode:m}:{...was,mode:m,review:was.review||h.review,price:h.price,
+   // A layoff that its cash has held up is no longer under way: the hand decides on it.
+-  closers:Math.min(was.closers,Math.max(1,h.change&&(h.change.target>h.seats||h.change.due>h.month)?h.change.target:h.seats))};
++  closers:Math.min(was.closers,Math.max(1,h.change&&(h.change.target>h.seats||h.change.due>h.month)?h.change.target:h.seats))},terms);
+ }
+ /** What the coming month runs on: the order signed for it, as the hand has it where staffing was taken back this month, or its standing terms. */
+ const signedTerms=(s:GameState,d:Desk)=>{const p=d.pending?.policy;return !p?d.policy:p.mode!=='manual'&&takenBack(s)?handedTo(null,s,d,'manual',p):p;};
+@@ -287,8 +288,8 @@ export function lockTitleCompanies(c:Catalog,s:GameState,draw:(()=>number)|null)
+  const month=s.meta.monthIndex,q=c.config.titleCompany;
+  for(const d of s.entityBooks?.titleCompanies??[]){
+   if(d.completed!==undefined)continue;
+-  const {b,route,partner}=agreement(s,d.id),prior=d.history.at(-1),o=d.pending;
+-  delete d.pending;
++  const {b,route,partner}=agreement(s,d.id),prior=d.history.at(-1),o=d.pending,own=d.exit===undefined?d.own:undefined;
++  delete d.pending;delete d.own;
+   d.policy=o?.policy??d.policy;
+   const {policy}=d,review=reviewed(policy),finding=stops(c,s,d,policy);
+   if(b.status==='effective'&&finding){
+@@ -318,7 +319,7 @@ export function lockTitleCompanies(c:Catalog,s:GameState,draw:(()=>number)|null)
+   const live=d.exit===undefined||sum(openFiles(d.book))>0,ending=!live&&!!prior?.live;
+   const reason=d.exit!==undefined?'runoff':b.status!=='effective'?b.status:!seats?'Hiring':'';
+   const states=reason?[]:[b.jurisdiction,...working(d.licenses,month)],price=priceOf(c,policy,d.history);
+-  d.plan={month,policy,...(o?{order:o}:{}),review,finding,reason,seats,severed,live,ending,price,places:d.places,states,
++  d.plan={month,policy,...(own?{own}:{}),...(o?{order:o}:{}),review,finding,reason,seats,severed,live,ending,price,places:d.places,states,
+    room:reason?0:Math.floor((partner?q.partner:seats*q.files)*ramp),licensed:sum(d.places.filter(p=>states.includes(p.state)).map(p=>p.share)),before:prior?0:onTheWay(c,s),
+    ...standing(c,partner,{seats,severed,live,ending,review}),filing,frozen,...(change?{change}:{})};
+   if(!live)d.seats=0;
+@@ -383,7 +384,7 @@ const settled=(h:Close)=>!h.live&&!h.cost&&!h.unpaid&&!h.book.claims.length&&!h.
+ /** Nothing is kept beside what these lists name, so that a save holds no figure nobody reads. */
+ const only=(x:object,names:readonly string[])=>Object.keys(x).every(k=>names.includes(k));
+ const DESK=['id','paid','seats','policy','pending','change','exit','completed','licenses','places','book','history'];
+-const ROW=['month','policy','order','review','finding','reason','seats','severed','live','ending','price','room','places','states','licensed','before','payroll','fixed','filing','frozen','change',
++const ROW=['month','policy','own','order','review','finding','reason','seats','severed','live','ending','price','room','places','states','licensed','before','payroll','fixed','filing','frozen','change',
+  'flow','cash','losses','start','opened','outside','eligible','closed','cancelled','open','bank','fees','premium','commission','income','remitted','held','incurred','insured','mistakes','claimsPaid','files','partner','book','cost','paid','unpaid','stock','queue'];
+ const whole=(...xs:number[])=>xs.every(n=>Number.isSafeInteger(n)&&n>=0);
+ /** Every close is worked again from what it recorded and tied to the company's ledger; its last is set beside the bank's own loans, and each month of a mortgage desk beside that desk's. */
+@@ -426,6 +427,7 @@ export function invalidTitleCompanies(c:Catalog,s:GameState,packet:boolean,tick:
+   const rows=tick?d.history.slice(-2):d.history;
+   for(const [i,h] of rows.entries()){
+    const m=h.month,at=d.history.length-rows.length+i,enough=!packet||at>=q.rule.longer||d.history[0]?.month===d.paid+1,prev=rows[i-1],out=d.exit!==undefined&&m>=d.exit,{policy:p}=h,given=h.order?.policy;
++   if((prev||m===d.paid+1)&&wrongOwn(h.own,out?undefined:prev,p,!!given))return true;
+    if(m!==end+i+1-rows.length||!titleCompanyPolicy.safeParse(p).success||p.closers>staff||h.order&&(!titleCompanyOrder.safeParse(h.order).success||h.order.id!==d.id||h.order.month!==m)||
+      given&&!same(p,given)||!placed(h.places)||h.places.some(x=>!known(x.state))||!whole(h.seats,h.severed,h.room,h.before,h.cash,h.paid,h.unpaid)||h.seats>staff||
+      h.order?.license&&!d.licenses.some(x=>x.state===h.order?.license&&x.filed===m)||
+diff --git a/denovo/packages/sim/src/businesses/who-decides.ts b/denovo/packages/sim/src/businesses/who-decides.ts
+index 4de7543e..37159e72 100644
+--- a/denovo/packages/sim/src/businesses/who-decides.ts
++++ b/denovo/packages/sim/src/businesses/who-decides.ts
+@@ -11,8 +11,7 @@ import type {Desk as ServiceDesk,OwnTerms,ServiceClose} from './service';
+ import {handedTo as swapsHanded} from './swaps';
+ import {handedTo as syndicationsHanded} from './syndications';
+ import {handedTo as closingsHanded} from './title-company';
+-import {brokerSays} from './brokerage';
+-import {issueSays} from './issuing';
++import {carry,differ,laid,pick,rest,type Own} from './own-terms';
+ import type {BoxBook} from './treasury';
+ 
+ /**
+@@ -21,9 +20,14 @@ import type {BoxBook} from './treasury';
+  * price, a slower pace, a review the player had left out. Taken back by hand, a desk goes on with what was in force
+  * at its last close, and the terms the player had signed stand for the rest. It is worked out from the last close
+  * alone, so that staffing taken back and given away again before the month is played leaves nothing behind.
++ *
++ * A service desk, an office's safe boxes, a title company and an insurer keep the player's own beside that, term by term.
++ * By hand each term is what the player signed, in that month or since, or what was in force. His own figure of a term he has
++ * not signed waits beside it until he signs that term, a rule decides again, or the desk closes: an order that names one
++ * term changes that term and no other. What an order names is what it says otherwise than it was shown.
+  */
+ type Mode=ControlMode;
+-interface Desk {exit?:number|undefined;policy:{mode:Mode};pending?:{policy?:{mode:Mode}|undefined}|undefined}
++interface Desk {own?:Own;history?:readonly {policy?:{mode:Mode};own?:Own}[];exit?:number|undefined;policy:{mode:Mode};pending?:{policy?:{mode:Mode}|undefined}|undefined}
+ /** Whether staffing is by hand for the coming month and was not in the last one played. */
+ export const takenBack=(s:Pick<GameState,'settings'|'decisions'>)=>s.settings.modes.staffing==='manual'&&!!s.decisions&&s.decisions.modes.staffing!=='manual';
+ 
+@@ -45,31 +49,43 @@ const edit=(s:GameState,f:(line:Line,d:Desk)=>Desk)=>{
+ export function handOver(c:Catalog,s:GameState,mode:Mode){
+  edit(s,(line,d)=>d.exit!==undefined?d:{...d,policy:handed(c,s,line,d,mode)});
+ }
++/** What a title company or an insurer keeps of the player's own terms for a month by hand, beside those in force: read before its order is made the hand's. */
++function companyOwn(c:Catalog,s:GameState,line:Line,d:Desk):Own|undefined{
++ const h=d.history?.at(-1),asked=d.pending?.policy;
++ if(!h?.policy||d.exit!==undefined||(takenBack(s)?'manual':(asked??d.policy).mode)!=='manual')return undefined;
++ const named=asked?differ(handed(c,s,line,d,asked.mode),asked):[];
++ return some(h.policy.mode==='manual'?rest(h.own,named):rest(pick(h.policy,differ(h.policy,handed(c,s,line,d,'manual'))),named));
++}
+ /**
+  * An order that names a policy, signed in the month staffing is taken back by hand, is the hand's: its bounds, and inside them what is in force.
+- * A service desk goes on with what was in force, its own terms kept beside it until the player signs others or a rule decides again.
+- * As the month opens, before its decisions are set. Gives the lines of the change list that name what was kept.
++ * As the month opens, before its decisions are set. Gives the lines of the change list that name what was kept from a rule: those terms, and no other.
+  */
+ export function followHand(c:Catalog,s:GameState):ChangeEntry[]{
+- if(takenBack(s))edit(s,(line,d)=>d.pending?.policy&&d.pending.policy.mode!=='manual'?{...d,pending:{...d.pending,policy:handed(c,s,line,d,'manual',d.pending.policy)}}:d);
+  const {services,boxes}=s.entityBooks??{},rows:ChangeEntry[]=[];
+- const says=(control:string,what:string)=>rows.push({month:s.meta.monthIndex,area:'staffing',mode:'manual',kind:'action',control:'business.'+control,to:'Kept by hand: '+what,unit:'text'});
++ const says=(control:string,own:Own|undefined,now:object)=>{
++  const kept=Object.entries(pick(now,Object.keys(own??{})));
++  if(kept.length)rows.push({month:s.meta.monthIndex,area:'staffing',mode:'manual',kind:'action',control:'business.'+control,to:'Kept by hand: '+kept.map(([k,x])=>k+' '+String(x)).join(', '),unit:'text'});
++ };
++ edit(s,(line,d)=>{
++  const own=line==='titleCompanies'||line==='insurers'?companyOwn(c,s,line,d):undefined;
++  const next=takenBack(s)&&d.pending?.policy&&d.pending.policy.mode!=='manual'?{...d,pending:{...d.pending,policy:handed(c,s,line,d,'manual',d.pending.policy)}}:d;
++  if(!own)return next;
++  if(d.history?.at(-1)?.policy?.mode!=='manual')says((line==='insurers'?'insurer.':'titleCompany.')+String((d as {id?:number}).id),own,next.pending?.policy??next.policy);
++  return {...next,own};
++ });
+  for(const d of services?.desks??[]){
+-  const now=termsByHand(s,d),own=ownAfter(s,d,now);
+-  if(own&&!d.own){
+-   const line=s.businesses.cases.find(b=>b.id===d.id)?.terms.line??d.pool,{terms,issuing,brokerage}=now;
+-   if(own.policy)says(line+'.service',`at most ${d.policy.growth} new customers a month, ${d.policy.posture} team`);
+-   if(own.terms&&terms)says('treasury.modules',`Service terms → ${d.history.at(-1)?.modules?.length??0} modules, ${terms.sweep} ${terms.fraction}, concession ${terms.concession}`);
+-   if(own.issuing&&issuing)says('ownCards.terms',issueSays(issuing));
+-   if(own.brokerage&&brokerage)says(line+'.brokerage',brokerSays(brokerage));
+-  }
++  const now=termsByHand(s,d),own=ownAfter(s,d,now),line=s.businesses.cases.find(b=>b.id===d.id)?.terms.line??d.pool;
+   Object.assign(d,now);
++  if(own&&d.history.at(-1)?.policy.mode!=='manual'){
++   says(line+'.service',own.policy,d.policy);says('treasury.modules',own.terms,d.terms??{});
++   says('ownCards.terms',own.issuing,d.issuing??{});says(line+'.brokerage',own.brokerage,d.brokerage??{});
++  }
+   if(own)d.own=own;else delete d.own;
+  }
+  for(const b of boxes??[]){
+-  const terms=boxTermsByHand(s,b),hand=b.terms.mode==='manual'&&b.changed!==s.meta.monthIndex;
+-  if(hand&&terms!==b.terms){b.own=b.terms.rent;says('boxes',`Office ${terms.office} → ${terms.capacity} boxes at ${terms.rent} cents, 0 released`);}
+-  else if(!hand)delete b.own;
++  const terms=boxTermsByHand(s,b);
++  if(terms.mode==='manual'&&terms!==b.terms){b.own=b.terms.rent;says('boxes',{rent:b.own},terms);}
++  else if(terms.mode!=='manual'||rentSigned(s,b))delete b.own;
+   b.terms=terms;
+  }
+  return rows;
+@@ -81,65 +97,91 @@ export function ruleHolds(last:Pick<ServiceClose,'merchant'|'ndfi'|'abl'|'wareho
+ }
+ type Terms=Pick<ServiceDesk,'terms'|'issuing'|'brokerage'>;
+ const CLIENTS=['terms','issuing','brokerage'] as const;
+-const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+-/** Whether an order of this month sets these terms itself: they stand as signed. */
+-function signed(s:Pick<GameState,'changes'|'meta'>,d:ServiceDesk,k:(typeof CLIENTS)[number]):boolean{
+- if(k==='terms')return d.changed===s.meta.monthIndex;
+- const kept=keptOf(s,'service',d.id);
+- return !!kept&&(!!kept.said||!same(kept[k],d[k]));
++const KINDS=['policy',...CLIENTS] as const;
++const some=<T extends object>(x:T):T|undefined=>Object.keys(x).length?x:undefined;
++type Signing=Pick<GameState,'settings'|'decisions'|'changes'|'meta'|'businesses'>;
++/** The terms of a service desk that the month's orders are seen to name, by what they replaced (`kept.ts`): `issuing.tier`. */
++export function seenSigned(s:Pick<GameState,'settings'|'decisions'|'changes'>,d:ServiceDesk):string[]{
++ const kept=keptOf(s,'service',d.id),desk=keptOf(s,'desk',d.id),out:string[]=[];
++ const add=(k:(typeof KINDS)[number],was:object|undefined,now:object|undefined)=>{if(now)out.push(...differ(was??{},now).map(x=>k+'.'+x));};
++ // One desk given to another to decide by its own order is set beside what it would then have had.
++ if(kept){add('policy',kept.policy.mode===d.policy.mode?kept.policy:standing(s,{...d,policy:kept.policy},d.policy.mode,false),d.policy);add('issuing',kept.issuing,d.issuing);add('brokerage',kept.brokerage,d.brokerage);}
++ if(desk)add('terms',desk.terms,d.terms);
++ return out;
+ }
++/** All that they name: a term may be signed at the very figure it stood at. */
++export const signedTerms=(s:Pick<GameState,'settings'|'decisions'|'changes'>,d:ServiceDesk):string[]=>[...new Set([...seenSigned(s,d),...(keptOf(s,'service',d.id)?.said??[]),...(keptOf(s,'desk',d.id)?.said??[])])];
++const of=(signed:readonly string[],kind:(typeof KINDS)[number])=>signed.filter(x=>x.startsWith(kind+'.')).map(x=>x.slice(kind.length+1));
++/** What a desk still keeps of the player's own terms of a kind: those no order of the month names. */
++export const ownLeft=(s:Pick<GameState,'settings'|'decisions'|'changes'>,d:ServiceDesk,k:(typeof KINDS)[number]):Own=>rest(d.own?.[k],of(signedTerms(s,d),k));
+ /**
+  * What a service desk offers its clients (sweeps and a concession, the card terms, a broker's) once it is taken back by hand: what
+  * was in force at its last close, until the player says otherwise. Once a rule decides on it again, the player's own terms, which
+  * the desk kept beside them (`own`): the rule works inside those, and what an earlier one had done to them is not done twice. Read by
+  * the screens for the month to come, and set as that month opens, so that staffing given away again before then leaves the desk as it
+- * was. What an order of the month itself says stands as signed. Nothing where nothing else is in force than the desk has.
++ * was. What an order of the month itself names stands as signed. Nothing where nothing else is in force than the desk has.
+  */
+-export function termsByHand(s:Pick<GameState,'settings'|'decisions'|'changes'|'meta'|'businesses'>,d:ServiceDesk):Terms{
++export function termsByHand(s:Signing,d:ServiceDesk):Terms{
+  const h=d.history.at(-1),out:{-readonly [K in keyof Terms]:Terms[K]}={};
+  if(d.exit!==undefined||!h)return out;
+- if(d.policy.mode!=='manual')return Object.fromEntries(CLIENTS.filter(k=>d.own?.[k]&&!signed(s,d,k)).map(k=>[k,d.own?.[k]]));
+- if(!takenBack(s)||h.policy.mode==='manual')return out;
++ const signed=signedTerms(s,d),put=<K extends keyof Terms>(k:K,now:Own|undefined)=>{
++  const terms=d[k],next=terms&&now&&laid(terms,rest(now,of(signed,k)));
++  if(terms&&next&&differ(terms,next).length)out[k]=next;
++ };
++ if(d.policy.mode!=='manual')for(const k of CLIENTS)put(k,d.own?.[k]);
++ if(d.policy.mode!=='manual'||!takenBack(s)||h.policy.mode==='manual')return out;
+  // No sweeps where the service itself was not at work, or another of the desk's stood still, are none a rule had stopped.
+  const swept=!!h.modules?.some(id=>d.modules?.some(m=>m.id===id&&m.name==='sweep'))&&!(!h.operational&&d.modules?.some(m=>s.businesses.cases.some(b=>b.id===m.id&&b.status==='suspended'))),{terms}=h;
+- if(d.terms&&terms&&h.authority&&!signed(s,d,'terms')){
+-  const now={...d.terms,concession:Math.min(d.terms.concession,terms.concession),fraction:swept?Math.min(d.terms.fraction,terms.fraction):d.terms.fraction};
+-  if(!same(now,d.terms))out.terms=now;
+- }
+- if(d.issuing&&h.issuing&&!signed(s,d,'issuing'))out.issuing={...h.issuing.policy};
+- if(d.brokerage&&h.wealth?.broker&&!signed(s,d,'brokerage'))out.brokerage={...h.wealth.broker.policy};
++ if(d.terms&&terms&&h.authority)put('terms',{concession:Math.min(d.terms.concession,terms.concession),...(swept?{fraction:Math.min(d.terms.fraction,terms.fraction)}:{})});
++ if(h.issuing)put('issuing',{...h.issuing.policy});
++ if(h.wealth?.broker)put('brokerage',{...h.wealth.broker.policy});
+  return out;
+ }
+ /** The player's own terms that the desk keeps beside those in force by hand (`now`), as the month opens; nothing where they are the same. */
+ function ownAfter(s:GameState,d:ServiceDesk,now:Terms):OwnTerms|undefined{
+- const h=d.history.at(-1),{own}=d;
++ const h=d.history.at(-1),signed=signedTerms(s,d);
+  if(d.exit!==undefined||!h||d.policy.mode!=='manual')return undefined;
+- const again=h.policy.mode==='manual',kept=again?null:serviceHanded(s,{policy:h.policy,history:d.history},'manual');
+- // By hand already, they go on until the player signs others. Taken by hand now, they are what the desk had.
+- const terms=again?CLIENTS.filter(k=>own?.[k]&&!signed(s,d,k)).map(k=>[k,own?.[k]]):CLIENTS.filter(k=>now[k]&&!same(now[k],d[k])).map(k=>[k,d[k]]);
+- const policy=again?(same(d.policy,h.policy)?own?.policy:undefined):takenBack(s)&&kept&&same(d.policy,kept)&&(kept.growth!==h.policy.growth||kept.posture!==h.policy.posture)?h.policy:undefined;
+- return terms.length||policy?{...Object.fromEntries(terms),...(policy?{policy}:{})}:undefined;
++ // By hand already, each goes on until the player signs it. Taken by hand now, they are what the desk had.
++ if(h.policy.mode==='manual')return some(Object.fromEntries(KINDS.flatMap(k=>{const own=some(ownLeft(s,d,k));return own?[[k,own]]:[];})));
++ if(!takenBack(s))return undefined;
++ const held=unsigned(s,d,'manual'),policy=differ(h.policy,held).filter(k=>k!=='producers'&&!of(signed,'policy').includes(k)&&!differ(held,d.policy).includes(k));
++ const own:Record<string,Own|undefined>={policy:some(pick(h.policy,policy)),...Object.fromEntries(CLIENTS.map(k=>[k,d[k]&&now[k]&&some(pick(d[k],differ(d[k],now[k])))]))};
++ return some(Object.fromEntries(Object.entries(own).filter(([,x])=>x)));
++}
++/** Whether an order of this month names the rent of an office's boxes. */
++function rentSigned(s:Pick<GameState,'changes'|'meta'>,b:Pick<BoxBook,'terms'|'changed'>):boolean{
++ if(b.changed!==s.meta.monthIndex)return false;
++ const kept=keptOf(s,'boxes',b.terms.office);
++ return !kept?.contract||!!kept.said||kept.contract.terms.rent!==b.terms.rent;
+ }
+ /** The rent of an office's safe boxes, by the same rule. */
+-export function boxTermsByHand(s:Pick<GameState,'settings'|'decisions'|'meta'>,b:Pick<BoxBook,'terms'|'changed'|'history'|'own'>):BoxBook['terms']{
+- const rent=b.history.at(-1)?.rent;
+- if(b.changed===s.meta.monthIndex)return b.terms;
+- if(b.terms.mode!=='manual')return b.own===undefined?b.terms:{...b.terms,rent:b.own};
+- return takenBack(s)&&rent!==undefined&&rent<b.terms.rent?{...b.terms,rent}:b.terms;
++export function boxTermsByHand(s:Pick<GameState,'settings'|'decisions'|'meta'|'changes'>,b:Pick<BoxBook,'terms'|'changed'|'history'|'own'>):BoxBook['terms']{
++ const rent=b.terms.mode!=='manual'?b.own:takenBack(s)?Math.min(b.terms.rent,b.history.at(-1)?.rent??b.terms.rent):undefined;
++ return rent===undefined||rent===b.terms.rent||rentSigned(s,b)?b.terms:{...b.terms,rent};
++}
++/** A service desk's policy once `mode` decides, by its last close alone, as if no order of the month named any of it. `stop`: a stop on taking on more stays. */
++function standing(s:Pick<GameState,'settings'|'decisions'>,d:Pick<ServiceDesk,'policy'|'history'|'own'>,mode:Mode,stop:boolean):ServicePolicy{
++ const h=d.history.at(-1);
++ if(!h)return mode===d.policy.mode?d.policy:{...d.policy,mode,producers:null};
++ if(h.policy.mode==='manual')return mode==='manual'?h.policy:{...laid(h.policy,d.own?.policy),mode,producers:null};
++ return {...h.policy,mode,producers:null,...(mode==='manual'&&s.decisions?.staffingLean?{posture:'lean' as const}:{}),...(mode==='manual'&&stop?{growth:0}:{})};
++}
++/** The same as staffing now stands. */
++export function unsigned(s:Pick<GameState,'settings'|'decisions'>,d:Pick<ServiceDesk,'policy'|'history'|'own'>,mode:Mode):ServicePolicy{
++ const h=d.history.at(-1);
++ return standing(s,d,mode,takenBack(s)&&!!h?.authority&&(h.policy.mode==='delegated'&&!h.growth||ruleHolds(d.history.at(-2))));
+ }
+ /**
+  * A service desk's: it hires by the work in hand whoever decides, and an exact number of people is the player's alone. Taken by hand
+  * with staffing, a lean posture and a stop on growth or on taking on more that a rule had put on it stay. A desk the player takes by
+  * hand by itself is offered the pace it had before its rule held it: that is how its page says it may take on more again. Given to a
+- * rule, it has the pace and posture it was run on before.
++ * rule, it has the pace and posture it was run on before. What the month's orders name stands as signed, whoever decides: `terms`,
++ * where an order says them now.
+  */
+-export function serviceHanded(s:Pick<GameState,'settings'|'decisions'>,d:Pick<ServiceDesk,'policy'|'history'|'own'>,mode:Mode,terms:ServicePolicy=d.policy):ServicePolicy{
++export function serviceHanded(s:Pick<GameState,'settings'|'decisions'|'changes'>,d:ServiceDesk,mode:Mode,terms:ServicePolicy=d.policy):ServicePolicy{
+  if(mode===terms.mode)return terms;
+- const h=d.history.at(-1),was=h?.policy.mode;
+- const held=!!h?.authority&&was!=='manual'&&(was==='delegated'&&!h.growth||ruleHolds(d.history.at(-2)));
+- const byHand=(p:ServicePolicy,stop:boolean):ServicePolicy=>({...p,mode:'manual',producers:null,...(h&&was!=='manual'&&s.decisions?.staffingLean?{posture:'lean' as const}:{}),...(stop?{growth:0}:{})});
+- const byRule=(p:ServicePolicy,m:Mode):ServicePolicy=>({...(was==='manual'&&d.own?.policy&&same(p,h?.policy)?d.own.policy:p),mode:m,producers:null});
+- // Handed back before the month is played: the terms it was run on.
+- if(mode==='manual')return h&&was==='manual'&&same(byRule(h.policy,terms.mode),terms)?h.policy:byHand(terms,held&&takenBack(s));
+- return byRule(h&&was!=='manual'&&[held,false].some(stop=>same(byHand(h.policy,stop),terms))?h.policy:terms,mode);
++ const signed=of(signedTerms(s,d),'policy'),kept=keptOf(s,'service',d.id)?.policy;
++ if(terms!==d.policy)signed.push(...differ(serviceHanded(s,d,terms.mode),terms));
++ const out=carry(unsigned(s,{...d,policy:kept??d.policy},mode),terms,signed);
++ return {...out,mode,...(mode==='manual'?{}:{producers:null})};
+ }
+diff --git a/denovo/packages/sim/src/businesses/withdraw.ts b/denovo/packages/sim/src/businesses/withdraw.ts
+index cebe16ea..b17c2edb 100644
+--- a/denovo/packages/sim/src/businesses/withdraw.ts
++++ b/denovo/packages/sim/src/businesses/withdraw.ts
+@@ -20,7 +20,7 @@ import { terms as licenseTerms } from './agency-license';
+ import { proposal } from './lifecycle';
+ import type { Desk } from './service';
+ import { fundingProposal } from './settle';
+-import { handed, LINES, serviceHanded, termsByHand } from './who-decides';
++import { boxTermsByHand, handed, LINES, termsByHand, unsigned } from './who-decides';
+ 
+ /** The desks that keep a month's order whole, in `pending`, until the month is locked: by the order's key, where they are. */
+ const BOOKS = {
+@@ -201,7 +201,7 @@ function serviceOrders(s: GameState): Entry[] {
+     } as ServiceEdits['lines'][number];
+     return [{
+       key: 'service', action: 'order', id: d.id, line: s.businesses.cases.find((b) => b.id === d.id)?.terms.line ?? null, patch: { service: { month: s.meta.monthIndex, lines: [row] } }, why: kept ? null : LOST_RECORD,
+-      ...(kept ? { terms: termsAsked(kept.policy, policy, (mode) => serviceHanded(s, { ...d, policy: kept.policy }, mode)) } : {}),
++      ...(kept ? { terms: termsAsked(kept.policy, policy, (mode) => unsigned(s, { ...d, policy: kept.policy }, mode)) } : {}),
+       undo: kept ? (x) => {
+         editDesk(x, d.id, (y) => put(y, without(kept, 'said'), SERVICE_FIELDS));
+         dropKept(x, 'service', d.id);
+@@ -212,7 +212,8 @@ function serviceOrders(s: GameState): Entry[] {
+ 
+ function treasuryOrders(s: GameState): Entry[] {
+   const month = s.meta.monthIndex;
+-  const boxes = (s.entityBooks?.boxes ?? []).filter((b) => b.changed === month).map(({ terms }): Entry => {
++  const boxes = (s.entityBooks?.boxes ?? []).filter((b) => b.changed === month).map((b): Entry => {
++    const terms = boxTermsByHand(s, b);
+     const kept = keptOf(s, 'boxes', terms.office);
+     return {
+       key: 'treasury', action: 'boxes', id: terms.office, line: null, patch: { treasury: { action: 'boxes', month, terms } }, why: kept ? null : LOST_RECORD,
+@@ -227,13 +228,13 @@ function treasuryOrders(s: GameState): Entry[] {
+     };
+   });
+   const desks = desksOf(s).filter((d) => d.changed === month).map((d): Entry => {
+-    const line = s.businesses.cases.find((x) => x.id === d.id)?.terms.line ?? null, { transfer, release, terms } = d, kept = keptOf(s, 'desk', d.id);
++    const line = s.businesses.cases.find((x) => x.id === d.id)?.terms.line ?? null, { transfer, release, terms } = { ...d, ...termsByHand(s, d) }, kept = keptOf(s, 'desk', d.id);
+     const key: HandoffKey = release ? (d.pool === 'insurance' ? 'agencyTransfer' : d.fiduciary ? 'trustTransfer' : 'wealthTransfer') : d.pool === 'cards' ? 'cardTransfer' : 'treasury';
+     return {
+       key, action: transfer ? 'transfer' : 'terms', id: d.id, line, why: kept ? null : LOST_RECORD,
+       patch: { [key]: release ?? transfer ?? { action: 'terms', month, id: d.id, terms } },
+       undo: kept ? (x) => {
+-        editDesk(x, d.id, (y) => put(y, kept, ['terms', 'changed', 'transfer', 'release']));
++        editDesk(x, d.id, (y) => put(y, without(kept, 'said'), ['terms', 'changed', 'transfer', 'release']));
+         dropKept(x, 'desk', d.id);
+       } : null,
+     };
+diff --git a/denovo/packages/sim/src/game/kept.ts b/denovo/packages/sim/src/game/kept.ts
+index 2a0929f9..e3191c60 100644
+--- a/denovo/packages/sim/src/game/kept.ts
++++ b/denovo/packages/sim/src/game/kept.ts
+@@ -11,7 +11,8 @@ import { boxTerms, brokeragePolicy, businessBookSchema, issuePolicy, servicePoli
+ import { z } from 'zod';
+ import type { DecisionPatch } from './decisions';
+ import type { ChangeEntry, GameState } from './state';
+-import { serviceHanded, takenBack } from '../businesses/who-decides';
++import { differ, laid, pick } from '../businesses/own-terms';
++import { boxTermsByHand, seenSigned, serviceHanded, signedTerms, termsByHand, unsigned } from '../businesses/who-decides';
+ import type { Desk } from '../businesses/service';
+ 
+ /** How the control of a kept row begins; the rest is what it is of, and its number. */
+@@ -27,18 +28,18 @@ type Boxes = NonNullable<NonNullable<GameState['entityBooks']>['boxes']>;
+ /** By what was replaced. A field that was not there is left out, and so is what an office without boxes, or a business without a price, had. */
+ const count = z.int().nonnegative();
+ const SHAPES = {
+-  /** `said`: an order of the month sets the card or the broker's terms itself, once staffing was taken by hand: they stand as signed, what was in force or not (`who-decides.ts`). */
+-  service: z.strictObject({ policy: servicePolicy, brokerage: brokeragePolicy.optional(), issuing: issuePolicy.optional(), digital: count.optional(), said: z.literal(true).optional() }),
+-  desk: z.strictObject({ terms: treasuryTerms.optional(), changed: count.optional() }),
++  /** `said`: the terms an order of the month names at the very figure they stood at, where a rule had decided on them (`who-decides.ts`). The others are seen by what they were. */
++  service: z.strictObject({ policy: servicePolicy, brokerage: brokeragePolicy.optional(), issuing: issuePolicy.optional(), digital: count.optional(), said: z.array(z.string()).min(1).optional() }),
++  desk: z.strictObject({ terms: treasuryTerms.optional(), changed: count.optional(), said: z.array(z.string()).min(1).optional() }),
+   /** `place`: where the contract stood in the list as the month opened. A new one goes to the end. */
+-  boxes: z.strictObject({ contract: z.strictObject({ terms: boxTerms, changed: count, place: count }).optional() }),
++  boxes: z.strictObject({ contract: z.strictObject({ terms: boxTerms, changed: count, place: count }).optional(), said: z.literal(true).optional() }),
+   offer: z.strictObject({ offer: businessBookSchema.shape.cases.element.shape.offer }),
+ } as const;
+ type Kind = keyof typeof SHAPES;
+ interface Kept {
+-  readonly service: Pick<Desk, 'policy' | 'brokerage' | 'issuing' | 'digital'> & { readonly said?: true };
+-  readonly desk: Pick<Desk, 'terms' | 'changed'>;
+-  readonly boxes: { readonly contract?: Pick<Boxes[number], 'terms' | 'changed'> & { readonly place: number } };
++  readonly service: Pick<Desk, 'policy' | 'brokerage' | 'issuing' | 'digital'> & { readonly said?: readonly string[] };
++  readonly desk: Pick<Desk, 'terms' | 'changed'> & { readonly said?: readonly string[] };
++  readonly boxes: { readonly contract?: Pick<Boxes[number], 'terms' | 'changed'> & { readonly place: number }; readonly said?: true };
+   readonly offer: Pick<BusinessCase, 'offer'>;
+ }
+ const controlOf = (kind: Kind, id: number) => `${KEPT}${kind}.${id}`;
+@@ -50,10 +51,6 @@ export function keptOf<K extends Kind>(s: Pick<GameState, 'changes'>, kind: K, i
+ export function dropKept(s: GameState, kind: Kind, id: number) {
+   s.changes = s.changes.filter((entry) => entry.control !== controlOf(kind, id));
+ }
+-function says(rows: ChangeEntry[], id: number) {
+-  const at = rows.findIndex((row) => row.control === controlOf('service', id)), row = rows[at];
+-  if (row) rows[at] = { ...row, to: JSON.stringify({ ...(JSON.parse(String(row.to)) as Kept['service']), said: true }) };
+-}
+ const fields = <T extends object, K extends keyof T>(from: T, keys: readonly K[]) => Object.fromEntries(keys.filter((k) => from[k] !== undefined).map((k) => [k, from[k]])) as Pick<T, K>;
+ const desksOf = (s: GameState) => s.entityBooks?.services?.desks ?? [];
+ 
+@@ -73,15 +70,16 @@ export function boxesWithout(s: GameState, office: number): Boxes {
+ /**
+  * Keeps what a patch the bank has taken replaced: the first of the month alone, as it stood in `before`. Whoever comes to
+  * decide on staffing by the same patch or a later one changes what is kept as he changes what stands (26 §1), as if
+- * nothing had been signed.
++ * nothing had been signed. A term the order says as it was shown is not named by it, and stands as it did beside what is
++ * in force.
+  */
+ export function keep(before: GameState, after: GameState, patch: DecisionPatch) {
+   const rows = [...after.changes], month = after.meta.monthIndex, opening = [...rows];
+   const add = <K extends Kind>(kind: K, id: number, value: Kept[K]) => {
+     if (keptOf(after, kind, id) === undefined) rows.push({ month, area: 'corporate', mode: 'manual', kind: 'action', control: controlOf(kind, id), to: JSON.stringify(value), unit: 'text' });
+   };
+-  for (const { id, issuing, brokerage } of patch.service?.lines ?? []) { const d = desksOf(before).find((x) => x.id === id); if (d) add('service', id, fields(d, ['policy', 'brokerage', 'issuing', 'digital']));
+-    if (d && (d.own || takenBack(after)) && (issuing || brokerage)) says(rows, id); }
++  for (const { id } of patch.service?.lines ?? []) { const d = desksOf(before).find((x) => x.id === id); if (d) add('service', id, fields(d, ['policy', 'brokerage', 'issuing', 'digital']));
++  }
+   if (patch.treasury?.action === 'boxes') {
+     const { office } = patch.treasury.terms, list = boxesAtOpening(before), place = list.findIndex((b) => b.terms.office === office), was = list[place];
+     add('boxes', office, was ? { contract: { terms: was.terms, changed: was.changed, place } } : {});
+@@ -92,17 +90,64 @@ export function keep(before: GameState, after: GameState, patch: DecisionPatch)
+   if (patch.business?.action === 'offer') { const { id } = patch.business, b = before.businesses.cases.find((x) => x.id === id); if (b) add('offer', id, fields(b, ['offer'])); }
+   const handed = patch.style !== undefined || patch.modes?.staffing !== undefined;
+   if (rows.length !== opening.length || rows.some((row, i) => row !== opening[i]) || (handed && rows.some(isKept))) after.changes = handed ? rows.map((row) => handOver(after, row)) : rows;
++  const ids = new Set([...(patch.service?.lines ?? []).map((line) => line.id), ...(patch.treasury?.action === 'terms' ? [patch.treasury.id] : []), ...(handed ? desksOf(after).map((d) => d.id) : [])]);
++  for (const id of ids) names(before, after, patch, id);
++  if (patch.treasury?.action === 'boxes') namesRent(before, after, patch.treasury.terms);
++}
++/** Writes beside what was replaced which terms are named without being seen by it. */
++const say = (s: GameState, control: string, said: true | readonly string[] | undefined) => {
++  s.changes = s.changes.map((row) => {
++    if (row.control !== control) return row;
++    const { said: _, ...kept } = JSON.parse(String(row.to)) as { said?: unknown };
++    return { ...row, to: JSON.stringify({ ...kept, ...(said ? { said } : {}) }) };
++  });
++};
++/** Of what an order says, what it names: whatever differs from what it was shown. One that differs in nothing repeats all it says of its clients, and means it. */
++const named = (shown: object | undefined, asked: object) => { const keys = differ(shown ?? {}, asked); return keys.length ? keys : differ({}, asked); };
++/** What the orders of a service desk name, once `patch` is signed: the rest of it goes back to what the desk had, and what cannot be seen by what it was is written beside that. */
++function names(before: GameState, after: GameState, patch: DecisionPatch, id: number) {
++  const was = desksOf(before).find((x) => x.id === id), line = patch.service?.lines.find((x) => x.id === id), last = was?.history.at(-1);
++  if (!was) return;
++  const all = new Set(signedTerms(before, was)), shown = { ...was, ...termsByHand(before, was) };
++  const policy = line ? differ(serviceHanded(before, was, line.policy.mode), line.policy) : [];
++  for (const k of policy) all.add('policy.' + k);
++  const asked = { issuing: line?.issuing, brokerage: line?.brokerage, terms: patch.treasury?.action === 'terms' && patch.treasury.id === id ? patch.treasury.terms : undefined }, back: Partial<Desk> = {};
++  for (const k of ['issuing', 'brokerage', 'terms'] as const) {
++    const terms = asked[k], had = was[k];
++    if (!terms) continue;
++    const keys = policy.length && k !== 'terms' ? differ(shown[k] ?? {}, terms) : named(shown[k], terms);
++    // Without sweeps there is no share of them.
++    if (k === 'terms' && asked.terms?.sweep === 'none') keys.push('fraction');
++    for (const key of keys) all.add(`${k}.${key}`);
++    const left = had && pick(had, Object.keys(terms).filter((key) => !keys.includes(key)));
++    if (left && differ(terms, laid(terms, left)).length) Object.assign(back, { [k]: laid(terms, left) });
++  }
++  const books = after.entityBooks, { services } = books ?? {};
++  if (books && services && Object.keys(back).length) after.entityBooks = { ...books, services: { ...services, desks: services.desks.map((d) => (d.id === id ? { ...d, ...back } : d)) } };
++  const now = desksOf(after).find((x) => x.id === id);
++  // What no rule had decided is the player's as it stands, named or not.
++  if (!now || !last || (!was.own && last.policy.mode === 'manual')) return;
++  const seen = seenSigned(after, now), said = [...all].filter((k) => !seen.includes(k));
++  for (const kind of ['service', 'desk'] as const) { const own = said.filter((k) => k.startsWith('terms.') === (kind === 'desk')); say(after, controlOf(kind, id), own.length ? own : undefined); }
++}
++/** The same of an office's boxes, whose rent alone a rule holds. */
++function namesRent(before: GameState, after: GameState, terms: Boxes[number]['terms']) {
++  const was = before.entityBooks?.boxes?.find((b) => b.terms.office === terms.office), shown = was && boxTermsByHand(before, was), books = after.entityBooks;
++  if (!was || !shown || !books?.boxes) return;
++  const keys = named({ ...shown, office: 0 }, { ...terms, office: 0 });
++  if (!keys.includes('rent')) after.entityBooks = { ...books, boxes: books.boxes.map((b) => (b.terms.office === terms.office ? { ...b, terms: { ...b.terms, rent: was.terms.rent } } : b)) };
++  else if (terms.rent === was.terms.rent && (was.own !== undefined || shown !== was.terms)) say(after, controlOf('boxes', terms.office), true);
+ }
+ function handOver(s: GameState, row: ChangeEntry): ChangeEntry {
+   const [, kind, id] = row.control.split('.'), mode: ControlMode = s.settings.modes.staffing, to = (value: object): ChangeEntry => ({ ...row, to: JSON.stringify(value) });
+   if (!isKept(row)) return row;
+   if (kind === 'service') {
+     const kept = JSON.parse(String(row.to)) as Kept['service'], d = desksOf(s).find((x) => x.id === Number(id));
+-    return d ? to({ ...kept, policy: serviceHanded(s, { ...d, policy: kept.policy }, mode) }) : row;
++    return d ? to({ ...kept, policy: kept.policy.mode === mode ? kept.policy : unsigned(s, { ...d, policy: kept.policy }, mode) }) : row;
+   }
+   if (kind === 'boxes') {
+     const kept = JSON.parse(String(row.to)) as Kept['boxes'];
+-    return kept.contract ? to({ contract: { ...kept.contract, terms: { ...kept.contract.terms, mode } } }) : row;
++    return kept.contract ? to({ ...kept, contract: { ...kept.contract, terms: { ...kept.contract.terms, mode } } }) : row;
+   }
+   return row;
+ }
+diff --git a/denovo/packages/sim/test/desk-policy-by-hand.test.ts b/denovo/packages/sim/test/desk-policy-by-hand.test.ts
+index 619536c5..072d7767 100644
+--- a/denovo/packages/sim/test/desk-policy-by-hand.test.ts
++++ b/denovo/packages/sim/test/desk-policy-by-hand.test.ts
+@@ -34,7 +34,8 @@ describe.each(Object.keys(KEYS) as Id[])('%s',id=>{
+  const order=(s:GameState,mode:ControlMode):DecisionPatch=>({[KEYS[id][1]]:{id:deskOf(s,id).id,month:month(s),policy:{...(({mode:_,...x})=>x)(deskOf(s,id).policy),mode}}} as DecisionPatch);
+  it('an order that names a policy gives way to staffing taken by hand in the same month, whichever is signed first',()=>{
+   const played=[0,1].map(first=>{
+-   const s=fresh(),steps=[()=>b.sign(s,order(s,'policy')),()=>b.sign(s,hand)];
++   // The same order both times: what its page fills in for a policy.
++   const s=fresh(),asked=order(s,'policy'),steps=[()=>b.sign(s,asked),()=>b.sign(s,hand)];
+    for(const k of [first,1-first])need(steps[k])();
+    const t=engine.load(engine.save(s));expect(engine.forecast(engine.loadForecast(engine.forecastPacket(s)),{months:2})).toEqual(engine.forecast(s,{months:2}));
+    b.play(s);b.play(t);expect(engine.hash(t)).toBe(engine.hash(s));
+@@ -77,7 +78,9 @@ describe('what each rule had set, on terms written by hand',()=>{
+   expect(closings(null,null,{policy,history:row({change:{target:2,due:22}})},'manual')).toEqual({...policy,mode:'manual',review:true,price:'standard',closers:2});
+   // A layoff due and held up for want of cash is no longer under way.
+   expect(closings(null,null,{policy,history:row({change:{target:2,due:19}})},'manual').closers).toBe(4);
+-  expect(closings(null,null,{policy,history:row({})},'manual',{...policy,price:'standard',closers:3})).toMatchObject({price:'premium',closers:3});
++  // What the order names stands as signed; the rest is what was in force.
++  expect(closings(null,null,{policy,history:row({})},'manual',{...policy,price:'premium',closers:3})).toEqual({...policy,mode:'manual',review:true,price:'premium',closers:3});
++  expect(closings(null,null,{policy,history:row({})},'manual',{...policy,share:.5})).toEqual({...policy,mode:'manual',review:true,price:'standard',closers:4,share:.5});
+   expect(closings(null,null,{policy,history:row({})},'delegated')).toEqual({...policy,mode:'delegated'});
+  });
+  it('people of a processor, under the most an order names',()=>{
+@@ -94,10 +97,10 @@ describe('what each rule had set, on terms written by hand',()=>{
+   expect(insurers(b.c,s,of('discount'),'manual')).toMatchObject({writing,invest:{...invest,share:0,own:0}});
+  });
+  it('a service desk’s lean posture and its stop on growth, and never an exact number of people nobody set',()=>{
+-  const policy:ServicePolicy={mode:'delegated',producers:null,maximum:5,pricing:'standard',growth:40,utilization:.8,posture:'standard'},lean={settings:{modes:{staffing:'manual'}},decisions:{staffingLean:1,modes:{staffing:'delegated'}}} as unknown as GameState,d={policy,history:[{policy,authority:true,growth:0}]} as never;
++  const policy:ServicePolicy={mode:'delegated',producers:null,maximum:5,pricing:'standard',growth:40,utilization:.8,posture:'standard'},lean={settings:{modes:{staffing:'manual'}},changes:[],decisions:{staffingLean:1,modes:{staffing:'delegated'}}} as unknown as GameState,d={policy,history:[{policy,authority:true,growth:0}]} as never;
+   const by=serviceHanded(lean,d,'manual');expect(by).toEqual({...policy,mode:'manual',posture:'lean',growth:0});
+   expect(serviceHanded(lean,{policy:by,history:[{policy,authority:true,growth:0}]} as never,'delegated')).toEqual(policy);
+-  const own={...policy,mode:'manual' as const,producers:3};expect(serviceHanded(lean,{policy:own,history:[]},'manual')).toEqual(own);
++  const own={...policy,mode:'manual' as const,producers:3};expect(serviceHanded(lean,{policy:own,history:[]} as never,'manual')).toEqual(own);
+  });
+ });
+ 
+diff --git a/denovo/packages/sim/test/one-term.test.ts b/denovo/packages/sim/test/one-term.test.ts
+new file mode 100644
+index 00000000..51baa5bf
+--- /dev/null
++++ b/denovo/packages/sim/test/one-term.test.ts
+@@ -0,0 +1,211 @@
++import {describe,expect,it} from 'vitest';
++import {need} from '../bin/company-lines';
++import * as brokers from '../bin/brokerage';
++import {launchIssuing} from '../bin/issuing';
++import * as funds from '../bin/ndfi';
++import {marketBench,desk as insurerDesk,last as insurerLast} from '../bin/insurer-market';
++import {titleBench,desk as titleDesk,last as titleLast} from '../bin/title-company';
++import * as treasury from '../bin/treasury';
++import type {DecisionPatch,GameState} from '../src/index';
++import type {Desk} from '../src/businesses/service';
++import {treasuryConfig} from '@denovo/config';
++
++/**
++ * Taken by hand, each term of a business is what the player signed or what was in force, and his own figure of a term he has not
++ * signed waits beside it (26 §1; `who-decides.ts`): an order that names one term changes that term and no other, whichever was
++ * signed first. Expected figures are the player's own as signed, and those of the last close.
++ */
++const {engine,play,sign}=treasury,month=(s:GameState)=>s.meta.monthIndex;
++const hand:DecisionPatch={modes:{staffing:'manual'}},rule:DecisionPatch={modes:{staffing:'policy'}},head:DecisionPatch={modes:{staffing:'delegated'}};
++const deskOf=(s:GameState):Desk=>need(s.entityBooks?.services?.desks[0]),last=(s:GameState)=>need(deskOf(s).history.at(-1));
++const said=(s:GameState)=>s.changes.map(x=>String(x.to)).filter(x=>x.startsWith('Kept by hand: '));
++/** The same game after a save. */
++const same=(s:GameState)=>{const copy=engine.load(engine.save(s));expect(engine.hash(copy)).toBe(engine.hash(s));return copy;};
++type Kind='issuing'|'brokerage'|'terms';
++interface Line {kind:Kind;s:GameState;own:object;held:object;says:Record<string,string>;signs:[string,unknown][]}
++const orderOf=(s:GameState,kind:Kind,terms:object):DecisionPatch=>kind==='terms'?{treasury:{action:'terms',month:month(s),id:1,terms:terms as typeof treasury.terms}}
++ :{service:{month:month(s),lines:[{id:1,policy:deskOf(s).policy,[kind]:terms}]}} as DecisionPatch;
++const page=(s:GameState,kind:Kind):object=>{const v=engine.familyView(s,1) as unknown as {terms:{issuing?:{policy:object}};brokerage?:{policy:object}};return need(kind==='issuing'?v.terms.issuing?.policy:kind==='brokerage'?v.brokerage?.policy:v.terms);};
++
++/** A month played after a close that shows what `trouble` puts on it. Its books are then put back as they were: a save is checked against them. */
++function after(s:GameState,trouble:(h:ReturnType<typeof last>)=>void){const row=last(s),was=structuredClone(row);trouble(row);play(s);Object.assign(row,was);}
++/** Each under a department head whose last month was a bad one. */
++const LINES:Record<string,()=>Line>={
++ 'the bank’s own cards':()=>{
++  const s=launchIssuing();play(s,3);sign(s,{...head,service:{month:month(s),lines:[{id:1,policy:{...deskOf(s).policy,mode:'delegated',producers:null,pricing:'premium'}}]}});
++  after(s,h=>{for(const b of need(h.issuing).books)(b as {chargedOff:number}).chargedOff=b.balance;});
++  const own=need(deskOf(s).issuing),held={...own,tier:own.tier-1,review:'cut',spread:own.spread+.02};expect(last(s).issuing?.policy).toEqual(held);
++  return {kind:'issuing',s,own,held,says:{tier:`tier ${own.tier-1}`,review:'review cut',spread:`spread ${own.spread+.02}`},signs:[['tier',2],['review','raise'],['spread',.16],['annual',2500]]};
++ },
++ 'a broker':()=>{
++  const s=brokers.openBroker();play(s,3);sign(s,orderOf(s,'brokerage',{...need(deskOf(s).brokerage),free:true}));play(s);sign(s,head);after(s,h=>{(need(h.wealth?.broker) as {bankCalls:number}).bankCalls=1;});
++  const own=need(deskOf(s).brokerage),held=need(last(s).wealth?.broker).policy;expect(held).toMatchObject({free:false,ltv:.5});expect(own).toMatchObject({free:true});
++  return {kind:'brokerage',s,own,held,says:Object.fromEntries((['rate','free','ltv'] as const).filter(k=>own[k]!==held[k]).map(k=>[k,`${k} ${String(held[k])}`])),signs:[['rate',.01],['ltv',.65],['free',true]]};
++ },
++ 'a treasury desk':()=>{
++  const s=treasury.launch();play(s,3);sign(s,orderOf(s,'terms',treasury.terms));play(s);sign(s,head);play(s);s.incidents.tail=1;play(s);s.incidents.tail=0;
++  return {kind:'terms',s,own:treasury.terms,held:{...treasury.terms,concession:0,fraction:0},says:{concession:'concession 0',fraction:'fraction 0'},signs:[['concession',.1],['fraction',.2],['spread',0]]};
++ },
++};
++describe.each(Object.entries(LINES))('%s',(_,open)=>{
++ const {kind,s,own,held,says,signs}=open(),fresh=()=>structuredClone(s);
++ const told=(without:string)=>{const left=Object.entries(says).filter(([k])=>k!==without).map(([,x])=>x);return left.length?1:0;};
++ it.each(signs)('%s alone is signed, whenever it is',(term,figure)=>{
++  // What stands beside: every other term a rule had held.
++  const left=Object.fromEntries(Object.keys(says).filter(k=>k!==term).map(k=>[k,(own as Record<string,unknown>)[k]]));
++  for(const when of ['before','after','a month on'] as const){
++   // His own figure already: that is no order.
++   if(when==='before'&&(own as Record<string,unknown>)[term]===figure)continue;
++   const x=fresh(),order=()=>{sign(x,orderOf(x,kind,{...page(x,kind),[term]:figure}));};
++   if(when==='before')order();
++   sign(x,hand);
++   if(when==='after')order();
++   if(when==='a month on'){play(x);expect(deskOf(x)[kind]).toEqual(held);order();}
++   expect(page(x,kind)).toEqual({...held,[term]:figure});
++   const copy=same(x);for(const y of [x,copy])play(y);expect(engine.hash(copy)).toBe(engine.hash(x));
++   expect([when,deskOf(x)[kind],deskOf(x).own?.[kind]]).toEqual([when,{...held,[term]:figure},left]);
++   // Named with the month it was kept in: those terms, and never the one he signed.
++   if(when!=='a month on'){expect(said(x)).toHaveLength(told(term));const terms=said(x).join().replace('Kept by hand: ','').split(', ');expect(terms.sort()).toEqual(Object.entries(says).filter(([k])=>k!==term).map(([,t])=>t).sort());}
++   // He takes it on again by a rule: it works on what he had set, and on what he signed.
++   play(x);sign(x,rule);expect(page(x,kind)).toEqual({...own,[term]:figure});play(x);same(x);
++   expect([deskOf(x)[kind],deskOf(x).own]).toEqual([{...own,[term]:figure},undefined]);
++  }
++ });
++ it('an order of one term withdrawn leaves all as it was',()=>{
++  const x=fresh();sign(x,hand);const before=engine.hash(x),[term,figure]=need(signs[0]);
++  sign(x,orderOf(x,kind,{...page(x,kind),[term]:figure}));expect(engine.withdraw(x,kind==='terms'?{key:'treasury',action:'terms',id:1}:{key:'service',action:'order',id:1}).ok).toBe(true);
++  expect(engine.hash(x)).toBe(before);play(x);expect(deskOf(x)[kind]).toEqual(held);
++ });
++ it('what is forecast by hand is what is in force',()=>{
++  const x=fresh(),y=fresh(),z=fresh();for(const g of [x,y,z])sign(g,hand);
++  sign(y,orderOf(y,kind,held));sign(z,orderOf(z,kind,own));
++  const [a,b,c]=[x,y,z].map(g=>engine.forecast(g,{months:6}));
++  expect(a).toEqual(b);expect(a).not.toEqual(c);
++ });
++});
++
++it('without sweeps there is no share of them to keep',()=>{
++ const {s,own}=need(LINES['a treasury desk'])();
++ for(const first of [true,false]){
++  const x=structuredClone(s),order=()=>{sign(x,orderOf(x,'terms',{...page(x,'terms'),sweep:'none',fraction:0}));};
++  if(first)order();sign(x,hand);if(!first)order();same(x);play(x);expect(deskOf(x).own).toEqual({terms:{concession:treasury.terms.concession}});
++  sign(x,rule);same(x);play(x);expect(deskOf(x).terms).toEqual({...own,sweep:'none',fraction:0});same(x);
++ }
++ // A month after it was taken by hand, with his own share still beside it.
++ const x=structuredClone(s);sign(x,hand);play(x);sign(x,orderOf(x,'terms',{...page(x,'terms'),sweep:'none',fraction:0}));same(x);play(x);expect(deskOf(x).own).toEqual({terms:{concession:treasury.terms.concession}});
++});
++
++describe('the pace and the posture of a desk its policy holds',()=>{
++ /** Two closes in trouble, and a bank that runs its functions lean. */
++ const s=funds.opening(),e=funds.engine;funds.sign(s,rule);funds.play(s,4);
++ const own=structuredClone(deskOf(s).policy),blocked=()=>{(last(s).ndfi as {blocked?:unknown}).blocked=1;};
++ blocked();funds.play(s);(need(s.decisions) as {staffingLean:number}).staffingLean=1;
++ const form=(x:GameState,change:object):DecisionPatch=>({service:{month:month(x),lines:[{id:1,policy:{...deskOf(x).policy,...change}}]}});
++ const held={growth:0,posture:'lean'},mine={growth:own.growth,posture:'standard'};
++ it.each([['price',{pricing:'premium'},mine,held],['pace',{growth:7},{posture:'standard'},{...held,growth:7}],['posture',{posture:'generous'},{growth:own.growth},{...held,posture:'generous'}],
++  ['a lean posture of his own',{posture:'lean'},{growth:own.growth},held]] as const)('an order for its %s, before or after staffing is taken by hand, names that alone',(what,change,left,runs)=>{
++  for(const first of [true,false]){
++   // By hand it is lean already: to say so is no order.
++   if(!first&&what==='a lean posture of his own')continue;
++   const x=structuredClone(s);if(first)funds.sign(x,form(x,change));funds.sign(x,hand);if(!first)funds.sign(x,form(x,change));
++   expect(deskOf(x).policy).toMatchObject({...runs,...change});
++   // Given away and taken back again in the month, it is as it was.
++   const by=e.hash(x);funds.sign(x,rule);expect(deskOf(x).policy).toEqual({...own,...change});funds.sign(x,hand);expect(deskOf(x).policy).toMatchObject({...runs,...change});if(!first)expect(e.hash(x)).toBe(by);
++   e.advance(x,{target:{months:1},stopOn:[]});
++   expect(deskOf(x)).toMatchObject({policy:{...runs,...change},own:{policy:left}});expect(deskOf(x).own).toEqual({policy:left});
++   expect(said(x)).toEqual(['Kept by hand: '+[...('growth' in left?['growth 0']:[]),...('posture' in left?['posture lean']:[])].join(', ')]);
++   funds.sign(x,rule);expect(deskOf(x).policy).toEqual({...own,...change});
++  }
++ });
++ it('an order of another term by hand, and a second withdrawn, leave them where they were',()=>{
++  // Of a bank that runs lean alone: a withdrawal is checked as a save is.
++  const x=funds.opening();funds.sign(x,rule);funds.play(x,4);(need(x.decisions) as {staffingLean:number}).staffingLean=1;
++  const mine={posture:'standard'};funds.sign(x,hand);e.advance(x,{target:{months:1},stopOn:[]});
++  const before=e.hash(x);funds.sign(x,form(x,{maximum:own.maximum-1}));const back=structuredClone(x);
++  e.advance(x,{target:{months:1},stopOn:[]});expect(deskOf(x).own).toEqual({policy:mine});
++  expect(e.withdraw(back,{key:'service',action:'order',id:1}).ok).toBe(true);expect(e.hash(back)).toBe(before);
++  // Signed, given to a policy and withdrawn, it is as if the policy had been given it alone.
++  const only=structuredClone(back);funds.sign(only,rule);funds.sign(back,form(back,{maximum:own.maximum-1}));funds.sign(back,rule);expect(deskOf(back).policy).toEqual({...own,maximum:own.maximum-1});
++  expect(e.withdraw(back,{key:'service',action:'order',id:1}).ok).toBe(true);expect(e.hash(back)).toBe(e.hash(only));expect(deskOf(back).policy).toEqual(own);
++ });
++ it('nothing of his waits beside a business that is closing',()=>{
++  const x=structuredClone(s);delete (last(x).ndfi as {blocked?:unknown}).blocked;funds.sign(x,hand);e.advance(x,{target:{months:1},stopOn:[]});expect(deskOf(x).own).toBeDefined();
++  funds.sign(x,{business:{action:'runoff',month:month(x),id:1}});e.advance(x,{target:{months:2},stopOn:[]});expect(deskOf(x).exit).toBeDefined();expect(deskOf(x).own).toBeUndefined();
++ });
++});
++
++it('a save whose desk keeps terms of a kind it does not have, or no rule holds, is refused',()=>{
++ const {s}=need(LINES['the bank’s own cards'])();sign(s,hand);play(s);same(s);expect(deskOf(s).own).toBeDefined();
++ for(const own of [{terms:{concession:0}},{brokerage:{rate:.01}},{issuing:{}},{},{issuing:{annual:0}},{issuing:{spread:9}},{policy:{producers:3}},{policy:{growth:-1}}]){
++  const bad=structuredClone(s);(deskOf(bad) as {own?:object}).own=own;expect(()=>engine.load(engine.save(bad)),JSON.stringify(own)).toThrow();
++ }
++ const t=need(LINES['a treasury desk'])().s;sign(t,hand);play(t);sign(t,orderOf(t,'terms',{...page(t,'terms'),sweep:'none',fraction:0}));play(t);
++ (deskOf(t) as {own?:object}).own={terms:{fraction:.4}};expect(()=>engine.load(engine.save(t))).toThrow();
++});
++
++it('safe boxes: a number of them signed by hand leaves the rent beside it, and a rent in the save is checked',()=>{
++ const q=treasuryConfig.boxes;
++ for(const when of ['before','after','a month on'] as const){
++  const s=treasury.openTreasury(),office=need(s.premises.offices[0]).id,box=()=>need(s.entityBooks?.boxes?.[0]),shown=()=>engine.boxOffices(s).find(o=>o.office===office)?.terms;
++  sign(s,{treasury:{action:'boxes',month:month(s),terms:{office,capacity:q.capacity,rent:q.rent*2,mode:'manual'}}});play(s);sign(s,head);play(s);
++  const order=()=>{sign(s,{treasury:{action:'boxes',month:month(s),terms:{...need(shown()),capacity:q.capacity-10}}});};
++  if(when==='before')order();sign(s,hand);if(when==='after')order();if(when==='a month on'){play(s);order();}
++  expect(shown()).toMatchObject({rent:q.rent,capacity:q.capacity-10});same(s);play(s);
++  expect([when,box().terms,box().own]).toEqual([when,{office,capacity:q.capacity-10,rent:q.rent,mode:'manual'},q.rent*2]);
++  if(when!=='a month on')expect(said(s)).toEqual([`Kept by hand: rent ${q.rent}`]);
++  same(s);for(const own of [q.rent,q.rent-1,-5,1.5]){const bad=structuredClone(s);need(bad.entityBooks?.boxes?.[0]).own=own;expect(()=>engine.load(engine.save(bad))).toThrow();}
++  sign(s,head);play(s);expect([box().terms.rent,box().own]).toEqual([q.rent*2,undefined]);
++ }
++});
++
++describe('a title company',()=>{
++ const b=titleBench(),s=b.working();b.sign(s,b.policy(s,{mode:'manual',price:'discount',review:true,closers:3}));b.play(s);
++ b.sign(s,rule);b.play(s,4);
++ // Four months at a loss: a step dearer, and one closer for the few files there are.
++ it('is charged a step more, with fewer closers, once however often staffing changes hands',()=>{
++  const x=structuredClone(s);
++  for(let k=0;k<3;k++){
++   expect([titleLast(x).price,titleLast(x).seats,titleDesk(x).policy]).toEqual(['standard',1,{mode:'policy',review:true,price:'discount',closers:3,share:1}]);
++   b.sign(x,hand);b.play(x);expect(titleDesk(x).policy).toEqual({mode:'manual',review:true,price:'standard',closers:1,share:1});
++   expect(titleLast(x)).toMatchObject({price:'standard',own:{price:'discount',closers:3}});expect(said(x)).toEqual(['Kept by hand: price standard, closers 1']);
++   b.engine.load(b.engine.save(x));b.sign(x,rule);b.play(x,3);b.engine.load(b.engine.save(x));
++  }
++ });
++ it.each([['price','premium'],['price','standard'],['closers',2],['share',.5]] as const)('%s alone is signed (%s), whenever it is',(term,figure)=>{
++  for(const when of ['before','after','a month on'] as const){
++   const x=structuredClone(s);if(when!=='before'&&figure==='standard')continue;
++   if(when==='before')b.sign(x,b.policy(x,{[term]:figure}));
++   b.sign(x,hand);if(when==='a month on')b.play(x);if(when!=='before')b.sign(x,b.policy(x,{[term]:figure}));
++   const {[term as 'price']:_,...left}={price:'discount',closers:3};
++   b.play(x);b.engine.load(b.engine.save(x));
++   expect([when,titleLast(x).policy,titleLast(x).own]).toEqual([when,{mode:'manual',review:true,price:'standard',closers:1,share:1,[term]:figure},left]);
++   b.sign(x,rule);expect(titleDesk(x).policy).toEqual({mode:'policy',review:true,price:'discount',closers:3,share:1,[term]:figure});b.play(x);expect(titleLast(x).own).toBeUndefined();b.engine.load(b.engine.save(x));
++  }
++ });
++ it('refuses a save that has it keep other terms than he had set',()=>{
++  const x=structuredClone(s);b.sign(x,hand);b.play(x,2);b.engine.load(b.engine.save(x));
++  for(const own of [undefined,{},{price:'premium',closers:3},{price:'discount'},{share:.5}]){const bad=structuredClone(x);(titleLast(bad) as {own?:object|undefined}).own=own;expect(()=>b.engine.load(b.engine.save(bad)),JSON.stringify(own)).toThrow();}
++ });
++});
++
++describe('an insurer',()=>{
++ const b=marketBench(),s=b.writer(undefined,undefined,{price:'discount'}),fund=(x:GameState)=>{sign2(x,b.fund(x,'capitalize',300000000));},sign2=(x:GameState,p:DecisionPatch)=>{expect(b.engine.submitDecisions(x,p).issues).toEqual([]);};
++ // Until claims and commissions take too much of a year's premium, and its policy charges a step more.
++ sign2(s,rule);for(let k=0;k<30&&insurerLast(s).work?.price!=='standard';k++){if(k%4===0)fund(s);b.play(s);}
++ it('goes on at the dearer price by hand, and each round starts from the player’s own',()=>{
++  const x=structuredClone(s),own=insurerDesk(x).policy;expect([insurerLast(x).work?.price,own.writing?.price]).toEqual(['standard','discount']);
++  for(let k=0;k<3;k++){
++   b.sign(x,hand);b.play(x);expect(insurerDesk(x).policy).toMatchObject({mode:'manual',writing:{price:'standard'}});expect(insurerLast(x)).toMatchObject({own:{'writing.price':'discount'},work:{price:'standard'}});
++   expect(said(x)).toEqual(['Kept by hand: writing.price standard']);b.engine.load(b.engine.save(x));
++   b.sign(x,rule);b.play(x);expect(insurerDesk(x).policy).toEqual(own);expect(insurerLast(x).own).toBeUndefined();
++  }
++ });
++ it('an order of its bound leaves the price beside it, whenever it is signed; one of its price does not',()=>{
++  for(const when of ['before','after'] as const)for(const [change,left] of [[{premium:2000000000},{'writing.price':'discount'}],[{price:'premium'},undefined]] as const){
++   const x=structuredClone(s),order=()=>{const {policy}=insurerDesk(x);b.sign(x,b.policy(x,{writing:{...need(policy.writing),...change}}));};
++   if(when==='before')order();b.sign(x,hand);if(when==='after')order();b.play(x);b.engine.load(b.engine.save(x));
++   expect([when,insurerLast(x).policy.writing,insurerLast(x).own]).toEqual([when,{...need(insurerLast(s).policy.writing),price:'standard',...change},left]);
++  }
++  const bad=structuredClone(s);b.sign(bad,hand);b.play(bad);(insurerLast(bad) as {own?:object}).own={'writing.price':'premium'};expect(()=>b.engine.load(b.engine.save(bad))).toThrow();
++ });
++});
+diff --git a/denovo/packages/sim/test/terms-by-hand.test.ts b/denovo/packages/sim/test/terms-by-hand.test.ts
+index e0e2a9d5..00e8c5e7 100644
+--- a/denovo/packages/sim/test/terms-by-hand.test.ts
++++ b/denovo/packages/sim/test/terms-by-hand.test.ts
+@@ -43,8 +43,8 @@ describe('the terms of a treasury desk’s clients',()=>{
+   expect(engine.hash(copy)).toBe(engine.hash(x));
+   expect(last(x).terms).toMatchObject({fraction:0,concession:0,adoption:1});
+   // Named in the change list of that month, and the player's own kept beside them.
+-  expect(x.changes.filter(e=>String(e.to).startsWith('Kept by hand: ')).map(e=>[e.control,e.mode,e.to])).toEqual([['business.treasury.modules','manual',`Kept by hand: Service terms → ${last(x).modules?.length} modules, ${terms.sweep} 0, concession 0`]]);
+-  expect(deskOf(x).own).toEqual({terms});
++  expect(x.changes.filter(e=>String(e.to).startsWith('Kept by hand: ')).map(e=>[e.control,e.mode,e.to])).toEqual([['business.treasury.modules','manual','Kept by hand: concession 0, fraction 0']]);
++  expect(deskOf(x).own).toEqual({terms:{concession:terms.concession,fraction:terms.fraction}});
+   // Given to a rule again later, it offers what the player had set, told before the month.
+   const later=structuredClone(x);sign(later,given);expect(page(later)).toEqual(terms);survives(later);play(later);expect(last(later).terms).toMatchObject({fraction:.4,concession:.05});expect(deskOf(later).own).toBeUndefined();
+   // A save holds the player's own beside the others by hand alone, and as terms.
+@@ -102,7 +102,7 @@ describe('the terms of the bank’s own cards',()=>{
+   expect(held).toEqual({...own,tier:own.tier-1,review:'cut',spread:own.spread+Number(engine.catalog.config.issuing.premiumPrice)});
+   const s=structuredClone(base);sign(s,hand);expect(shown(s)).toEqual(held);expect(deskOf(s).issuing).toEqual(own);
+   play(s);expect(need(last(s).issuing).policy).toEqual(held);play(s);expect(need(last(s).issuing).policy).toEqual(held);
+-  expect(deskOf(s)).toMatchObject({issuing:held,own:{issuing:own}});
++  expect(deskOf(s)).toMatchObject({issuing:held,own:{issuing:{tier:own.tier,review:own.review,spread:own.spread}}});
+   // Given to a policy in a month in which an order names those very terms, they are the player's: the step comes on top of them.
+   const t=structuredClone(s),policy=deskOf(t).policy;
+   sign(t,{service:{month:month(t),lines:[{id:1,policy,issuing:held}]}});sign(t,{modes:{staffing:'policy'}});
+@@ -188,7 +188,7 @@ describe('taking on more, where a rule had stopped it for what a close found',()
+    expect([x,ruleHolds(row(x))]).toEqual([x,true]);
+   for(const x of [undefined,{},{merchant:{finding:false}},{ndfi:{}},{abl:{}},{warehouse:{late:1}},{interbank:{late:1}}])expect(ruleHolds(row(x as object))).toBe(false);
+   const policy={...serviceConfig.defaults,mode:'policy' as const},d=(finding:boolean,authority=true)=>({policy,history:[{policy,authority:true,merchant:{finding}},{policy,authority,growth:25,merchant:{finding:!finding}}]}) as never;
+-  const none={settings:{modes:{staffing:'manual'}},decisions:{modes:{staffing:'policy'}}} as unknown as GameState;
++  const none={changes:[],settings:{modes:{staffing:'manual'}},decisions:{modes:{staffing:'policy'}}} as unknown as GameState;
+   expect(serviceHanded(none,d(true),'manual').growth).toBe(0);
+   expect(serviceHanded(none,d(false),'manual').growth).toBe(policy.growth);
+   expect(serviceHanded(none,d(true,false),'manual').growth).toBe(policy.growth);
+@@ -208,7 +208,7 @@ it('the rent of safe boxes stays what a rule had it at',()=>{
+  expect(boxTermsByHand(s,box(s)).rent).toBe(q.rent);
+  const x=survives(s);play(s);play(x);expect(engine.hash(x)).toBe(engine.hash(s));
+  expect([box(s).history.at(-1)?.rent,box(s).terms.rent,box(s).own]).toEqual([q.rent,q.rent,q.rent*2]);
+- expect(s.changes.map(e=>e.to)).toContain(`Kept by hand: Office ${office} → ${q.capacity} boxes at ${q.rent} cents, 0 released`);
++ expect(s.changes.map(e=>e.to)).toContain(`Kept by hand: rent ${q.rent}`);
+  play(s);const kept=survives(s);
+  // A rent no rule had lowered is the player's as it stands: nothing is kept beside it.
+  const usual=openTreasury();sign(usual,{treasury:{action:'boxes',month:month(usual),terms:{office,capacity:q.capacity,rent:q.rent,mode:'manual'}}});play(usual);sign(usual,given);play(usual);sign(usual,hand);play(usual);
