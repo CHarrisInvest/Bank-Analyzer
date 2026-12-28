@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1429,
+  "sequence": 1430,
   "lock": {
     "id": "fe649dcf57b4bc27404454a4e6f6179bcbbfdfb369af4055f48ab1950c68d931",
     "started": "2026-12-27T19:03:32.629Z",
-    "heartbeat": "2026-12-28T05:32:27.669Z"
+    "heartbeat": "2026-12-28T05:34:37.459Z"
   },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
@@ -8504,6 +8504,13 @@
       "sha256": "28870c0ee0835035e619479e73917e4b02c754bbc848dfd0320ddd843d7e9039"
     },
     {
+      "path": "s36-p2-recheck2.md",
+      "mode": "100644",
+      "blob": "86c839d8888f3ad4c0faf4e521fb3802a8e87961",
+      "bytes": 4588,
+      "sha256": "b571e92c51e13bf67570c99bbb4d620542fcba050d73a53259c6b00523505129"
+    },
+    {
       "path": "s36-p2-review.md",
       "mode": "100644",
       "blob": "e119650e6b21d521238e98557d74a4d837d69a70",
@@ -8516,6 +8523,13 @@
       "blob": "d0b4818d815af056f0f9bf7dadf14706b25fdeae",
       "bytes": 4166,
       "sha256": "8b0c62cc29175138db97d1f72e6d95e59f607742d47c50e91692a7df3f3297eb"
+    },
+    {
+      "path": "s36-p2-round2-handoff.md",
+      "mode": "100644",
+      "blob": "730c49d135495d9806f9b5a89c0bffac9e7ae882",
+      "bytes": 3871,
+      "sha256": "ad3870f05d533f6e267ff6efd9df75a5ab64489e9cec3561619007c3eee0adcb"
     },
     {
       "path": "s36-p3a-handoff.md",
@@ -8546,6 +8560,13 @@
       "sha256": "0e8d9642c640585c10f9f608956062f7f11e8d04728283f4926ad09b83447b2d"
     },
     {
+      "path": "s36-p3a-round2-handoff.md",
+      "mode": "100644",
+      "blob": "a6ad74188a5425ff724ee83f37e856b8efd25750",
+      "bytes": 3842,
+      "sha256": "f771de8f2bab8cdeaa63f5ff0e85022ee088b940072692defc6acfbe95354c6b"
+    },
+    {
       "path": "s36-p3b-handoff.md",
       "mode": "100644",
       "blob": "79d84708eb128c91be8ad36c807042c6cef13e4f",
@@ -8560,6 +8581,13 @@
       "sha256": "087e8b8905a30a9d919ed8ad27769b642323a915125b8533ce95423f578777c1"
     },
     {
+      "path": "s36-p3b-recheck2.md",
+      "mode": "100644",
+      "blob": "f4892adb73e5d19174c29540d0d7d3ea26d5bb54",
+      "bytes": 4413,
+      "sha256": "9baf0aa5531e77553d75ec5f59a8308303cad5b221eb5b0f8f32e7ad88b0553b"
+    },
+    {
       "path": "s36-p3b-review.md",
       "mode": "100644",
       "blob": "0ca1d1b8ecbd1bd5217dc2129f2846affa206f16",
@@ -8572,6 +8600,13 @@
       "blob": "7eb5ebbc3e01da0bcc74c5f3d3776a9bc8876dc1",
       "bytes": 4340,
       "sha256": "c6050e8e38dc5f5df4930412b24e37fb2e921cfdbd49cbcd814f343871f25d2c"
+    },
+    {
+      "path": "s36-p3b-round2-handoff.md",
+      "mode": "100644",
+      "blob": "6c0ca0c694152b4a7869baa0ec501df3938de00d",
+      "bytes": 3820,
+      "sha256": "ad27ceb88797d6c5adea733f03bbae9ce167467429f5a5f48e6ec5d145770176"
     },
     {
       "path": "tool-clock.sh.txt",
@@ -8702,7 +8737,8 @@
       "Piece 3 B, review (28 December): FAIL, three small blocking (a raw code on Home in the month of a listing; a long tail of digits in Compliance programs taken back by hand; a difference of nothing told). Rows 29, 30, 32 pass. Correction round 1 begun.",
       "Piece 2, recheck after round 1 (28 December): FAIL: B1 and B2 gone; one new blocking made by the round (the page is pulled back from a player who scrolls away after Apply). Round 2, the last of piece 2, begun. Before it, GitHub run 52209033031 on tree c41d5154: 10,992 of 10,992 unit and 378 of 378 browser tests; examples batch-a and dealer-example differ by row 23. Pieces 3 A and 3 B: round 1 of each joined, rechecks under way.",
       "Piece 3 B, recheck after round 1 (28 December): rv7's three gone; three more found, all older than the round (a raw number and contradicting reasons in the change list; marketing taken back by hand shows what is not in force). Round 2, the last of 3 B, begun. GitHub run 52214776440 on tree d01ca82b: 11,076 of 11,076 unit and 379 of 379 browser tests.",
-      "Piece 3 A, recheck after round 1 (28 December): rv6's two gone as shown; one blocking left in row 22 (an order for one term in the month staffing is taken by hand loses the player's other terms), and the older ratchet of a title company's and insurer's price is reached by play. Round 2, the last of 3 A, begun, with both."
+      "Piece 3 A, recheck after round 1 (28 December): rv6's two gone as shown; one blocking left in row 22 (an order for one term in the month staffing is taken by hand loses the player's other terms), and the older ratchet of a title company's and insurer's price is reached by play. Round 2, the last of 3 A, begun, with both.",
+      "Piece 2, recheck after round 2 (28 December): PASS, no blocking. Piece 3 B, recheck after round 2: one blocking left, rare and older (the change list says liquid assets are under the board's figure where the rule looks at what is left once certificates are paid). GitHub run 52229493055 on tree 704dc5b3, every correction joined: 11,133 of 11,133 unit tests, 387 of 388 browser tests, 24 random games of 83 to 200 months without a fault. pools.spec.ts:22 failed once and passed 40 of 40 repeats (run 52231639608): by reading, an older race: right after an order of a business is signed the page still holds it for unsent, and Continue warns wrongly. Both go to the owner with the last recheck of 3 A."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there, 138 to 149 added by parts F to H; before Stage 36 on the owner’s word: 123 (9.35.10) and 141 (9.35.78); Stage 36: 120, 142, 145, 146, 149.",
@@ -8720,8 +8756,8 @@
     "ciCheck": null,
     "nextAction": "Piece 2 under review (side/rv4); piece 3 being built (side/p3a, side/p3b); then join, review of piece 3, whole chain, W13, records, one commit. Never begin the acceptance."
   },
-  "parent": "01cfb85048c8eb792a9d5f6459afa35b7f01c3ca",
-  "event": "heartbeat",
-  "nonce": "62958b53-2f5b-4916-8782-3d8b4008034b",
-  "recordedAt": "2026-12-28T05:32:27.669Z"
+  "parent": "3fb7704050e50a7499b7a51a641dcae313debb8f",
+  "event": "save",
+  "nonce": "088ece4c-8bc7-4053-83f9-dc89b92c47ff",
+  "recordedAt": "2026-12-28T05:34:37.459Z"
 }
