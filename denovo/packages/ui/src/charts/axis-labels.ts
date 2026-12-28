@@ -2,7 +2,7 @@
 
 export type Measure = (text: string) => number;
 
-/** A text as it is to be measured: a chart draws every digit as wide as the widest, which the pen that measures does not. */
+/** A text as it is to be measured. A chart draws all digits equally wide, the pen that measures each at its own width. "8" comes near to a drawn digit but is a little narrower (15.3 px for 16.3 with text at 200%): the gap between two names takes up the rest. */
 export const asDrawn = (text: string): string => text.replace(/\d/g, '8');
 
 export interface AxisLabels {

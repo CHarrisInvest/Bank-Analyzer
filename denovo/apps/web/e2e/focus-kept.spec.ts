@@ -87,7 +87,7 @@ const moved = (line: Locator) => line.evaluate((one) => {
 });
 type Way = 'by the keyboard' | 'with the mouse';
 /** Presses a button of the bar, having looked at the page. */
-async function use(page: Page, button: Locator, way: Way): Promise<void> {
+async function press(page: Page, button: Locator, way: Way): Promise<void> {
   if (way === 'by the keyboard') {
     await button.focus();
     expect(await look(page)).toBeGreaterThan(0);
@@ -144,7 +144,7 @@ for (const size of SIZES) for (let part = 0; part < PARTS; part++)
       };
       for (const way of WAYS) {
         expect(await change(page, 0, way === WAYS[1]), `${path} has something to change`).not.toBeNull();
-        await use(page, discard(page), way);
+        await press(page, discard(page), way);
         await expect(left, path).toHaveText('No changes to apply.');
         await stays(way, `${path}, after discarding ${way}`);
       }
@@ -152,7 +152,7 @@ for (const size of SIZES) for (let part = 0; part < PARTS; part++)
       for (const way of ONE_A_MONTH.has(path) ? [size === '100%' ? WAYS[0] : WAYS[1]] : WAYS) for (let at = 0, done = false; !done; ) {
         const changed = await change(page, at, way === WAYS[1]);
         if (changed === null) throw new Error(`nothing can be applied on ${path}`);
-        await use(page, apply(page), way);
+        await press(page, apply(page), way);
         const refused = page.getByRole('dialog');
         const signed = main(page).getByRole('status').filter({ hasText: /^Signed for / });
         await expect((path === GOES ? signed : left.filter({ hasText: 'No changes to apply.' })).or(refused).first(), path).toBeVisible({ timeout: 10_000 });
@@ -176,3 +176,95 @@ for (const size of SIZES) for (let part = 0; part < PARTS; part++)
       await settled(page);
     }
   });
+
+/** Changes something of a page near the end of its controls and puts it in force with the mouse. Gives the line that has the focus then. */
+async function applied(page: Page, path: string): Promise<Locator> {
+  const line = discard(page).locator('xpath=preceding-sibling::p[1]');
+  expect(await change(page, 0, true), `${path} has something to change`).not.toBeNull();
+  await press(page, apply(page), WAYS[1]);
+  await expect(line, path).toHaveText('No changes to apply.');
+  await expect(line, path).toBeFocused();
+  return line;
+}
+/** How far down the page stands. */
+const down = (page: Page) => page.locator('main > div:last-child').evaluate((one) => Math.round(one.scrollTop));
+
+/** Waits until the page has come to rest: a key scrolls it over several frames. */
+const rests = async (page: Page) => { let last = -1; await expect.poll(async () => { const now = await down(page), same = now === last; last = now; return same; }, { intervals: [100] }).toBe(true); };
+
+/** Pages on which a month, or a late answer of the engine, changes how tall the controls are. */
+const READ = ['treasury/funding', 'treasury/rate-risk', 'operations/staffing', 'operations/technology', 'delegation'];
+for (const [text, width, height] of [['100%', 1024, 768], ['125%', 1280, 800], ['200%', 1280, 800]] as const)
+  test(`a page that is read after a draft is applied stays where the reader has taken it, text at ${text}, ${String(width)} by ${String(height)}`, async ({ page }) => {
+    test.setTimeout(170_000);
+    await page.setViewportSize({ width, height });
+    await openBusinesses(page, 'partnered');
+    await textAt(page, text);
+    const stays = async (line: Locator, where: string) => {
+      const before = await down(page);
+      await expect.soft(line, where).not.toBeInViewport();
+      return async () => {
+        await settled(page);
+        await expect.soft(line, where).not.toBeInViewport();
+        // The browser itself may follow what is read as what stands over it grows.
+        expect.soft(Math.abs((await down(page)) - before), `${where}: px the page moved`).toBeLessThan(300);
+      };
+    };
+    for (const path of READ) {
+      for (const way of ['the wheel', 'the keyboard']) {
+        await goTo(page, path);
+        const line = await applied(page, path);
+        await settled(page);
+        if (way === 'the wheel') { await page.mouse.move(width / 2, height / 2); await page.mouse.wheel(0, -1500); } else for (let k = 0; k < 3; k++) { await page.keyboard.press('PageUp'); await rests(page); }
+        await rests(page);
+        const check = await stays(line, `${path}, a month after ${way}`);
+        const banner = page.getByRole('banner'), month = /[A-Z][a-z]+ 20\d\d/.exec(await banner.innerText())?.[0] ?? '';
+        expect(month).not.toBe('');
+        await page.keyboard.press('Control+Enter');
+        await expect(banner).toContainText(`${month} closed`, { timeout: 15_000 });
+        await check();
+      }
+    }
+    // The engine answers a moment after the draft has gone, and the reader has gone on by then.
+    await goTo(page, 'treasury/rate-risk');
+    const line = await applied(page, 'treasury/rate-risk');
+    await page.mouse.wheel(0, -1500);
+    await rests(page);
+    await (await stays(line, 'a late answer'))();
+  });
+
+test('the line left with the focus is brought back where the page alone took it out of the window, and only there', async ({ page }) => {
+  test.setTimeout(90_000);
+  await openBusinesses(page, 'partnered');
+  await textAt(page, '200%');
+  await goTo(page, 'operations/staffing');
+  const bar = discard(page).locator('xpath=..');
+  /** What stands over the bar grows or goes, as with a late answer. */
+  const over = async (px: number) => { await bar.evaluate((one, to) => { one.style.marginTop = `${String(to)}px`; }, px); await rests(page); }
+  const DOES: readonly (readonly [string, () => Promise<unknown>, boolean])[] = [
+    ['nothing', () => Promise.resolve(), true],
+    ['turns the wheel', async () => { await page.mouse.move(600, 400); await page.mouse.wheel(0, -1); }, false],
+    ['presses a key', () => page.keyboard.press('Shift'), false],
+    // As a finger does, which leaves the focus where it is.
+    ['touches the page', () => page.getByRole('main').dispatchEvent('pointerdown'), false],
+    ['changes the window', () => page.setViewportSize({ width: 1280, height: 790 }), false],
+    // As a reading aid does, or the bar at the side of the page.
+    ['is taken elsewhere', () => page.locator('main > div:last-child').evaluate((one) => { one.scrollTop -= 900; }), false],
+    ['is given the focus elsewhere', () => page.getByRole('complementary', { name: 'Guidance' }).evaluate((one: HTMLElement) => { one.focus({ preventScroll: true }); }), false],
+  ];
+  for (const [does, act, back] of DOES) {
+    const line = await applied(page, 'operations/staffing');
+    await settled(page);
+    await expect(line, does).toBeInViewport({ ratio: 0.9 });
+    await act();
+    await rests(page);
+    const before = await down(page);
+    await over(1500);
+    if (back) await expect.soft(line, does).toBeInViewport({ ratio: 0.9 });
+    else {
+      await expect.soft(line, does).not.toBeInViewport();
+      expect.soft(await down(page), does).toBe(before);
+    }
+    await over(0);
+  }
+});

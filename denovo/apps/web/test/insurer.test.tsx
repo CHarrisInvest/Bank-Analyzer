@@ -126,6 +126,9 @@ describe('how a company its state wound up is told', () => {
     expect(say.estateText(-410_389_600)).toBe('Its state wound it up. It owed $4,103,896 more than it still had, which the guaranty fund bears. Nothing came back to the group.');
     expect(say.estateText(58_000)).toBe('Its state wound it up. What it still had was worth $580 more than it owed, and went to the guaranty fund with the rest. Nothing came back to the group.');
     expect(say.estateText(0)).toBe('Its state wound it up. What it still had was worth as much as it owed, and went to the guaranty fund with it. Nothing came back to the group.');
+    // Under half a dollar either way is no difference a reader would see.
+    for (const cents of [49, -49]) expect(say.estateText(cents)).toBe(say.estateText(0));
+    expect([50, -50].map((cents) => /\$\d+ more/.exec(say.estateText(cents))?.[0])).toEqual(['$1 more', '$1 more']);
   });
 });
 
@@ -279,6 +282,17 @@ describe('what a draft of the insurer would sign', () => {
     engine.advanceMonth(s);
     const row = need(s.changes.find((one) => one.month === month && one.control === 'business.insurer.1')), line = changeLine(row, (id) => id, () => '');
     plain(line.to); expect(line.to).toMatch(/agency places 33\.35% of its new policies here/); expect(line.to).not.toContain('#');
+  });
+  it('tells shares of two decimals as they were signed: bonds in the change list and on its page, and an appointment before it is signed', () => {
+    const { engine } = played, s = start(), now = nowOf(s), policy = need(need(engine.familyView(s, 1) as InsurerView).policy), appointment = { agency: 3, share: 0.3335 };
+    const ahead = need(say.insurerAhead(engine.monthAhead(s, 1, { insurer: { id: 1, month: now.period, appointment } }), { appointment }, now));
+    expect(ahead[0]?.says).toContain('33.35%');
+    expect(engine.submitDecisions(s, { insurer: { id: 1, month: now.period, policy: { ...policy, invest: { share: 0.4525, own: 0.1005, other: 0, months: 24 } } } }).ok).toBe(true);
+    engine.advanceMonth(s);
+    const row = need(s.changes.find((one) => one.month === now.period && one.control === 'business.insurer.1'));
+    expect(changeLine(row, (id) => id, () => '').to).toContain('It puts 45.25% of what it holds for policyholders in bonds');
+    const { bonds } = need(need(caseOf(engine, s).insurer).book), page = say.bondTexts(bonds, null, 0).join(' ');
+    expect(page).toContain('45.25%'); expect(page).toContain('10.05%');
   });
   it('may end the appointment it made, and asks for cover the company can pay', () => {
     const s = start(), { layer, problems } = say.layerOf('500,000', '2000000');

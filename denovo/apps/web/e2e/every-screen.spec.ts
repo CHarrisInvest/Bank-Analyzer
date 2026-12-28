@@ -68,6 +68,20 @@ test('headings where a window, a step or a stopped business brings its own', asy
   }
 });
 
+/** The list of counties shows as many rows with the text doubled as it did, and more than `more`, in low windows and tall ones. */
+async function countiesHeld(page: Page, more: number): Promise<void> {
+  for (const [width, height] of [[1280, 600], [1280, 680], [1280, 800], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height });
+    const { clientHeight, header, row } = await page.getByRole('grid', { name: 'Counties' }).evaluate((grid) => { const [head, first] = [...grid.querySelectorAll<HTMLElement>('[role="row"]')]; return { clientHeight: grid.clientHeight, header: head?.offsetHeight ?? 0, row: first?.offsetHeight ?? 1 }; });
+    const seen = Math.floor((clientHeight - header) / row);
+    expect(seen).toBeGreaterThan(more);
+    await textAt(page, '200%');
+    // The three counties of these data leave room under them: it is the room that is held.
+    await expect.poll(() => page.getByRole('grid', { name: 'Counties' }).evaluate((grid) => { const [head, first] = [...grid.querySelectorAll<HTMLElement>('[role="row"]')]; return Math.floor((grid.clientHeight - (head?.offsetHeight ?? 0)) / (first?.offsetHeight ?? 1)); })).toBeGreaterThanOrEqual(seen);
+    expect(await tooWide(page)).toBe(0);
+    await textAt(page, '100%');
+  }
+}
 test('the counties of a new bank, and the headings of its steps', async ({ page }) => {
   test.setTimeout(90_000);
   await prepare(page, { markets: true });
@@ -77,17 +91,7 @@ test('the counties of a new bank, and the headings of its steps', async ({ page 
   await page.getByLabel('Seed').fill('E2E-1');
   await next(page);
   await expect(page.getByRole('grid', { name: 'Counties' })).toBeVisible();
-  for (const [width, height] of [[1280, 600], [1280, 680], [1280, 800], [1440, 900]] as const) {
-    await page.setViewportSize({ width, height });
-    const { clientHeight, header, row } = await page.getByRole('grid', { name: 'Counties' }).evaluate((grid) => { const [head, first] = [...grid.querySelectorAll<HTMLElement>('[role="row"]')]; return { clientHeight: grid.clientHeight, header: head?.offsetHeight ?? 0, row: first?.offsetHeight ?? 1 }; });
-    const seen = Math.floor((clientHeight - header) / row);
-    expect(seen).toBeGreaterThan(10);
-    await textAt(page, '200%');
-    // The three counties of these data leave room under them: it is the room that is held.
-    await expect.poll(() => page.getByRole('grid', { name: 'Counties' }).evaluate((grid) => { const [head, first] = [...grid.querySelectorAll<HTMLElement>('[role="row"]')]; return Math.floor((grid.clientHeight - (head?.offsetHeight ?? 0)) / (first?.offsetHeight ?? 1)); })).toBeGreaterThanOrEqual(seen);
-    expect(await tooWide(page)).toBe(0);
-    await textAt(page, '100%');
-  }
+  await countiesHeld(page, 10);
   await next(page);
   await page.getByLabel('Bank name').fill('Quarry Lane Bank');
   for (const wait of ['Name and charter', 'What kind of bank it is', 'How it opens', 'Capital raised from investors', 'The business plan', 'Charter']) {
@@ -97,6 +101,16 @@ test('the counties of a new bank, and the headings of its steps', async ({ page 
     expect.soft(await skipped(page), wait).toEqual([]);
     if (wait !== 'Charter') await next(page);
   }
+});
+
+test('the counties of a new bank, their rows spaced for touch', async ({ page }) => {
+  await prepare(page, { markets: true, theme: 'vault', density: 'touch' });
+  await page.goto('#/new');
+  await page.getByLabel('Seed').fill('E2E-1');
+  await next(page);
+  await expect(page.getByRole('grid', { name: 'Counties' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-density', 'touch');
+  await countiesHeld(page, 9);
 });
 
 test('the headings of the banks a bank is compared with are read whole', async ({ page }) => {

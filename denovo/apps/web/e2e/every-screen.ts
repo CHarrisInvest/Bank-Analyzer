@@ -17,7 +17,7 @@ export async function settled(page: Page): Promise<void> {
   await expect.poll(async () => { const now = await main.innerText(), same = now === last && now !== '' && !/Calculating|Being worked out/.test(now); last = now; return same; }, { intervals: [120], timeout: 20_000 }).toBe(true);
 }
 /** Sets the size of the text while the page is open, as a reader does, and waits until the tables and charts have been measured again. */
-export async function textAt(page: Page, size: '100%' | '200%'): Promise<void> {
+export async function textAt(page: Page, size: '100%' | '125%' | '200%'): Promise<void> {
   await page.evaluate((to) => { document.documentElement.style.fontSize = to === '100%' ? '' : to; }, size);
   await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))); }));
 }

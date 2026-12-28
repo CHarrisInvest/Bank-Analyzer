@@ -134,7 +134,7 @@ function programText(action: string, result: string): string {
 
 const RULES: readonly Rule[] = [
   // Every business: its filing, its opening, its money (lifecycle.ts, settle.ts, agency-license.ts).
-  [/^filed (.*)$/, null, (kinds) => `Its papers are filed. It waits for ${kinds.split(', ').map((kind) => lower(words.reviews[kind as keyof typeof words.reviews] ?? kind)).join(', and for ')}.`],
+  [/^filed (.*)$/, null, (kinds) => `Its papers are filed. It waits for ${[...new Set(kinds.split(', ').map((kind) => lower(words.reviews[kind as keyof typeof words.reviews] ?? kind)))].join(', and for ')}.`],
   [/^(\w+) (granted|refused)$/, null, (kind, answer) => `${words.reviews[kind as keyof typeof words.reviews] ?? 'Its review'}: ${answer}.`],
   // What a stopped dealer or corporation signed and left, and a stopped processor's papers, are told by their own rules further down.
   [/^suspended\. (?!Signed |Contracts sent |Notice to )(.*)$/, null, (bars) => `It is stopped and takes nothing new. ${barsText(bars)}`],
@@ -233,7 +233,11 @@ const RULES: readonly Rule[] = [
   [/^Draws of (\d+) cents paid, (\d+) of it on the bank’s credit lines\.$/, null, (paid, borrowed) => `${money(paid)} promised earlier was paid${some(borrowed) ? `, ${money(borrowed)} of it borrowed on the bank’s credit lines` : ''}.`],
   [/^New holdings not taken: (.*)\.$/, null, (reason) => `What it had signed was not taken on. ${why(reason)}`],
   [/^No new policies: (.*?)((?:\. .*)?)$/, 'insurer', (reason, rest) => `It writes no new policies. ${why(reason)}${told(rest.replace(/^\./, ''))}`],
-  [/^Open for policies( at (\w+) rates)?((?:, raised because .*?)?(?:\. .*)?)$/, 'insurer', (_, price, rest) => `It writes new policies${price ? ` at ${priced(price)} rates` : ''}${told(rest) || '.'}`],
+  [/^Open for policies( at (\w+) rates)?((?:, raised because .*?)?(?:\. .*)?)$/, 'insurer', (_, price, rest) => {
+    const more = told(rest) || '.';
+    // Open, and with no room for anyone: only that is told.
+    return more.startsWith('. It takes on nobody') ? more.slice(2) : `It writes new policies${price ? ` at ${priced(price)} rates` : ''}${more}`;
+  }],
   [/^Income tax of (\d+) cents is due and not paid: (.*)$/, 'insurer', (cents, rest) => `Income tax of ${money(cents)} is due and not paid: ${rest}`],
   [/^Taken over by its state: its surplus of (-?\d+) cents is under (\d+), (.*)$/, 'insurer', (surplus, floor, rest) => `Taken over by its state: its capital of ${money(surplus)} is under ${money(floor)}, ${rest}`],
   [/^Offered (\d+) cents of premium, room for (\d+) held by (.*?)\. (\d+) wait a month, (\d+) refused\.$/, 'insurer', (offered, room, cause, wait, refused) => asked(offered, room, cause, wait, refused)],

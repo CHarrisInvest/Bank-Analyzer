@@ -1,7 +1,7 @@
 import * as cfg from '@denovo/config';
 import { COST_PARTS, GATE_HOLDS, type Alert, type ChangeEntry, type GameState } from '@denovo/sim';
 import { describe, expect, it } from 'vitest';
-import { companyText } from '../src/business-words';
+import { companyText, eventText } from '../src/business-words';
 import * as labels from '../src/labels';
 import { ACTION_NAMES } from '../src/regulation';
 import { hazardName } from '../src/screens/economy/hazards';
@@ -72,4 +72,10 @@ it('a difference that shows as nothing is not told as one', () => {
   expect([0.0005, 0.0007, 0.0004].map((ratio) => / tangible equity, (.*?): /.exec(alert({ kind: 'insuranceRate', policy: 'large;0', ratio, assumed: 0.0005 }))?.[1])).toEqual(['as before', 'up from 5.0 basis points', 'down from 5.0 basis points']);
   const why = (amount: number) => labels.changeLine({ month: 3, area: 'loanPricing', mode: 'policy', kind: 'setting', control: 'loanPricingLevel.ci_term', from: 2, to: 3, unit: 'level', effect: { kind: 'newLendingShare', amount } } as ChangeEntry, (id) => id, () => '').why;
   expect([0.004, -0.06].map(why)).toEqual(['Little change in new loans.', 'About 6% fewer new loans.']);
+});
+it('a sentence of a business names a license once, and does not say it writes policies where it takes on nobody', () => {
+  expect(eventText('brokerDealer #3 filed license, finra, license')).toMatch(/It waits for the state license, and for the broker-dealer’s membership review\.$/);
+  const open = (held: string) => eventText(`insurer #4 Open for policies at standard rates. Room for 0 cents of premium, held by ${held}. Keeps 2 times its required minimum when it pays a dividend`);
+  expect(open('Nothing may be written')).toMatch(/: It takes on nobody: .*\. It keeps 2 times its required minimum when it pays a dividend\.$/);
+  expect(open('its surplus')).toMatch(/: It writes new policies at usual rates\. It has no room for more premium, held by its surplus\. /);
 });

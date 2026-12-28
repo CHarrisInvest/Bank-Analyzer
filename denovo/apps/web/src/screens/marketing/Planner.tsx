@@ -74,7 +74,8 @@ function PlannerEditor({ decisions, network }: { readonly decisions: DecisionsVi
   const policy = decisions.policies.marketing;
   const own = policy.own;
   const byHand = who.mode === 'manual';
-  const settings = draft.settings ?? (own.mode === 'advanced' ? 'advanced' : 'simple');
+  // Taken back by hand, marketing starts from what was in force: the simple settings, with these lines kept (26 §1).
+  const settings = draft.settings ?? (!who.takenBack && own.mode === 'advanced' ? 'advanced' : 'simple');
   const lines = draft.lines ?? own.lines.map(fromLine);
   const read = lines.map(readLine);
   const bad = read.findIndex((entry) => entry.error !== null);
@@ -83,7 +84,8 @@ function PlannerEditor({ decisions, network }: { readonly decisions: DecisionsVi
   const assets = shell?.totalAssets ?? 0;
   const patch = useMemo<DecisionPatch | null>(() => {
     const marketing: { mode?: 'simple' | 'advanced'; lines?: Line[] } = {};
-    if (byHand && settings !== own.mode) marketing.mode = settings;
+    if (byHand && (who.takenBack || settings !== own.mode)) marketing.mode = settings;
+    if (who.takenBack) marketing.lines = [...own.lines];
     if (byHand && draft.lines !== null && bad < 0) {
       const next = read.map((entry) => entry.line as Line);
       if (JSON.stringify(next) !== JSON.stringify(own.lines)) marketing.lines = next;
@@ -92,17 +94,17 @@ function PlannerEditor({ decisions, network }: { readonly decisions: DecisionsVi
     return Object.keys(next).length > 0 ? next : null;
     // `read` follows the draft's lines, which are listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [who.patch, byHand, settings, draft.lines, bad, own]);
+  }, [who.patch, who.takenBack, byHand, settings, draft.lines, bad, own]);
   const decision = useDecision(patch, reset, { problem });
 
   const setLine = (at: number, change: Partial<LineDraft>) => setDraft((d) => ({ ...d, lines: lines.map((line, i) => (i === at ? { ...line, ...change } : line)) }));
-  const counties = [...new Set([...(network?.counties.map((c) => c.county) ?? []), ...own.focus])];
+  const counties = [...new Set([...(network?.counties.map((c) => c.county) ?? []), ...own.focus, ...own.lines.map((line) => line.county).filter((county) => county >= 0)])];
   const monthOptions = (open: string) => [{ value: OPEN, label: open }, ...Array.from({ length: AHEAD }, (_, k) => ({ value: String(now.period + k), label: monthNameAt(now, now.period + k) }))];
   const monthly = read.reduce((total, entry) => total + (entry.line?.monthly ?? 0), 0);
   /** Lines that spend the simple settings' budget as its emphasis would: each channel of it aimed at what it fits best. */
   const fromSimple = (): LineDraft[] => {
-    const emphasis = marketingConfig.emphases[own.emphasis];
-    const budget = (own.budget * assets) / 12;
+    const emphasis = marketingConfig.emphases[who.takenBack ? policy.emphasisInForce : own.emphasis];
+    const budget = ((who.takenBack ? policy.budget.inForce : own.budget) * assets) / 12;
     return Object.entries(emphasis.channels).map(([id, weight]) => {
       const channel = id as MarketingChannel;
       const fit = channelConfig[channel].fit as Record<string, number>;

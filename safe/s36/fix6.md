@@ -1,7 +1,0 @@
-# Correction round 2 of piece 2: the last one
-Your copy: SP/side/fx6 (HEAD 2434a8d9; index = all pieces joined; `git diff` is your change). Port 5201. Read SP/s36/common.md, checklist.md rows 16 to 20, rv8-report.md whole, fx3-handoff.md; specs in SP/s36/rv8/specs (copy, never edit).
-1. BLOCKING N1 (`DecisionPage.tsx`, the ResizeObserver): the page is moved only where a change of height, and nothing else, took the line out of the window: the line was seen just before that change and the player has not scrolled, pressed a key or touched since. The least code that is sure: it is better that the line is once left out of the window than that the page is once pulled from a reader; if the bringing back can go altogether and row 17 still holds where a sighted keyboard user needs it, take it out. A test that scrolls away (wheel; keyboard) after Apply and plays a month, and one with a late answer, at 100% in 1024x768, at 125% and 200%; and one for the guard of N3.
-2. N2 (`DataTable.tsx:399`): a wish is given up when the player does anything but move on (Enter, Space, a click, typing, another table), so the next arrow counts from the ring. A unit test in `table-focus.test.tsx`. N3: a test for the touch height of a new bank's counties.
-3. The comment in `axis-labels.ts:5` made exact.
-**This round is the last**: what is left serious after it goes to the owner. In every round the next fault came from the mend itself. Change as little as possible; play each change as a player who does the unexpected next.
-Hand in SP/s36/fx6-handoff.md, at most 25 lines.

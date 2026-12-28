@@ -87,18 +87,14 @@ describe.each([['100%', 1], ['200%', 2]] as const)('a key in a table, with text 
     }
   });
 
-  it('waits for a row that is drawn late, through other drawings, and acts on the one with the focus until then', async () => {
-    const chosen: string[] = [], writeText = vi.fn(() => Promise.resolve());
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
-    await open(5, { onSelect: (id) => chosen.push(id) });
+  it('waits for a row that is drawn late, through other drawings', async () => {
+    await open(5);
     press('End', { ctrlKey: true });
     expect(cell(299)).toBeNull();
     for (let k = 0; k < 4; k++) { redraw(); await frames(3); }
-    // The ring has not moved, so neither has what Enter opens and Ctrl+C copies.
     expect(ring()).toBe('5, 0');
-    press('Enter');
-    press('c', { ctrlKey: true });
-    expect([chosen, writeText.mock.calls]).toEqual([['r5'], [['Investor 5']]]);
+    // A key held down for the next one is no other wish.
+    press('Control', { ctrlKey: true });
     for (const scroll of scrolls.splice(0)) scroll();
     await vi.waitFor(() => expect(ring()).toBe('299, 1'));
     // From where it arrived.
@@ -131,6 +127,40 @@ describe.each([['100%', 1], ['200%', 2]] as const)('a key in a table, with text 
     await vi.waitFor(() => expect(cell(299)).not.toBeNull());
     await frames(8);
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Elsewhere' }));
+  });
+
+  it.each([['Enter', false], [' ', false], ['c', true], ['x', false]] as const)('is given up where the player presses "%s" before its row is drawn: that acts on the row with the focus, and the next arrow goes on from there', async (key, ctrlKey) => {
+    const chosen: string[] = [], writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    await open(5, { onSelect: (id) => chosen.push(id) });
+    press('End', { ctrlKey: true });
+    await frames(2);
+    press(key, { ctrlKey });
+    expect([chosen, writeText.mock.calls]).toEqual([key === 'Enter' || key === ' ' ? ['r5'] : [], key === 'c' ? [['Investor 5']] : []]);
+    await frames(8);
+    // The list has gone back to the row.
+    for (const scroll of scrolls.splice(0).slice(-1)) scroll();
+    await frames(8);
+    expect(ring()).toBe('5, 0');
+    press('ArrowUp');
+    await vi.waitFor(() => expect(ring()).toBe('4, 0'));
+  });
+
+  it('is given up at a press of the pointer, on the row with the focus or on nothing at all', async () => {
+    await open(5);
+    press('End', { ctrlKey: true });
+    await frames(2);
+    cell(5)?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    press('ArrowUp');
+    await vi.waitFor(() => expect(ring()).toBe('4, 0'));
+    press('End', { ctrlKey: true });
+    await frames(2);
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    (document.activeElement as HTMLElement).blur();
+    for (const scroll of scrolls.splice(0)) scroll();
+    await vi.waitFor(() => expect(cell(299)).not.toBeNull());
+    await frames(8);
+    expect(ring()).toBe('BODY');
   });
 
   it('goes on from the cell asked for before it, where that is still to be drawn', async () => {

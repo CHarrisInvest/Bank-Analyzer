@@ -108,6 +108,8 @@ export interface DataTableProps<T> {
 }
 
 const HEADER_ROW = -1;
+/** The keys that move the cell in use, and those held down with them. */
+const MOVES = /^(Arrow(Down|Up|Left|Right)|Page(Down|Up)|Home|End|Control|Meta|Shift|Alt)$/;
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 const widthOf = <T,>(column: DataColumn<T>, index: number) => column.width ?? (index === 0 ? 220 : column.kind === 'number' ? 112 : 180);
 const NO_VALUE = '—';
@@ -355,7 +357,13 @@ export function DataTable<T>({
       }
     };
     focus();
-    return () => cancelAnimationFrame(frame);
+    // A click, on this table or beside it, is no moving on.
+    const click = () => { wanted.current = null; };
+    window.addEventListener('pointerdown', click, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('pointerdown', click, true);
+    };
   });
 
   const toggleSort = (column: DataColumn<T>, add: boolean) => {
@@ -397,6 +405,8 @@ export function DataTable<T>({
     // A key acts on the cell that shows the focus; an arrow pressed while the cell before is still being drawn goes on from that one.
     const row = Number(target.dataset.row), column = Number(target.dataset.column);
     const { row: fromRow, column: fromColumn } = wanted.current ?? { row, column };
+    // Whoever does anything but move on stays where the focus is, and the list with them.
+    if (wanted.current && !MOVES.test(event.key)) moveTo(row, column);
     switch (event.key) {
       case 'ArrowDown':
         moveTo(fromRow + 1, fromColumn);

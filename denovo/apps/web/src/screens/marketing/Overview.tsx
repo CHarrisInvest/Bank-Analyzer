@@ -42,6 +42,7 @@ interface Draft {
 const EMPTY: Draft = { mode: null, settings: null, budget: null, emphasis: null, focus: null, ceiling: null };
 /** The county list with none chosen. */
 const NONE = 'none';
+const NOWHERE: readonly number[] = [];
 const { lowest, highest } = marketingConfig.budget;
 /** A budget over assets as a field shows it: 0.0015 as "0.15". */
 const asBudget = (value: number) => String(Math.round(value * 10_000) / 100);
@@ -63,8 +64,9 @@ function Editor({ view, decisions, network }: { readonly view: MarketingView; re
   const budgetText = draft.budget ?? asPercent(budgetBase);
   const budget = heldShare(readPercent(budgetText, { min: lowest * 100, max: highest * 100 }), budgetBase);
   const emphasis = draft.emphasis ?? (who.takenBack ? policy.emphasisInForce : own.emphasis);
-  const settings = draft.settings ?? (own.mode === 'advanced' ? 'advanced' : 'simple');
-  const focus = draft.focus ?? own.focus;
+  // A policy and a department head run the simple settings alone, and a department head reaches no county beside the bank's own.
+  const settings = draft.settings ?? (!who.takenBack && own.mode === 'advanced' ? 'advanced' : 'simple');
+  const focus = mode === 'delegated' ? NOWHERE : (draft.focus ?? (who.takenBack && who.saved === 'delegated' ? NOWHERE : own.focus));
   const ceilingText = draft.ceiling ?? String(policy.rule.paybackCeiling);
   const ceiling = /^\d+$/.test(ceilingText.trim()) && Number(ceilingText) >= policy.ceilingRange.lowest && Number(ceilingText) <= policy.ceilingRange.highest ? Number(ceilingText) : null;
   const hand = mode !== 'delegated';
@@ -74,14 +76,15 @@ function Editor({ view, decisions, network }: { readonly view: MarketingView; re
   const problem = budgetError ?? ceilingError ?? null;
 
   const patch = useMemo<DecisionPatch | null>(() => {
-    const next: ModePatch & { marketing?: { mode?: 'simple' | 'advanced'; budget?: number; emphasis?: MarketingEmphasis; focus?: readonly number[] }; marketingPolicy?: { paybackCeiling: number } } = { ...who.patch };
+    const next: ModePatch & { marketing?: { mode?: 'simple' | 'advanced'; budget?: number; emphasis?: MarketingEmphasis; focus?: readonly number[]; lines?: typeof own.lines }; marketingPolicy?: { paybackCeiling: number } } = { ...who.patch };
     if (hand) {
       const marketing: NonNullable<typeof next.marketing> = {
-        ...(mode === 'manual' && settings !== own.mode ? { mode: settings } : {}),
-        // Taken back, both are sent as shown: the last month's may be others (26 §1).
+        // Taken back, all of it is sent as shown, and the lines as they are kept: the last month's may be others (26 §1).
+        ...(who.takenBack || (mode === 'manual' && settings !== own.mode) ? { mode: settings } : {}),
+        ...(who.takenBack ? { lines: own.lines } : {}),
         ...(budget !== null && (who.takenBack || Math.abs(budget - own.budget) > 1e-12) ? { budget } : {}),
         ...(who.takenBack || emphasis !== own.emphasis ? { emphasis } : {}),
-        ...(JSON.stringify(focus) !== JSON.stringify(own.focus) ? { focus } : {}),
+        ...(who.takenBack || JSON.stringify(focus) !== JSON.stringify(own.focus) ? { focus } : {}),
       };
       if (Object.keys(marketing).length > 0) next.marketing = marketing;
     }
