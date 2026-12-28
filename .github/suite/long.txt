@@ -1,0 +1,6 @@
+lines-game-1	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 1
+lines-game-2	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 2
+lines-game-3	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 3
+lines-game-4	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 4
+lines-game-5	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 5
+lines-game-6	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 6
