@@ -1539,7 +1539,7 @@ index ba1a9805..3939754e 100644
  const drawsText = (draws: number): string => (draws > 1 ? fill(words.offer.parts, { draws: String(draws), interval: headsText(bankConfig.community.loan.interval, 'month') }) : words.offer.once);
  
 diff --git a/denovo/apps/web/src/screens/businesses/family/community.tsx b/denovo/apps/web/src/screens/businesses/family/community.tsx
-index 829acc8b..e231f040 100644
+index 829acc8b..eee0cdc8 100644
 --- a/denovo/apps/web/src/screens/businesses/family/community.tsx
 +++ b/denovo/apps/web/src/screens/businesses/family/community.tsx
 @@ -5,7 +5,7 @@ import { Checkbox, Figure, Figures, Panel, cx } from '@denovo/ui';
@@ -1551,7 +1551,33 @@ index 829acc8b..e231f040 100644
  import { NOTED } from '../../../components/noted';
  import { TableScroll } from '../../../components/TableScroll';
  import { monthNameAt } from '../../../figures';
-@@ -160,7 +160,7 @@ export function CommunityOrders({ business, now }: FamilyProps) {
+@@ -32,13 +32,12 @@ import { asDollars, fill } from './lending-words';
+ const words = communityUi;
+ type Topic = (typeof COMMUNITY_TOPICS)[number];
+ 
+-/** A name that may take a second line, its number never by itself on it. */
++/** A name that may take a second line, the month it asked in: neither that nor its number stands apart from its word. */
+ const named = (name: string) => {
+-  const at = name.indexOf(' ');
++  const at = name.indexOf(' of ');
+   return (
+     <span>
+-      {name.slice(0, at + 1)}
+-      <span className={styles.whole}>{name.slice(at + 1)}</span>
++      <span className={styles.whole}>{name.slice(0, at)}</span> <span className={styles.whole}>{name.slice(at + 1)}</span>
+     </span>
+   );
+ };
+@@ -63,7 +62,7 @@ export function Offers({ view, now, chosen, ahead, refused = false, onChoose }:
+             return (
+               <tr key={one.offer}>
+                 <th scope="row" className={table.lead}>
+-                  {onChoose ? <Checkbox checked={picked} onCheckedChange={(on) => onChoose(one.offer, on)} label={named(offerName(one))} /> : <span className={styles.whole}>{offerName(one)}</span>}
++                  {onChoose ? <Checkbox checked={picked} onCheckedChange={(on) => onChoose(one.offer, on)} label={named(offerName(one))} /> : named(offerName(one))}
+                   <span className={styles.what}>{words.kinds[one.kind]}</span>
+                 </th>
+                 <td className={table.num}>{short(one.part)}</td>
+@@ -160,7 +159,7 @@ export function CommunityOrders({ business, now }: FamilyProps) {
                      <NumberField label={words.topics.each.label} prefix="$" value={draft.each ?? asDollars(policy.each)} onChange={(each) => put({ each })} hint={words.terms.each} error={problems.each} />
                    </div>
                    <div onFocusCapture={() => setTopic('spread')}>
@@ -1560,6 +1586,15 @@ index 829acc8b..e231f040 100644
                    </div>
                  </div>
                  <div onFocusCapture={() => setTopic('bounds')}>
+@@ -207,7 +206,7 @@ export function Holdings({ view, now }: { readonly view: Pick<CommunityDeskView,
+                 return (
+                   <tr key={one.id}>
+                     <th scope="row" className={table.lead}>
+-                      {offerName({ kind: one.kind, offer: one.id })}
++                      {named(offerName({ kind: one.kind, offer: one.id }))}
+                       <span className={styles.what}>{`${words.kinds[one.kind]}, since ${monthNameAt(now, one.opened)}`}</span>
+                     </th>
+                     <td className={table.num}>{short(one.balance)}</td>
 diff --git a/denovo/apps/web/src/screens/businesses/family/insurer.tsx b/denovo/apps/web/src/screens/businesses/family/insurer.tsx
 index c28cc7c6..fd57ba5f 100644
 --- a/denovo/apps/web/src/screens/businesses/family/insurer.tsx
@@ -3126,10 +3161,10 @@ index 00000000..c66ca693
 +  expect(line(0.12, 0.125)).toEqual(['12.0%', '12.5%']);
 +});
 diff --git a/denovo/apps/web/test/record-figures-market.test.ts b/denovo/apps/web/test/record-figures-market.test.ts
-index 1a3f00ab..9974f7f9 100644
+index 1a3f00ab..1dee2076 100644
 --- a/denovo/apps/web/test/record-figures-market.test.ts
 +++ b/denovo/apps/web/test/record-figures-market.test.ts
-@@ -347,9 +347,9 @@ describe('the board', () => {
+@@ -347,10 +347,10 @@ describe('the board', () => {
        expect(row['To beat'], String(row.Judged)).toBe(sum(quarters.map((month) => Math.max(Number(need(targets.find((one) => one.Quarter === month)).Income), Math.round((assets(month) * roa) / 4)))));
      }
      const [last] = rows, paid = rows.find((row) => Number(row.Award) > 0);
@@ -3137,10 +3172,12 @@ index 1a3f00ab..9974f7f9 100644
 +    for (const row of rows) expect(row.Award).toBe(row.Reason === 'Earnings were over what the award asks.' ? Math.round((Number(row.Earnings) - Number(row['To beat'])) * incentiveShare) : 0);
      expect([Number(need(paid).Award) > 0, Number(need(last).Earnings) > 0]).toEqual([true, true]);
 -    expect(need(tables.awardTables([{ month: 5, months: 6, earnings: 700, hurdle: 600, award: 50, paid: 40, settled: 6, reason: 'Eligible' }] as never)[0]).rows).toEqual([{ Judged: 5, Months: 6, Earnings: 700, 'To beat': 600, Award: 50, Paid: 40, 'Paid in': 6, Reason: 'Eligible' }]);
+-    expect(rowsOf(tables.noticeTables(g().events), 'What the board raised')).toEqual(s.governance.events.map((one) => ({ Month: one.month, What: one.message })).toReversed());
 +    expect(need(tables.awardTables([{ month: 5, months: 6, earnings: 700, hurdle: 600, award: 50, paid: 40, settled: 6, reason: 'Eligible' }] as never)[0]).rows).toEqual([{ Judged: 5, Months: 6, Earnings: 700, 'To beat': 600, Award: 50, Paid: 40, 'Paid in': 6, Reason: 'Earnings were over what the award asks.' }]);
-     expect(rowsOf(tables.noticeTables(g().events), 'What the board raised')).toEqual(s.governance.events.map((one) => ({ Month: one.month, What: one.message })).toReversed());
++    expect(rowsOf(tables.noticeTables(g().events), 'What the board raised')).toEqual(s.governance.events.map((one) => ({ Month: one.month, What: { 'Annual meeting completed. Director slate and compensation supported.': 'The annual meeting backed the directors and their pay.' }[one.message] ?? one.message })).toReversed());
      // A rating was asked for in month 30 and its fee is paid that month and a year later.
      expect(rowsOf(tables.coverageTables(engine.ratings(s).bank.events), 'Ratings asked for and paid')).toEqual([{ Month: 42, What: 'Yearly fee', Amount: engine.ratings(s).annualFee }, { Month: 30, What: 'Yearly fee', Amount: engine.ratings(s).annualFee }, { Month: 30, What: 'Rating asked for', Amount: 0 }]);
+   });
 diff --git a/denovo/apps/web/test/record-figures.test.ts b/denovo/apps/web/test/record-figures.test.ts
 index 5785b404..da03ddc8 100644
 --- a/denovo/apps/web/test/record-figures.test.ts
