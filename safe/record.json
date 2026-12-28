@@ -1,0 +1,45 @@
+{
+  "stage": 36,
+  "stageBase": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
+  "lastApprovedStage": 35,
+  "status": "PLANNED",
+  "unit": "before the acceptance: piece 1",
+  "role": "coordinator",
+  "completedUnits": [],
+  "fixAttemptsUsed": 2,
+  "checks": [],
+  "decisions": [
+    "Owner, 27 December 2026 ('proceed as recommended'): open items 139, 122 and 147 join the piece of 9.35.10 (item 123), and 142, 140 in part, 145 and 149 join item 141, before Stage 36's acceptance.",
+    "Owner, 27 December 2026 ('Can you fix/implement those items before stage 36 now? Then after I'll start stage 36 in a new session'): both pieces are built in the session that closed Stage 35. They are recorded as the first part of Stage 36; its acceptance (units A to F) is begun by the owner in a new session.",
+    "Owner, 27 December 2026 (\"Handle the discovered items as part of this stage if appropriate. I'd like to address any potential older issues if possible before going too much further.\"): piece 3 is added, rows 21 to 30 of s36-checklist-3.md, chosen by the coordinator; what is left and why stands there.",
+    "Owner, 27 December 2026 (\"Proceed as recommended\"): the last money of a company that has wound down goes up to its owner also while the owner is restricted or the bank short of capital (item 121, first half; changes 9.34.80). Row 31 of the checklist."
+  ],
+  "assumptions": [],
+  "reviewFindings": [
+    "Piece 1, review of the game (27 December): FAIL, two blocking: the broker-dealer page reads the signed end of a renewed agreement; a service of a treasury desk or trust department that is handed over is told of the wrong desk. Correction round 1 begun by a fresh builder.",
+    "Piece 1, review of use (27 December): FAIL, six blocking (B1 to B6: services after a handover, a proposal whose host closed, last month told as over, a closing agreement told as renewable, rank of a second life, no test of the money-home half of item 147). Same correction round 1.",
+    "Pieces 1 after round 1: GitHub run 52184273803 on tree 804a1141: PASS, 10,836 unit and 357 browser tests.",
+    "Piece 1, recheck after round 1 (27 December): FAIL: the old findings are gone; two blocking made by the round (rank of a business not set up; the handover form on a service of a service). Round 2, the last of piece 1, begun. The counter of rounds holds the most rounds of any one piece: pieces 2 and 3 have rounds of their own, at most two each, as the owner approved.",
+    "Pieces 1 and 2 joined: GitHub run 52185806895 on tree 0c1bcda6: 10,862 of 10,862 unit tests, 367 of 368 browser tests; every-screen.spec.ts:123 failed once (focus of a long table at 200% on a slow machine), handed to the review of piece 2 to be traced.",
+    "Piece 1, recheck after round 2 (28 December): the two findings of the round are gone; one blocking left, a sentence unchanged since 2434a8d9 (\"It may be made again at any time\" of a withdrawn proposal whose line is shut). Older than the piece: taken into piece 3 as row 32 under the owner's word on older items, reviewed there. GitHub run 52195732463 on tree 9254c6c0: PASS, 10,877 unit and 368 browser tests.",
+    "Piece 2, review (28 December): FAIL, two blocking: Apply by mouse moves the page; the focus of a long table can stay one row behind on a slow machine (older, the cause of the one failed browser test). Correction round 1 of piece 2 begun.",
+    "Piece 3 A joined: GitHub run 52202080273 on tree c5c29034: 10,909 of 10,909 unit tests, 367 of 368 browser tests (journeys.spec.ts:326 read the list before it was drawn anew; mended in the test). Examples batch-a and dealer-example moved by row 23 alone: with that rule off dealer-example returns to the cent.",
+    "Piece 3 A, review (28 December): FAIL, two blocking, both in row 22 (a held desk cannot be opened as told; the cards' rate moves with every switch of who decides). Rows 21, 23, 24, 25, 30, 31 pass. Correction round 1 begun. All pieces joined, GitHub run 52203948816: 10,968 of 10,968 unit tests, 370 of 373 browser tests (the known focus fault; two images' test looked for an old sentence, mended).",
+    "Piece 3 B, review (28 December): FAIL, three small blocking (a raw code on Home in the month of a listing; a long tail of digits in Compliance programs taken back by hand; a difference of nothing told). Rows 29, 30, 32 pass. Correction round 1 begun."
+  ],
+  "openItems": [
+    "Every open item of STATUS with the destination written there, 138 to 149 added by parts F to H; before Stage 36 on the owner\u2019s word: 123 (9.35.10) and 141 (9.35.78); Stage 36: 120, 142, 145, 146, 149.",
+    "Source checks with the owner: those carried from Stages 28 to 30, and the loan loss allowance over 1.25% of risk-weighted assets (Phase 12).",
+    "The owner's, later: items 117 and 121 of STATUS.",
+    "Stage 35, withdrawal: a kept row altered by hand in a save file is held to its shape and not to its value (note 2 of s35-B2a-review-2.md); to be looked at with the other checks of saves before the beta.",
+    "Stage 35, found by C2, inherited: cards, trust and wealth have no order that renews their agreement (at most 120 months) and cannot be started again once closed, so each has one life; other lines lack one of the two. The screens say so. New engine orders would be a decision of the owner's. Decided 26 December 2026: to be built as a piece of its own between Stage 35 and Stage 36 (see decisions).",
+    "Stage 35, review of A to D: customers of the bank's own cards hardly answer to a yearly fee or a dearer rate (a $1,000 fee loses 2 of 711 customers over 54 months). A rule of the game, inherited. Phase 12 balance; E2 for the running desk's screen.",
+    "After Stage 35, before Stage 36 C, on the owner's word: tables keep their height at 200% text while rows double (`height.ts`), so a table of one row shows its heading alone until scrolled; six headings of the table of peers are cut. Closed by a browser test at 200% and a look at every screen with a table."
+  ],
+  "blockers": [],
+  "wholeStagePass": false,
+  "localGatesPass": false,
+  "ciRun": null,
+  "ciCheck": null,
+  "nextAction": "Piece 2 under review (side/rv4); piece 3 being built (side/p3a, side/p3b); then join, review of piece 3, whole chain, W13, records, one commit. Never begin the acceptance."
+}
