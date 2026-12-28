@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1414,
+  "sequence": 1415,
   "lock": {
     "id": "fe649dcf57b4bc27404454a4e6f6179bcbbfdfb369af4055f48ab1950c68d931",
     "started": "2026-12-27T19:03:32.629Z",
-    "heartbeat": "2026-12-28T01:43:59.259Z"
+    "heartbeat": "2026-12-28T02:01:37.510Z"
   },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
@@ -8511,6 +8511,13 @@
       "sha256": "0d84b5c9d957d398b9662b2be16d8fb11fc038a61962b89f81b1539bc5381b08"
     },
     {
+      "path": "s36-p3a-review.md",
+      "mode": "100644",
+      "blob": "233ee45f821991ddb3d00b43a44e2464c2ad837c",
+      "bytes": 6261,
+      "sha256": "cfb7f5c936389a380b1c3aab2d654525631c52e91a4295bea7556dee0c1e3301"
+    },
+    {
       "path": "s36-p3b-handoff.md",
       "mode": "100644",
       "blob": "79d84708eb128c91be8ad36c807042c6cef13e4f",
@@ -8641,7 +8648,8 @@
       "Pieces 1 and 2 joined: GitHub run 52185806895 on tree 0c1bcda6: 10,862 of 10,862 unit tests, 367 of 368 browser tests; every-screen.spec.ts:123 failed once (focus of a long table at 200% on a slow machine), handed to the review of piece 2 to be traced.",
       "Piece 1, recheck after round 2 (28 December): the two findings of the round are gone; one blocking left, a sentence unchanged since 2434a8d9 (\"It may be made again at any time\" of a withdrawn proposal whose line is shut). Older than the piece: taken into piece 3 as row 32 under the owner's word on older items, reviewed there. GitHub run 52195732463 on tree 9254c6c0: PASS, 10,877 unit and 368 browser tests.",
       "Piece 2, review (28 December): FAIL, two blocking: Apply by mouse moves the page; the focus of a long table can stay one row behind on a slow machine (older, the cause of the one failed browser test). Correction round 1 of piece 2 begun.",
-      "Piece 3 A joined: GitHub run 52202080273 on tree c5c29034: 10,909 of 10,909 unit tests, 367 of 368 browser tests (journeys.spec.ts:326 read the list before it was drawn anew; mended in the test). Examples batch-a and dealer-example moved by row 23 alone: with that rule off dealer-example returns to the cent."
+      "Piece 3 A joined: GitHub run 52202080273 on tree c5c29034: 10,909 of 10,909 unit tests, 367 of 368 browser tests (journeys.spec.ts:326 read the list before it was drawn anew; mended in the test). Examples batch-a and dealer-example moved by row 23 alone: with that rule off dealer-example returns to the cent.",
+      "Piece 3 A, review (28 December): FAIL, two blocking, both in row 22 (a held desk cannot be opened as told; the cards' rate moves with every switch of who decides). Rows 21, 23, 24, 25, 30, 31 pass. Correction round 1 begun. All pieces joined, GitHub run 52203948816: 10,968 of 10,968 unit tests, 370 of 373 browser tests (the known focus fault; two images' test looked for an old sentence, mended)."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there, 138 to 149 added by parts F to H; before Stage 36 on the owner’s word: 123 (9.35.10) and 141 (9.35.78); Stage 36: 120, 142, 145, 146, 149.",
@@ -8659,8 +8667,8 @@
     "ciCheck": null,
     "nextAction": "Piece 2 under review (side/rv4); piece 3 being built (side/p3a, side/p3b); then join, review of piece 3, whole chain, W13, records, one commit. Never begin the acceptance."
   },
-  "parent": "7fe751d54800357efe174af88539e21628f4f135",
-  "event": "heartbeat",
-  "nonce": "3ba892d6-c5db-4479-b94a-2418ae284eb0",
-  "recordedAt": "2026-12-28T01:43:59.259Z"
+  "parent": "db1bdf94d50bf37647a2d2716d41423ca729f29e",
+  "event": "save",
+  "nonce": "344f8b19-e226-4d01-a855-7a8decb5d405",
+  "recordedAt": "2026-12-28T02:01:37.510Z"
 }
