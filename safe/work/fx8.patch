@@ -206,7 +206,7 @@ index 00000000..8bbd3e50
 + return out as T;
 +}
 diff --git a/denovo/packages/sim/src/businesses/service-validation.ts b/denovo/packages/sim/src/businesses/service-validation.ts
-index b7b8b1a5..5d74598a 100644
+index b7b8b1a5..778abca7 100644
 --- a/denovo/packages/sim/src/businesses/service-validation.ts
 +++ b/denovo/packages/sim/src/businesses/service-validation.ts
 @@ -1,7 +1,7 @@
@@ -218,15 +218,16 @@ index b7b8b1a5..5d74598a 100644
  import {invalidProgram,conflict} from './baas';
  import {invalidNdfi,invalidNdfiBook} from './ndfi-validation';
  import {invalidAbl,invalidAblBook} from './abl-validation';
-@@ -29,6 +29,7 @@ import {invalidNotice,invalidBanks,position,deposit} from './correspondent';
+@@ -29,6 +29,8 @@ import {invalidNotice,invalidBanks,position,deposit} from './correspondent';
  import {instructions} from '@denovo/config';
  import {programAction,CUSTOMER_KINDS,HOLDINGS, servicePolicy, serviceRoutes, deskPools } from '@denovo/config';
  import { openPeriod } from '../accounting/ledger';
 +import {laid} from './own-terms';
++import {ownLeft} from './who-decides';
  import type { Catalog } from '../bank/catalog';
  import type { GameState } from '../game/state';
  import { profile } from './powers';
-@@ -40,7 +41,18 @@ function positive(v: number) {
+@@ -40,7 +42,18 @@ function positive(v: number) {
    return Number.isFinite(v) && v >= 0;
  }
  
@@ -238,20 +239,20 @@ index b7b8b1a5..5d74598a 100644
 + brokerage:kept(brokeragePolicy.shape),policy:kept({growth:servicePolicy.shape.growth,posture:servicePolicy.shape.posture}),
 +}).partial();
 +/** Of a kind the desk has, beside a last month by hand, and with the rest of its terms still terms it may work on. */
-+const wrongOwn=(d:Desk)=>{
++const wrongOwn=(s:GameState,d:Desk)=>{
 + const own=ownTerms.safeParse(d.own).data;
 + return !own||!Object.keys(own).length||d.history.at(-1)?.policy.mode!=='manual'||
-+  !!own.terms&&!(d.terms&&treasuryTerms.safeParse(laid(d.terms,own.terms)).success)||!!own.issuing&&!d.issuing||!!own.brokerage&&!d.brokerage;
++  !!own.terms&&!(d.terms&&treasuryTerms.safeParse(laid(d.terms,ownLeft(s,d,'terms'))).success)||!!own.issuing&&!d.issuing||!!own.brokerage&&!d.brokerage;
 +};
  export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: boolean) {
    if((s.bank.loans.grid.ndfi||s.entityBooks?.services)&&invalidNdfiBook(c,s,openPeriod(s.bank.ledger)))return true;
    if((s.bank.loans.grid.abl||s.entityBooks?.services)&&invalidAblBook(c,s,openPeriod(s.bank.ledger)))return true;
-@@ -157,7 +169,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick:
+@@ -157,7 +170,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick:
          (!brokerProgram(b.terms.wealth)?.sweep || d.ownership.month !== next ||
            (d.ownership.existing !== null && (!Number.isSafeInteger(d.ownership.existing) || d.ownership.existing < 0)))) ||
        (!!d.brokerage!==!!brokerProgram(b.terms.wealth))||(d.brokerage&&!brokeragePolicy.safeParse(d.brokerage).success)||
 -      (d.own!==undefined&&(!ownTerms.safeParse(d.own).success||!Object.keys(d.own).length||d.history.at(-1)?.policy.mode!=='manual'))||
-+      (d.own!==undefined&&wrongOwn(d))||
++      (d.own!==undefined&&wrongOwn(s,d))||
        (!!b.terms.issuing!==!!d.issuing)||(d.issuing&&!issuePolicy.safeParse(d.issuing).success)||
        serviceRoutes[b.terms.line] !== d.pool ||
        (!!d.fiduciary!==!!b.terms.trust)||
@@ -361,7 +362,7 @@ index d94e6537..46b0531b 100644
       given&&!same(p,given)||!placed(h.places)||h.places.some(x=>!known(x.state))||!whole(h.seats,h.severed,h.room,h.before,h.cash,h.paid,h.unpaid)||h.seats>staff||
       h.order?.license&&!d.licenses.some(x=>x.state===h.order?.license&&x.filed===m)||
 diff --git a/denovo/packages/sim/src/businesses/who-decides.ts b/denovo/packages/sim/src/businesses/who-decides.ts
-index 4de7543e..3ea908b9 100644
+index 4de7543e..37159e72 100644
 --- a/denovo/packages/sim/src/businesses/who-decides.ts
 +++ b/denovo/packages/sim/src/businesses/who-decides.ts
 @@ -11,8 +11,7 @@ import type {Desk as ServiceDesk,OwnTerms,ServiceClose} from './service';
@@ -449,7 +450,7 @@ index 4de7543e..3ea908b9 100644
    b.terms=terms;
   }
   return rows;
-@@ -81,65 +97,89 @@ export function ruleHolds(last:Pick<ServiceClose,'merchant'|'ndfi'|'abl'|'wareho
+@@ -81,65 +97,91 @@ export function ruleHolds(last:Pick<ServiceClose,'merchant'|'ndfi'|'abl'|'wareho
  }
  type Terms=Pick<ServiceDesk,'terms'|'issuing'|'brokerage'>;
  const CLIENTS=['terms','issuing','brokerage'] as const;
@@ -474,6 +475,8 @@ index 4de7543e..3ea908b9 100644
 +/** All that they name: a term may be signed at the very figure it stood at. */
 +export const signedTerms=(s:Pick<GameState,'settings'|'decisions'|'changes'>,d:ServiceDesk):string[]=>[...new Set([...seenSigned(s,d),...(keptOf(s,'service',d.id)?.said??[]),...(keptOf(s,'desk',d.id)?.said??[])])];
 +const of=(signed:readonly string[],kind:(typeof KINDS)[number])=>signed.filter(x=>x.startsWith(kind+'.')).map(x=>x.slice(kind.length+1));
++/** What a desk still keeps of the player's own terms of a kind: those no order of the month names. */
++export const ownLeft=(s:Pick<GameState,'settings'|'decisions'|'changes'>,d:ServiceDesk,k:(typeof KINDS)[number]):Own=>rest(d.own?.[k],of(signedTerms(s,d),k));
  /**
   * What a service desk offers its clients (sweeps and a concession, the card terms, a broker's) once it is taken back by hand: what
   * was in force at its last close, until the player says otherwise. Once a rule decides on it again, the player's own terms, which
@@ -518,7 +521,7 @@ index 4de7543e..3ea908b9 100644
 - const policy=again?(same(d.policy,h.policy)?own?.policy:undefined):takenBack(s)&&kept&&same(d.policy,kept)&&(kept.growth!==h.policy.growth||kept.posture!==h.policy.posture)?h.policy:undefined;
 - return terms.length||policy?{...Object.fromEntries(terms),...(policy?{policy}:{})}:undefined;
 + // By hand already, each goes on until the player signs it. Taken by hand now, they are what the desk had.
-+ if(h.policy.mode==='manual')return some(Object.fromEntries(KINDS.flatMap(k=>{const own=some(rest(d.own?.[k],of(signed,k)));return own?[[k,own]]:[];})));
++ if(h.policy.mode==='manual')return some(Object.fromEntries(KINDS.flatMap(k=>{const own=some(ownLeft(s,d,k));return own?[[k,own]]:[];})));
 + if(!takenBack(s))return undefined;
 + const held=unsigned(s,d,'manual'),policy=differ(h.policy,held).filter(k=>k!=='producers'&&!of(signed,'policy').includes(k)&&!differ(held,d.policy).includes(k));
 + const own:Record<string,Own|undefined>={policy:some(pick(h.policy,policy)),...Object.fromEntries(CLIENTS.map(k=>[k,d[k]&&now[k]&&some(pick(d[k],differ(d[k],now[k])))]))};
