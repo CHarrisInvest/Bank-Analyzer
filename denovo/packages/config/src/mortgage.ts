@@ -56,6 +56,7 @@ export const mortgageMandate = z
   .strictObject({
     product: z.enum(['res_1st_fixed30', 'res_1st_fixed15', 'res_fha_va']),
     agency: z.enum(['aggregator', 'gse', 'ginnie']),
+    /** Lends to rural homes as well, by a review of its own (07 §13, 12 §3 no. 12). The spec asks for it, so it stays; no loan, price or demand is another one yet, and so no launch offers it. */
     rural: z.boolean(),
   })
   .refine((x) => (x.product === 'res_fha_va' ? x.agency !== 'gse' : !x.rural && x.agency !== 'ginnie'));

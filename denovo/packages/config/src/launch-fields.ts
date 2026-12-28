@@ -205,10 +205,10 @@ export function factsOf(terms: BusinessTerms): readonly { readonly says: string;
   });
 }
 
-/** The outside companies of a kind to choose from, as the terms write them: a key where they hold a key, a name where they hold a name. */
+/** The outside companies of a kind to choose from, the one the terms name among them, as the terms write them: a key where they hold a key, a name where they hold a name. */
 export function companiesLike(value: string): readonly { readonly value: string; readonly label: string }[] {
   const isKey = /^[a-z]/.test(value), kind = (isKey ? companyName(value) : value).replace(/ \d+$/, '');
-  return Array.from({ length: launchForm.companies }, (_, i) => `${kind} ${i + 1}`).map((label) => ({ label, value: isKey ? companyKey(label) : label }));
+  return Array.from({ length: Math.max(launchForm.companies, Number(/\d+$/.exec(value)?.[0] ?? 0)) }, (_, i) => `${kind} ${i + 1}`).map((label) => ({ label, value: isKey ? companyKey(label) : label }));
 }
 
 /** Whether a launch may be signed on these terms at all, whatever the bank: the game's own schema. */

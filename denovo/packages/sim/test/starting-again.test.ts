@@ -7,7 +7,10 @@ import { companyBench, need } from '../bin/company-lines';
 import * as issuing from '../bin/issuing';
 import * as guaranteed from '../bin/sba';
 import * as lending from '../bin/servicing';
+import * as derivatives from '../bin/customer-derivatives';
+import { failedDealer } from '../bin/swap-corrections';
 import * as desks from '../bin/treasury';
+import { dealerGone } from '../src/businesses/holds';
 import { inventory } from '../src/businesses/trust-inventory';
 
 /**
@@ -379,4 +382,56 @@ describe('cards handed to their processor for a sum', () => {
     expect(last().handoff?.cost).toBe(100_000);
     expect(own.hash(own.load(own.save(s)))).toBe(own.hash(s));
   }, 60_000);
+});
+
+describe('customer swaps, once their dealer has failed (item 133)', () => {
+  const swaps = derivatives.engine, { play, sign } = derivatives, month = at, deskOf = (s: GameState, id: number) => need(s.entityBooks?.swaps?.find((d) => d.id === id)), last = (s: GameState, id: number) => need(deskOf(s, id).history.at(-1));
+  const cases = (s: GameState, id: number) => need(s.businesses.cases.find((one) => one.id === id));
+  /** A desk of one swap whose dealer failed as the month was played. */
+  const failed = () => {
+    const s = derivatives.openDesk({ line: 'customerSwaps', swap: { ...derivatives.swap, dealer: 'Swap dealer 1' }, route: derivatives.route });
+    sign(s, { swaps: { id: 1, month: month(s), tickets: [{ ...need(derivatives.tickets(s)[0]), dealer: 'Swap dealer 1' }] } });
+    play(s);
+    expect(last(s, 1).signed).toBeGreaterThan(0);
+    failedDealer.advance(s, { target: { months: 1 }, stopOn: [] });
+    expect(last(s, 1).tape.failed).toEqual(['Swap dealer 1']);
+    return s;
+  };
+  it('are signed again by a new business with another dealer, once the old one is closed and over', () => {
+    const s = failed(), loan = need(deskOf(s, 1).book.pairs[0]).ticket.loan;
+    // Under the old agreement nothing is, renewed or not.
+    expect(need(swaps.businesses(s).cases[0]).standing.holds).toEqual(['dealer']);
+    sign(s, { swaps: { id: 1, month: month(s), close: { loan, customerConsent: true, dealerConsent: true } } });
+    play(s);
+    sign(s, { business: { action: 'runoff', id: 1, month: month(s) } });
+    play(s);
+    for (let k = 0; !discharged(s, cases(s, 1), month(s)); k++) { if (k > 24) throw Error('never over'); play(s); }
+    const drawn = need(swaps.launchProposal(s, 'customerSwaps', 'build')), launch = (dealer: string) => ({ business: { action: 'launch' as const, id: s.businesses.next, month: month(s), terms: { ...need(drawn.terms), swap: { ...need(drawn.terms?.swap), dealer } } } });
+    expect(drawn.terms?.swap?.dealer).toBe('Swap dealer 2');
+    expect(swaps.submitDecisions({ ...s }, launch('Swap dealer 1')).issues[0]?.reason).toBe('The swap dealer of its agreement has failed, and signs nothing more.');
+    let id = 0;
+    // The bank's regulator may turn the plan down: it is then filed again, once it may be.
+    for (let k = 0; !id || cases(s, id).status !== 'effective'; k++) {
+      if (k > 40) throw Error('never approved');
+      if (!id || cases(s, id).status === 'refused') { const next = s.businesses.next; if (swaps.submitDecisions(s, launch('Swap dealer 2')).ok) id = next; }
+      else if (cases(s, id).status === 'expired') sign(s, { business: { action: 'renew', id, month: month(s) } });
+      play(s);
+    }
+    sign(s, { entityOrders: [{ action: 'commit', id, month: month(s), amount: exposure(need(drawn.terms).route) }] });
+    play(s);
+    while (!deskOf(s, id).history.at(-1)?.capacity) { if (month(s) > 90) throw Error('no people'); play(s); }
+    expect(need(swaps.businesses(s).cases.find((one) => one.id === id)).standing.holds).not.toContain('dealer');
+    sign(s, { swaps: { id, month: month(s), tickets: [{ ...need(derivatives.tickets(s)[0]), dealer: 'Swap dealer 2' }] } });
+    play(s);
+    expect([last(s, id).refusals, last(s, id).signed > 0, deskOf(s, id).book.pairs[0]?.hedge?.party]).toEqual([[], true, 'Swap dealer 2']);
+    swaps.load(swaps.save(s));
+  }, 60_000);
+  it('are proposed with a dealer that is there, though the first still winds down', () => {
+    const s = failed();
+    expect(swaps.launchProposal(s, 'swapOffice', 'build')?.terms?.swap?.dealer).toBe('Swap dealer 2');
+    // An agreement signed before the failure with the same dealer is as dead as the first, from the month it opens.
+    const other = { ...cases(s, 1), id: 9 };
+    s.businesses.cases = [...s.businesses.cases, other];
+    expect(dealerGone(s, other)).toBe(true);
+  });
 });

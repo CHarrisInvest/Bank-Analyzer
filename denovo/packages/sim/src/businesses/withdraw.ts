@@ -20,7 +20,7 @@ import { terms as licenseTerms } from './agency-license';
 import { proposal } from './lifecycle';
 import type { Desk } from './service';
 import { fundingProposal } from './settle';
-import { handed, LINES, serviceHanded } from './who-decides';
+import { handed, LINES, serviceHanded, termsByHand } from './who-decides';
 
 /** The desks that keep a month's order whole, in `pending`, until the month is locked: by the order's key, where they are. */
 const BOOKS = {
@@ -193,7 +193,8 @@ function serviceOrders(s: GameState): Entry[] {
   return desksOf(s).flatMap((d): Entry[] => {
     const kept = keptOf(s, 'service', d.id), dated = (Object.keys(DATED) as (keyof typeof DATED)[]).filter((k) => d[k] !== undefined);
     if (!kept && !dated.length) return [];
-    const { policy, brokerage, issuing, digital } = d, value = (k: keyof typeof DATED) => (k === 'delivery' ? d.delivery?.order : k === 'ownership' ? d.ownership?.existing : d[k]);
+    // Taken back by hand this month, it has the terms that were in force where the order says no others.
+    const { policy, brokerage, issuing, digital } = { ...d, ...termsByHand(s, d) }, value = (k: keyof typeof DATED) => (k === 'delivery' ? d.delivery?.order : k === 'ownership' ? d.ownership?.existing : d[k]);
     const row = {
       id: d.id, policy, ...Object.fromEntries(dated.map((k) => [DATED[k], value(k)])),
       ...(brokerage ? { brokerage } : {}), ...(issuing ? { issuing } : {}), ...(digital !== undefined ? { digital } : {}),
@@ -202,7 +203,7 @@ function serviceOrders(s: GameState): Entry[] {
       key: 'service', action: 'order', id: d.id, line: s.businesses.cases.find((b) => b.id === d.id)?.terms.line ?? null, patch: { service: { month: s.meta.monthIndex, lines: [row] } }, why: kept ? null : LOST_RECORD,
       ...(kept ? { terms: termsAsked(kept.policy, policy, (mode) => serviceHanded(s, { ...d, policy: kept.policy }, mode)) } : {}),
       undo: kept ? (x) => {
-        editDesk(x, d.id, (y) => put(y, kept, SERVICE_FIELDS));
+        editDesk(x, d.id, (y) => put(y, without(kept, 'said'), SERVICE_FIELDS));
         dropKept(x, 'service', d.id);
       } : null,
     }];

@@ -1,4 +1,0 @@
-#!/bin/bash
-# copy.sh NAME TREE: a side copy whose index and files are that tree, HEAD the last official commit
-export PATH=/opt/node24/bin:$PATH; SP=/tmp/claude-0/s/549235183359/scratchpad; cd /home/user/Bank-Analyzer; W=$SP/side/$1
-git worktree add --detach $W HEAD >/dev/null 2>&1; (cd $W; git read-tree -u --reset $2; git write-tree); echo $2 > $W.tree; (cd $W/denovo; pnpm install --offline --frozen-lockfile 2>&1 | tail -1); echo $W

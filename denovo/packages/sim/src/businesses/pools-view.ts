@@ -121,7 +121,7 @@ export interface PoolsView {
 const sum = <T>(xs: readonly T[], f: (x: T) => number) => xs.reduce((n, x) => n + f(x), 0);
 
 function monthOf(c: Catalog, d: Desk, h: Close): PoolMonth {
-  const q = c.config.securitization, sales = h.receipts.filter((r) => r.opening.pool.sale), debts = h.receipts.filter((r) => !r.opening.pool.sale), z = h.placed?.result, people = h.seats * q.specialist * (d.exit === h.month ? 2 : 1);
+  const q = c.config.securitization, sales = h.receipts.filter((r) => r.opening.pool.sale), debts = h.receipts.filter((r) => !r.opening.pool.sale), z = h.placed?.result, people = h.seats * q.specialist * (d.exit === h.month ? 1 + c.config.profit.leavingMonths : 1);
   const accrual = (r: (typeof debts)[number]) => { const { opening: { pool: p }, flow: { pool: b } } = r; return p.fees - b.fees - p.costs + b.costs; };
   const serviced = sales.filter((r) => r.opening.pool.service && !r.transfer);
   return {

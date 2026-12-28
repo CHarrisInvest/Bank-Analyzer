@@ -5,6 +5,7 @@
  * says which. `business-frame.test.tsx` of the app plays the month under each and holds the table to what the locks then did.
  * A read model for the screens alone: nothing in the month reads it.
  */
+import { dealersFailed } from '../shocks/companies';
 import { businessesUi, type BusinessCase } from '@denovo/config';
 import type { GameState } from '../game/state';
 import type { Catalog } from '../bank/catalog';
@@ -37,7 +38,7 @@ function ownerHolds(s: GameState): Hold[] {
 /** Whether the swap dealer its agreement names has failed: it can name no other, so nothing new is ever signed under it, started again or not. */
 export function dealerGone(s: GameState, b: BusinessCase): boolean {
   const { swap } = b.terms;
-  return !!swap && !!s.entityBooks?.swaps?.find((d) => d.id === b.id)?.history.at(-1)?.tape.failed.includes(swap.dealer);
+  return !!swap && dealersFailed(s).has(swap.dealer);
 }
 /** Whether the bank has cards of its own beside an agent's program, to which its customers are sent: the program then wins nobody (`clearing.ts`). */
 export const cardsReplaced = (s: GameState, b: BusinessCase): boolean => replacedByOwn(s.entityBooks?.services?.desks, b);

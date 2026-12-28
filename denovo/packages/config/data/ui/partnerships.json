@@ -47,7 +47,7 @@
     "swapDealer": {
       "name": "Swap dealer",
       "does": "Takes the other side of every swap signed with a customer, so that the bank carries no bet on rates.",
-      "fails": "It may fail in any month. The customers’ swaps then lose their other side, what the dealer owed on them may be lost in part, and no new swap can be signed under this agreement."
+      "fails": "It may fail in any month. The customers’ swaps then lose their other side, what the dealer owed on them may be lost in part, and no new swap can be signed under this agreement. Once the business is closed and nothing is left of it, the line can be started again with another dealer."
     },
     "panel": {
       "name": "Panel of lenders",

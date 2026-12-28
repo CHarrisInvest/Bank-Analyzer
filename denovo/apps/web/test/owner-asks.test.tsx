@@ -281,7 +281,10 @@ describe('money left in a company that is over', () => {
     expect(textOf(renderToStaticMarkup(<WaitsForYou view={{ ...view, cases: [c] } as BusinessesView} now={now} />))).toContain('It is over, and what is left in it can be sent home, by an order on its page.');
     expect(leftText(c)).toContain('$');
     const key = answerKey(need(asked(s, id, engine)[0])), poor = engine.load(engine.save(s));
+    // Asked for as well while the holding company is restricted (27 December 2026, row 31: until then the money waited, and so did this); not while the board lets nothing go.
     need(poor.organization.parent?.review).restricted = true;
+    expect(asked(poor, id, engine)).toMatchObject([{ what: homeUi.waits.left, money: 'send' }]);
+    poor.governance.sentiment = 0;
     expect(asked(poor, id, engine)).toEqual([]);
     engine.advance(s, { target: { months: 1 }, stopOn: [] });
     expect(answerKey(need(asked(s, id, engine)[0]))).toBe(key);

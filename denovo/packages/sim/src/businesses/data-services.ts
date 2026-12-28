@@ -1,4 +1,4 @@
-import { STOPPED, stopped } from '../shocks/interrupted';
+import { INCIDENT, STOPPED, stopReason } from '../shocks/interrupted';
 import {atMarket,COMPLIANCE_PROGRAMS,groupConfig,PLATFORMS,servicesMarket,servicesOrder,servicesPolicy,STAFFED_FUNCTIONS,type BusinessCase,type ComplianceProgram,type ServicesMandate,type ServicesOrder,type ServicesPaper,type ServicesPolicy} from '@denovo/config';
 import type {EntityOrder} from '@denovo/config';
 import {leafOf} from '../accounting/coa';
@@ -178,7 +178,7 @@ export function servicesAhead(parts:Pick<EngineParts,'catalog'|'markets'>,s:Game
  * a contract or a step there is no room, people, capital or cash for; a dividend the month's costs would eat; a loan from the bank beside
  * a contract that brings a deposit. The later of two such orders is refused, whichever it is.
  */
-const NOTHING_NEW:Readonly<Record<string,string>>={Hiring:'Its people have not started yet. It can take clients once they have.',[STOPPED]:'What it relies on is down, or the head office is shut. It takes nothing new until that is over.','Supervisory hold':'The bank’s regulator holds its growth, and that of its group.','Pre-action capital or supervision':'Pre-action capital or supervisory restriction',suspended:'It is stopped. It takes nothing new until it is started again.'};
+const NOTHING_NEW:Readonly<Record<string,string>>={Hiring:'Its people have not started yet. It can take clients once they have.',[STOPPED]:'What it relies on is down, or the head office is shut. It takes nothing new until that is over.',[INCIDENT]:'An incident at the bank interrupted its work. It takes nothing new until that is over.','Supervisory hold':'The bank’s regulator holds its growth, and that of its group.','Pre-action capital or supervision':'Pre-action capital or supervisory restriction',suspended:'It is stopped. It takes nothing new until it is started again.'};
 export function servicesConflict(parts:Pick<EngineParts,'catalog'|'markets'>,s:GameState):ValidationResult|null{
  const refuse=refused;
  // One purse pays for every company of the holding company's in the batch.
@@ -256,7 +256,7 @@ function inputOf(parts:Pick<EngineParts,'catalog'|'markets'>,s:GameState,d:Desk,
  const papers=(o?.signs??[]).flatMap(p=>requestsOf(d).filter(x=>x.client===p.client)),people=opening.people+opening.hires.reduce((n,h)=>n+(h.due<=month?h.people:0),0);
  // Capital is tried on copies only in a month that may take something on.
  const {mode}=policy,held=opening.steps+opening.building.length,wants=papers.length>0||!!o?.step||mode!=='manual'&&held<policy.steps&&spoken(q,opening.clients,month)>=q.automation[mode]*held*q.platform.accounts;
- const reason=runoff?'runoff':status!=='effective'?status:!people?'Hiring':stopped(s,d.id)?STOPPED:s.enforcement.held?'Supervisory hold':wants&&!safe(c,s,month)?'Pre-action capital or supervision':'';
+ const reason=runoff?'runoff':status!=='effective'?status:!people?'Hiring':stopReason(s,d.id)??(s.enforcement.held?'Supervisory hold':wants&&!safe(c,s,month)?'Pre-action capital or supervision':'');
  const wage=wageOf(parts,s),{prices}=s.staff,launch=launchOf(c,b,d.paid,month,prices);
  const run=round(prices*(q.platform.monthly+opening.steps*q.platform.step))+round(wage*people)+launch.launch,cash=deskCash(c,s,d)-run,share=shareOf(c,t,month-b.signed,sharedCosts(parts,s),prices);
  const {charge,lent}=lendable(opening)&&(!opening.short||cash>=share.charge)?share:{charge:0,lent:0};
@@ -383,7 +383,7 @@ export function settleDataServices(c:Catalog,s:GameState){
 
 const whole=(...xs:number[])=>xs.every(n=>Number.isSafeInteger(n)&&n>=0),unit=(xs:readonly number[])=>xs.every(x=>x>=0&&x<1);
 const recordOf=(l:Ledger,m:number)=>l.periods[m-(l.firstPeriod??OPENING_PERIOD)];
-const REASONS=['suspended','Hiring',STOPPED,'Supervisory hold','Pre-action capital or supervision'];
+const REASONS=['suspended','Hiring',STOPPED,INCIDENT,'Supervisory hold','Pre-action capital or supervision'];
 // Nothing is kept beyond these: a field the engine did not write is refused.
 const only=(o:object,keys:readonly string[])=>Object.keys(o).every(k=>keys.includes(k));
 const DESK=['id','paid','policy','pending','exit','completed','history'],CLOSE=['month','input','order','paid','settled','struck','unpaid','owed','stock','queue'],DRAWS=['requests','slips','outage','clients','late'],

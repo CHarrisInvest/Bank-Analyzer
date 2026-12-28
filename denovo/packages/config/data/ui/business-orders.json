@@ -150,6 +150,10 @@
   },
   "pricing": { "discount": "Discount", "standard": "Usual price", "premium": "Premium" },
   "posture": { "lean": "Lean", "standard": "Standard", "generous": "Generous" },
+  "nobody": {
+    "delegated": "Its head takes nobody new for now.",
+    "policy": "Its policy takes nobody new for now."
+  },
   "counted": {
     "wealth": "Counted in clients of {dollars:service.pools.wealth.unit} of assets each.",
     "insurance": "Counted in policies of {dollars:service.pools.insurance.unit} of yearly premium each.",

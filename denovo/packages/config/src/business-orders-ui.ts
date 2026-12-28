@@ -58,6 +58,8 @@ export const businessOrdersUiSchema = versioned(1, {
   decided: z.record(z.enum(CONTROL_MODES), sentence),
   pricing: z.record(z.enum(['discount', 'standard', 'premium']), sentence),
   posture: z.record(z.enum(STAFF_POSTURES), sentence),
+  /** Who has it take nobody new though its pace allows some. */
+  nobody: z.strictObject({ delegated: sentence, policy: sentence }),
   /** What the customers of each kind of desk are counted in. */
   counted: z.record(z.enum(deskPools), sentence),
 }).superRefine((words, ctx) => {

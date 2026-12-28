@@ -141,7 +141,7 @@ export function lockSwaps(c:Catalog,s:GameState){
    s.runs.player.months?'Funding interruption':!s.bank.capital?.wellCapitalized?'Capital':'';
   const capacity=reason||repair?0:Math.floor(physical*pace),slots=Math.floor(seats*q.slots*tech*ramp*pace);
   const live=d.exit===undefined||!!d.book.pairs.length||!!d.book.recoveries.length;
-  const payroll=seats*q.staff*(live?1:2);
+  const payroll=seats*q.staff*(live?1:1+c.config.profit.leavingMonths);
   const cost=payroll+(live?q.platform+(review?q.review:0):seats?q.platform*c.config.profit.terminationMonths:0)+q.monitor*d.book.pairs.length+Math.floor(d.book.pairs.length/q.span)*q.step;
   d.plan={month,cleared:[],seats,policy,review,finding:found,physical,capacity,slots,reason,cost,payroll,paid:0,unpaid:0,expires:d.expires,...(o?{order:o}:{})};
   if(!live)d.seats=0;
@@ -462,7 +462,7 @@ export function invalidSwaps(c:Catalog,s:GameState,packet:boolean,tick:boolean){
    if(prev||m===d.paid+1){
     const count=prev?.book.pairs.length??0,claims=prev?.book.recoveries.length??0;
     const live=d.exit===undefined||m<d.exit||!!count||!!claims;
-    const payroll=h.seats*q.staff*(live?1:2);
+    const payroll=h.seats*q.staff*(live?1:1+c.config.profit.leavingMonths);
     if(!Number.isSafeInteger(h.seats)||h.seats<0||h.payroll!==payroll||h.cost!==payroll+
       (live?q.platform+(h.review?q.review:0):h.seats?q.platform*c.config.profit.terminationMonths:0)+q.monitor*count+Math.floor(count/q.span)*q.step||
       h.paid<0||h.unpaid<0||h.unpaid!==(prev?.unpaid??0)+h.cost-h.paid||h.expires!==(h.order?.renew?.expires??prev?.expires??t.expires))return true;
@@ -479,7 +479,7 @@ export function invalidSwaps(c:Catalog,s:GameState,packet:boolean,tick:boolean){
    sums.set(m,[h.assets,-h.liabilities,h.margin,-h.revenue].map((v,i)=>v+Number(prior[i])));
   }
   const last=d.history.at(-1);
-  if(last&&d.seats!==(d.exit!==undefined&&last.payroll===last.seats*q.staff*2?0:last.seats))return true;
+  if(last&&d.seats!==(d.exit!==undefined&&last.payroll===last.seats*q.staff*(1+c.config.profit.leavingMonths)?0:last.seats))return true;
   if(!same(d.book,last?.book??{pairs:[],recoveries:[],arrears:0})||d.expires!==(last?.expires??t.expires))return true;
  }
  if(!packet)for(const [m,amounts] of sums){

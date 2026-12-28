@@ -185,16 +185,14 @@ describe('the last month of an agreement', () => {
     expect(last).toContain('Its agreement ends this month');
     expect(last).toContain('It ends this month, unless it is renewed.');
     expect(home(s, id)).toEqual([['Its agreement ends this month'], []]);
-    // Renewed in it, nothing says any more that it ends; and where the processor's new term still stops the business, that is told before it does.
+    // Renewed in it, nothing says any more that it ends, and it does not stop (27 December 2026: a card processor's no longer does either).
     const renewed = engine.load(engine.save(s)), patch = JSON.parse(JSON.stringify(renewAgreement(order.order, order.proposed))) as Record<string, { month?: number }>;
     for (const one of Object.values(patch)) one.month = at(s);
     b.sign(renewed, patch as never);
     expect(nextOf(read(renewed, id).c, at(s))).toEqual({ what: 'Its agreement runs out', month: order.proposed });
     expect(`${said(renewed, id)} ${agreement(renewed, id)}`).not.toMatch(/ends this month|ran out|run out|has ended/);
-    const stops = /It stops as this month is played/.test(said(renewed, id));
     b.play(renewed);
-    expect(b.caseOf(renewed, id).status).toBe(stops ? 'suspended' : 'effective');
-    expect(stops).toBe(line === 'merchant');
+    expect(b.caseOf(renewed, id).status).toBe('effective');
     // Its closing signed in that month, nothing of the agreement is the player's to act in any more.
     const closing = engine.load(engine.save(s));
     b.sign(closing, b.act(closing, 'runoff', id));

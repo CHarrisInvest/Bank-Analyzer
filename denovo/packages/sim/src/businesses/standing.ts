@@ -171,8 +171,8 @@ function nextDate(state: GameState, c: BusinessCase): NextDate | null {
   }
 }
 
-/** How many months more its people are paid for as they leave: a team paid from the staffing plan's figures by its severance, the rest one month, as each line's own closing pays them. */
-export const severanceOf = (catalog: Catalog, t: BusinessCase['terms']): number => (t.lease || t.arranger || t.swap || t.syndication ? 1 : catalog.config.staffing.hiring.severanceMonths);
+/** How many months more its people are paid for as they leave: a team paid from the staffing plan's figures by its severance, the rest by `leavingMonths` of profit.json, as each line's own closing pays them. */
+export const severanceOf = (catalog: Catalog, t: BusinessCase['terms']): number => (t.lease || t.arranger || t.swap || t.syndication ? catalog.config.profit.leavingMonths : catalog.config.staffing.hiring.severanceMonths);
 
 /** Whether nothing of it is left: refused, withdrawn, or closed and over by its own books. */
 export const finished = (state: GameState, c: BusinessCase): boolean => c.status === 'refused' || c.status === 'cancelled' || discharged(state, c, state.meta.monthIndex);

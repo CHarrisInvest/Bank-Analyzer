@@ -1,3 +1,4 @@
+import { dealersFailed } from '../shocks/companies';
 import { interrupted, stopped } from '../shocks/interrupted';
 import {brokerProgram} from '@denovo/config';
 import {withdrawn} from './equipment';
@@ -7,6 +8,7 @@ import {providerDue,wealthBars} from './wealth';
 import {officerReview,trustBars} from './trust-office';
 import {asOf,endsIn,extended,extendedNow,extensionBar,told} from './agreement';
 import {offMarket} from './data-services';
+import {processorEnds} from './merchant';
 import {hostGoing,stopsOf,wouldStop} from './intake';
 import {deskAt,openingPaid} from './companies';
 import {bankerBars} from './capital-markets';
@@ -163,6 +165,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if (held) return reject(held.why);
     if(conversion&&!!priorDesk?.terms.lease!==!!conversion.vendor)return reject('A vendor is named for equipment leasing, and for nothing else.');
     if(terms.merchant&&terms.merchant.expires<=month)return reject(RUN_OUT);
+    if(terms.swap&&dealersFailed(state).has(terms.swap.dealer))return reject('The swap dealer of its agreement has failed, and signs nothing more.');
     if(terms.lease&&(terms.lease.vendor&&terms.lease.vendor.expires<=month||
       conversion&&terms.lease.vendor?.name!==conversion.counterparty))return reject('The vendor’s agreement must run beyond this month and be with the company named.');
     if(terms.ndfi&&terms.ndfi.expires<=month)return reject(RUN_OUT);
@@ -442,8 +445,8 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
 /** Run again after calendar news and the close. A cure permits a request,
  * never an automatic restart. Parent scopes precede their add-ons. */
 export function merchantBar(s:GameState,b:BusinessCase,month:number){
-  const last=s.entityBooks?.services?.desks.find(d=>d.id===b.id)?.history.at(-1)?.merchant;
-  return last?.carry.held||month>=(last?.carry.expires??b.terms.merchant?.expires??Infinity);
+  const desk=s.entityBooks?.services?.desks.find(d=>d.id===b.id);
+  return desk?.history.at(-1)?.merchant?.carry.held||month>=processorEnds(b,desk,month);
 }
 /** Whether the examiners' news or the close suspended a business in the month, by its own log. */
 export function suspendedIn(state: GameState, c: BusinessCase, month: number) {
@@ -468,10 +471,10 @@ function stopBars(catalog: Catalog, regional: RegionalModel | null, state: GameS
 }
 /** What bars a business as it stands: what would stop it at work, or what would block it at its next lock. For the screens. */
 export function barsNow(catalog: Catalog, regional: RegionalModel | null, state: GameState, c: BusinessCase) {
-  // A processor suspends an open business for one cause alone where nothing is held or interrupted: the end of its agreement this month, renewed in time for the next or not.
+  // A processor suspends an open business for one cause alone where nothing is held or interrupted: the end of its agreement this month.
   if (c.status === 'effective' && c.terms.merchant && !interrupted(state, c.id)) {
     const desk = state.entityBooks?.services?.desks.find((d) => d.id === c.id);
-    if (!desk?.history.at(-1)?.merchant?.carry.held) return stopBars(catalog, regional, state, c).map((bar) => (bar !== PROCESSOR ? bar : desk?.merchant?.action === 'renew' ? 'Processor renewed from next month' : 'processor expired'));
+    if (!desk?.history.at(-1)?.merchant?.carry.held) return stopBars(catalog, regional, state, c).map((bar) => (bar !== PROCESSOR ? bar : 'processor expired'));
   }
   return c.status === 'effective' || c.status === 'suspended' ? stopBars(catalog, regional, state, c) :
     ['queued', 'review', 'building', 'expired'].includes(c.status) ? lockBars(catalog, regional, state, c, null) : [];

@@ -4,7 +4,7 @@
  * with every word that can stand in it, together with what else the engine writes beside that word. The words are those the
  * engine's own code can put there, read one by one.
  */
-const OUT = ['suspended', 'runoff'] as const, HELD = 'Supplier down or head office shut';
+const OUT = ['suspended', 'runoff'] as const, HELD = 'Supplier down or head office shut', INCIDENT = 'Service interruption';
 const joined = (parts: readonly string[]) => parts.join('');
 const each = <A, B>(as: readonly A[], bs: readonly B[], says: (a: A, b: B) => string): string[] => as.flatMap((a) => bs.map((b) => says(a, b)));
 
@@ -13,10 +13,10 @@ const TURNED = ['Outside the line’s authority', 'Revenue issue needs a well ca
 const PASSED = ['Team capacity', 'Below one lot', 'Lending limit for one borrower', 'Public welfare limit', 'Cash', 'Offer withdrawn or changed', 'Kind left out', 'Over the most of one holding', 'Over the most held', 'Under the least spread', 'Failures more likely than usual'];
 const CLIENTS = ['', '. Contracts sent for clients 3', '. Contracts sent for clients 3, 5'], TOLD = ['', '. Notice to clients 1', '. Notice to clients 1, 2'];
 const NEWS = ['gave notice after an outage', 'gave notice for work left undone', 'does not renew', 'gave notice in the downturn', 'failed, bills lost', 'was given notice', 'was given notice as the business closes', 'conversion given up, deposit refunded', 'is live, conversion cost', 'bill lost', 'conversion slipped a month'];
-const PROCESSOR = ['Open to clients', 'Hiring', HELD, 'Supervisory hold', 'Pre-action capital or supervision', ...OUT];
-const MORTGAGE = ['Product closed', 'Capital or run', HELD, 'Waiting for processing', 'Dated purchase and sale authority required', 'Cash unavailable', 'Prior delivery', 'Clearing earlier applications', ...OUT];
-const SERVICER = ['Awaiting team', 'Capital or run', 'Advance liquidity', 'Capacity', 'Prior credit losses', 'Delivery exceeds remaining capacity', 'Government servicing and issuer approval required', 'Delivery value, cash or capital', HELD, ...OUT];
-const GUARANTEED = ['Commercial lending', 'Awaiting team', 'Capital or run', 'Liquidity', 'Capacity', 'Prior losses', HELD, ...OUT];
+const PROCESSOR = ['Open to clients', 'Hiring', HELD, INCIDENT, 'Supervisory hold', 'Pre-action capital or supervision', ...OUT];
+const MORTGAGE = ['Product closed', 'Capital or run', HELD, INCIDENT, 'Waiting for processing', 'Dated purchase and sale authority required', 'Cash unavailable', 'Prior delivery', 'Clearing earlier applications', ...OUT];
+const SERVICER = ['Awaiting team', 'Capital or run', 'Advance liquidity', 'Capacity', 'Prior credit losses', 'Delivery exceeds remaining capacity', 'Government servicing and issuer approval required', 'Delivery value, cash or capital', HELD, INCIDENT, ...OUT];
+const GUARANTEED = ['Commercial lending', 'Awaiting team', 'Capital or run', 'Liquidity', 'Capacity', 'Prior losses', HELD, INCIDENT, ...OUT];
 const LEASES = ['Hiring', 'Oversight', 'Service interruption', 'Capital or house limit', 'Material review required', 'Prior losses', 'Vendor withdrawn', 'Capacity', ...OUT];
 const SWAPS = ['Documentation', 'Hiring', 'Funding interruption', 'Capital', ...OUT], POOLS = ['External approval', 'Hiring', 'Funding interruption', 'Capital', ...OUT], LEADS = ['Documentation', 'Hiring', 'Paused', 'Funding interruption', 'Capital', ...OUT];
 const POSTS = ['', '. Agency #3 places 40% of its new policies here', '. Agency #3’s appointment ended', '. Keeps 1.5 times its required minimum when it pays a dividend'];
@@ -54,7 +54,7 @@ export const DESK_NEWS: readonly string[] = [
   'processing #4 Outage of 6 hours, credits 120000 cents, repair 0. 400 accounts waited for people',
   'processing #4 Outage of 1 hours, credits 0 cents, repair 2000000. 1 accounts waited for platform',
   ...each(['0', '5000000'], ['0', '2000000'], (unpaid, owed) => `processing #4 Bills unpaid ${unpaid} cents, owed to the bank ${owed}${unpaid === '0' && owed === '0' ? ', taken back by the bank 100000 neither paid nor covered' : ''}. No new clients, and no more of the bank’s people, until it can pay.`),
-  ...each(['Hiring', ...OUT, 'Commercial lending', 'Capital or run', HELD, 'SBA lender approval required', 'PLP', 'standard review'], ['', 'transfer requested'], (state, moves) => `${state} 0 prior files 0 slots 0 sale share 0.01 fee ${moves}`),
+  ...each(['Hiring', ...OUT, 'Commercial lending', 'Capital or run', HELD, INCIDENT, 'SBA lender approval required', 'PLP', 'standard review'], ['', 'transfer requested'], (state, moves) => `${state} 0 prior files 0 slots 0 sale share 0.01 fee ${moves}`),
   ...['claim', 'arrears', 'repaid'].map((why) => `SBA servicing transfer refused for ${why}`),
   ...LEASES.map((state) => `Equipment 6 ${state} `),
   ...['Collateral changed', 'Missing lease owner', 'Interrupted', 'Pre-funding or capital', 'Mortgage servicing capacity', 'No recoverable servicing value', 'Funded limits', 'Structure', 'Rating', 'Transfer failed', 'Rated cash shortfall', 'Investor declined', 'Capacity', ...POOLS].map((why) => `securitization #2 ${why}`),

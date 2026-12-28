@@ -11,7 +11,7 @@ import { boxTerms, brokeragePolicy, businessBookSchema, issuePolicy, servicePoli
 import { z } from 'zod';
 import type { DecisionPatch } from './decisions';
 import type { ChangeEntry, GameState } from './state';
-import { serviceHanded } from '../businesses/who-decides';
+import { serviceHanded, takenBack } from '../businesses/who-decides';
 import type { Desk } from '../businesses/service';
 
 /** How the control of a kept row begins; the rest is what it is of, and its number. */
@@ -27,7 +27,8 @@ type Boxes = NonNullable<NonNullable<GameState['entityBooks']>['boxes']>;
 /** By what was replaced. A field that was not there is left out, and so is what an office without boxes, or a business without a price, had. */
 const count = z.int().nonnegative();
 const SHAPES = {
-  service: z.strictObject({ policy: servicePolicy, brokerage: brokeragePolicy.optional(), issuing: issuePolicy.optional(), digital: count.optional() }),
+  /** `said`: an order of the month sets the card or the broker's terms itself, once staffing was taken by hand: they stand as signed, what was in force or not (`who-decides.ts`). */
+  service: z.strictObject({ policy: servicePolicy, brokerage: brokeragePolicy.optional(), issuing: issuePolicy.optional(), digital: count.optional(), said: z.literal(true).optional() }),
   desk: z.strictObject({ terms: treasuryTerms.optional(), changed: count.optional() }),
   /** `place`: where the contract stood in the list as the month opened. A new one goes to the end. */
   boxes: z.strictObject({ contract: z.strictObject({ terms: boxTerms, changed: count, place: count }).optional() }),
@@ -35,7 +36,7 @@ const SHAPES = {
 } as const;
 type Kind = keyof typeof SHAPES;
 interface Kept {
-  readonly service: Pick<Desk, 'policy' | 'brokerage' | 'issuing' | 'digital'>;
+  readonly service: Pick<Desk, 'policy' | 'brokerage' | 'issuing' | 'digital'> & { readonly said?: true };
   readonly desk: Pick<Desk, 'terms' | 'changed'>;
   readonly boxes: { readonly contract?: Pick<Boxes[number], 'terms' | 'changed'> & { readonly place: number } };
   readonly offer: Pick<BusinessCase, 'offer'>;
@@ -48,6 +49,10 @@ export function keptOf<K extends Kind>(s: Pick<GameState, 'changes'>, kind: K, i
 }
 export function dropKept(s: GameState, kind: Kind, id: number) {
   s.changes = s.changes.filter((entry) => entry.control !== controlOf(kind, id));
+}
+function says(rows: ChangeEntry[], id: number) {
+  const at = rows.findIndex((row) => row.control === controlOf('service', id)), row = rows[at];
+  if (row) rows[at] = { ...row, to: JSON.stringify({ ...(JSON.parse(String(row.to)) as Kept['service']), said: true }) };
 }
 const fields = <T extends object, K extends keyof T>(from: T, keys: readonly K[]) => Object.fromEntries(keys.filter((k) => from[k] !== undefined).map((k) => [k, from[k]])) as Pick<T, K>;
 const desksOf = (s: GameState) => s.entityBooks?.services?.desks ?? [];
@@ -71,11 +76,12 @@ export function boxesWithout(s: GameState, office: number): Boxes {
  * nothing had been signed.
  */
 export function keep(before: GameState, after: GameState, patch: DecisionPatch) {
-  const rows = [...after.changes], month = after.meta.monthIndex, count = rows.length;
+  const rows = [...after.changes], month = after.meta.monthIndex, opening = [...rows];
   const add = <K extends Kind>(kind: K, id: number, value: Kept[K]) => {
     if (keptOf(after, kind, id) === undefined) rows.push({ month, area: 'corporate', mode: 'manual', kind: 'action', control: controlOf(kind, id), to: JSON.stringify(value), unit: 'text' });
   };
-  for (const { id } of patch.service?.lines ?? []) { const d = desksOf(before).find((x) => x.id === id); if (d) add('service', id, fields(d, ['policy', 'brokerage', 'issuing', 'digital'])); }
+  for (const { id, issuing, brokerage } of patch.service?.lines ?? []) { const d = desksOf(before).find((x) => x.id === id); if (d) add('service', id, fields(d, ['policy', 'brokerage', 'issuing', 'digital']));
+    if (d && takenBack(after) && (issuing || brokerage)) says(rows, id); }
   if (patch.treasury?.action === 'boxes') {
     const { office } = patch.treasury.terms, list = boxesAtOpening(before), place = list.findIndex((b) => b.terms.office === office), was = list[place];
     add('boxes', office, was ? { contract: { terms: was.terms, changed: was.changed, place } } : {});
@@ -85,7 +91,7 @@ export function keep(before: GameState, after: GameState, patch: DecisionPatch) 
   }
   if (patch.business?.action === 'offer') { const { id } = patch.business, b = before.businesses.cases.find((x) => x.id === id); if (b) add('offer', id, fields(b, ['offer'])); }
   const handed = patch.style !== undefined || patch.modes?.staffing !== undefined;
-  if (rows.length !== count || (handed && rows.some(isKept))) after.changes = handed ? rows.map((row) => handOver(after, row)) : rows;
+  if (rows.length !== opening.length || rows.some((row, i) => row !== opening[i]) || (handed && rows.some(isKept))) after.changes = handed ? rows.map((row) => handOver(after, row)) : rows;
 }
 function handOver(s: GameState, row: ChangeEntry): ChangeEntry {
   const [, kind, id] = row.control.split('.'), mode: ControlMode = s.settings.modes.staffing, to = (value: object): ChangeEntry => ({ ...row, to: JSON.stringify(value) });

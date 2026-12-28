@@ -319,6 +319,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
 }
 
 import {cardYears} from './cards';
+import {termsByHand} from './who-decides';
 export function businessView(
   catalog: Catalog,
   regional: RegionalModel | null,
@@ -472,7 +473,7 @@ export function businessView(
         const h=processor?.history.at(-1);
         constraints.funding=!!processor&&!servicesBehind(state,c.id);
         constraints.staffing=!!h?.book.people;
-        constraints.operational=!!h&&!h.input.reason;
+        constraints.operational=!!h&&!h.input.reason&&!interrupted(state, c.id);
         constraints.capacity=Math.max(0,service.capacity.accounts-service.capacity.spoken);
         constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.staffing&&constraints.capacity>0;
       }
@@ -499,7 +500,7 @@ export function businessView(
         const h=sba.history.at(-1);
         constraints.staffing=!!h?.seats;
         constraints.funding=(cash??0)>0&&h?.reason!=='Liquidity';
-        constraints.operational=!!h&&!h.reason;
+        constraints.operational=!!h&&!h.reason&&!interrupted(state, c.id);
         constraints.capacity=h?.capacity??0;
         constraints.intake=constraints.authority&&!!h?.capacity&&!h.reason&&h.lender;
       }
@@ -508,7 +509,7 @@ export function businessView(
         const h=servicing.history.at(-1);
         constraints.staffing=!!h?.seats;
         constraints.funding=!!h&&!h.unpaid&&h.reason!=='Advance liquidity';
-        constraints.operational=!!h&&!h.reason;
+        constraints.operational=!!h&&!h.reason&&!interrupted(state, c.id);
         constraints.capacity=h?.capacity??0;
         constraints.intake=constraints.authority&&!!h?.room;
       }
@@ -546,7 +547,7 @@ export function businessView(
         const h = mortgage.history.at(-1);
         constraints.funding = (cash ?? 0) > 0;
         constraints.staffing = !!h?.processors;
-        constraints.operational = !!h && !h.reason;
+        constraints.operational = !!h && !h.reason && !interrupted(state, c.id);
         constraints.capacity = h?.capacity ?? 0;
         constraints.intake =
           constraints.authority &&
@@ -634,7 +635,7 @@ export function businessView(
             movement:desk?.history.at(-1)?.movement,bankInterest:desk?.history.at(-1)?.dealerExpense}}:{}),
           ...(program?{brokerage:{
             ownership:desk?.ownership??null,
-            policy:desk?.brokerage??program.policy,
+            policy:(desk&&termsByHand(state,desk).brokerage)??desk?.brokerage??program.policy,
             schedule:desk?commissioning(catalog.config,program,desk.paid).map(a=>({...a,
               remaining:Math.max(0,a.ready-desk.paid-1-(desk.history.at(-1)?.wealth?.inputs.broker?.operating??0)-Number(!!desk.history.at(-1)?.wealth?.broker?.enabled))
             })):[],

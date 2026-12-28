@@ -22,6 +22,7 @@ import { issuerBars } from './mortgage';
 import { commercialCards, exposure, profile } from './powers';
 import { proposedTerms } from './proposed-terms';
 import { standing } from './standing';
+import { termsByHand } from './who-decides';
 
 type LaunchMode = BusinessTerms['route']['mode'];
 export const TREES = ['brokerage', 'trust', 'homeLoans', 'payments', 'cards', 'merchant', 'lending'] as const;
@@ -231,7 +232,7 @@ export function orderFor(c: Catalog, s: GameState, step: string, id: number | nu
   const policy = office && { ...office.policy, limit: office.policy.limit || capacity * ticket };
   if (step === 'servicingKept') return policy ? { servicing: { id, month, policy: { ...policy, retain: true } } } : null;
   if (step === 'subservicing') return policy ? { servicing: { id, month, policy, contract: ticket } } : null;
-  if (step === 'cardRewards') return cards?.issuing ? { service: { month, lines: [{ id, policy: cards.policy, issuing: { ...cards.issuing, reward: { kind: 'cash', rate: launchTerms.terms.cards.reward } } }] } } : null;
+  if (step === 'cardRewards') return cards?.issuing ? { service: { month, lines: [{ id, policy: cards.policy, issuing: { ...(termsByHand(s, cards).issuing ?? cards.issuing), reward: { kind: 'cash', rate: launchTerms.terms.cards.reward } } }] } } : null;
   if (step === 'sbaSales') return sba ? { sba: { id, month, policy: { ...sba.policy, share: sba.policy.share || c.config.sba.shares[1] } } } : null;
   return null;
 }

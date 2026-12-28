@@ -57,22 +57,64 @@ it('closes a swap or syndication desk with nobody hired yet without a fee: no se
   b.play(s);expect((b.deskAt(s,at)?.history.at(-1) as unknown as {cost:number}).cost).toBe(id==='swapOffice'?0:0);
  }
 });
-describe('what is left waits, and the view says why',()=>{
- const wound=(()=>{const s=engine.load(start),at=need(b.authorize(s,lineOf('settlement'))[0]);b.form(s,at);b.open(s,at);b.wind(s,at);return {bytes:engine.save(s),at};})(),{at}=wound;
- const fresh=()=>engine.load(wound.bytes),left=b.cash(fresh(),at)-b.child(fresh(),at).tax.payable;
- it('while the bank is short of capital, and goes home once it is back',()=>{
-  const s=fresh(),capital=need(s.bank.capital);s.bank.capital={...capital,wellCapitalized:false};
-  expect(b.entity(s,at)).toMatchObject({distributionCeiling:0,waiting:left,distributionBar:expect.stringContaining('under well capitalized') as string});
-  expect(b.allowed(s,b.batch(s,[at,'distribute',left]))).toBe(false);
-  s.bank.capital=capital;goesHome(s,at);
+// 27 December 2026 (row 31, on the owner's word): it waited for these too until then (9.34.80). Money that comes in cannot hurt its owner; only the board's own no still stops it.
+describe('what is left goes home past what holds its owner back, and waits for the board alone',()=>{
+ const over=(id:string)=>{const s=engine.load(start),at=need(b.authorize(s,lineOf(id))[0]);b.form(s,at);b.open(s,at);b.wind(s,at);return {bytes:engine.save(s),at};};
+ const wound=over('settlement'),{at}=wound,fresh=()=>engine.load(wound.bytes),left=b.cash(fresh(),at)-b.child(fresh(),at).tax.payable;
+ const short=(s:GameState)=>{s.bank.capital={...need(s.bank.capital),wellCapitalized:false};};
+ const parentIs=(s:GameState,review:object)=>{const parent=need(s.organization.parent);parent.review={...need(parent.review),...review};};
+ const overdue=(s:GameState)=>{parentIs(s,{restricted:true,input:{...need(s.organization.parent?.review).input,overdue:true}});};
+ const HELD:Record<string,(s:GameState)=>void>={
+  'the bank short of capital':short,'the parent restricted':s=>{parentIs(s,{restricted:true});},'the parent in default':overdue,
+  'the group short of capital':s=>{parentIs(s,{plan:{...need(s.organization.parent?.review).plan,deficient:true}});},
+  'all of them at once':s=>{short(s);overdue(s);parentIs(s,{liquidityShort:true,request:true,plan:{...need(s.organization.parent?.review).plan,deficient:true}});},
+ };
+ it.each(Object.keys(HELD))('with %s, to the cent in both books, and nothing else moves for it',why=>{
+  const s=fresh();need(HELD[why])(s);
+  const never=structuredClone(s),parent=(x:GameState)=>b.balance(need(x.organization.parent).ledger,b.c.roles.cash),debts=(x:GameState)=>[...need(x.organization.parent).ledger.balances].map((v,i)=>i===need(b.c.chart.leafByCode.get(b.c.roles.cash))||i===need(b.c.chart.leafByCode.get(b.c.config.authority.books.investment))?0:v);
+  expect(b.entity(s,at)).toMatchObject({distributionCeiling:left,waiting:0,distributionBar:'',asked:{what:'send',busy:false}});
+  expect(engine.groupMoney(s).companies.find(x=>x.id===at)).toMatchObject({waiting:0,waits:null,orders:{distribute:{most:left,why:null}}});
+  expect(b.allowed(s,b.batch(s,[at,'distribute',left+1]))).toBe(false);
+  b.sign(s,b.batch(s,[at,'distribute',left]));
+  b.play(s);b.play(never);
+  expect(b.settled(s,at)).toMatchObject({action:'distribute',amount:left});
+  expect(b.cash(s,at)).toBe(b.child(s,at).tax.payable);
+  // The parent has all of it at the month's end: it sent nothing further, up, down or out, and owes nothing less or more.
+  expect([parent(s)-parent(never),equity(s)]).toEqual([left,equity(never)]);
+  expect(debts(s)).toEqual(debts(never));
+  expect(s.bank.ledger.balances).toEqual(never.bank.ledger.balances);
  });
- it('while the parent is in default or restricted, by name',()=>{
-  const s=fresh(),parent=need(s.organization.parent),review=need(parent.review);
-  parent.review={...review,restricted:true,input:{...review.input,overdue:true}};
-  expect(b.entity(s,at)).toMatchObject({distributionCeiling:0,waiting:left,distributionBar:expect.stringContaining('bills or debts past their date') as string});
-  expect(b.allowed(s,b.batch(s,[at,'distribute',left]))).toBe(false);
-  parent.review={...review,restricted:true};expect(b.entity(s,at).distributionBar).toContain('Federal Reserve restricts');
-  parent.review=review;goesHome(s,at);
+ it('with the parent worth less than nothing: what it asks is the board’s confidence alone',()=>{
+  const s=fresh(),{balances}=need(s.organization.parent).ledger;
+  // Read on made books, and not played.
+  const owed=need(b.c.chart.leafByCode.get(b.c.roles.accruedExpenses));balances[owed]=Number(balances[owed])-10*Math.abs(equity(s));
+  expect(b.entity(s,at)).toMatchObject({distributionCeiling:left,distributionBar:''});
+  s.governance.sentiment=0;expect(b.entity(s,at)).toMatchObject({distributionCeiling:0,waiting:left});
+ });
+ it('to the bank, where the bank owns it and is short of capital itself',()=>{
+  const own=over('swapOffice'),s=engine.load(own.bytes),sum=b.cash(s,own.at)-b.child(s,own.at).tax.payable;
+  expect(b.child(s,own.at).owner).toBe(1);short(s);
+  const never=structuredClone(s);
+  expect(b.entity(s,own.at)).toMatchObject({distributionCeiling:sum,distributionBar:''});
+  b.sign(s,b.batch(s,[own.at,'distribute',sum]));b.play(s);b.play(never);
+  expect(b.settled(s,own.at)).toMatchObject({action:'distribute',amount:sum});
+  expect(b.cash(s,own.at)).toBe(b.child(s,own.at).tax.payable);
+  expect(equity(s)).toBeGreaterThanOrEqual(equity(never));expect(equity(s)-equity(never)).toBeLessThan(sum*.01);
+ });
+ it('and nothing goes home, as before, from a company at work or one still winding down, nor with an order that is none of this',()=>{
+  const s=engine.load(start),[one=0,two=0]=b.authorize(s,lineOf('settlement'),lineOf('agency'));
+  for(const id of [one,two]){b.form(s,id);b.open(s,id);}
+  b.sign(s,b.act(s,'runoff',one));b.play(s);
+  for(const k of ['the bank short of capital','the parent in default'])for(const id of [one,two]){
+   const x=structuredClone(s);need(HELD[k])(x);
+   expect(b.entity(x,id).distributionCeiling,k).toBe(0);expect(b.allowed(x,b.batch(x,[id,'distribute',1])),k).toBe(false);
+   expect(b.allowed(x,b.batch(x,[id,'capitalize',100000]))).toBe(false);
+  }
+  // Signed as one with money that may not move, neither does.
+  const x=fresh(),[more=0]=b.authorize(x,lineOf('agency'));const both=()=>b.allowed(x,b.batch(x,[at,'distribute',left],[more,'capitalize',lineOf('agency').capital]));
+  expect(both()).toBe(true);
+  need(HELD['the group short of capital'])(x);expect(both()).toBe(false);
+  expect(b.allowed(x,b.batch(x,[at,'distribute',left]))).toBe(true);
  });
  it('while the board has no confidence',()=>{
   const s=fresh();s.governance.sentiment=0;

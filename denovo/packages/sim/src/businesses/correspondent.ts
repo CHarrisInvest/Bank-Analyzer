@@ -14,6 +14,7 @@ import { cents, roundHalfAway as round } from '../core/money';
 import { decisionsOf, type MonthWork } from '../game/month/parts';
 import type { GameState } from '../game/state';
 import type { Desk, Plan, ServiceClose } from './service';
+import { ruleHolds } from './who-decides';
 
 export const line = 'correspondent_banking';
 export const product = 'loans_to_depositories';
@@ -100,7 +101,7 @@ export function lockBanks(c: Catalog, s: GameState, d: Desk, b: BusinessCase, a:
       (group.restricted || group.plan.deficient || (!group.size.small && !group.capital.minimumMet))
     ) &&
     t.limit + t.placement <= single &&
-    !(a.policy.mode !== 'manual' && (prior?.impaired || prior?.blocked))
+    !(a.policy.mode !== 'manual' && ruleHolds(d.history.at(-1)))
   );
   if (!renew) a.room = 0;
   if (disrupted) {

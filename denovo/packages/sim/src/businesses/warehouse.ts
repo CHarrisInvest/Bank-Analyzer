@@ -13,6 +13,7 @@ import type { GameState } from '../game/state';
 import { demandMultiple, nonbankMultiple } from '../markets/loan-demand';
 import { demandInputs } from '../game/credit';
 import type { Desk, Plan } from './service';
+import { ruleHolds } from './who-decides';
 
 export const warehouseProduct = 'ndfi_warehouse';
 const product = (c: Catalog) => c.loans.findIndex(p => p.id === warehouseProduct);
@@ -66,7 +67,7 @@ export function lockWarehouse(parts: EngineParts, s: GameState, d: Desk, b: Busi
   const authorized = !!(a.authority && a.operational && a.staffing && a.funding && t.reviewed && t.accepted &&
     a.month < t.expires && !disrupted && !s.runs.player.months && cap?.wellCapitalized && !cap.deNovoLeverageShortfall &&
     !s.enforcement.held && s.compliance.strength.length && !(group && (group.restricted || group.plan.deficient || (!group.size.small && !group.capital.minimumMet))) &&
-    t.limit <= single && !(a.policy.mode !== 'manual' && (prior?.deficiency || prior?.charged || prior?.pending)));
+    t.limit <= single && !(a.policy.mode !== 'manual' && ruleHolds(d.history.at(-1))));
   const deposits = totalDeposits(c, s.bank.ledger.balances);
   const floor = deposits * chosen.minimumCashShareOfDeposits;
   const available = netCash - seniorCash;

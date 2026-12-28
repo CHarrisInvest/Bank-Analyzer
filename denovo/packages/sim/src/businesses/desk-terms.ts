@@ -19,7 +19,7 @@ import { worded } from './refusals';
 import { isOutsourced, isStressed, type Team } from './service';
 import { finished, hostOf } from './standing';
 import { priceOf, type Desk as TitleDesk } from './title-company';
-import { handed, LINES, serviceHanded, takenBack, type Line } from './who-decides';
+import { handed, LINES, ruleHolds, serviceHanded, takenBack, type Line } from './who-decides';
 
 /** Signs a patch on a copy of the game: what the game itself would answer. */
 export type TryOut = (patch: DecisionPatch) => ValidationResult;
@@ -137,7 +137,9 @@ function termsOf(c: Catalog, s: GameState, b: BusinessCase, lean: () => boolean)
   const kind = LINES.find((key) => s.entityBooks?.[key]?.some((d) => d.id === id)), own = kind && (s.entityBooks?.[kind] as readonly OwnDesk[] | undefined)?.find((d) => d.id === id);
   const exit = (service ?? own)?.exit !== undefined || b.status === 'runoff';
   if (service) {
-    const { policy } = service, outside = isOutsourced(b, service), held = policy.mode === 'delegated' && isStressed(s, b, service.history.at(-1));
+    const { policy } = service, outside = isOutsourced(b, service), last = service.history.at(-1);
+    // A rule takes nobody after a close that found trouble.
+    const held = (policy.mode !== 'manual' && ruleHolds(last)) || (policy.mode === 'delegated' && isStressed(s, b, last));
     const set = { pricing: policy.pricing, growth: policy.growth, posture: outside ? null : policy.posture };
     return {
       ...none, mode: policy.mode, set,

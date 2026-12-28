@@ -1,4 +1,4 @@
-import {it,expect} from 'vitest';
+import {describe,it,expect} from 'vitest';
 import {engine,install,play,row,desk,models,competing} from '../bin/merchant';
 
 it.each(models)('funds %s through open books',model=>{
@@ -245,4 +245,72 @@ it('detects both crossings around the staff step and denies payback without exte
   expect(empty.paths[2]?.funded).toBeNull();
   expect(empty.paths[2]?.suspended).toBe(1);
   expect(empty.paths[2]?.cashGap).toBeGreaterThan(0);
+});
+
+describe('an agreement renewed in its last month',()=>{
+  const END=20,MORE=60;
+  const month=(s:GameState)=>s.meta.monthIndex,one=(s:GameState)=>need(s.businesses.cases[0]);
+  const opened=(model:Parameters<typeof quote>[0])=>{const t=quote(model),s=opening({...t,merchant:{...need(t.merchant),expires:END}},true);while(month(s)<END-1)play(s);return s;};
+  const renew=(s:GameState,expires=MORE)=>{order(s,{action:'renew',processor:'atlas',expires,verified:true});};
+  it.each(models)('carries the business on without a stop, as one signed for so long from the start: %s',model=>{
+    const s=opened(model),long=structuredClone(s),left=structuredClone(s);
+    play(s);
+    expect([month(s),one(s).status]).toEqual([END,'effective']);
+    renew(s);
+    expect(engine.businesses(s).cases[0]?.bars).not.toContain('processor expired');
+    expect(engine.familyView(s,1)).toMatchObject({expires:MORE});
+    const copy=engine.load(engine.save(s)),packet=engine.loadForecast(engine.forecastPacket(s));
+    const ahead=engine.forecast(s,{months:3});
+    expect(engine.forecast(packet,{months:3})).toEqual(ahead);
+    // Renewed a month earlier, it is as it was: the renewal has counted since that month closed.
+    renew(long);play(long);
+    for(let n=0;n<6;n++){
+      play(s);play(copy);play(long);
+      expect(engine.hash(copy)).toBe(engine.hash(s));
+      const books=(x:GameState)=>({status:one(x).status,...x.entityBooks?.services,balances:[...x.bank.ledger.balances]});
+      const plain=(x:GameState)=>JSON.parse(JSON.stringify(books(x),(key,value:unknown)=>['expires','order'].includes(key)?undefined:value)) as object;
+      expect(plain(s)).toEqual(plain(long));
+    }
+    expect(one(s).status).toBe('effective');
+    expect(row(s)?.operational).toBe(true);
+    expect(s.businesses.events.some(e=>e.message.includes('suspended'))).toBe(false);
+    // Not renewed, it stops in that month.
+    play(left,2);
+    expect(one(left).status).toBe('suspended');
+  });
+  it('is as if it was never signed once it is withdrawn, and starts nothing that has stopped',()=>{
+    const s=opened('iso');play(s);
+    const before=engine.hash(s);
+    renew(s);
+    const [signed]=engine.signedOrders(s);
+    expect(engine.withdraw(s,{key:need(signed).key,action:need(signed).action,id:need(signed).id}).ok).toBe(true);
+    expect(engine.hash(s)).toBe(before);
+    play(s);
+    expect(one(s).status).toBe('suspended');
+    // The month after, it is renewed and started again a month later, as before.
+    renew(s);
+    const restart=()=>engine.submitDecisions(structuredClone(s),{business:{action:'restart',id:1,month:month(s)}}).ok;
+    expect(restart()).toBe(false);
+    play(s);
+    expect(one(s).status).toBe('suspended');
+    expect(restart()).toBe(true);
+  });
+  it('lets its company be given capital in that month, as the other families do',()=>{
+    const s=competing(),now=month(s),capital=()=>engine.submitDecisions(structuredClone(s),{entityOrders:[{id:2,month:now,action:'capitalize',amount:1000000}]}).ok;
+    const carry=need(s.entityBooks?.services?.desks.find(d=>d.id===2)?.history.at(-1)?.merchant).carry;
+    expect(capital()).toBe(true);
+    carry.expires=now;
+    expect(capital()).toBe(false);
+    const d=need(s.entityBooks?.services?.desks.find(x=>x.id===2));
+    sign(s,{service:{month:now,lines:[{id:2,policy:d.policy,merchant:{action:'renew',processor:'atlas',expires:MORE,verified:true}}]}});
+    expect(capital()).toBe(true);
+  });
+  it('does not start a business that an incident had stopped in the month its agreement ends',()=>{
+    const s=opened('iso');play(s);
+    one(s).status='suspended';
+    renew(s);
+    expect(engine.submitDecisions(structuredClone(s),{business:{action:'restart',id:1,month:month(s)}}).ok).toBe(false);
+    play(s);
+    expect([one(s).status,row(s)?.operational]).toEqual(['suspended',false]);
+  });
 });

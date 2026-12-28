@@ -15,6 +15,7 @@ import type { Desk, ServiceClose } from './service';
 import { recent, serviceMonth, type ServiceMonth } from './service-view';
 import { clientsBusy, handoverBar } from './treasury';
 import { cardsReplaced } from './holds';
+import { termsByHand } from './who-decides';
 
 const deskOf = (s: GameState, id: number): Desk | undefined => s.entityBooks?.services?.desks.find((d) => d.id === id);
 
@@ -98,7 +99,7 @@ function cardMonth(d: Desk, h: ServiceClose): CardMonth {
 export function cardsDetail(c: Catalog, s: GameState, b: BusinessCase): CardsView | null {
   const d = deskOf(s, b.id), { cards, issuing } = b.terms;
   if (!d || (!cards && !issuing)) return null;
-  const last = d.history.at(-1), policy = d.issuing ?? issuing?.policy, over = d.exit !== undefined || b.status === 'runoff', company = cards?.issuer ?? issuing?.processor ?? '';
+  const last = d.history.at(-1), policy = termsByHand(s, d).issuing ?? d.issuing ?? issuing?.policy, over = d.exit !== undefined || b.status === 'runoff', company = cards?.issuer ?? issuing?.processor ?? '';
   const accepted = policy ? underwriting(c, policy).weights : [];
   return {
     family: 'cards', id: b.id, own: !!issuing, replaced: cardsReplaced(s, b), winding: over, company, brand: issuing?.coBrand ?? null, expires: endsIn(b) ?? 0, customers: last?.stock ?? 0, outstanding: last?.cards?.receivable ?? last?.issuing?.outstanding ?? 0,
@@ -157,7 +158,7 @@ export function merchantDetail(c: Catalog, s: GameState, b: BusinessCase): Merch
   const last = d.history.at(-1), x = last?.merchant, over = d.exit !== undefined || b.status === 'runoff', next = NEXT[t.model], raised = next && !over ? merchantTerms(c, s, b.terms.line, next, b) : null;
   const busy = d.merchant ? 'An order for its agreement with the processor is signed this month already. Withdraw that one to give another.' : b.pending ? 'It is to be closed, raised or started again this month, and takes no other order beside that.' : null;
   return {
-    family: 'merchant', id: b.id, model: t.model, winding: over, processor: t.processor, network: t.network ?? null, expires: x?.carry.expires ?? t.expires, merchants: last?.stock ?? 0, share: b.terms.route.mode === 'partner' ? b.terms.route.bankShare : 1,
+    family: 'merchant', id: b.id, model: t.model, winding: over, processor: t.processor, network: t.network ?? null, expires: d.merchant?.action === 'renew' ? d.merchant.expires : (x?.carry.expires ?? t.expires), merchants: last?.stock ?? 0, share: b.terms.route.mode === 'partner' ? b.terms.route.bankShare : 1,
     statement: { held: x?.carry.held ?? false, sum: x?.restricted ?? 0 }, reserve: x?.reserve ?? 0, settlement: x?.carry.settlement ?? 0, due: (x?.carry.lots ?? []).map((lot) => ({ month: lot.due, withheld: lot.withheld, disputed: lot.dispute })),
     settleClosed: busy ?? merchantBar(b, d, { action: 'reconcile', held: x?.restricted ?? 0, processor: t.processor, verified: true }, month), handoverClosed: busy ?? merchantBar(b, d, { action: 'transfer', counterparty: 'another', cost: 1 }, month),
     raise: next && raised ? { model: next, terms: raised } : null,

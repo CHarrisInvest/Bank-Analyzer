@@ -276,9 +276,11 @@ it('reconciles Batch A through runoff, an unfunded obligation and its cure', () 
   // 2026-12-26, Stage 34, on the owner’s word: an agency with no cash now keeps an idle person where it left their severance unpaid, which is nearly all
   // of the first and the third; the rest, and the second, are the other banks’ fees by their own volume, and 11 cents of missed interest paid. Was
   // 25050839, 19210780, 25050839.
-  expect(x.unfunded.duties[0]).toMatchObject({ stock: 0, completed: null, unpaid: 25719223 });
-  expect(x.unfunded.sba?.held).toBe(19210827);
-  expect(x.cured.runoffEquity).toEqual([25719223]);
+  // 27 December 2026 (STATUS item 104): the incident set before month 63 now stops mortgage banking, servicing and guaranteed lending for the month after it, as it
+  // stops the other lines. Was 25719223, 19210827, 25719223.
+  expect(x.unfunded.duties[0]).toMatchObject({ stock: 0, completed: null, unpaid: 25719330 });
+  expect(x.unfunded.sba?.held).toBe(16245359);
+  expect(x.cured.runoffEquity).toEqual([25719330]);
   expect(x.cured.duties[0]).toMatchObject({ completed: 152, unpaid: 0 });
 });
 it('reconciles Batch A to the last guaranteed loan and a full exit', () => {

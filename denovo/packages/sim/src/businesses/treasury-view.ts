@@ -11,6 +11,7 @@ import { commercialCards } from './powers';
 import { recent, serviceMonth, type ServiceMonth } from './service-view';
 import { hostOf } from './standing';
 import { blockedModule, boxesBar, clientsBusy, clientTermsBar, handoverBar, liveModules, moduleName, type BoxClose } from './treasury';
+import { boxTermsByHand, termsByHand } from './who-decides';
 
 export type TreasuryWait = 'remoteDeposit' | 'domesticWire' | 'businessCards';
 export interface TreasuryServiceRow {
@@ -71,7 +72,7 @@ export function treasuryDetail(c: Catalog, s: GameState, b: BusinessCase): Treas
   const service = moduleName(b.terms.line) ?? null, desks = s.entityBooks?.services?.desks.filter((x) => x.pool === 'treasury') ?? [];
   const d = service ? desks.find((x) => x.modules?.some((m) => m.id === b.id)) : desks.find((x) => x.id === b.id), host = d && s.businesses.cases.find((x) => x.id === d.id);
   if (!d || !host) return null;
-  const q = c.config.treasury, terms = d.terms ?? NO_TERMS(c), last = d.history.at(-1), live = liveModules(s, d), over = host.status === 'runoff' || d.exit !== undefined;
+  const q = c.config.treasury, terms = termsByHand(s, d).terms ?? d.terms ?? NO_TERMS(c), last = d.history.at(-1), live = liveModules(s, d), over = host.status === 'runoff' || d.exit !== undefined;
   const scanner = s.settings.features[c.config.fees.features.findIndex((x) => x.id === 'remoteDeposit')] === true, domestic = live.some((m) => m.name === 'domesticWire'), cards = commercialCards(s);
   const charged = c.config.service.pricing[d.policy.pricing] * (1 - terms.concession);
   return {
@@ -111,6 +112,6 @@ export function boxOffices(s: GameState): readonly BoxOffice[] {
   const books = s.entityBooks?.boxes ?? [];
   return s.premises.offices.filter((x) => books.some((b) => b.terms.office === x.id) || (x.kind === 'branch' && x.closes < 0 && x.modularUntil < 0)).map(({ id }) => {
     const book = books.find((b) => b.terms.office === id);
-    return { office: id, closed: boxesBar(s, id, 1), terms: book ? { ...book.terms } : null, occupied: book?.occupied ?? 0, months: book?.history.slice(-12) ?? [] };
+    return { office: id, closed: boxesBar(s, id, 1), terms: book ? { ...boxTermsByHand(s, book) } : null, occupied: book?.occupied ?? 0, months: book?.history.slice(-12) ?? [] };
   });
 }

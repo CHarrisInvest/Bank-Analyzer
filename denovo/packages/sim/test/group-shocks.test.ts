@@ -443,10 +443,24 @@ describe('the way out while they last', () => {
     expect(cashOf(s, INSURER)).toBe(0);
     expect(classTotal(c, child(s, INSURER).ledger.balances, 'equity')).toBe(0);
   }, 60_000);
-  it('under a consent order all of it waits, whole, and says why', () => {
-    const { home, waits } = closing(month(SHOCKS.order), 5, false);
+  // 27 December 2026 (row 31, on the owner's word): it waited for the bank's capital too until then (9.34.80).
+  it('under a consent order it waits for the board alone, and once the board lets it go all of three companies goes home at once, the bank still short of capital', () => {
+    const s = month(SHOCKS.order), { home, waits } = closing(s, 5, false), three = [TITLE, PROCESSOR, COMMUNITY];
     expect(home.size).toBe(0);
-    expect([...waits.keys()].sort()).toEqual([TITLE, PROCESSOR, COMMUNITY]);
-    for (const why of waits.values()) expect(why).toContain('under well capitalized');
+    expect([...waits.keys()].sort()).toEqual(three);
+    for (const why of waits.values()) expect(why).toBe('The board does not consent: Board confidence allows no payment.');
+    expect(need(s.bank.capital).wellCapitalized).toBe(false);
+    // The board of a better year, in its own record.
+    const year = need(s.governance.quarters.at(-1)), more = c.config.governance.open - year.sentiment, [first = ''] = Object.keys(year.contributions);
+    (year.contributions as Record<string, number>)[first] = Number((year.contributions as Record<string, number>)[first]) + more;
+    s.governance.sentiment = year.sentiment = c.config.governance.open;
+    const kept = structuredClone(s), parent = (x: GameState) => b.balance(need(x.organization.parent).ledger, c.roles.cash);
+    const orders = three.map((id): EntityOrder => ({ id, month: s.meta.monthIndex, action: 'distribute', amount: cashOf(s, id) - child(s, id).tax.payable }));
+    b.sign(s, { entityOrders: orders });
+    for (const x of [s, kept]) { b.calm(x); engine.advanceMonth(x); }
+    for (const { id, amount } of orders) { expect(amount).toBeGreaterThan(0); expect(child(s, id).history.at(-1)?.order).toMatchObject({ action: 'distribute', amount }); expect(cashOf(s, id)).toBe(child(s, id).tax.payable); }
+    expect([parent(s) - parent(kept), worth(s)]).toEqual([orders.reduce((n, x) => n + x.amount, 0), worth(kept)]);
+    // The holding company sends nothing on for it, up, down or out.
+    expect(s.bank.ledger.balances).toEqual(kept.bank.ledger.balances);
   }, 60_000);
 });

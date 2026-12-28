@@ -355,7 +355,7 @@ export function leaseExpense(
     (h.seats + h.support ? q.platform : 0) +
     h.seats * q.producerCost +
     h.support * q.supportCost +
-    (exiting ? q.exit + h.seats * q.producerCost : 0) +
+    (exiting ? q.exit + h.seats * q.producerCost * c.config.profit.leavingMonths : 0) +
     (d.transfer?.month === h.month ? q.exit : 0)
   );
 }
@@ -451,7 +451,7 @@ export function postEquipment(c: Catalog, s: GameState, phase: 'feesAndCustomers
       entry(provision, allowance, h.provision, 'equipment.provision');
     } else {
       const payroll =
-        h.seats * c.config.equipment.producerCost * (d.exit === h.month ? 2 : 1) +
+        h.seats * c.config.equipment.producerCost * (d.exit === h.month ? 1 + c.config.profit.leavingMonths : 1) +
         h.support * c.config.equipment.supportCost;
       const salary = c.config.opex.lines.find((x) => x.id === c.config.staffing.line)?.account;
       if (!salary) throw Error('Missing payroll');

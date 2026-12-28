@@ -278,7 +278,6 @@
     { "code": "respondent agreement expired", "says": "Its agreement with the other banks has run out.", "ends": "agreement" },
     { "code": "Correspondent agreement expired", "says": "Its agreement with the other banks has run out.", "ends": "agreement" },
     { "code": "Settlement interrupted. Review before restarting.", "says": "An incident interrupted its settlements. Review what happened, then restart it." },
-    { "code": "Processor renewed from next month", "says": "Its agreement is renewed from next month. It stops as this month is played, and is then to be started again." },
     { "code": "processor expired", "says": "The card processor’s agreement has run out.", "ends": "agreement" },
     { "code": "issuer contract expired", "says": "The card issuer’s agreement has run out.", "ends": "agreement" },
     { "code": "No loan to insure", "says": "The bank has no loan of its own, held one by one and in good standing, that this cover could be tied to.", "mend": "Make a loan large enough to be followed by itself, and keep it in good standing.", "to": "/play/lending/material-loans" },
@@ -342,7 +341,7 @@
   },
   "unknownReason": "It took nothing new, and its own records do not say why.",
   "holds": {
-    "dealer": { "says": "The swap dealer of its agreement has failed, and the agreement can name no other: started again or not, nothing new can be signed under it.", "mend": "Find another dealer for the swaps that stand open, or end them, and close the business." },
+    "dealer": { "says": "The swap dealer of its agreement has failed, and the agreement can name no other: started again or not, nothing new can be signed under it.", "mend": "Find another dealer for the swaps that stand open, or end them, and close the business. Once nothing is left of it the line may be started again with another dealer." },
     "ownCards": { "says": "The bank has cards of its own, and customers are sent to those: this program wins nobody new any more.", "mend": "Closing it ends what it costs." },
     "limit": { "says": "The bank’s capital, or its own limit on one borrower, is too small for a line as large as its agreement has it.", "mend": "Raise the bank’s capital, or its limit on one borrower.", "to": "/play/bank/capital" },
     "behind": { "says": "A borrower is behind, has failed or has drawn more than its collateral carries, and while that lasts its rule opens no line.", "mend": "Set by hand among its terms, it may." },

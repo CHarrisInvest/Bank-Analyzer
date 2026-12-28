@@ -19,6 +19,7 @@ import { clientMonths, handing, payrollOf, slumpOf, type ClientMonth, type Handi
 import type { Desk, ServiceClose } from './service';
 import { spanOf, type AssetFlows } from './trust-view';
 import { providerDue } from './wealth';
+import { termsByHand } from './who-decides';
 
 export interface WealthClients {
   /** How their assets are looked after: `delivered` accounts came over from the outside broker. */
@@ -134,7 +135,7 @@ function brokerageOf(c: Catalog, s: GameState, b: BusinessCase, d: Desk): Broker
   const rests = restsOf(b, d);
   const from = d.team.producers >= c.config.service.pools.wealth.minimum ? month : due.length ? Math.max(month, ...due) : month + (b.terms.route.mode === 'liftout' ? staffMonths : producerMonths);
   return {
-    policy: { ...d.brokerage }, ran: r ? { ...r.policy } : null, cap: (w?.inputs.broker?.sofr ?? 0) * c.config.brokerage.competition,
+    policy: { ...(termsByHand(s, d).brokerage ?? d.brokerage) }, ran: r ? { ...r.policy } : null, cap: (w?.inputs.broker?.sofr ?? 0) * c.config.brokerage.competition,
     rests, services: BROKER_SERVICES.flatMap((service) => {
       const at = plan.find((x) => x.product === service), live = !!r?.live.some((x) => x.product === service);
       return at ? [{ service, live, ready: live || rests ? null : from + Math.max(0, at.ready - d.paid - 1 - worked), adoption: at.adoption }] : [];

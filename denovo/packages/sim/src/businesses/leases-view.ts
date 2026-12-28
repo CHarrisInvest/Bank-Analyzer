@@ -74,7 +74,7 @@ export function leasesDetail(c: Catalog, s: GameState, b: BusinessCase): LeasesV
     ends: [...years].sort(([a], [z]) => a - z).map(([year, row]) => ({ from: month + year * MONTHS_PER_YEAR, ...row })), waiting: last?.returned ?? 0, behind: last?.late ?? 0,
     termsClosed: leaseBar(s, d, { policy: d.policy }), handoverClosed: leaseBar(s, d, { successor: { name: 'another', approved: true, acceptsArrears: true } }),
     months: d.history.slice(-KEPT_MONTHS).map((h): LeaseMonth => {
-      const people = h.seats * q.producerCost * (d.exit === h.month ? 2 : 1) + h.support * q.supportCost;
+      const people = h.seats * q.producerCost * (d.exit === h.month ? 1 + c.config.profit.leavingMonths : 1) + h.support * q.supportCost;
       return {
         month: h.month, invested: h.stock, leases: h.files, residual: h.residual, behind: h.late, asked: h.applications, signed: h.opened, left: h.queue, disputed: h.disputed, fromVendor: h.vendor, used: h.utilization, interest: h.interest + h.penalty, bought: h.purchase, returned: h.returned, renewed: h.renewed, resale: h.gain,
         written: h.chargeOff, recovered: h.recovered, provision: h.provision, commission: h.commission, people, running: h.cost - h.commission - people,
