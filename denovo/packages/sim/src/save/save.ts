@@ -48,7 +48,7 @@ import { technologyStateProblem } from '../game/technology';
 import { incidentsStateProblem } from '../game/incidents';
 import { OFFICE_KINDS, TENURES } from '@denovo/config';
 import { SAVE_VERSION, SAVE_FORMAT, saveHeaderSchema, type SaveHeader, type SaveIdentity } from '@denovo/data-schema';
-import { unzlibSync, zlib, zlibSync } from 'fflate';
+import { unzlibSync, zlibSync } from 'fflate';
 import { checkBank, createPlayerBank } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import { fingerprint } from '../core/hash';
@@ -139,7 +139,7 @@ export function packSave(header: Omit<SaveHeader, 'stateHash'>, tree: unknown): 
 
 // Use deeper dictionary search for small standalone books. Preserve the
 // throughput setting for the much larger full-industry saves.
-function compressionLevel(tree:unknown) {
+function compressionLevel(tree:unknown): CompressionLevel {
   return (tree as Partial<GameState> | null)?.industry === null ? 6 : 3;
 }
 
@@ -168,16 +168,17 @@ export function encodeSave(catalog: Catalog, state: GameState, savedAt: string |
   return packSave(headerOf(catalog, state, savedAt, identity, projection), state);
 }
 
-/** Freeze all bytes synchronously. Only this detached copy travels to fflate's short-lived
- * compression worker. Another decision or month may start while compression is running. */
-export function encodeCheckpoint(catalog: Catalog, state: GameState, savedAt: string, identity: SaveIdentity): Promise<Uint8Array> {
+/** How hard a body is compressed: fflate's levels. */
+export type CompressionLevel = 3 | 6;
+
+/**
+ * Freezes all the bytes at once, so that another decision or month may start while the host
+ * compresses them. The host answers with the zlib form of the body, however it makes it: a file
+ * opens the same whichever way it was compressed.
+ */
+export function encodeCheckpoint(catalog: Catalog, state: GameState, savedAt: string, identity: SaveIdentity, compress: (body: Uint8Array, level: CompressionLevel) => Promise<Uint8Array>): Promise<Uint8Array> {
   const { headerBytes, body } = prepare(headerOf(catalog, state, savedAt, identity), state);
-  return new Promise((resolve, reject) => {
-    zlib(body, { level: compressionLevel(state), consume: true }, (error, compressed) => {
-      if (error) reject(error);
-      else resolve(assemble(headerBytes, compressed));
-    });
-  });
+  return compress(body, compressionLevel(state)).then((compressed) => assemble(headerBytes, compressed));
 }
 
 function headerOf(catalog: Catalog, state: GameState, savedAt: string | null, identity: SaveIdentity, projection = false) {

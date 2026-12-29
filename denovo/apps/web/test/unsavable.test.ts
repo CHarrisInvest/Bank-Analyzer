@@ -1,16 +1,17 @@
+import type * as Sim from '@denovo/sim';
 import type { Engine, GameState } from '@denovo/sim';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { NewGameRequest } from '../src/engine/api';
 import { createHost } from '../src/engine/host';
 import { isUnsavable } from '../src/engine/unsavable';
-import { readSave, writeSave, type SaveRecord } from '../src/persist/db';
+import { writeSave, type SaveRecord } from '../src/persist/db';
 import { useGame } from '../src/state/game';
 import { macroFixture } from '../../../packages/sim/test/macro-fixture';
 
 /** The state the host holds, to be broken by hand: nothing the game offers a player is meant to. */
 const held: { state: GameState | null } = { state: null };
 vi.mock('@denovo/sim', async (original) => {
-  const sim = await original<typeof import('@denovo/sim')>();
+  const sim = await original<typeof Sim>();
   return {
     ...sim,
     createEngine: (...args: Parameters<typeof sim.createEngine>): Engine => {
@@ -91,6 +92,8 @@ it('refuses what a load would refuse, in the build that checks no month', () => 
   expect(host.loadGame(file).ok).toBe(true);
   breakBooks();
   expect(() => host.saveGame('')).toThrow(/This position cannot be saved/);
+  (held.state as GameState).staff.assets = NaN;
+  for (const write of [() => host.saveGame(''), () => host.checkpoint('')]) expect(write).toThrow(/This position cannot be saved/);
 });
 
 it('says of a sound position that it can be saved, with businesses at work', async () => {

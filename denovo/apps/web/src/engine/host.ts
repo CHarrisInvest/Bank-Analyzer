@@ -67,6 +67,7 @@ import {
   type NewGameSetup,
 } from '@denovo/sim';
 import type { CharterComparison, EngineApi, ForecastApi, ImpactYears, OfficePlan, NewGameRequest, RecapPoint, RecapView, Snapshot } from './api';
+import { compress } from './compress';
 import { splitCapital } from './split-capital';
 import { unsavable } from './unsavable';
 
@@ -265,11 +266,10 @@ export function createHost(options: HostOptions): EngineApi & {
     saveGame(savedAt) {
       return saved(savable((current) => engine.save(current, savedAt)), revision, engine.identity());
     },
-    async checkpoint(savedAt) {
+    checkpoint(savedAt) {
       const captured = revision;
       const identity = engine.identity();
-      const bytes = await savable((current) => encodeCheckpoint(catalog, current, savedAt, identity));
-      return saved(bytes, captured, identity);
+      return savable((current) => encodeCheckpoint(catalog, current, savedAt, identity, compress)).then((bytes) => saved(bytes, captured, identity));
     },
     closeGame() {
       state = null;

@@ -1,5 +1,6 @@
 /** The open game as the UI holds it: the shell read model, a revision counter, and the actions. */
 import type { AdvanceRequest, DecisionPatch, OrderRef, ValidationResult, WithdrawResult } from '@denovo/sim';
+import { savesConfig } from '@denovo/config';
 import { create } from 'zustand';
 import type { LoadFailure, NewGameRequest, RecapView, Shell, Snapshot } from '../engine/api';
 import { gameDataIfAvailable } from '../data/use-game-data';
@@ -9,6 +10,7 @@ import { saveMonth } from '../figures';
 import { isUnsavable } from '../engine/unsavable';
 import { LOAD_PROBLEMS, refusalText } from '../labels';
 import { deleteSave, hasSave, latestAutosave, readSave, writeSave, type SaveInfo, type SaveRecord } from '../persist/db';
+import { within } from '../within';
 
 /** `unsavable`: the game could not open a save of this position again, so none was written. */
 export type SaveState = 'idle' | 'deleted' | 'saving' | 'saved' | 'failed' | 'unsavable';
@@ -84,6 +86,9 @@ export const useGame = create<GameStore>((set, get) => {
   /** The player has been told that positions cannot be saved: not again until one has been. */
   let toldUnsavable = false;
 
+  /** The game as a file. An engine that never answers must not hold the player: the wait ends in a refusal. */
+  const pack = (savedAt: string) => within(savesConfig.waits.engineSeconds, engine().saveGame(savedAt), 'The game engine does not answer.');
+
   // The worker can take seconds to compress a game. While IndexedDB writes that file
   // the player may already have played on. Only the exact revision written can say Saved.
   const write = async (kind: 'auto' | 'manual', name = ''): Promise<boolean> => {
@@ -94,7 +99,7 @@ export const useGame = create<GameStore>((set, get) => {
     if (auto) set({ autosave: 'saving' });
     try {
       const savedAt = new Date().toISOString();
-      const saved = await engine().saveGame(savedAt);
+      const saved = await pack(savedAt);
       captured = saved.revision;
       const record = {
         gameId, kind, name, bankName: saved.bankName, charterNumber: shell.charterNumber,
@@ -389,7 +394,7 @@ export const useGame = create<GameStore>((set, get) => {
     async exportFile() {
       if (get().switching) throw new Error('Wait for the game to open before downloading a file.');
       await commands;
-      const saved = await engine().saveGame(new Date().toISOString());
+      const saved = await pack(new Date().toISOString());
       const date = saveMonth(saved.month, saved.status);
       const stem = saved.bankName.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'bank';
       return { bytes: saved.bytes, fileName: `${stem}-${date.year}-${String(date.monthOfYear).padStart(2, '0')}.denovo` };

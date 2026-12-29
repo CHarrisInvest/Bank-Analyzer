@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "waits": {
+    "compressSeconds": 10,
+    "storageSeconds": 15,
+    "engineSeconds": 120,
+    "source": "Judgment, 2026-12-29 (the review of Phase 9, finding 4.2): how long a save waits for each thing it needs before it says that it could not be written. A piece of a save is compressed in a few milliseconds, so ten seconds without one means that none is coming. Browser storage writes 25 MB in about a second; fifteen allow for a slow disk. The engine answers between months and months are played up to twelve at a time: at the budget of a quarter-end each (game.json, 3 seconds) that is 36 seconds, and 120 allow for a machine three times slower."
+  },
+  "pieceBytes": 262144,
+  "pieceSource": "Measured, 2026-12-29: in pieces of 256 KB a save of 43 MB is compressed in 0.81 seconds, as fast as whole, and holds the engine's worker for 19 ms at the longest; in pieces of 1 MB for 57 ms."
+}
