@@ -14401,6 +14401,6 @@ On the owner's word: "Handle 1-3 as recommended. Note 4 as an open item for phas
 | Game 2 of the record, played again | 19 of 23 requests led, $39.9M placed, $199,358 of fees, $6,084 passed on; none before. The desk loses $2.84M on its own costs in 144 months |
 | 134 seeds on invented banks, 60 to 120 months | 3,020 loans led, 1,204 with a bank short of face; books reckoned apart each month, no fault |
 | Game 5, twelfth year | The processor bears $8.8M of common costs, where it bore $13.0M |
-| The standard game, strategies, three of the panel's seeds | As before to the last bit |
-| W13, against the acceptance | W13-RESULT |
-| Checks on GitHub | FINAL-RESULT |
+| The standard game, strategies, six of the panel's seeds | As before to the last bit |
+| W13, against the acceptance | Passed. Medians of three: mean month 904 → 910 ms, slowest quarter-end 1,301 → 1,385, forecast 162 → 165 (+1.9%), preview 189 → 191; save 27.3 MB, hash `51a5881f26086403` six times. All six are over the strict 150 ms of a forecast, as at the acceptance (9.36.42), and so is one machine of GitHub, at 152 |
+| Checks on GitHub | Run [52447939067](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52447939067): 11,396 unit tests in 529 files and 413 browser tests, each once; web build, both backtests, every calibration, both pins |

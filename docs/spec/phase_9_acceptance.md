@@ -655,7 +655,7 @@ The second reviewer found the money and the capital right. Six long games played
 | 3, mortgage office | Its page, Performance and Business health show what its work earned and cost, and whose books it is in | $0 | Equal to the bank's row to the cent; no money and no total moves |
 
 - **The syndications desk still loses money at that size.** Game 2's lost $2.84M on its own costs in 144 months, where the bank's requests over its hold are two a year. The study's bands and misses stand (item 9).
-- **A game with no such line did not move.** Both pins, both backtests and every calibration of the chain; the six strategies and three of the panel's seeds to the byte, but for the seconds printed. Of the 45 examples two moved, `--syndications-example` by the 0.25% and `--processing-example` by the share.
+- **A game with no such line did not move.** Both pins, both backtests and every calibration of the chain; the six strategies and six of the panel's thirty seeds to the byte, but for the seconds printed. Of the 45 examples two moved, `--syndications-example` by the 0.25% and `--processing-example` by the share.
 - **Saves** of an older version are refused (120, rule 62).
 - **Reviewed** by one who had built none of it: passed, with seven small points, all mended.
 - [Evidence](../../denovo/README.md#stage-36-repairs-verification).
