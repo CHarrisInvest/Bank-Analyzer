@@ -27,7 +27,7 @@ industry and group reconciliation, is built** in two commits, [four repairs of l
 dedicated screens, is built** by the owner's word of 26 December 2026, in three commits: parts A to D, part E, a page for each business, and parts F to H, the other screens ([handoff](#stage-35-handoff)), each reviewed.
 **Stage 36, first part, is built** ([handoff](#stage-36-first-part-handoff)): renewing and starting again, accessibility and older items.
 **Stage 36, the acceptance, is written** ([record](phase_9_acceptance.md), [handoff](#stage-36-handoff)): what holds, what does not, and what is owed. The owner has answered four questions; the fourth accepts, as a listed exception, that [the final strict chain missed the budget of a forecast](#waiting-on-the-owner). Three of its findings were mended after it, on the owner's word of 29 December.
-With it the run of Phase 9 ends. Nothing of Phase 10 is planned or begun, and it needs the owner's word. Use the [Codex mobile runbook](CODEX_PHASE_9.md) on `phase-9`. Check the live recovery receipt before interpreting a PENDING row.
+With it the run of Phase 9 ends. **All of Phase 9 was merged into `de-novo` on 29 December 2026** (`450774fa`), and Phase 10 starts from there. Nothing of Phase 10 is begun, and it needs the owner's word. Use the [Codex mobile runbook](CODEX_PHASE_9.md) on `phase-9`. Check the live recovery receipt before interpreting a PENDING row.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
 `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
@@ -1038,6 +1038,7 @@ Found the hard way:
 - Item 14: the purchase of a business and the closing of a sale are read models today and move no cash. `line-catalog.test.ts` and `acceptance-lines.test.ts` hold a purchase to a proposal, and both change on purpose then.
 - Item 160: the panel of 30 seeds is the measure of mergers. Its rows without them are in run 52336872793.
 - Room in time and memory: items 26, 120 and 158 say how little is left in long games. A bank that buys others will hold more loans and more lines.
+- A last step in its plan, on the owner's word of 29 December (9.36.58): archive and clear the phase's working branches, and decide what becomes of the three of Phase 9: [Closing a phase](RUNNING_A_PHASE.md#closing-a-phase-the-branches).
 
 #### Stage 36, first part, handoff
 

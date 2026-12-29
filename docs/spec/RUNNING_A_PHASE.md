@@ -75,6 +75,16 @@ What holds a stage up is building and reviewing, not GitHub.
 - A report was read before its reviewer had finished it, and the owner was told too little. Wait for the agent's own word that it is done.
 - An older fault that a stage only makes visible is reported with its size and goes to the owner. It is not mended inside the stage, or “switched off, the game is the same to the cent” can no longer be shown.
 
+## Closing a phase: the branches
+The owner asked for this on 29 December 2026 (9.36.58). Phase 9 left 16 working branches behind. It is the last step of a phase, once its acceptance is merged and the checks have passed.
+1. **Look first.** For each working branch: is a session still at work on it, has it an open pull request, and does it hold code, tests or notes that are nowhere else? Code or a test that is missing from the phase's branch goes to the owner before anything is deleted.
+2. **Archive.** One branch, `phase-<number>-archive`: the notes of each branch in a folder of its own, a README with each branch's last commit, and every last commit as a parent of the archive's, so that all their history is kept. Say at its head that it is never merged: it holds no game, and a merge would delete the game's files. `phase-9-archive` is the example.
+3. **Check it on GitHub**, not on the machine: each branch's last commit is in the archive's history.
+4. **Delete.** Give the owner the list of what goes and what stays. A cloud session of Phase 9 was refused the deletion (403), so the owner did it on the branches page.
+5. **Check again** from a fresh copy of the repository, and say what is left.
+
+What stays: `main`, `de-novo`, and the phase's own branch, recovery branch and archive for as long as its tools ask for them by name. Once Phase 10 has a runner of its own, put to the owner whether `phase-9`, `phase-9-checkpoints` and `phase-9-archive` become tags, which keep all their history and leave the list of branches. The runner and the documents that name them change first.
+
 ## The owner's rules in force at the end of Phase 9
 Each with its date in the evidence on `phase-9-checkpoints` (`owner-*.md`), and to be confirmed for Phase 10.
 - One commit a stage on the phase's branch, in order, only when every gate has passed. (Stage 34 has two, by the owner's leave.) No pull request, merge, deployment or release without the owner's word.

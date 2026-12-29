@@ -181,6 +181,9 @@ invitations and bidding.
 Acceptance: purchase accounting ties; consolidation rates near targets; failed-bank auctions
 resolve least-cost; integration outcomes vary with budget; Deals screens complete.
 
+**Its last step is to clear its branches** (the owner, 29 December 2026, 9.36.58): the phase's working branches are archived and
+then deleted, as [Running a phase](RUNNING_A_PHASE.md#closing-a-phase-the-branches) says. The plan of Phase 10 carries it.
+
 ## Phase 11 — Events, reports, end states (M)
 
 Scope: full event catalog, inbox/log polish, quarterly/annual reports,
