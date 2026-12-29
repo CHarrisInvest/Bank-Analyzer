@@ -78,7 +78,7 @@ export function watched(options: { readonly assets: EngineAssets; readonly check
 }
 
 /** The data as shipped, as the game loads it. */
-function shipped(): EngineAssets {
+export function shipped(): EngineAssets {
   const root = fileURLToPath(new URL('../../../apps/web/public/data/', import.meta.url)), read = (file: string): unknown => JSON.parse(readFileSync(resolve(root, file), 'utf8')), bytes = (file: string) => readFileSync(resolve(root, file));
   const { dataVersion } = currentDataSchema.parse(read('current.json')), json = (file: string) => read(`${dataVersion}/${file}`), columns = (file: string) => decodeColumns(bytes(`${dataVersion}/${file}`));
   const seeds = bankSeedsMetaSchema.parse(json('institutions/seeds.json')), regional = regionalMetaSchema.parse(json('markets/regional.json'));
