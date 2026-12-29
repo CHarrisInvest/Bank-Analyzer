@@ -2,8 +2,8 @@
 import { HEDGED_ITEMS } from '@denovo/config';
 import { accrueCashInterest } from '../../bank/bank';
 import { advanceLimit, advancesOwed, beginBorrowingMonth, homeLoanBankOpen, joinHomeLoanBank, payDividend, settleStock, takeAdvance } from '../../bank/borrowing';
-import { fundBank, type FundingPlan } from '../../bank/funding';
-import { totalAssets, totalDeposits } from '../../bank/measures';
+import { fundBank, operatingMinimum, type FundingPlan } from '../../bank/funding';
+import { totalAssets } from '../../bank/measures';
 import { collateralPosition } from '../../bank/pledging';
 import { investmentBreaches, investmentLimitIds, investmentMeasure, portfolioMeasures, portfolioValue } from '../../bank/investing';
 import { accrueSecuritiesInterest, markSecurities } from '../../bank/securities-book';
@@ -115,14 +115,19 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
       (state, ctx) => {
         const { bank } = state;
         const book = bank.securities;
-        const { fills, reclassified } = fillSecurityOrders(catalog, bank, ctx.month, state.rates, decisionsOf(state).orders);
-        for (const { order, bought, raised, moved } of fills) {
+        const { orders, minimumCashShareOfDeposits } = decisionsOf(state);
+        const { fills, reclassified } = fillSecurityOrders(catalog, bank, ctx.month, state.rates, orders, operatingMinimum(catalog, bank, minimumCashShareOfDeposits));
+        for (const { order, bought, cut, raised, moved } of fills) {
           if (order.kind === 'transfer' && order.to === 'afs') continue;
           const id = catalog.securities[order.classIndex]?.id ?? '';
           if (order.kind === 'sell') action(state, 'securities', `securities.sold.${id}`, raised, false);
           else if (order.kind === 'transfer') {
             if (moved > 0) action(state, 'securities', `securities.transferred.${id}`, moved, false);
-          } else action(state, 'securities', `securities.bought.${id}`, bought, false);
+          } else {
+            if (bought > 0) action(state, 'securities', `securities.bought.${id}`, bought, false);
+            // What the cash there did not reach is not bought, and the player is told.
+            if (cut > 0) action(state, 'securities', `securities.cut.${id}`, cut, false);
+          }
         }
         // What was left in held to maturity once the orders gave it up is for sale from here on, and the bank may hold nothing to maturity for a time (09 §2).
         if (reclassified !== null) {
@@ -177,8 +182,7 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
           if (monthOfYear % catalog.config.borrowing.homeLoanBank.dividend.everyMonths === 0) payDividend(catalog, bank, ctx.month, state.rates);
           if (calendar.isYearEnd(ctx.month)) settleStock(catalog, bank, ctx.month, true);
         }
-        const minimumCash = roundHalfAway(totalDeposits(catalog, balances) * decisions.minimumCashShareOfDeposits)
-          + (bank.loans.grid.interbank?.earmarked??0)+(bank.loans.grid.ndfi?.pending??0)+(bank.loans.grid.abl?.pending??0)+(bank.loans.grid.warehouse?.pending??0);
+        const minimumCash = operatingMinimum(catalog, bank, decisions.minimumCashShareOfDeposits);
         const policy = decisions.autoInvest;
         const plan: FundingPlan = {
           minimumCash,

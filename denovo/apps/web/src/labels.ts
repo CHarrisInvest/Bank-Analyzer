@@ -1110,6 +1110,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'product' && rest[0] === 'stopped') what = `Stopped offering ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'waterfall' && rest[0] === 'use') what = `Funding waterfall: ${FUNDING_STEP_NAMES[rest[1] as FundingStep] ?? rest[1] ?? ''}`;
   else if (head === 'securities' && rest[0] === 'bought') what = `Bought ${nameOf(rest.slice(1).join('.'))}`;
+  else if (head === 'securities' && rest[0] === 'cut') what = `Not bought for want of cash: ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'securities' && rest[0] === 'sold') what = `Sold ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'securities' && rest[0] === 'transferred') what = `Moved ${nameOf(rest.slice(1).join('.'))} to held to maturity`;
   else if (head === 'investmentLimit' && rest[0] === 'sector') what = `Investment policy: most of the portfolio in ${(SECURITY_SECTOR_NAMES[rest[1] as SecuritySector] ?? rest[1] ?? '').toLowerCase()}`;

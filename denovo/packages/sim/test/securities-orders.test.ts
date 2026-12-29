@@ -231,7 +231,7 @@ describe('selling out of held to maturity', () => {
   function holding(owed: number, ...orders: SecurityOrder[]): PlayerBank {
     const bank = newBank();
     begin(bank, 0);
-    fillSecurityOrders(catalog, bank, 0, rates, orders);
+    fillSecurityOrders(catalog, bank, 0, rates, orders, 0);
     end(bank, 0);
     begin(bank, 1);
     bank.borrowings.repurchase = $(owed);
@@ -287,7 +287,7 @@ describe('selling out of held to maturity', () => {
     for (const giveUpFirst of [true, false]) {
       const bank = holding(0, buy('afs', 4_000_000), buy('htm', 2_000_000));
       const giveUp: SecurityOrder = { kind: 'transfer', to: 'afs' };
-      const { fills, reclassified } = fillSecurityOrders(catalog, bank, 1, rates, giveUpFirst ? [giveUp, sell('htm', 0.5)] : [sell('htm', 0.5), giveUp]);
+      const { fills, reclassified } = fillSecurityOrders(catalog, bank, 1, rates, giveUpFirst ? [giveUp, sell('htm', 0.5)] : [sell('htm', 0.5), giveUp], 0);
       expect(fills.map((fill) => fill.gaveUp)).toEqual([true, false]);
       expect(reclassified).toBe($(1_000_000));
       expect(securitiesCost(catalog, bank.securities)).toEqual({ afs: $(5_000_000), htm: 0 });
@@ -302,7 +302,7 @@ describe('selling out of held to maturity', () => {
     const { spare } = collateralPosition(catalog, bank, rates);
     expect(spare).toBeGreaterThan($(500_000));
     expect(spare).toBeLessThan($(3_000_000));
-    const { fills, reclassified } = fillSecurityOrders(catalog, bank, 1, rates, [sell('htm', 1)]);
+    const { fills, reclassified } = fillSecurityOrders(catalog, bank, 1, rates, [sell('htm', 1)], 0);
     expect(fills[0]?.gaveUp).toBe(true);
     expect(spare - (fills[0]?.raised ?? 0)).toBeGreaterThanOrEqual(0);
     expect(spare - (fills[0]?.raised ?? 0)).toBeLessThan(10);
@@ -314,7 +314,7 @@ describe('selling out of held to maturity', () => {
   it('gives nothing up where nothing could be sold', () => {
     const bank = holding(60_000_000, buy('afs', 7_000_000), buy('htm', 3_000_000));
     const before = bank.securities.heldToMaturityFrom;
-    const { fills, reclassified } = fillSecurityOrders(catalog, bank, 1, rates, [sell('htm', 1), sell('htm', 0)]);
+    const { fills, reclassified } = fillSecurityOrders(catalog, bank, 1, rates, [sell('htm', 1), sell('htm', 0)], 0);
     expect(fills.map((fill) => [fill.raised, fill.gaveUp])).toEqual([[0, false], [0, false]]);
     expect(reclassified).toBeNull();
     expect(bank.securities.heldToMaturityFrom).toBe(before);
@@ -326,15 +326,15 @@ describe('selling out of held to maturity', () => {
     const up = shiftRates(rates, 0.01);
     const bank = newBank();
     begin(bank, 0);
-    fillSecurityOrders(catalog, bank, 0, rates, [buy('afs', 4_000_000), buy('afs', 1_000_000, 36)]);
+    fillSecurityOrders(catalog, bank, 0, rates, [buy('afs', 4_000_000), buy('afs', 1_000_000, 36)], 0);
     end(bank, 0, up);
     begin(bank, 1, up);
-    fillSecurityOrders(catalog, bank, 1, up, [{ kind: 'transfer', to: 'htm', classIndex: note, share: 0.5 }]);
+    fillSecurityOrders(catalog, bank, 1, up, [{ kind: 'transfer', to: 'htm', classIndex: note, share: 0.5 }], 0);
     end(bank, 1, up);
     begin(bank, 2, up);
     const frozen = bank.securities.frozenTotal;
     expect(frozen).toBeLessThan(0);
-    const { fills, reclassified } = fillSecurityOrders(catalog, bank, 2, up, [sell('htm', 1, { dueFrom: 60, dueTo: 60 })]);
+    const { fills, reclassified } = fillSecurityOrders(catalog, bank, 2, up, [sell('htm', 1, { dueFrom: 60, dueTo: 60 })], 0);
     expect(reclassified).toBe($(500_000));
     // The whole loss against cost is realized: none of it stays behind in equity.
     expect(fills[0]?.gain).toBe((fills[0]?.raised ?? 0) - $(2_000_000));
@@ -343,5 +343,132 @@ describe('selling out of held to maturity', () => {
     end(bank, 2, up);
     expect(balanceOf(bank, accounts.transferred)).toBe(0);
     expect(balanceOf(bank, '3310') + bank.securities.unrealized).toBe(0);
+  });
+});
+
+describe('buying with the cash there is', () => {
+  const buy = (amount: number, designation: 'afs' | 'htm' = 'htm', maturityMonths = 60): SecurityOrder => ({ kind: 'buy', classIndex: note, designation, maturityMonths, amount: $(amount) });
+  const sell = (share = 1): SecurityOrder => ({ kind: 'sell', classIndex: note, share });
+  const news = (turn: ReturnType<Engine['advanceMonth']>, area = 'securities') => turn.changes.filter((change) => change.area === area).map((change): [string, number] => [change.control, Number(change.to)]);
+  /** A bank run by hand, in its third month, with nine million of notes for sale. */
+  function third(engine: Engine, over: Partial<NewGameSetup> = {}): GameState {
+    const game = engine.newGame(setup({ rates, ...over }));
+    engine.advanceMonth(game);
+    play(engine, game, buy(9_000_000, 'afs'));
+    return game;
+  }
+
+  it.each(CHECKS)('raises cash once from four sales of one lot, and buys no more than it has, checks %s', (_name, checkInvariants) => {
+    const engine = createEngine(bankConfig, { checkInvariants });
+    const game = third(engine);
+    const twin = engine.load(engine.save(game));
+    const packet = engine.forecast(engine.loadForecast(engine.forecastPacket(game)), { months: 1 });
+    expect(packet.months).toHaveLength(1);
+    const orders = [sell(), sell(), sell(), sell(), buy(48_000_000)];
+    const queue = engine.securityQueue(game, orders);
+    const turn = play(engine, game, ...orders);
+    const [first, second, , , bought, cut] = news(turn);
+    expect(first?.[1]).toBeGreaterThan($(9_000_000));
+    expect(second).toEqual(['securities.sold.ust_note', 0]);
+    expect(bought?.[0]).toBe('securities.bought.ust_note');
+    expect(cut).toEqual(['securities.cut.ust_note', $(48_000_000) - (bought?.[1] as number)]);
+    expect(engine.securities(game).totals.par).toBe((bought?.[1] as number) / 100);
+    // The purchase is what an order for the cash there would have been, and what is borrowed is the month's costs that follow it, no part of the forty-eight million.
+    play(engine, twin, sell(), buy((bought?.[1] as number) / 100));
+    expect(twin.bank.ledger.balances).toEqual(game.bank.ledger.balances);
+    const borrowed = news(turn, 'funding').reduce((sum, [, amount]) => sum + amount, 0);
+    expect(borrowed).toBeLessThan(turn.summary.noninterestExpense);
+    // The ticket reckoned it by the same rule: the sale once, then nothing; and the most of the purchase cut.
+    expect(queue.fills.map((fill) => fill.raised > 0)).toEqual([true, false, false, false, false]);
+    expect(queue.fills.at(-1)?.bought).toBeCloseTo((bought?.[1] as number) / 100, -6);
+    expect(queue.fills.at(-1)?.free).toBeCloseTo(0, 1);
+    opensAndGoesOn(engine, game);
+  });
+
+  it('keeps the operating minimum out of a purchase', () => {
+    const engine = createEngine(bankConfig, { checkInvariants: true });
+    const game = third(engine);
+    expect(engine.submitDecisions(game, { minimumCashShareOfDeposits: 1 }).ok).toBe(true);
+    const deposits = game.summaries.at(-1)?.deposits ?? 0;
+    expect(deposits).toBeGreaterThan(0);
+    const queue = engine.securityQueue(game, [buy(48_000_000)]);
+    expect(queue.minimumCash).toBeCloseTo(deposits / 100, 0);
+    expect(queue.fills[0]?.bought).toBeCloseTo(queue.free, 2);
+    const twin = engine.load(engine.save(game));
+    engine.submitDecisions(twin, { minimumCashShareOfDeposits: 0 });
+    const most = (g: GameState) => news(play(engine, g, buy(48_000_000)))[0]?.[1] as number;
+    expect(most(twin) - most(game)).toBeGreaterThan(deposits / 2);
+  });
+
+  it('cuts a ladder evenly, and buys nothing with no cash left', () => {
+    const engine = createEngine(bankConfig, { checkInvariants: true });
+    const game = engine.newGame(setup({ rates }));
+    engine.advanceMonth(game);
+    const ladder: SecurityOrder = { kind: 'ladder', classIndex: note, designation: 'afs', stepMonths: 24, longestMonths: 120, amount: $(60_000_000) };
+    const turn = play(engine, game, ladder, buy(1_000_000));
+    expect(news(turn).map(([control]) => control)).toEqual(['securities.bought.ust_note', 'securities.cut.ust_note', 'securities.cut.ust_note']);
+    expect(news(turn)[2]?.[1]).toBe($(1_000_000));
+    const rungs = engine.securities(game).lots.map((lot) => lot.par);
+    expect(rungs).toHaveLength(5);
+    expect(Math.max(...rungs) - Math.min(...rungs)).toBeLessThan(0.05);
+    expect(rungs.reduce((sum, par) => sum + par, 0)).toBeCloseTo((news(turn)[0]?.[1] as number) / 100, 2);
+  });
+
+  it('buys with borrowed money where the advance, or the certificates, are ordered', () => {
+    const engine = createEngine(bankConfig, { checkInvariants: true });
+    const base = engine.newGame(setup({ rates }));
+    engine.submitDecisions(base, { homeLoanBank: true });
+    while (!base.bank.borrowings.member) engine.advanceMonth(base);
+    // Collateral for the advance.
+    play(engine, base, buy(9_000_000, 'afs'));
+    const most = (patch: Parameters<Engine['submitDecisions']>[1]) => {
+      const game = engine.load(engine.save(base));
+      expect(engine.submitDecisions(game, patch).issues).toEqual([]);
+      const turn = play(engine, game, buy(48_000_000));
+      return { bought: news(turn)[0]?.[1] as number, funding: news(turn, 'funding').map(([control]) => control) };
+    };
+    const own = most({});
+    const advance = most({ advanceOrders: [{ amount: $(3_000_000), termMonths: 24 }] });
+    expect(advance.funding).toContain('funding.advanceTaken');
+    // The advance less the stock the lender has its members hold against it.
+    expect(advance.bought - own.bought).toBeGreaterThan($(2_800_000));
+    expect(advance.bought - own.bought).toBeLessThanOrEqual($(3_000_000));
+    base.plan = null; // Its approved business plan holds what is raised in its first years: not what this is about.
+    const plain = most({});
+    const sold = most({ depositOrders: [{ product: 'brokered_cd', amount: $(2_000_000) }] });
+    expect(sold.funding.some((control) => control.startsWith('deposits.sold.'))).toBe(true);
+    expect(sold.bought - plain.bought).toBeGreaterThan($(1_900_000));
+  });
+
+  it('prices the queue in order, again without an order taken out of it, and leaves the game as it was', () => {
+    const engine = createEngine(bankConfig, { checkInvariants: true });
+    const game = third(engine);
+    const before = engine.hash(game);
+    const all = engine.securityQueue(game, [sell(0.5), sell(0.5), buy(25_000_000)]);
+    const [half, quarter, purchase] = all.fills;
+    expect((quarter?.raised ?? 0) / (half?.raised ?? 1)).toBeCloseTo(0.5, 3);
+    expect(purchase?.cut).toBe(0);
+    // Without the sales the purchase no longer has its cash.
+    const alone = engine.securityQueue(game, [buy(25_000_000)]);
+    expect(alone.fills[0]?.cut).toBeCloseTo(25_000_000 - alone.free, 1);
+    expect(alone.free).toBe(all.free);
+    expect(all.fills.at(-1)?.free).toBeCloseTo(all.free + (half?.raised ?? 0) + (quarter?.raised ?? 0) - 25_000_000, 1);
+    expect(() => engine.securityQueue(game, [{ kind: 'sell', classIndex: 99, share: 1 }])).toThrow(RangeError);
+    expect(engine.hash(game)).toBe(before);
+  });
+
+  it('is forecast as it is then played, from a packet and from the game', () => {
+    // Nothing left to chance: a forecast draws no incidents and no findings, which the game may, and a bank of consumer loans makes none one at a time.
+    const { incidents, compliance } = bankConfig;
+    const calm = { ...incidents, base: { ...incidents.base, noise: 0 }, kinds: Object.fromEntries(Object.entries(incidents.kinds).map(([id, kind]) => [id, { ...kind, annual: 0, ...('largest' in kind ? { largest: 0 } : {}) }])) as unknown as typeof incidents.kinds };
+    const sure = { ...compliance, programs: Object.fromEntries(Object.entries(compliance.programs).map(([id, program]) => [id, { ...program, findingOdds: 0 }])) as typeof compliance.programs };
+    const engine = createEngine({ ...bankConfig, incidents: calm, compliance: sure }, { checkInvariants: true });
+    const game = third(engine, { businessModel: 'consumer' });
+    expect(engine.submitDecisions(game, { orders: [sell(), sell(), buy(48_000_000)], modes: { rateRisk: 'manual' } }).ok).toBe(true);
+    const seen = engine.forecast(engine.loadForecast(engine.forecastPacket(game)), { months: 1 }).months[0];
+    expect(engine.project(game, 1)[0]).toMatchObject({ securities: seen?.securities, cash: seen?.cash });
+    const played = engine.advanceMonth(game).summary;
+    expect(played.securities).toBeLessThan($(48_000_000));
+    expect(seen).toMatchObject({ securities: played.securities, cash: played.cash });
   });
 });

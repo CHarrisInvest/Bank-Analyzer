@@ -250,7 +250,7 @@ export {
   type PortfolioMeasures,
 } from './bank/investing';
 export { securitiesView, type InvestmentLimitView, type SecuritiesView, type SecurityClassView, type SecurityLotView } from './game/securities-views';
-export { fillSecurityOrders, type FilledOrders, type SecurityFill } from './game/securities-orders';
+export { fillSecurityOrders, securityQueueView, type FilledOrders, type SecurityFill, type SecurityQueueView } from './game/securities-orders';
 export { mixText } from './game/decisions/securities';
 export { municipalAdjustment } from './bank/tax';
 export {
