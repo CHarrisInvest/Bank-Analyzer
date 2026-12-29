@@ -281,7 +281,7 @@ export function alertText(alert: NamedAlert): string {
     case 'liquidityLimitBreached':
       return limitText(alert);
     case 'heldToMaturityTainted':
-      return `The bank sold or moved securities out of held to maturity. All ${money(alert.amount)} it held there is now available for sale and marked to market, and it may hold nothing to maturity for ${investmentConfig.heldToMaturity.taintMonths} months.`;
+      return `The bank sold or moved securities out of held to maturity. ${(alert.amount ?? 0) > 0 ? `All ${money(alert.amount)} left there is now available for sale and marked to market, and it` : 'Nothing is left there, and it'} may hold nothing to maturity for ${investmentConfig.heldToMaturity.taintMonths} months.`;
     case 'investmentPolicyBreached':
       return policyText(alert);
     case 'unrealizedLossesLarge':

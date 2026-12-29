@@ -14,6 +14,10 @@ import {
   closePeriod,
   createEngine,
   createPlayerBank,
+  fillSecurityOrders,
+  collateralPosition,
+  heldToMaturityOpen,
+  securitiesCost,
   marketRatesFromMacro,
   markSecurities,
   money,
@@ -37,6 +41,7 @@ const rates: MarketRates = marketRatesFromMacro({ fedFundsEffective: 0.0363, int
 const at = (id: string) => catalog.securities.findIndex((c) => c.id === id);
 const note = at('ust_note');
 const bill = at('ust_bill');
+const agency = at('agency_debt');
 const passThrough = at('agency_mbs_30');
 
 type Engine = ReturnType<typeof createEngine>;
@@ -213,5 +218,130 @@ describe('what is frozen of securities moved into held to maturity', () => {
       }),
       { numRuns: 80 },
     );
+  });
+});
+
+describe('selling out of held to maturity', () => {
+  const buy = (designation: 'afs' | 'htm', amount: number, maturityMonths = 60, classIndex = note): SecurityOrder => ({ kind: 'buy', classIndex, designation, maturityMonths, amount: $(amount) });
+  const sell = (designation: 'afs' | 'htm', share: number, over: { classIndex?: number; dueFrom?: number; dueTo?: number } = {}): SecurityOrder => ({ kind: 'sell', classIndex: note, share, designation, ...over });
+  const lots = (engine: Engine, game: GameState) => engine.securities(game).lots.map((lot) => [lot.classId, lot.designation, lot.monthsLeft, lot.par]);
+  const news = (turn: ReturnType<Engine['advanceMonth']>) => turn.changes.filter((change) => change.area === 'securities').map((change) => [change.control, change.to]);
+  const activity = (game: GameState, code: string) => game.bank.ledger.periods.at(-1)?.activity[catalog.chart.leafByCode.get(code) as number] ?? 0;
+  /** A bank with securities just bought, in the middle of its second month: what it owes under repurchase agreements says what is pledged. */
+  function holding(owed: number, ...orders: SecurityOrder[]): PlayerBank {
+    const bank = newBank();
+    begin(bank, 0);
+    fillSecurityOrders(catalog, bank, 0, rates, orders);
+    end(bank, 0);
+    begin(bank, 1);
+    bank.borrowings.repurchase = $(owed);
+    return bank;
+  }
+
+  it.each(CHECKS)('sells the holding named and leaves the one for sale beside it alone, checks %s', (_name, checkInvariants) => {
+    const engine = createEngine(bankConfig, { checkInvariants });
+    const game = engine.newGame(setup({ rates }));
+    engine.advanceMonth(game);
+    play(engine, game, buy('afs', 9_000_000), buy('htm', 1_000_000));
+    const turn = play(engine, game, sell('htm', 1));
+    expect(lots(engine, game)).toEqual([['ust_note', 'afs', 58, 9_000_000]]);
+    expect(news(turn)).toEqual([['securities.sold.ust_note', expect.any(Number)]]);
+    const raised = news(turn)[0]?.[1] as number;
+    expect(Math.abs(raised - $(1_000_000))).toBeLessThan($(1_000));
+    // The gain is one on securities held to maturity; none was realized on those for sale.
+    expect(activity(game, accounts.realizedGainsHeldToMaturity)).toBe($(1_000_000) - raised);
+    expect(activity(game, accounts.realizedGains)).toBe(0);
+    // Nothing was left to reclassify, but the promise is broken.
+    expect(turn.alerts.find((alert) => alert.kind === 'heldToMaturityTainted')).toMatchObject({ amount: 0 });
+    expect(engine.securities(game).heldToMaturity).toMatchObject({ open: false, opensMonth: 2 + 1 + 24 });
+    opensAndGoesOn(engine, game);
+  });
+
+  it.each(CHECKS)('makes what is left available for sale, in every class, checks %s', (_name, checkInvariants) => {
+    const engine = createEngine(bankConfig, { checkInvariants });
+    const game = engine.newGame(setup({ rates }));
+    engine.advanceMonth(game);
+    play(engine, game, buy('afs', 5_000_000), buy('htm', 2_000_000), buy('htm', 1_000_000, 36), buy('htm', 3_000_000, 24, agency));
+    const turn = play(engine, game, sell('htm', 0.25, { dueFrom: 61, dueTo: 61 }));
+    expect(lots(engine, game)).toEqual([['ust_note', 'afs', 34, 1_000_000], ['ust_note', 'afs', 58, 6_500_000], ['agency_debt', 'afs', 22, 3_000_000]]);
+    expect(news(turn).map(([control]) => control)).toEqual(['securities.sold.ust_note', 'securities.reclassified']);
+    expect(news(turn)[1]?.[1]).toBe($(5_500_000));
+    expect(turn.alerts.find((alert) => alert.kind === 'heldToMaturityTainted')).toMatchObject({ amount: $(5_500_000) });
+    opensAndGoesOn(engine, game);
+  });
+
+  it('fills a second order from the holdings it names, though the first gave up held to maturity', () => {
+    const engine = createEngine(bankConfig, { checkInvariants: true });
+    const game = engine.newGame(setup({ rates }));
+    engine.advanceMonth(game);
+    play(engine, game, buy('afs', 4_000_000), buy('htm', 1_000_000), buy('htm', 2_000_000, 36), buy('afs', 3_000_000, 36));
+    // The five-year notes held to maturity, then half of the three-year ones; what is then bought to hold is bought for sale, and nothing moves in; and last, all the three-year notes for sale, but not those just made so.
+    const turn = play(engine, game, sell('htm', 1, { dueFrom: 61, dueTo: 61 }), sell('htm', 0.5, { dueFrom: 37, dueTo: 37 }), buy('htm', 500_000, 24), { kind: 'transfer', to: 'htm', classIndex: note, share: 1 }, sell('afs', 1, { dueFrom: 37, dueTo: 37 }));
+    expect(lots(engine, game)).toEqual([['ust_note', 'afs', 23, 500_000], ['ust_note', 'afs', 34, 1_000_000], ['ust_note', 'afs', 58, 4_000_000]]);
+    expect(news(turn).map(([control]) => control)).toEqual(['securities.sold.ust_note', 'securities.sold.ust_note', 'securities.bought.ust_note', 'securities.sold.ust_note', 'securities.reclassified']);
+    expect(turn.alerts.filter((alert) => alert.kind === 'heldToMaturityTainted')).toHaveLength(1);
+    opensAndGoesOn(engine, game);
+  });
+
+  it('gives up held to maturity on its own order, before or after a sale out of it', () => {
+    for (const giveUpFirst of [true, false]) {
+      const bank = holding(0, buy('afs', 4_000_000), buy('htm', 2_000_000));
+      const giveUp: SecurityOrder = { kind: 'transfer', to: 'afs' };
+      const { fills, reclassified } = fillSecurityOrders(catalog, bank, 1, rates, giveUpFirst ? [giveUp, sell('htm', 0.5)] : [sell('htm', 0.5), giveUp]);
+      expect(fills.map((fill) => fill.gaveUp)).toEqual([true, false]);
+      expect(reclassified).toBe($(1_000_000));
+      expect(securitiesCost(catalog, bank.securities)).toEqual({ afs: $(5_000_000), htm: 0 });
+      bank.borrowings.repurchase = 0;
+      end(bank, 1);
+    }
+  });
+
+  it('sells no more than the pledges leave, and keeps every pledge whole', () => {
+    // What is pledged is reckoned on all the bank's securities together: ten million here, a little under eight and a half of it held for the lender.
+    const bank = holding(8_200_000, buy('afs', 7_000_000), buy('htm', 3_000_000));
+    const { spare } = collateralPosition(catalog, bank, rates);
+    expect(spare).toBeGreaterThan($(500_000));
+    expect(spare).toBeLessThan($(3_000_000));
+    const { fills, reclassified } = fillSecurityOrders(catalog, bank, 1, rates, [sell('htm', 1)]);
+    expect(fills[0]?.gaveUp).toBe(true);
+    expect(spare - (fills[0]?.raised ?? 0)).toBeGreaterThanOrEqual(0);
+    expect(spare - (fills[0]?.raised ?? 0)).toBeLessThan(10);
+    expect(collateralPosition(catalog, bank, rates).spare).toBeGreaterThanOrEqual(0);
+    const left = securitiesCost(catalog, bank.securities);
+    expect(left).toEqual({ afs: $(7_000_000) + (reclassified ?? 0), htm: 0 });
+  });
+
+  it('gives nothing up where nothing could be sold', () => {
+    const bank = holding(60_000_000, buy('afs', 7_000_000), buy('htm', 3_000_000));
+    const before = bank.securities.heldToMaturityFrom;
+    const { fills, reclassified } = fillSecurityOrders(catalog, bank, 1, rates, [sell('htm', 1), sell('htm', 0)]);
+    expect(fills.map((fill) => [fill.raised, fill.gaveUp])).toEqual([[0, false], [0, false]]);
+    expect(reclassified).toBeNull();
+    expect(bank.securities.heldToMaturityFrom).toBe(before);
+    expect(heldToMaturityOpen(bank.securities, 1)).toBe(true);
+    expect(securitiesCost(catalog, bank.securities)).toEqual({ afs: $(7_000_000), htm: $(3_000_000) });
+  });
+
+  it('takes what was frozen on the notes sold out of equity with them, and the rest as they are made available for sale', () => {
+    const up = shiftRates(rates, 0.01);
+    const bank = newBank();
+    begin(bank, 0);
+    fillSecurityOrders(catalog, bank, 0, rates, [buy('afs', 4_000_000), buy('afs', 1_000_000, 36)]);
+    end(bank, 0, up);
+    begin(bank, 1, up);
+    fillSecurityOrders(catalog, bank, 1, up, [{ kind: 'transfer', to: 'htm', classIndex: note, share: 0.5 }]);
+    end(bank, 1, up);
+    begin(bank, 2, up);
+    const frozen = bank.securities.frozenTotal;
+    expect(frozen).toBeLessThan(0);
+    const { fills, reclassified } = fillSecurityOrders(catalog, bank, 2, up, [sell('htm', 1, { dueFrom: 60, dueTo: 60 })]);
+    expect(reclassified).toBe($(500_000));
+    // The whole loss against cost is realized: none of it stays behind in equity.
+    expect(fills[0]?.gain).toBe((fills[0]?.raised ?? 0) - $(2_000_000));
+    expect(fills[0]?.gain).toBeLessThan($(-70_000));
+    expect(bank.securities.frozenTotal).toBe(0);
+    end(bank, 2, up);
+    expect(balanceOf(bank, accounts.transferred)).toBe(0);
+    expect(balanceOf(bank, '3310') + bank.securities.unrealized).toBe(0);
   });
 });
