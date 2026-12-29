@@ -337,23 +337,21 @@ export function beginSecuritiesMonth(catalog: Catalog, book: SecuritiesBook, led
     post(catalog.chart, ledger, { period, phase: 'securities', source: 'securities.principalRepaid', lines: paid });
   }
 
-  // What is frozen is amortized in equal parts over the months a holding has left.
-  if (book.frozenTotal !== 0) {
-    for (let l = 1; l < months.length; l += 2) {
-      const start = offsets[l] as number;
-      for (let k = 0, length = months[l] as number; k < length; k++) {
-        const frozen = book.frozen[start + k] as number;
-        if (frozen === 0) continue;
-        const part = roundHalfAway(frozen / (k + 2));
-        book.frozen[start + k] = frozen - part;
-        amortized += part;
-      }
+  // What is frozen is amortized in equal parts over the months a holding has left: holding by holding, since gains and losses that add to nothing are each still there.
+  for (let l = 1; l < months.length; l += 2) {
+    const start = offsets[l] as number;
+    for (let k = 0, length = months[l] as number; k < length; k++) {
+      const frozen = book.frozen[start + k] as number;
+      if (frozen === 0) continue;
+      const part = roundHalfAway(frozen / (k + 2));
+      book.frozen[start + k] = frozen - part;
+      amortized += part;
     }
-    if (amortized !== 0) {
-      book.frozenTotal -= amortized;
-      // A loss frozen in equity shrinks as it is amortized: the adjustment to what the securities are carried at moves back toward nothing, through other comprehensive income.
-      post(catalog.chart, ledger, { period, phase: 'securities', source: 'securities.transferAmortized', lines: frozenLines(catalog, -amortized, accounts.transferredOci) });
-    }
+  }
+  if (amortized !== 0) {
+    book.frozenTotal -= amortized;
+    // A loss frozen in equity shrinks as it is amortized: the adjustment to what the securities are carried at moves back toward nothing, through other comprehensive income.
+    post(catalog.chart, ledger, { period, phase: 'securities', source: 'securities.transferAmortized', lines: frozenLines(catalog, -amortized, accounts.transferredOci) });
   }
 }
 
