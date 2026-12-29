@@ -1,4 +1,4 @@
-import { partnershipsUi, renewAgreement, type BusinessTerms } from '@denovo/config';
+import { handoverOf, partnershipsUi, renewAgreement, type BusinessTerms } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import { endsIn } from '../src/businesses/agreement';
 import { brokerAvailable } from '../src/businesses/brokerage-books';
@@ -159,6 +159,37 @@ describe.each(names)('%s', (line) => {
     expect(why(closing, extend(closing, company, end + 5))).toContain('takes no other order');
     play(closing);
     expect(why(closing, extend(closing, company, end + 5))).toContain('winding down');
+  });
+  it('takes no other order beside its renewal, whichever is signed first, at work or stopped, and with time left on it (review 1.2)', () => {
+    const s = start(line), end = termsEnd(caseOf(s));
+    // Stopped as it ran out, renewed the month after, and renewed again: a restart then finds an agreement with time left.
+    until(s, end + 1);
+    const stopped = copy(s);
+    expect(caseOf(stopped).status).toBe('suspended');
+    sign(stopped, extend(stopped, company, end + 40));
+    play(stopped);
+    for (const x of [start(line), stopped]) {
+      const ends = need(endsIn(caseOf(x))), renew = extend(x, company, ends + 20), month = now(x), proposed = need(engine.ordersOpen(x, 1)).handover;
+      const acts = (['runoff', 'restart', 'renew', 'cancel'] as const).map((action): DecisionPatch => ({ business: { action, id: 1, month } }));
+      const all: [string, DecisionPatch][] = [...acts.map((patch): [string, DecisionPatch] => [(patch.business as { action: string }).action, patch]), ...(proposed ? [['convert', { business: { action: 'convert', id: 1, month, ...handoverOf(proposed) } }] as [string, DecisionPatch]] : [])];
+      const taken = all.filter(([, patch]) => why(x, patch) === null);
+      expect(taken.map(([name]) => name)).toContain(caseOf(x).status === 'suspended' ? 'restart' : 'runoff');
+      const plays = (y: GameState) => { const other = reopened(y); engine.loadForecast(engine.forecastPacket(y)); for (const z of [y, other]) play(z); expect(engine.hash(other)).toBe(engine.hash(y)); };
+      for (const [name, patch] of taken) {
+        // Each alone opens again, and neither is taken beside the other.
+        const first = copy(x), second = copy(x);
+        sign(first, patch);
+        expect([name, why(first, renew)]).toEqual([name, expect.any(String)]);
+        plays(first);
+        sign(second, renew);
+        expect([name, why(second, patch)]).toEqual([name, expect.any(String)]);
+        if (name !== 'renew' && name !== 'cancel') expect(engine.ordersOpen(second, 1)?.acts.find((act) => act.action === name)?.why).toEqual(expect.any(String));
+        // Nor does a save or the lock take the two together, however they came to stand so.
+        const both = copy(second);
+        if (name !== 'convert') { caseOf(both).pending = name as 'runoff'; expect(() => engine.load(engine.save(both))).toThrow(); expect(() => { play(both); }).toThrow(); }
+        plays(second);
+      }
+    }
   });
   it('is in a forecast where it is signed, and never taken for granted where it is not', () => {
     const s = start(line), end = termsEnd(caseOf(s));
