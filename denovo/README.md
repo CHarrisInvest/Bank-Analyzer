@@ -7300,7 +7300,14 @@ and the desk's income did not move. With real banks a part of a loan made
 under the market's rate is worth less than its face. What is missing is paid
 to that bank out of the arrangement fee (`syndications.passed`, Dr 7187,
 Cr 1120), never beyond the fee on its part, and the bank does not lead the
-loan where that is too little. The invented panel of this example takes
+loan where that is too little. The same rate on the piece the bank keeps
+is then no pay for arranging the loan (ASC 310-20): it is put off
+(`syndications.putOff`, Dr 7187, Cr 1480), joins the fees not yet earned on
+that loan's product, and is earned into its interest as those loans are
+repaid. Each loan by itself: what went to the banks x kept / placed, to the
+nearest cent, and no more than the bank has left of that loan's fee once a
+partner has its share. With $4M kept, $6M placed at 50 bp and $3,000 to the
+banks, $2,000 is put off and $25,000 is income of the month. The invented panel of this example takes
 every part at face.
 
 Each month's journal is `collected` (Dr 1120, Cr 2377), `remitted`
@@ -9301,3 +9308,17 @@ pnpm sim:run --processing-example
 | Worked examples | Two moved, as meant: `--syndications-example` by the 0.25% on top, `--processing-example` by the share. The rest as at 7782041e |
 | After the review's small points | Run [52447939067](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52447939067), tree `4b269a8b`: 11,396 unit tests in 529 files and 413 browser tests, each once; lint, types, web build, both backtests, every calibration, both pins; three more seeds of the panel as in the acceptance's run; the same two worked examples moved, 42 the same there and the insurer's, run on this session's machine, the same too. After it only documents changed |
 | W13, machine idle, three runs each in turn, against 7782041e | Passed. Medians of three: mean month 904 → 910 ms, slowest quarter-end 1,301 → 1,385, forecast 162 → 165 (+1.9%), preview 189 → 191; save 27.3 MB, hash `51a5881f26086403` six times. All six are over the strict 150 ms of a forecast, as at the acceptance (9.36.42), and so is one machine of GitHub, at 152 |
+
+### Stage 36, the fee put off, verification
+
+Phase 9 Stage 36, 29 December 2026: the part of a syndications fee that belongs to the piece the bank keeps (9.36.55). No command is new.
+
+```sh
+pnpm exec vitest run packages/sim/test/led-fee-put-off.test.ts packages/sim/test/led-at-market.test.ts
+```
+
+| Check | Result |
+|---|---|
+| Joined version on GitHub | Run [52538250978](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52538250978), tree `0140987e`: 11,405 unit tests in 530 files and 413 browser tests, each once; lint, types, web build, both backtests, every calibration, both pins. The 44 worked examples it runs are as at 1bb31c15. After it only two assertions in one test and the documents changed |
+| Seeds on invented banks | 74 games, 8,880 months, 1,705 loans led, 665 with a bank short of face; $5.65M of $32.84M of fees passed on and $1.47M put off; no fault |
+| Speed | Not timed again: the change runs only where a desk leads a loan, and the standard game, which has none, is the same |

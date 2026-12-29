@@ -66,7 +66,7 @@ export function resultText(row: Pick<Result, 'side' | 'reason' | 'filled'>): str
   return `${row.filled > 0 && row.reason !== 'filled' ? 'Filled in part. ' : ''}${says[row.reason] ?? ''}`;
 }
 
-export const syndicationIncome = (m: SyndicationMonth): number => m.fee - m.passed - m.partner + m.servicing;
+export const syndicationIncome = (m: SyndicationMonth): number => m.fee - m.passed - m.partner - m.putOff + m.servicing;
 export const syndicationCosts = (m: SyndicationMonth): number => m.people + m.running;
 export function syndicationRows(months: readonly SyndicationMonth[]): FamilyFigure[] {
   const now = months.at(-1);
@@ -75,7 +75,8 @@ export function syndicationRows(months: readonly SyndicationMonth[]): FamilyFigu
   return [
     standing('kept', (m) => m.kept, short, loans(now.count)), standing('held', (m) => m.held, short), money('placed', (m) => m.placed, now.led > 0 ? loans(now.led) : undefined), money('fees', (m) => m.fee, now.placed > 0 ? `${typed(now.fee / now.placed)}% of what was placed.` : undefined),
     ...(months.some((m) => m.passed > 0) ? [money('passed', (m) => -m.passed)] : []),
-    ...(months.some((m) => m.partner > 0) ? [money('partner', (m) => -m.partner)] : []), money('servicing', (m) => m.servicing), money('people', (m) => -m.people), money('running', (m) => -m.running), money('result', (m) => syndicationIncome(m) - syndicationCosts(m), undefined, true),
+    ...(months.some((m) => m.partner > 0) ? [money('partner', (m) => -m.partner)] : []),
+    ...(months.some((m) => m.putOff > 0) ? [money('putOff', (m) => -m.putOff)] : []), money('servicing', (m) => m.servicing), money('people', (m) => -m.people), money('running', (m) => -m.running), money('result', (m) => syndicationIncome(m) - syndicationCosts(m), undefined, true),
     money('remitted', (m) => m.remitted), money('lost', (m) => m.lost),
   ];
 }

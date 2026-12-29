@@ -54,6 +54,19 @@ export interface Credit {
   notes?: readonly Note[];
 }
 
+/** A credit just led, what of its fee went to the participants, and what of it is left after them. Cents. */
+export interface Left {
+  readonly credit: Credit;
+  readonly passed: number;
+  readonly net: number;
+}
+/** What of the fee on a credit just led is put off, and the product it is earned with. */
+export interface PutOff {
+  readonly loan: number;
+  readonly product: number;
+  readonly amount: number;
+}
+
 /** What happened to a retained piece inside a month, in the order it happened. Cents of the bank's piece. */
 export interface AgentEvent {
   readonly loan: number;
@@ -137,6 +150,27 @@ export function alongside(credit: Pick<Credit, 'placed' | 'retained' | 'placemen
   }
   return cents(gross - amount + mulDivFloor(credit.placed, gross, credit.retained));
 }
+
+/**
+ * What the agent puts off of the fees on the credits it led this month (ASC 310-20). Where the
+ * participants were paid some of the fee they earn more on their parts than the loan's rate, and
+ * the same rate on the bank's own piece is no pay for arranging: it is earned over the piece's
+ * life. To the nearest cent, and never more than the bank has left of the fee on that credit once
+ * its partner has its share. The partner's share of the month is divided in the order the credits
+ * were led, so that what the bank has left of each adds up to what it has left of all.
+ */
+export function putOff(left: readonly Left[], share: number): PutOff[] {
+  let net = 0, theirs = 0;
+  return left.flatMap(({ credit, passed, net: mine }) => {
+    net = cents(net + mine);
+    const upTo = partnerShare(net, share), own = cents(mine - (upTo - theirs));
+    theirs = upTo;
+    const amount = Math.min(own, basisPortion(passed, credit.retained, credit.placed));
+    return amount > 0 ? [{ loan: credit.loan, product: credit.product, amount }] : [];
+  });
+}
+/** A partner's share of what is left of the fees once the participants are made whole; `share` is the bank's. */
+export const partnerShare = (net: number, share: number) => round(net * (1 - share));
 
 /** What the participants are still to be paid on the amounts written off in a workout: their share of what the bank has yet to collect. */
 export function claims(credit: Pick<Credit, 'placed' | 'retained' | 'placements' | 'notes'>): number {

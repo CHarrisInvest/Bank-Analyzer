@@ -17,7 +17,7 @@ import { issueMatchedLoans } from '../industry/matched-loans';
 import type { OpenIndustryMonth } from '../industry/month';
 import { placeRetainedPart, retainedBalances, serviceRetainedParts, type RetainedReceipt } from '../industry/retained-parts';
 import { LATE } from '../kernels/loan-grid';
-import { leadTerms, type Credit, type Serviced } from './syndication-book';
+import { leadTerms, type Credit, type Left, type Serviced } from './syndication-book';
 import type { Book, Plan, Tape } from './syndications';
 
 type Settlement = ReturnType<OpenIndustryMonth['settle']>;
@@ -349,7 +349,7 @@ export function executeLed(c: Catalog, p: Plan, tape: Tape, book: Book, result?:
   }
   check(gone.size === sales.length);
   let placed = 0, fee = 0, passed = 0;
-  const opened: Credit[] = [];
+  const opened: Credit[] = [], left: Left[] = [];
   for (const [i, led] of p.led.entries()) {
     const sub = proof.subscriptions[i], file = tape.opened[i];
     check(sub && file && p.policy.lead && !p.reason && p.month < p.expires && !p.finding &&
@@ -384,7 +384,9 @@ export function executeLed(c: Catalog, p: Plan, tape: Tape, book: Book, result?:
     placed = cents(placed + view.credit.placed);
     fee = cents(fee + view.fee);
     // What the banks were short of face: paid to them out of the fee.
-    passed = cents(passed + expected.sold - expected.cash);
+    const short = cents(expected.sold - expected.cash);
+    passed = cents(passed + short);
+    left.push({ credit: view.credit, passed: short, net: cents(view.fee - short) });
   }
-  return { credits, titles, rows, placed, fee, passed, opened, resold };
+  return { credits, titles, rows, placed, fee, passed, opened, left, resold };
 }

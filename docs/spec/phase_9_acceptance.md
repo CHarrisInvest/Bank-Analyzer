@@ -654,7 +654,8 @@ The second reviewer found the money and the capital right. Six long games played
 | 2, processor | What it hosts for other banks weighs nothing in the bank's common costs | Break-even in the example 251,837 accounts by revenue, 238,396 by risk weight. Game 5, twelfth year: $13.0M charged | 197,853 and 188,254, inside the band. $8.8M charged, mostly for people |
 | 3, mortgage office | Its page, Performance and Business health show what its work earned and cost, and whose books it is in | $0 | Equal to the bank's row to the cent; no money and no total moves |
 
-- **The syndications desk still loses money at that size.** Game 2's lost $2.84M on its own costs in 144 months, where the bank's requests over its hold are two a year. The study's bands and misses stand (item 9).
+- **The syndications desk still loses money at that size.** Game 2's lost $2.84M on its own costs in 144 months, where the bank's requests over its hold are two a year. The study's bands and misses stand (item 9). By the sizes of loans a larger bank would not help it, and the owner has put it to Phase 12 (item 163).
+- **Later the same day**, also on the owner's word, the part of the fee that belongs to the piece the bank keeps is earned over that piece's life (9.36.55).
 - **A game with no such line did not move.** Both pins, both backtests and every calibration of the chain; the six strategies and six of the panel's thirty seeds as in run [52379085449](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52379085449) to the byte, but for the seconds printed. Of the 45 examples two moved, `--syndications-example` by the 0.25% and `--processing-example` by the share.
 - **Saves** of an older version are refused (120, rule 62).
 - **Reviewed** by one who had built none of it: passed, with seven small points, all mended.

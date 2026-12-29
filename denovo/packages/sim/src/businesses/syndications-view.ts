@@ -13,7 +13,7 @@ import { offeredBorrower } from '../game/programs';
 import type { GameState } from '../game/state';
 import { KEPT_MONTHS } from './service-view';
 import { others } from './syndication-book';
-import { governingDesk, policyInForce, purchaseProposals, retainedPieces, standstill, SYNDICATION_MOVES, SYNDICATION_SIGNED, syndicationBar, type Desk } from './syndications';
+import { governingDesk, policyInForce, purchaseProposals, putOffIn, retainedPieces, standstill, SYNDICATION_MOVES, SYNDICATION_SIGNED, syndicationBar, type Desk } from './syndications';
 
 /** A credit it leads. */
 export interface LedCredit {
@@ -43,6 +43,8 @@ export interface SyndicationMonth {
   readonly fee: number;
   /** Paid out of the fee to banks that found their parts worth less than face. */
   readonly passed: number;
+  /** Earned with the bank's own pieces and not at once, where other banks were paid some of the fee. */
+  readonly putOff: number;
   readonly partner: number;
   readonly servicing: number;
   readonly remitted: number;
@@ -155,7 +157,7 @@ export function syndicationsDetail(c: Catalog, s: GameState, b: BusinessCase): S
     rule, funds: over ? null : loanFunds(c, s), closed,
     termsClosed: closed ?? (d.exit !== undefined ? 'It is winding down: it leads no new loans, and has no terms left to set.' : null) ?? syndicationBar(c, s, d, { id: d.id, month, policy: d.policy }), ruleClosed: closed ?? syndicationBar(c, s, d, { id: d.id, month, rule: rule.own }),
     months: d.history.slice(-KEPT_MONTHS).map((h): SyndicationMonth => ({
-      month: h.month, led: h.opened.length, placed: h.placed, fee: h.fee, passed: h.passed ?? 0, partner: h.partner, servicing: h.skim, remitted: h.remitted, lost: h.loss, people: h.payroll, running: h.cost - h.payroll, count: h.book.credits.length, held: h.stock, kept: h.retained,
+      month: h.month, led: h.opened.length, placed: h.placed, fee: h.fee, passed: h.passed ?? 0, putOff: putOffIn(h), partner: h.partner, servicing: h.skim, remitted: h.remitted, lost: h.loss, people: h.payroll, running: h.cost - h.payroll, count: h.book.credits.length, held: h.stock, kept: h.retained,
     })),
   };
 }
