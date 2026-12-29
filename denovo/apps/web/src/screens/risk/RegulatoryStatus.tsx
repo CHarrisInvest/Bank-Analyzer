@@ -1,3 +1,4 @@
+import { TableScroll } from '../../components/TableScroll';
 import { enforcementConfig } from '@denovo/config';
 import type { ApplicationsView, CapitalView, CraView, EnforcementView, FailuresView, InsuranceView, SupervisionView, ThresholdsView, BusinessPlanView } from '@denovo/sim';
 import { Figure, Figures, Panel, cx, formatMoney, formatNumber, formatPercent } from '@denovo/ui';
@@ -76,7 +77,7 @@ function Status({ capital, supervision, enforcement, cra, insurance, thresholds,
       </Panel>
 
       <Panel title="What holds the bank in the coming month" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -152,7 +153,7 @@ function Status({ capital, supervision, enforcement, cra, insurance, thresholds,
               </tr>
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
 
       <Panel title="Enforcement" flush>
@@ -166,7 +167,7 @@ function Status({ capital, supervision, enforcement, cra, insurance, thresholds,
           </Figures>
         </div>
         {enforcement.history.length > 0 ? (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.table}>
               <thead>
                 <tr>
@@ -185,7 +186,7 @@ function Status({ capital, supervision, enforcement, cra, insurance, thresholds,
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : (
           <p className={table.note}>The bank has been under no action. A finding left past its deadline raises the action a step, one on the Bank Secrecy Act to a consent order; a report that calls for less lifts it a step, and none while a finding stands past its deadline.</p>
         )}
@@ -231,7 +232,7 @@ function Status({ capital, supervision, enforcement, cra, insurance, thresholds,
       </Panel>
 
       <Panel title="Size thresholds" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -258,7 +259,7 @@ function Status({ capital, supervision, enforcement, cra, insurance, thresholds,
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           {`Assets at the last quarter end: ${formatMoney(thresholds.assets)}${thresholds.averageAssets !== null ? `; the average of the last four, ${formatMoney(thresholds.averageAssets)}` : ''}. What a threshold costs is reckoned at the bank’s size, or at the threshold’s for one it is under. The thresholds the bank stands over cost ${formatMoney(thresholds.yearly)} a year. Lines are fixed as of July 1, 2026.`}
         </p>

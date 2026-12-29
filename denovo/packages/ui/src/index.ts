@@ -9,7 +9,7 @@ export { Figure, Figures, type FigureProps, type FiguresProps } from './componen
 export { SubHeading, Under } from './components/HeadingLevel';
 export * from './components/icons';
 export { Menu, MenuCheckboxItem, MenuItem, MenuLabel, MenuSeparator, type MenuProps } from './components/Menu';
-export { Panel, type PanelProps } from './components/Panel';
+export { Panel, usePanelTitle, type PanelProps } from './components/Panel';
 export { SegmentedControl, type SegmentedControlProps } from './components/SegmentedControl';
 export { Select, type SelectOption, type SelectProps } from './components/Select';
 export { Slider, type SliderProps } from './components/Slider';

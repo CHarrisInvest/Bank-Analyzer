@@ -7,6 +7,8 @@ import { asReckoned } from './typed-figures';
 import { businessChange, eventText, isBusinessChange, refusalReason, type LineOf } from './business-words';
 import type { LoadFailure, NamedAlert } from './engine/api';
 
+/** How long ago something was, in months: one or more. */
+export const monthsAgo = (months: number): string => `${String(months)} ${months === 1 ? 'month' : 'months'} ago`;
 export const monthName = (m: MonthRef) => formatMonth({ year: m.year, month: m.monthOfYear });
 
 export const MODE_NAMES: Record<ControlMode, string> = { manual: 'Manual', policy: 'Policy', delegated: 'Delegated' };

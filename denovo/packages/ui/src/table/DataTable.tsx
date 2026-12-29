@@ -11,7 +11,7 @@ import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/rea
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from '../components/Button';
 import { cx } from '../components/cx';
-import { ArrowDownIcon, ArrowUpIcon, CheckIcon, ColumnsIcon, CopyIcon, DownloadIcon, SearchIcon } from '../components/icons';
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, ColumnsIcon, CopyIcon, DownloadIcon, NoteIcon, SearchIcon } from '../components/icons';
 import { Menu, MenuCheckboxItem, MenuItem, MenuLabel, MenuSeparator } from '../components/Menu';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { TextField } from '../components/TextField';
@@ -646,6 +646,7 @@ export function DataTable<T>({
                           {selected ? <CheckIcon size={12} /> : null}
                         </span>
                       ) : null}
+                      {tone === 'caution' && column.kind === 'number' ? <span role="img" aria-label="Worth a look" className={styles.note}><NoteIcon /></span> : null}
                       {column.render ? column.render(row.original) : <span className={styles.text}>{display(column, value)}</span>}
                     </div>
                   );

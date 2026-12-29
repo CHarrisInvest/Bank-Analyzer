@@ -14328,3 +14328,53 @@ Three pieces built on the owner's word before the acceptance (9.36.1–3). Units
 | Speed, Stage 35 against this version | Mean month 657 → 665 ms, slowest quarter-end 954 → 959, forecast 122 → 122, preview 141 → 138; the save 27.3 MB |
 | Standard game | `a6683bd91722f854` / `51a5881f26086403` at 24 and 120 months, as before |
 | On GitHub | Run 52324225264, tree `6b0cf530`: 11,134 unit tests in 521 files and 394 browser tests, each once, 14 of 14 steps |
+
+### 2026-12-28 — Phase 9 Stage 36 — Acceptance
+
+Units A to F of row 36, judged against a checklist frozen before any result was read. The [record](phase_9_acceptance.md) carries the tables.
+[Decisions 9.36.24–42](OWNER_DECISIONS.md#phase-9-stage-36--acceptance). [Evidence](../../denovo/README.md#stage-36-verification).
+
+**Judgment.** Phase 9 has what 9.P1 asks of it. Two sentences are not met: 23's "break-even curves match spec ranges", and the strict budget of a forecast, which the final chain missed on a machine of GitHub (163 ms, 150 allowed). In long games with businesses a month's time is over its budget besides (item 161), and with several lines a forecast's too (item 120). Windows and the laptop are the owner's. The owner answered three questions on 28 December, "Handle questions as recommended": the strict chain whole on one machine of GitHub with the session machine's miss beside it, the break-even sentence as a listed exception, and Phase 9's Edge images in Phase 12 (9.36.24–26). The miss in the chain itself came after; the owner accepted it as a listed exception on 29 December (9.36.42). Items 155 to 157, 120 and 161 wait besides.
+
+**Built.** No config changed.
+- One fault of the engine mended (9.36.38): a bank with less equity than is taken off its capital stopped the game where it had a desk of fund finance, asset-based or warehouse lending, and its save could not be opened. Since Stages 19 to 21. Two pages tell nothing where they told a limit under nothing. `capital-under-nothing.test.ts`.
+- `reserved-acts.test.ts` and `parted-loans-all-shocks.test.ts`: 38 lines a year under policies and a year under department heads, and led, titled and guaranteed loans through every shock in one month. `own-books.ts` reckons the books apart from the engine; `long-play.ts` plays the long games.
+- `acceptance-lines.test.ts`: every line and add-on of 12 §3, from a list copied by hand, from launch to its end.
+- `all-screens.spec.ts`: every page, in five settings, for names, keyboard, contrast, cues, stillness, and text at 200%.
+- `on-its-way.spec.ts` and `after-signing.spec.ts`: Continue pressed before an order has arrived, and three cases no test held (item 154).
+- Nine small faults of screens mended. The largest is one for 79 tables, which now scroll by keyboard under a name.
+
+**Found.**
+- A syndications desk places nothing at market rates: other banks must pay face for what they value at 96% to 97.5% (9.27.2). Since Stage 27. Item 155, three ways out.
+- A processor is charged for accounts that are not the bank's (9.34.49). Since Stage 34. Item 156.
+- The mortgage office of a holding company has no result of its own (9.6.2). Since Stage 6. Item 157.
+- The engine's worker was sampled at 597 MB of the 600 allowed. Item 158.
+- No line in six supplied-data games earned anything over the game once common costs were taken off. On its own costs only the processor did.
+- Growth is held from growing for 17 months since storms came (Stage 33); why the exam turned is not proved. Item 159.
+- With a syndications desk a month is played about four times over: 8.2 s at year 20 on the supplied data. Since Stage 27. Not mended; item 161, for the owner with 120.
+
+**Deviations.** More supplied-data games than W8's six: 13 games and 24 trials over all units (9.36.31). No figure was tuned.
+
+**Left out**, with where it lands: the figures of the studies (Phase 12), mergers and purchases (Phase 10), Windows Edge and the laptop (Phase 12), the mortgage banker of 22 §5 (Phase 12). A faster engine was tried and not taken (9.36.32).
+
+**Reviews.** Round 1 failed the screens on one point (Continue's question said that lost changes were in force) and the lines on one (ten of the 42 numbers were held by words alone). Both mended, each with tests; the recheck passed. Round 2 failed the rest on two: the floor of 9.36.38 stood in what correspondent banking saves, so that an older save played on otherwise, and no test held it; and these records still said that no engine file had changed. Mended: the floor is on the page alone. The money and the capital were found right. The last word, on round 2 and the whole: passed.
+
+**Open items.** 10, 21, 45, 60, 94, 106, 146, 153 and 154 closed; 155 to 162 added.
+
+| Measure | Result |
+|---|---|
+| Lines | 42 numbers, 60 lines and add-ons, 186 tests. 13 lines inside their band on own costs; with common costs only a few |
+| Six games with businesses | 972 months, every invariant every month, no fault |
+| Long games and combined shocks | 15 games of 144 to 600 months planned, none with a fault of the books; 324 months with led, titled and guaranteed loans open under shocks. The two of several lines on the supplied data take 222 to 288 ms a forecast (150) |
+| Six strategies, 60 years | Each ties to the cent; Consumer's ten-year net $8,343,308.38 (Phase 8 $9,100,942.66) |
+| Panel, 30 seeds of 20 years | 1,400 closures (Phase 8 1,387). Quiet years 1.1 on average (6 allowed), worst mild year 5, moderate 17 (50 allowed), sizes within 2.4 points (5) |
+| Ranges shown | 141 of 600 years over 1.5% return (198), 5 over 4.2% margin (7), none under |
+| Strict game, this session's machine | Month 1,209 ms, quarter-end 1,924, **forecast 210 (150)**, preview 275, save 27.3 MB |
+| The same on three GitHub machines | Forecast 146, 141, 116 ms, within the budgets |
+| W13, the first part's commit against the joined version | Mean month 968 → 936 ms, slowest quarter-end 1,404 → 1,338, forecast 169 → 172, preview 199 → 197 |
+| Standard game | `a6683bd91722f854` / `51a5881f26086403` at 24 and 120 months, as before |
+| First joined version on GitHub | Run 52362854115, tree `d672d063`: 11,313 unit tests in 522 files and 409 browser tests, each once; 45 examples as before |
+| Joined version after the review | Run 52379070271, tree `06977a19`, before round 2: 11,354 unit tests in 525 files and 412 browser tests, each once; 45 examples as before |
+| Strategies and panel played again on it | Run 52379085449: the same to the byte, but for the seconds printed |
+| Final chain, strict, whole on one GitHub machine | **Failed.** Run 52392527989, tree `00e22c98`: 11 of the 12 steps it reached passed, 11,355 unit tests in 525 files among them, each once. The ten-year game: **forecast 163 ms (150)**, month 889, quarter-end 1,231, preview 193, save 27.3 MB. Accepted by the owner as a listed exception (9.36.42) |
+| Web build and browser tests, not reached by the chain | Passed on the same code, run [52408944667](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52408944667): the build, and 412 of 412 browser tests, each once |

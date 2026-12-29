@@ -400,6 +400,12 @@ failures. Keep severe draws separate under 6.13.7. In the invented
 profitability experiment retain CEO removal, statutory failure and partial
 years separately. See the [full panel and strategy comparison](phase_8_acceptance.md).
 
+### 4.3 Phase 9 acceptance (28 December 2026)
+
+The same command and seeds as §4.2, with businesses at the other banks: 1,400 closures, all held gates met.
+Consolidation stays far under §4's target, since mergers are Phase 10's. Section 5's strategies were played again,
+with two misses. See the [panel by seed, the strategies and the supplied-data games](phase_9_acceptance.md).
+
 ## 5. Player-path tests (scripted strategies)
 
 Scripted bots play standard strategies for 10 years over multiple seeds and must land in

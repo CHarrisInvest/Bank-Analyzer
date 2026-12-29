@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import type { HedgeInstrument } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, HedgeOrder, HedgesView, RateRiskView } from '@denovo/sim';
 import { Button, Checkbox, Field, Figure, Figures, Panel, Select, cx, formatBps, formatMoney, formatMoneyFull } from '@denovo/ui';
@@ -120,7 +121,7 @@ function Editor({ view, risk, decisions }: { readonly view: HedgesView; readonly
       </RuleStatus>
 
       <Panel title="What there is to hedge" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -157,7 +158,7 @@ function Editor({ view, risk, decisions }: { readonly view: HedgesView; readonly
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>A hedge is written only against something to hedge. One that outlives what it hedges is a bet on rates: the bank is told, and nothing is unwound for it.</p>
       </Panel>
 
@@ -228,7 +229,7 @@ function Editor({ view, risk, decisions }: { readonly view: HedgesView; readonly
         {orders.length === 0 ? (
           <p className={table.note}>No hedge is waiting to be struck or closed.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.table}>
               <thead>
                 <tr>
@@ -253,7 +254,7 @@ function Editor({ view, risk, decisions }: { readonly view: HedgesView; readonly
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>Orders are filled when the month is played, at that month’s rates, and are yours to place whoever decides interest-rate risk. A swap ordered for more than there is then to hedge is written for what there is.</p>
       </Panel>
@@ -262,7 +263,7 @@ function Editor({ view, risk, decisions }: { readonly view: HedgesView; readonly
         {view.hedges.length === 0 ? (
           <p className={table.note}>The bank holds no hedge.</p>
         ) : (
-          <div className={table.scroll} onFocus={() => setTopic('hedgeClose')}>
+          <TableScroll onFocus={() => setTopic('hedgeClose')}>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -314,7 +315,7 @@ function Editor({ view, risk, decisions }: { readonly view: HedgesView; readonly
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         {view.deferred.length > 0 ? (
           <p className={table.note}>{`Hedges closed early left ${view.deferred.map((entry) => `a ${gainOrLoss(entry.amount)} on a ${HEDGE_NAMES[entry.instrument].toLowerCase()}, taken to income over ${termText(entry.monthsLeft)}`).join('; ')}.`}</p>

@@ -76,7 +76,8 @@ export function correspondentDetail(_c: Catalog, s: GameState, b: BusinessCase):
   const discharges = banks.filter((r) => r.failed && r.pending > 0).map((r) => ({ id: r.id, failed: r.failedAt, waiting: r.pending }));
   const back = banks.filter((r) => !r.failed && r.dueFrom > 0);
   return {
-    family: 'correspondent', id: b.id, winding, policy: { ...d.policy }, expires: t.expires, limit: t.limit, placement: t.placement, single: x?.input.single ?? 0, aggregate: x?.input.aggregate ?? 0, largest: x?.largest ?? 0, exposed: banks.reduce((n, r) => n + r.limit + r.dueFrom + r.loanDue + r.placementDue, 0),
+    // Its two limits are shares of capital, which may stand under nothing in a bank not closed yet (10 §10): they are told as nothing then.
+    family: 'correspondent', id: b.id, winding, policy: { ...d.policy }, expires: t.expires, limit: t.limit, placement: t.placement, single: Math.max(0, x?.input.single ?? 0), aggregate: Math.max(0, x?.input.aggregate ?? 0), largest: x?.largest ?? 0, exposed: banks.reduce((n, r) => n + r.limit + r.dueFrom + r.loanDue + r.placementDue, 0),
     rates: x ? { paid: x.rate, lent: x.lending, placed: x.placement } : null,
     banks: banks.map((r) => ({ id: r.id, stage: stageOf(r), theirs: r.dueTo, ours: r.dueFrom, lent: r.drawn, limit: r.limit, expires: r.limit > 0 && !r.failed ? r.expires : null, failed: r.failed ? r.failedAt : null, claim: r.claim + r.placementClaim, waiting: r.pending })),
     recalled: x?.recalled ?? 0,

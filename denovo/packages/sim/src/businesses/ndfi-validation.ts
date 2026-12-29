@@ -71,12 +71,12 @@ function invalidUnderwriting(c: Catalog, s: GameState, desk: Desk, h: ServiceClo
   const equity = Math.floor(Math.round(v.equity / u.cet1Target - v.rwa) - risk);
   const total = Math.floor(Math.round(v.totalCapital / u.totalTarget - v.rwa) - risk);
   const leverage = Math.floor(Math.round(v.tier1 / v.leverageTarget - v.leverageAssets) * v.leverageTarget);
-  const aggregate = Math.floor(v.totalCapital * q.aggregate);
+  const aggregate = Math.max(0, Math.floor(v.totalCapital * q.aggregate));
   const eligible = v.authorized && Math.min(free, equity, total, leverage) >= 0;
   const room = eligible ? Math.max(0, Math.floor(Math.min(v.serviceRoom, free / limit, Math.min(equity, total) / limit, aggregate / limit - h.opening))) : 0;
   return ((prev || !packet) && v.priorUnused !== (prev?.ndfi?.unused ?? 0)) ||
     u.stress !== Math.max(0, Math.min(1, 1 - u.demand)) || u.cash !== Math.max(0, free) || u.cet1 !== equity || u.total !== total ||
-    u.single !== Math.floor(v.totalCapital * Math.min(q.house, c.config.material.lendingLimit.shareOfCapital * v.houseLimitShare)) ||
+    u.single !== Math.max(0, Math.floor(v.totalCapital * Math.min(q.house, c.config.material.lendingLimit.shareOfCapital * v.houseLimitShare))) ||
     u.leverage !== leverage || u.aggregate !== aggregate || u.eligible !== eligible || h.room !== room ||
     x.inputCheck !== hex64(hashString(JSON.stringify(u)));
 }

@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import type { MarketRow } from '@denovo/sim';
 import { DataTable, Figure, Figures, Panel, formatMoney, formatMoneyFull, formatNumber, formatPercent, type DataColumn } from '@denovo/ui';
 import { useEffect, useMemo, useState } from 'react';
@@ -58,7 +59,7 @@ export function CountyDetail({ place, view }: { readonly place: Place; readonly 
         </Figures>
       </Panel>
       <Panel title="Who holds the deposits" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={table.table}>
             <thead>
               <tr>
@@ -102,10 +103,10 @@ export function CountyDetail({ place, view }: { readonly place: Place; readonly 
               ) : null}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       <Panel title="Whose deposits they are" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={table.table}>
             <thead>
               <tr>
@@ -128,10 +129,10 @@ export function CountyDetail({ place, view }: { readonly place: Place; readonly 
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       <Panel title="Who lends here" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={table.table}>
             <thead>
               <tr>
@@ -172,7 +173,7 @@ export function CountyDetail({ place, view }: { readonly place: Place; readonly 
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       <p className={table.muted}>Others are lenders that are not banks or credit unions: finance companies, mortgage companies, insurers and the government agencies. Banks elsewhere lend here with no office in the county.</p>
     </div>

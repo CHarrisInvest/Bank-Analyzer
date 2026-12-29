@@ -1,3 +1,4 @@
+import { TableScroll } from '../../components/TableScroll';
 import { COMPLIANCE_PROGRAMS, complianceConfig, policiesConfig, type ComplianceProgram, type ControlMode } from '@denovo/config';
 import type { ComplianceView, DecisionPatch, DecisionsView } from '@denovo/sim';
 import { Checkbox, Figure, Figures, Panel, TextField, cx, formatMoney, formatShareSet } from '@denovo/ui';
@@ -149,7 +150,7 @@ function Editor({ view, decisions }: { readonly view: ComplianceView; readonly d
           ) : undefined
         }
       >
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -206,7 +207,7 @@ function Editor({ view, decisions }: { readonly view: ComplianceView; readonly d
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           A program’s level is what is spent on it, as a share of what the bank’s size and complexity call for. Where it stands moves {share(complianceConfig.buildPace)} of the way to its level each month, so spending more takes months to show. Examiners find a weakness the more often the
           lower a program stands; one that stands under {share(complianceConfig.penalties.below)} risks a civil money penalty with the report (about {formatMoney(view.programs[0]?.penalty ?? 0)} at today’s size), and a finding on it is met after {String(complianceConfig.remediation.months)} months at the standard.

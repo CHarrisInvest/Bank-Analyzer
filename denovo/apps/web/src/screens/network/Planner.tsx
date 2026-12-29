@@ -1,3 +1,4 @@
+import { TableScroll } from '../../components/TableScroll';
 import { officesConfig, type OfficeKind, type Tenure } from '@denovo/config';
 import type { OfficeOrder, ValidationResult } from '@denovo/sim';
 import { Button, DataTable, Field, Figure, Figures, Panel, SegmentedControl, Select, cx, formatCount, formatMoney, formatPercent, type DataColumn } from '@denovo/ui';
@@ -180,7 +181,7 @@ function Planner({ view, counties, states }: { readonly view: NetworkView; reado
 
       {candidate && candidate.tenures.length > 1 ? (
         <Panel title="Leased, bought or built, compared" flush>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -219,7 +220,7 @@ function Planner({ view, counties, states }: { readonly view: NetworkView; reado
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           <p className={table.note}>{`What each way costs over ${String(officesConfig.comparison.horizonYears)} years, discounted at ${share(officesConfig.comparison.discountRate)} a year with prices rising ${share(officesConfig.comparison.priceGrowth)}: a fit-out renewed as it is used up, and an owned building worth what prices have made of it at the end, less selling it. A building is built over a year, the bank working from a modular building meanwhile.`}</p>
         </Panel>
       ) : null}
@@ -228,7 +229,7 @@ function Planner({ view, counties, states }: { readonly view: NetworkView; reado
         {orders.length === 0 ? (
           <p className={styles.empty}>No office is on the list. Choose a county and a kind of office above, and add it.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.table}>
               <thead>
                 <tr>
@@ -267,7 +268,7 @@ function Planner({ view, counties, states }: { readonly view: NetworkView; reado
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Panel>
       {orders.length > 0 ? (
@@ -284,7 +285,7 @@ function Planner({ view, counties, states }: { readonly view: NetworkView; reado
               Only full years are shown. Differences require a full year on both paths.
             </p>
           ) : null}
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.table}>
               <thead>
                 <tr>
@@ -330,7 +331,7 @@ function Planner({ view, counties, states }: { readonly view: NetworkView; reado
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </Panel>
       ) : null}
       {orders.length > 0 && years ? <p className={table.muted}>A forecast on the consensus economy, with every other bank and every county as they stand today. A county the bank has not entered is read at rest: what its competitors there do next is not in it.</p> : null}

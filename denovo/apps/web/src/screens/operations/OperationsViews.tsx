@@ -3,6 +3,7 @@
  * part costs, its vendors among them; and its operational losses, the odds of each kind of incident, those
  * met, and what examiners read of its staffing and its back office.
  */
+import { TableScroll } from '../../components/TableScroll';
 import type { IncidentsView, OperationsView } from '@denovo/sim';
 import { Figure, Figures, Panel, cx, formatMoney, formatMoneyFull, formatNumber } from '@denovo/ui';
 import { NOTED } from '../../components/noted';
@@ -32,7 +33,7 @@ function Vendors({ view }: { readonly view: OperationsView }) {
         </div>
       </Panel>
       <Panel title="By expense line" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={table.table}>
             <thead>
               <tr>
@@ -60,7 +61,7 @@ function Vendors({ view }: { readonly view: OperationsView }) {
               </tbody>
             ))}
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>What is spent once (a fit-out, a conversion, an upgrade put in) is capitalized and depreciated, so it shows here as depreciation and amortization, not as it is paid.</p>
       </Panel>
       <Panel title="Platforms and what they run on">
@@ -78,7 +79,7 @@ function Vendors({ view }: { readonly view: OperationsView }) {
       </Panel>
       <Panel title="Bought from vendors" flush>
         {bought.length > 0 ? (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.table}>
               <thead>
                 <tr>
@@ -101,7 +102,7 @@ function Vendors({ view }: { readonly view: OperationsView }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : (
           <p className={table.note}>Every back-office function is run in-house.</p>
         )}
@@ -136,7 +137,7 @@ function Incidents({ view }: { readonly view: IncidentsView }) {
         </div>
       </Panel>
       <Panel title="The odds of an incident" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -159,7 +160,7 @@ function Incidents({ view }: { readonly view: IncidentsView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           The odds follow the bank’s size and what each kind of incident turns on: the platforms’ tiers and age for outages and cyber incidents, the back office’s quality, staff short of their work, and teaser offers ({share(view.teaser)} of marketing) for lawsuits and reputation. An incident costs money at once and strikes
           customers’ satisfaction.
@@ -167,7 +168,7 @@ function Incidents({ view }: { readonly view: IncidentsView }) {
       </Panel>
       <Panel title="Incidents met" flush>
         {view.history.length > 0 ? (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.table}>
               <thead>
                 <tr>
@@ -188,7 +189,7 @@ function Incidents({ view }: { readonly view: IncidentsView }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : (
           <p className={table.note}>The bank has met no incident.</p>
         )}

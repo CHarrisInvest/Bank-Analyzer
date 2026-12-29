@@ -215,6 +215,18 @@
   color: var(--caution);
 }
 
+/* The mark beside a figure worth a look grows with the text, as the figure does. */
+.note {
+  flex: none;
+  display: inline-flex;
+  margin-right: var(--space-2);
+}
+
+.note svg {
+  width: 1em;
+  height: 1em;
+}
+
 /* Totals take the bookkeeper's double rule. */
 .total {
   border-top: 3px double var(--rule-strong);

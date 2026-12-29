@@ -3,6 +3,7 @@
  * committee reads each month. Everything on it is decided on another screen, which each part
  * links to.
  */
+import { TableScroll } from '../components/TableScroll';
 import type { DecisionArea } from '@denovo/config';
 import type { Alert, DecisionsView, DepositsView, FundingView, HedgesView, RateRiskView, RunsView, SecuritiesView } from '@denovo/sim';
 import { Figure, Figures, Panel, cx, formatMoney, formatMultiple, formatShareSet } from '@denovo/ui';
@@ -135,7 +136,7 @@ function Summary({ decisions, deposits, funding, securities, risk, hedges, runs 
       </Panel>
 
       <Panel title="The board’s limits" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -176,7 +177,7 @@ function Summary({ decisions, deposits, funding, securities, risk, hedges, runs 
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           {outside.liquidity + outside.investment + outside.rates === 0 ? 'The bank is inside every limit.' : `The bank is outside ${outside.liquidity + outside.investment + outside.rates} of them.`} The limits on liquidity are set under{' '}
           <a href="#/play/bank/liquidity">Bank, Liquidity</a>, the investment policy under <a href="#/play/treasury/securities">Securities</a>, and the limits on interest-rate risk under <a href="#/play/treasury/rate-risk">Interest-rate risk</a>.
@@ -184,7 +185,7 @@ function Summary({ decisions, deposits, funding, securities, risk, hedges, runs 
       </Panel>
 
       <Panel title="Who decides" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={table.table}>
             <thead>
               <tr>
@@ -203,7 +204,7 @@ function Summary({ decisions, deposits, funding, securities, risk, hedges, runs 
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       <Panel title={shell.lastMonth ? `Done for the treasury in ${monthName(shell.lastMonth.month)}` : 'Done for the treasury'}>
         <ChangeList changes={changes} emptyText={shell.lastMonth ? 'The treasury’s policies and department heads changed nothing last month.' : 'After each month, this lists what the treasury’s policies and department heads did.'} />

@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import { INVEST_METHODS, investmentConfig, playerDefaults, type ControlMode, type InvestMethod, type SecuritySector } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, SecuritiesView, SecurityLotView } from '@denovo/sim';
 import { Button, Checkbox, ColumnChart, DataTable, Field, Figure, Figures, Panel, Select, TextField, cx, formatMoney, formatMoneyFull, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
@@ -228,7 +229,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
               <NumberField label="Hold no more than, in securities" hint="Of total assets. At 100% the rule invests all the cash there is to spare." error={sizeError} suffix="%" value={sizeText} onChange={(size) => setDraft((d) => ({ ...d, size }))} />
             </div>
           </div>
-          <div className={table.scroll} onFocus={() => setTopic('securityClass')}>
+          <TableScroll onFocus={() => setTopic('securityClass')}>
             <table className={table.table}>
               <thead>
                 <tr>
@@ -266,7 +267,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           {mixError ? (
             <p className={table.error} role="alert">
               {mixError}
@@ -332,7 +333,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
           </div>
         }
       >
-        <div className={table.scroll} onFocus={() => setTopic('investmentLimits')}>
+        <TableScroll onFocus={() => setTopic('investmentLimits')}>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -366,13 +367,13 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         {longestError ?? sectorError ? (
           <p className={cx(table.note, table.error)} role="alert">
             {longestError ?? sectorError}
           </p>
         ) : null}
-        <div className={table.scroll} onFocus={() => setTopic('investmentLimits')}>
+        <TableScroll onFocus={() => setTopic('investmentLimits')}>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -402,7 +403,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           The investment policy is the board’s, and yours to set whoever decides investments. A rule buys only inside it. A trade you order yourself is not refused for it: the bank is told in the month its portfolio stands outside the policy.
         </p>
@@ -412,7 +413,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
         {heldClasses.length === 0 ? (
           <p className={table.note}>The bank holds no securities.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -453,7 +454,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Panel>
       {view.lots.length > 0 ? (
@@ -472,7 +473,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
         {restructure.length === 0 ? (
           <p className={table.note}>The bank has nothing available for sale to sell and buy again.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -513,7 +514,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>
           A holding under water pays less than a new issue would. Selling it realizes the loss at once, in income and in regulatory capital, which left the loss out while it was unrealized; what it fetches then earns today’s yield. The loss is earned back when the extra

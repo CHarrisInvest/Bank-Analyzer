@@ -42,7 +42,7 @@ export const LINES:readonly Line[]=[
 export const lineOf=(id:string)=>need(LINES.find(x=>x.id===id));
 
 /** An agency for credit insurance names the bank's loans it is tied to. */
-function tied(s:GameState,t:BusinessTerms):BusinessTerms{
+export function tied(s:GameState,t:BusinessTerms):BusinessTerms{
  if(t.line!=='limitedAgency'||!t.agency)return t;
  const loans=s.bank.loans.material.loans.map(l=>l.id),mine=creditFiles(s,{...t.agency,loans}).filter(l=>l.eligible&&loans.includes(l.id)).map(l=>l.id);
  return {...t,agency:{...t.agency,...(mine.length?{loans:mine}:{})}};

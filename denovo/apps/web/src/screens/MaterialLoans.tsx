@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import type { ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, LoanAction, LoanActionKind, LoanStage, MaterialLoansView, MaterialLoanView } from '@denovo/sim';
 import { Button, Checkbox, DataTable, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatMonth, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
@@ -6,7 +7,7 @@ import { DecisionPage } from '../components/DecisionPage';
 import { ModeControl } from '../components/ModeControl';
 import { NumberField, asPercent, readPercent } from '../components/NumberField';
 import { PolicyPanel } from '../components/PolicyPanel';
-import { LOAN_GRADE_NAMES, loanGradePhrase } from '../labels';
+import { LOAN_GRADE_NAMES, loanGradePhrase, monthsAgo } from '../labels';
 import { useDecision, useDraft, useTopics, useWhoDecides, type ModePatch } from '../state/use-decision';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
@@ -83,7 +84,7 @@ const COLUMNS: readonly DataColumn<Row>[] = [
   { id: 'due', header: 'Due in', kind: 'number', value: (row) => row.dueInMonths, format: (v) => (v === null ? 'Pays down' : `${String(v)} months`), width: 110, description: 'Months until what is left of the loan comes due. A loan that pays down to nothing has no such day.' },
   { id: 'stage', header: 'Status', value: (row) => stageName(row), width: 170, tone: (_, row) => (row.stage === 'paying' ? undefined : 'caution') },
   { id: 'rating', header: 'Grade on file', value: (row) => row.rating, width: 150, description: 'What the loan’s last review made of it: the five grades loans are made at, then special mention, substandard and doubtful.' },
-  { id: 'reviewed', header: 'Reviewed', kind: 'number', value: (row) => row.reviewedMonthsAgo, format: (v) => ((v as number) === 0 ? 'This month' : `${String(v)} months ago`), width: 130 },
+  { id: 'reviewed', header: 'Reviewed', kind: 'number', value: (row) => row.reviewedMonthsAgo, format: (v) => ((v as number) === 0 ? 'This month' : monthsAgo(v as number)), width: 130 },
   { id: 'madeAt', header: 'Grade when made', value: (row) => row.madeAt, width: 150 },
   { id: 'loanToValue', header: 'Loan to value when made', kind: 'number', value: (row) => row.loanToValue, format: (v) => (v === null ? '' : share(v)), width: 190 },
   { id: 'debtService', header: 'Debt service cover when made', kind: 'number', value: (row) => row.debtService, format: (v) => (v === null ? '' : `${(v as number).toFixed(2)}x`), width: 220, description: 'The borrower’s cash flow over its payments the day the loan was made.' },
@@ -311,7 +312,7 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
               <Figure label={loan.family === 'cre' || loan.family === 'residential' ? 'Property' : 'Line of business'} value={loan.county ? `${loan.kind}, ${loan.county}` : loan.kind} />
               <Figure label="Owed" value={`${formatMoney(loan.balance)} of ${formatMoney(loan.lent)} lent, at ${formatPercent(loan.rate)}`} title={formatMoneyFull(loan.balance)} />
               <Figure label="Status" value={stageName(loan)} />
-              <Figure label="Grade on file" value={`${loan.rating}, reviewed ${loan.reviewedMonthsAgo === 0 ? 'this month' : `${String(loan.reviewedMonthsAgo)} months ago`} (made as ${loan.madeAt})`} />
+              <Figure label="Grade on file" value={`${loan.rating}, reviewed ${loan.reviewedMonthsAgo === 0 ? 'this month' : monthsAgo(loan.reviewedMonthsAgo)} (made as ${loan.madeAt})`} />
               {loan.loanToValue !== null ? <Figure label="Loan to value when made" value={share(loan.loanToValue)} /> : null}
               {loan.debtService !== null ? <Figure label="Debt service cover when made" value={`${loan.debtService.toFixed(2)}x`} /> : null}
               <Figure label="Comes due" value={loan.dueInMonths === null ? 'Pays down to nothing' : `In ${String(loan.dueInMonths)} months${loan.exit ? ', and will not be renewed' : ''}`} />
@@ -354,7 +355,7 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
 
       {view.loans.length > 0 ? (
         <Panel title="By grade on file" flush>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.table}>
               <thead>
                 <tr>
@@ -381,7 +382,7 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           <p className={table.note}>
             By line of business or kind of property:{' '}
             {view.byKind

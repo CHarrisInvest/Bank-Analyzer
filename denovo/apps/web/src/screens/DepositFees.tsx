@@ -1,4 +1,5 @@
 /** Deposits > Fees: what the bank's accounts and cards earn and cost. The fees themselves are set on Customers > Fees and features. */
+import { TableScroll } from '../components/TableScroll';
 import type { DecisionsView, DepositsView } from '@denovo/sim';
 import { Figure, Figures, Panel, cx, formatMoney, formatMoneyFull, formatNumber } from '@denovo/ui';
 import { NOTED } from '../components/noted';
@@ -40,7 +41,7 @@ function Fees({ view, decisions }: { readonly view: DepositsView; readonly decis
         </div>
       </Panel>
       <Panel title="Service charges" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -75,11 +76,11 @@ function Fees({ view, decisions }: { readonly view: DepositsView; readonly decis
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>The accounts counted are checking accounts, at the average balance of their kind.</p>
       </Panel>
       <Panel title="What each level charges an account" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={table.table}>
             <thead>
               <tr>
@@ -104,7 +105,7 @@ function Fees({ view, decisions }: { readonly view: DepositsView; readonly decis
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       <Panel title="Debit cards">
         <div className={table.stack}>

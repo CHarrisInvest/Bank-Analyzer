@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import { borrowingConfig, depositProducts, runsConfig, wholesaleDepositsConfig, type FundingStep } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, FundingView, RunsView } from '@denovo/sim';
 import { Button, Checkbox, Figure, Figures, Panel, cx, formatMoney } from '@denovo/ui';
@@ -90,7 +91,7 @@ function Editor({ decisions, funding, runs }: { readonly decisions: DecisionsVie
             : null}
       </RuleStatus>
       <Panel title="When cash runs short" flush>
-        <div className={table.scroll} onFocus={() => setTopic('waterfall')}>
+        <TableScroll onFocus={() => setTopic('waterfall')}>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -139,7 +140,7 @@ function Editor({ decisions, funding, runs }: { readonly decisions: DecisionsVie
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           Each month, once its deposits and loans have moved, the bank borrows what would leave its cash under the operating minimum, from the first step that will lend and then the next. What is owed overnight is set afresh each month, so an earlier step is used first and
           a later one repaid first. An advance for a term and brokered certificates are taken in lots when the steps before them run out, and stay until they come due. What each step could raise today counts what the steps before it have raised, as the order in force
