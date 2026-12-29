@@ -1,10 +1,10 @@
 # Plan: the independent review of Phase 9
 
-**Draft, 29 December 2026. Nothing here is begun.** It answers the independent review of `d3b98153` (22 findings, 9 high) and waits for the owner's answers to [five questions](#questions-for-the-owner). Once they are answered, the plan goes into the log (`CLAUDE.md` §8.2) and STATUS points to it.
+**Approved by the owner on 29 December 2026** ("Yes as recommended for 1-4, see attached for 5"). It answers the independent review of `d3b98153` (22 findings, 9 high). The answers are [below](#the-owners-answers) and in [Owner's decisions](OWNER_DECISIONS.md#phase-9-the-independent-review); where the work stands is in STATUS.
 
 ## In short
 
-- **The review holds up.** Every cited code path was read at the reviewed commit, and each does what the review says. Five findings were also run (1.1, 2.3, 2.5, 3.1, 3.9), and all five failed as described. The other 17 are confirmed by reading alone: their first step is a failing test.
+- **The review holds up.** Every cited code path was read at the reviewed commit, and each does what the review says. The review's evidence kit was then run there on Node 24: all 15 findings it has scripts for (1.1–1.3, 2.1–2.5, 3.1–3.6 and 3.9) fail with the figures it records. 3.7 and 3.8 are confirmed by reading, and 4.1 to 4.5 by reading with the kit's browser scripts still to be run (unit E). Their first step is a failing test.
 - **Three stages, before Phase 10**, each with one commit, one full review and one chain:
   1. *Orders and saves*: 1.1–1.3, 2.1, 2.2, 3.5, 3.6, 3.9 and the regression gate.
   2. *Recovery and reports*: 3.1–3.4, 3.7, 3.8 and 4.1–4.5.
@@ -21,7 +21,7 @@
 | 2.5 | `treasury-policies.test.ts` expects the wrong answer ($5M), and the code's comment argues for it: “borrowing to lend leaves them as they are”. It overlooks that total assets grow | The test changes with the rule, and the log says why |
 | 3.1 | True sales are short too: the bank loses the residual on the 5% it retains | Both routes are mended and tested |
 | 3.6 | Not the trust route alone. Every line's filing fee is quoted at base prices and posted at the month's price level | One function for quote, payment and history, on every line |
-| 3.8 | The missing fourth test is a plain omission. Who may enter grace is a regulatory gate (`CLAUDE.md` §2.9) | Question 1 |
+| 3.8 | The missing fourth test is a plain omission. Who may enter grace is a regulatory gate (`CLAUDE.md` §2.9) | [Answer 1](#the-owners-answers) |
 | 4.2 | The site is served by GitHub Pages, and nothing in the repository sets the policy that blocks the worker. Players there should not meet it | Medium, not high. Still mended: a save may never wait without limit |
 
 Checked and sound: pools that run off to their last cents, and pools partly sold, leave no residue like that of 1.1 (72 cases).
@@ -80,7 +80,7 @@ It must catch 1.1, 1.2 and 1.3 with their mends taken out. Faults it finds beyon
 | 3.3 | Sales of matched loans are investing cash. A new test names every source that posts to cash and fails on one that is not classified | Premium and discount, against the journal |
 | 3.4 | One double-leverage figure, read by all three | Companies owned directly and through the bank |
 | 3.7 | Gross losses come from the credit flows, not from two journal names | A month with only a recovery, for matched loans and for equipment |
-| 3.8 | The fourth test is shown. Grace as question 1 is answered | Each test failing alone |
+| 3.8 | The fourth test is shown. The framework can be elected only by a bank that meets all four tests; grace is for one that met them and slipped | Each test failing alone |
 
 ### Unit D. Funding rules (built beside stage 2, committed in stage 3)
 `bank/liquidity.ts`, `game/policy.ts`, `agents/funding-policy.ts`, `game/lending-room.ts`
@@ -101,7 +101,7 @@ The Balanced style runs funding by rule, so the opening game may change. The thr
 | **Step 1** | Session 1: A · Session 2: B, then F · Session 3: E | Stage 1, once A, B and F are joined |
 | **Step 2** | Session 4: C, with one agent for 3.1 · Session 5: D | Stage 2 (E, C), then stage 3 (D) |
 
-- **Coordinator** (a new session on `de-novo`): joins the work, asks for reviews, runs the timed checks, and alone sets pins, raises the rule and save versions and writes the records.
+- **Coordinator** (the session that wrote this plan; it has built no stage): joins the work, asks for reviews, runs the timed checks, and alone sets pins, raises the rule and save versions and writes the records.
 - **Builders**: a machine and a temporary branch each. They run only the tests of what they touch.
 - **Reviewers**: fresh agents of the coordinator who built none of it. Two for each of stages 1 and 2, one for stage 3. Findings go back in one batch to the builder; two correction rounds at most, then the owner.
 - **Not split further.** 4.1, 4.2 and 4.4 change the same functions, and so do 1.1, 2.1 and 3.9. More agents there would cost more in joining than they save.
@@ -125,16 +125,12 @@ These follow `CLAUDE.md` §8.8 and can be overturned.
 - A response to a support request and a voluntary contribution may stand in the same month, if the parent can pay for both.
 - Findings keep the review's order, but for 3.5, 3.6 and 3.9, which move up because they sit in files stage 1 already changes.
 
-## Questions for the owner
+## The owner's answers
 
-1. **Who may enter the leverage framework's grace period (3.8)?** *Recommended:* a bank must meet all four tests to elect it, and grace is for one that met them and slipped. That is how `10` §4.3 reads. Today a bank that never qualified can elect and be called well capitalized at once. The other course keeps that and only shows the fourth test. It is a hard gate, so it is yours (§2.9), and an existing test changes with it.
-2. **May stage 3 change the standard game?** *Recommended:* yes, under rule 4 above. The other course leaves 2.3 to 2.5 for Phase 12's calibration, with the rules known to overstate what the bank can lend.
-3. **Does Phase 10 wait for all three stages?** *Recommended:* yes. Mergers will build on consents, transfers, saves and consolidated reports.
-4. **May the coordinator start the sessions above, use temporary branches, and open one pull request into `de-novo` for each stage?** The rules of `RUNNING_A_PHASE.md` were approved for Phase 9 alone, and no pull request is opened without your word. *Recommended:* yes, for these three stages only.
-5. **Can you supply the review's evidence kit?** It was described but not attached. It holds the shipped-data replay and the five finance tests that fail. Without it the work goes on, and the tests are rebuilt from the text.
+29 December 2026: "Yes as recommended for 1-4, see attached for 5."
 
-## To start
-
-In a new session on `de-novo`, once the questions are answered:
-
-> Read `docs/spec/PHASE_9_REVIEW_PLAN.md` and `docs/spec/RUNNING_A_PHASE.md`. You are the coordinator. My answers: 1 …, 2 …, 3 …, 4 …, 5 …. Do step 0, then start sessions 1 to 3. Close stage 1 and report before closing stage 2.
+1. **Grace under the leverage framework (3.8).** A bank must meet all four tests to elect the framework. Grace is for one that met them and slipped, as `10` §4.3 reads. The test that expected grace at a first election changes with it.
+2. **Stage 3 may change the standard game**, under rule 4 above.
+3. **Phase 10 waits** for all three stages.
+4. **The coordinator may start the sessions above, use temporary branches, and open one pull request into `de-novo` for each stage.** For these three stages only. The owner merges. Stage 1 is reported before stage 2 is closed.
+5. **The evidence kit was supplied.** It is kept with the builders' papers on the temporary branches, not in the game. Its own guidance is followed: its five finance assertions stay as they are, and no calibration or balancing is done here.
