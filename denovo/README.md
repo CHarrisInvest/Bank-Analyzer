@@ -9308,3 +9308,17 @@ pnpm sim:run --processing-example
 | Worked examples | Two moved, as meant: `--syndications-example` by the 0.25% on top, `--processing-example` by the share. The rest as at 7782041e |
 | After the review's small points | Run [52447939067](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52447939067), tree `4b269a8b`: 11,396 unit tests in 529 files and 413 browser tests, each once; lint, types, web build, both backtests, every calibration, both pins; three more seeds of the panel as in the acceptance's run; the same two worked examples moved, 42 the same there and the insurer's, run on this session's machine, the same too. After it only documents changed |
 | W13, machine idle, three runs each in turn, against 7782041e | Passed. Medians of three: mean month 904 → 910 ms, slowest quarter-end 1,301 → 1,385, forecast 162 → 165 (+1.9%), preview 189 → 191; save 27.3 MB, hash `51a5881f26086403` six times. All six are over the strict 150 ms of a forecast, as at the acceptance (9.36.42), and so is one machine of GitHub, at 152 |
+
+### Stage 36, the fee put off, verification
+
+Phase 9 Stage 36, 29 December 2026: the part of a syndications fee that belongs to the piece the bank keeps (9.36.55). No command is new.
+
+```sh
+pnpm exec vitest run packages/sim/test/led-fee-put-off.test.ts packages/sim/test/led-at-market.test.ts
+```
+
+| Check | Result |
+|---|---|
+| Joined version on GitHub | FINAL-RESULT |
+| Seeds on invented banks | SEEDS-RESULT |
+| Speed | Not timed again: the change runs only where a desk leads a loan, and the standard game, which has none, is the same |

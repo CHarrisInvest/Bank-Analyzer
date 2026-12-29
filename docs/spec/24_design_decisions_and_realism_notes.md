@@ -14390,7 +14390,7 @@ On the owner's word: "Handle 1-3 as recommended. Note 4 as an open item for phas
 
 **Chosen by the coordinator.** The record named two courses each for 156 and 157 and recommended none. The office is not paid for its work, since that moves cash, tax and capital between the companies.
 
-**Left out.** The time of long games with businesses: Phase 12 (items 15, 26, 120, 161). A share of the fee that belongs to the life of the piece kept (9.36.46). The studies' bands and misses (Phase 12).
+**Left out.** The time of long games with businesses: Phase 12 (items 15, 26, 120, 161). A share of the fee that belongs to the life of the piece kept (9.36.46; built since, next entry). The studies' bands and misses (Phase 12).
 
 **Review.** One reviewer who had built none of it, with a model of a led loan of their own over 3,000 random lives: passed, seven small points, all mended.
 
@@ -14404,3 +14404,20 @@ On the owner's word: "Handle 1-3 as recommended. Note 4 as an open item for phas
 | The standard game, strategies, six of the panel's seeds | As in the acceptance, to the last figure printed |
 | W13, against the acceptance | Passed. Medians of three: mean month 904 → 910 ms, slowest quarter-end 1,301 → 1,385, forecast 162 → 165 (+1.9%), preview 189 → 191; save 27.3 MB, hash `51a5881f26086403` six times. All six are over the strict 150 ms of a forecast, as at the acceptance (9.36.42), and so is one machine of GitHub, at 152 |
 | Checks on GitHub | Run [52447939067](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52447939067): 11,396 unit tests in 529 files and 413 browser tests, each once; web build, both backtests, every calibration, both pins |
+
+### 2026-12-29 — Phase 9 Stage 36 — The fee for the piece a desk keeps
+
+On the owner's word: "Spread it, also note the unprofitability of the syndication desk as something to note for phase 12". [Decisions 9.36.55–57](OWNER_DECISIONS.md#phase-9-stage-36--acceptance). [Evidence](../../denovo/README.md#stage-36-the-fee-put-off-verification).
+
+**Built.** Where other banks are paid some of the arrangement fee on a led loan, the bank puts off the same rate on the piece it keeps, never more than it has left of that fee. It joins the product's closing fees not yet earned (Dr 7187, Cr 1480) and is earned with them, from the month after. The desk's row is less it, and the product's interest has it. Where nothing is passed on, nothing changes. `led-fee-put-off.test.ts`. No config figure moved.
+
+**Noted for Phase 12.** A syndications desk loses money, and a larger bank does not help, since the loans borrowers ask for do not grow with the bank (item 163).
+
+**Found, older, left.** A borrower who leaves when asked for collateral does not release the fees waiting on the loan at once (item 164).
+
+| Measure | Result |
+|---|---|
+| Seeds on invented banks, books reckoned apart each month | SEEDS-RESULT |
+| A game with no desk | Both pins of the standard game as before |
+| Review | REVIEW-RESULT |
+| Checks on GitHub | FINAL-RESULT |
