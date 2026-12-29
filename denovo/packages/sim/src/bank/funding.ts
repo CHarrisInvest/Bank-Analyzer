@@ -54,6 +54,14 @@ export function operatingMinimum(catalog: Catalog, bank: PlayerBank, shareOfDepo
   return roundHalfAway(totalDeposits(catalog, bank.ledger.balances) * shareOfDeposits) + (interbank?.earmarked ?? 0) + (ndfi?.pending ?? 0) + (abl?.pending ?? 0) + (warehouse?.pending ?? 0);
 }
 
+/** Calls back `amount` of what the bank has lent to other banks overnight, in the month's course. The funding step pays the month's interest on it, and is told of it (`FundingPlan.calledBack`). */
+export function callFedFunds(catalog: Catalog, bank: PlayerBank, period: number, amount: number): void {
+  if (!(amount > 0)) return;
+  if (amount > bank.borrowings.fedFundsSold) throw new RangeError(`${amount} cents cannot be called back of ${bank.borrowings.fedFundsSold} lent overnight`);
+  post(catalog.chart, bank.ledger, { period, phase: 'securities', source: 'fedFundsSold.returned', lines: [debit(catalog.roles.cash, cents(amount)), credit(catalog.roles.fedFundsSold, cents(amount))] });
+  bank.borrowings.fedFundsSold -= amount;
+}
+
 /** One class bought at one maturity: the simplest rule spare cash is invested by. */
 export interface AutoInvest {
   readonly classIndex: number;
@@ -84,6 +92,8 @@ export interface FundingPlan {
   readonly investmentLimits?: InvestmentLimits | null;
   /** The most the rule invests this month, cents: what brings the portfolio to the size it means it to be. Left out, all that is spare. */
   readonly investMost?: number;
+  /** What was lent overnight as the month opened and has been called back since, for a purchase of securities (`callFedFunds`): it earned interest until then. Left out, nothing was. */
+  readonly calledBack?: number;
 }
 
 /** The waterfall a bank opens with. */
@@ -415,7 +425,7 @@ export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rat
     post(chart, ledger, { period, phase: 'funding', source: lent > sold ? 'fedFundsSold.lent' : 'fedFundsSold.returned', lines: lent > sold ? [debit(roles.fedFundsSold, amount), credit(roles.cash, amount)] : [debit(roles.cash, amount), credit(roles.fedFundsSold, amount)] });
     book.fedFundsSold = lent;
   }
-  const earned = roundHalfAway((sold + lent) * half(fedFundsSoldRate(catalog, rates)));
+  const earned = roundHalfAway((sold + (plan.calledBack ?? 0) + lent) * half(fedFundsSoldRate(catalog, rates)));
   if (earned > 0) post(chart, ledger, { period, phase: 'funding', source: 'fedFundsSold.interestEarned', lines: [debit(roles.cash, cents(earned)), credit(roles.fedFundsSoldInterest, cents(earned))] });
   book.month.fedFundsSoldInterest = earned;
   let invested = 0;

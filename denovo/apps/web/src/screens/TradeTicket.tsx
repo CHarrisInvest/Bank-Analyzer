@@ -117,6 +117,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
   const asked = drawn ? [...orders, drawn] : orders;
   const queue = useAsk((engine) => engine.securityQueue(asked), JSON.stringify(asked), 0).value;
   const free = queue ? Math.max(0, orders.length > 0 ? (queue.fills[orders.length - 1]?.free ?? 0) : queue.free) : null;
+  const overnight = queue ? Math.min(free ?? 0, orders.length > 0 ? (queue.fills[orders.length - 1]?.lentOvernight ?? 0) : queue.lentOvernight) : 0;
   const outcome = drawn && queue ? queue.fills[orders.length] : undefined;
   const nothing = outcome !== undefined && ((ticket.kind === 'sell' && outcome.raised === 0) || (ticket.kind === 'hold' && outcome.moved === 0));
   const canAdd = drawn !== null && !nothing;
@@ -178,7 +179,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
       <Panel title="Cash and securities">
         <Figures className={NOTED}>
           <Figure label="Cash on hand" value={formatMoney(decisions.cash)}>
-            <span>{free !== null && queue ? `${formatMoney(free)} free for purchases${orders.length > 0 ? ' once the orders below are filled, at today’s prices' : ''}: what is over the ${formatMoney(queue.minimumCash)} the bank keeps in cash, with what its securities pay as the month opens` : ''}</span>
+            <span>{free !== null && queue ? `${formatMoney(free)} free for purchases${orders.length > 0 ? ' once the orders below are filled, at today’s prices' : ''}: what is over the ${formatMoney(queue.minimumCash)} the bank keeps in cash, with what its securities pay as the month opens${overnight >= 0.5 ? `. Of it ${formatMoney(overnight)} is lent to other banks overnight, and is called back as a purchase needs it` : ''}` : ''}</span>
           </Figure>
           <Figure label="Securities, at market value" value={formatMoney(view.totals.marketValue)} />
           <Figure label="Available for sale and not pledged" value={formatMoney(view.totals.freeToSell)} />
@@ -298,7 +299,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
           </TableScroll>
         )}
         <p className={table.note}>
-          Orders are filled once, in the order listed, when the month is played, at that month’s prices, each on what the ones before it left: a purchase at par at the yield of the day and as far as there is cash above what the bank keeps, a sale at what the holding is then worth. They are yours to place whoever decides investments, and a rule goes on investing
+          Orders are filled once, in the order listed, when the month is played, at that month’s prices, each on what the ones before it left: a purchase at par at the yield of the day and as far as there is cash above what the bank keeps, money lent overnight included, a sale at what the holding is then worth. They are yours to place whoever decides investments, and a rule goes on investing
           spare cash around them.
         </p>
       </Panel>

@@ -316,7 +316,7 @@
         "Securities",
         "Interest income"
       ],
-      "risks": "An order is filled only as far as the cash above the operating minimum goes when it is reached; the rest is not bought, and the month’s change list says so. To buy with borrowed money, order an advance or certificates in Funding: they come in first. An order that takes all the spare cash leaves the month’s costs to be borrowed."
+      "risks": "An order is filled only as far as the cash above the operating minimum, and then the money lent to other banks overnight, goes when it is reached; the rest is not bought, and the month’s change list says so. To buy with borrowed money, order an advance or certificates in Funding: they come in first. An order that takes all the spare cash leaves the month’s costs to be borrowed."
     },
     "fundingBand": {
       "what": "The share of deposits and capital you want lent out. Above the band, automated pricing pays more for deposits and prices loans dearer; below it, the opposite.",

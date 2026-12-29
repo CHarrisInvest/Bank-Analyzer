@@ -14,6 +14,7 @@ import {
   closePeriod,
   createEngine,
   createPlayerBank,
+  fedFundsSoldRate,
   fillSecurityOrders,
   collateralPosition,
   heldToMaturityOpen,
@@ -358,6 +359,14 @@ describe('buying with the cash there is', () => {
     return game;
   }
 
+  /** Nothing left to chance: a forecast draws no incidents and no findings, which the game may, and a bank of consumer loans makes none one at a time. */
+  function calmEngine(): Engine {
+    const { incidents, compliance } = bankConfig;
+    const calm = { ...incidents, base: { ...incidents.base, noise: 0 }, kinds: Object.fromEntries(Object.entries(incidents.kinds).map(([id, kind]) => [id, { ...kind, annual: 0, ...('largest' in kind ? { largest: 0 } : {}) }])) as unknown as typeof incidents.kinds };
+    const sure = { ...compliance, programs: Object.fromEntries(Object.entries(compliance.programs).map(([id, program]) => [id, { ...program, findingOdds: 0 }])) as typeof compliance.programs };
+    return createEngine({ ...bankConfig, incidents: calm, compliance: sure }, { checkInvariants: true });
+  }
+
   it.each(CHECKS)('raises cash once from four sales of one lot, and buys no more than it has, checks %s', (_name, checkInvariants) => {
     const engine = createEngine(bankConfig, { checkInvariants });
     const game = third(engine);
@@ -457,12 +466,78 @@ describe('buying with the cash there is', () => {
     expect(engine.hash(game)).toBe(before);
   });
 
+  describe('with its spare cash lent overnight', () => {
+    /** The bank in its fifth month, most of its cash lent to other banks and little beside the minimum. */
+    function lender(engine: Engine, over: Partial<NewGameSetup> = {}): GameState {
+      const game = third(engine, over);
+      const patch = { modes: { funding: 'manual', securities: 'manual', rateRisk: 'manual' }, spareCash: 'fedFundsSold', securitiesPolicy: { targetCashShareOfAssets: 0.05 } } as const;
+      expect(engine.submitDecisions(game, patch).issues).toEqual([]);
+      engine.advanceMonth(game);
+      engine.advanceMonth(game);
+      expect(game.bank.borrowings.fedFundsSold).toBeGreaterThan($(12_000_000));
+      return game;
+    }
+
+    it.each(CHECKS)('buys with it and borrows nothing for it, checks %s', (_name, checkInvariants) => {
+      const engine = createEngine(bankConfig, { checkInvariants });
+      const game = lender(engine);
+      const lent = game.bank.borrowings.fedFundsSold;
+      const queue = engine.securityQueue(game, [buy(10_000_000)]);
+      expect(queue.lentOvernight).toBe(lent / 100);
+      expect(game.bank.borrowings.fedFundsSold).toBe(lent);
+      expect(queue.fills[0]).toMatchObject({ bought: 10_000_000, cut: 0 });
+      // The bank's own cash above its minimum went first.
+      expect(queue.fills[0]?.lentOvernight).toBeCloseTo(queue.free - 10_000_000, 1);
+      const turn = play(engine, game, buy(10_000_000));
+      expect(news(turn)).toEqual([['securities.bought.ust_note', $(10_000_000)]]);
+      expect(news(turn, 'funding').map(([control]) => control)).toEqual(['funding.lentOvernightReturned', 'funding.lentOvernightReturned']);
+      expect(turn.changes.filter((change) => change.area === 'funding').map((change) => change.mode)).toEqual(['manual', 'manual']);
+      expect(game.bank.borrowed).toBe(0);
+      expect(game.bank.borrowings.fedFundsSold).toBeGreaterThan(0);
+      opensAndGoesOn(engine, game);
+    });
+
+    it('spends no more than cash and overnight money above the minimum, and holds cash at the minimum until the funding step', () => {
+      const engine = createEngine(bankConfig, { checkInvariants: true });
+      const bank = structuredClone(lender(engine).bank);
+      const book = bank.borrowings;
+      const minimum = $(500_000);
+      const period = bank.ledger.periods.at(-1)?.period as number;
+      const cash = () => bank.ledger.balances[catalog.chart.leafByCode.get(catalog.roles.cash) as number] as number;
+      const all = cash() + book.fedFundsSold;
+      const lent = book.fedFundsSold;
+      begin(bank, period + 1);
+      const came = cash() + book.fedFundsSold - all;
+      const { fills, calledBack, free } = fillSecurityOrders(catalog, bank, period + 1, rates, [buy(48_000_000), buy(1)], minimum);
+      expect(free).toBe(all + came - minimum);
+      expect(fills.map((fill) => fill.bought)).toEqual([free, 0]);
+      expect(cash()).toBe(minimum);
+      expect(book.fedFundsSold).toBe(0);
+      expect(calledBack).toBe(lent);
+    });
+
+    it('earns the month’s interest on what was lent as it opened and what is still lent as it ends', () => {
+      const engine = createEngine(bankConfig, { checkInvariants: true });
+      const game = lender(engine);
+      const opened = game.bank.borrowings.fedFundsSold;
+      play(engine, game, buy(10_000_000));
+      const { fedFundsSold, month } = game.bank.borrowings;
+      expect(fedFundsSold).toBeLessThan(opened - $(7_000_000));
+      expect(month.fedFundsSoldInterest).toBe(Math.round(((opened + fedFundsSold) * fedFundsSoldRate(catalog, game.rates)) / 24));
+    });
+
+    it('is forecast as it is then played', () => {
+      const engine = calmEngine();
+      const game = lender(engine, { businessModel: 'consumer' });
+      expect(engine.submitDecisions(game, { orders: [buy(10_000_000)] }).ok).toBe(true);
+      const seen = engine.forecast(engine.loadForecast(engine.forecastPacket(game)), { months: 1 }).months[0];
+      const played = engine.advanceMonth(game).summary;
+      expect(seen).toMatchObject({ securities: played.securities, cash: played.cash, netIncome: played.netIncome });
+    });
+  });
+
   it('is forecast as it is then played, from a packet and from the game', () => {
-    // Nothing left to chance: a forecast draws no incidents and no findings, which the game may, and a bank of consumer loans makes none one at a time.
-    const { incidents, compliance } = bankConfig;
-    const calm = { ...incidents, base: { ...incidents.base, noise: 0 }, kinds: Object.fromEntries(Object.entries(incidents.kinds).map(([id, kind]) => [id, { ...kind, annual: 0, ...('largest' in kind ? { largest: 0 } : {}) }])) as unknown as typeof incidents.kinds };
-    const sure = { ...compliance, programs: Object.fromEntries(Object.entries(compliance.programs).map(([id, program]) => [id, { ...program, findingOdds: 0 }])) as typeof compliance.programs };
-    const engine = createEngine({ ...bankConfig, incidents: calm, compliance: sure }, { checkInvariants: true });
+    const engine = calmEngine();
     const game = third(engine, { businessModel: 'consumer' });
     expect(engine.submitDecisions(game, { orders: [sell(), sell(), buy(48_000_000)], modes: { rateRisk: 'manual' } }).ok).toBe(true);
     const seen = engine.forecast(engine.loadForecast(engine.forecastPacket(game)), { months: 1 }).months[0];
