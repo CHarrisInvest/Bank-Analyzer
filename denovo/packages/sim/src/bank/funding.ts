@@ -41,12 +41,18 @@ import type { Catalog, SecurityDesignation } from './catalog';
 import { sellCertificates } from './deposit-book';
 import { bulletRule, plannedPurchases, type InvestmentLimits, type InvestRule } from './investing';
 import type { MarketRates } from './market-rates';
-import { totalAssets } from './measures';
+import { totalAssets, totalDeposits } from './measures';
 import { collateralPosition, type CollateralPosition, type SecuredBorrowing } from './pledging';
 import { buySecurities, markSecurities, securitiesCost, sellSecurities } from './securities-book';
 import { brokeredAllowed, certificateDepth, certificateRate } from './wholesale';
 
 const CENTS = 100;
+
+/** The operating minimum, cents: the share of deposits kept in cash, and what is promised to borrowers and not yet paid out. The funding step borrows to restore it, and no securities order is filled out of it. */
+export function operatingMinimum(catalog: Catalog, bank: PlayerBank, shareOfDeposits: number): number {
+  const { interbank, ndfi, abl, warehouse } = bank.loans.grid;
+  return roundHalfAway(totalDeposits(catalog, bank.ledger.balances) * shareOfDeposits) + (interbank?.earmarked ?? 0) + (ndfi?.pending ?? 0) + (abl?.pending ?? 0) + (warehouse?.pending ?? 0);
+}
 
 /** One class bought at one maturity: the simplest rule spare cash is invested by. */
 export interface AutoInvest {

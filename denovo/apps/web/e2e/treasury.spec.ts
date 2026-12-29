@@ -132,8 +132,17 @@ test('runs the treasury by hand: trades securities, borrows, orders the continge
   await expect(guidance.getByRole('heading', { name: 'Selling securities' })).toBeVisible();
   await expect(page.getByText(/At today’s prices the sale fetches about \$/)).toBeVisible();
   await page.getByRole('button', { name: 'Add to orders' }).click();
+  // Once it is queued there is nothing of them left to sell again; taken out of the queue, there is.
+  await expect(page.getByText(/^Nothing of them is left to sell/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add to orders' })).toBeDisabled();
   await orders.getByRole('button', { name: /^Remove the order: Sell all of the treasury notes/ }).click();
+  await expect(page.getByText(/At today’s prices the sale fetches about \$/)).toBeVisible();
   await expect(orders.getByRole('row')).toHaveCount(2);
+  // A purchase beyond the cash there is may be ordered, and the ticket says how far it goes.
+  await page.getByRole('radio', { name: 'Buy', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Amount' }).fill('900');
+  await expect(page.getByText(/^There is cash today for \$.* of it, and no more is bought\./)).toBeVisible();
+  await page.getByRole('textbox', { name: 'Amount' }).fill('');
   await page.getByRole('button', { name: 'Place orders' }).click();
   await applied(page);
 
