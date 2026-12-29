@@ -18,7 +18,7 @@ import { cents } from '../core/money';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
 import { financialPeriod, releaseBenefit, reportingMonth } from '../game/reporting';
 import type { GameState } from '../game/state';
-import { externalPayable, consolidatedClose, parentCatalog } from './books';
+import { consolidatedClose, doubleLeverage, externalPayable, investedBy, parentCatalog } from './books';
 import { emptyFlows, sum, type Close, type Flows } from './history';
 
 export type Scope = 'company' | 'bank' | 'parent' | 'consolidated';
@@ -278,7 +278,7 @@ function withInsurers(catalog: Catalog, state: GameState, last: Close) {
 }
 
 /** LP/SP-style parent schedule. No bank regulatory ratios or bank deposits. */
-function parentSchedule(catalog: Catalog, ledger: Ledger, from: number, to: number) {
+function parentSchedule(catalog: Catalog, ledger: Ledger, from: number, to: number, bank: Catalog, state: GameState) {
   const { chart, roles } = catalog;
   const closing = periodRecord(ledger, to).closing;
   const stock = (code: string) => closing[leafOf(chart, code)] as number;
@@ -294,7 +294,7 @@ function parentSchedule(catalog: Catalog, ledger: Ledger, from: number, to: numb
   const equity = classTotal(catalog, closing, 'equity');
   const result = incomeStatement(chart, ledger, from, to).totals;
   return { from, to, cash: stock(roles.cash), investment, due: stock(groupConfig.dividendDue.code),
-    debt, expensesPayable: -stock(roles.accruedExpenses), equity, doubleLeverage: ratio(investment, equity),
+    debt, expensesPayable: -stock(roles.accruedExpenses), equity, doubleLeverage: doubleLeverage(investedBy(bank, investment, state.entityBooks, to), equity),
     debtToEquity: ratio(debt, equity), separatePretax: result.pretaxIncome - pickup, pickup, oci,
     tax: result.incomeTax, netIncome: result.netIncome };
 }
@@ -401,8 +401,8 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
     balance, income, comprehensiveIncome: income.totals.comprehensiveIncome, equity, measures,
     cashFlow: { opening, netIncome: income.totals.netIncome, operating, investing, financing, closing, detail: flows },
     returns, schedules: schedulesForPeriod,
-    parent: parentOnly ? parentSchedule(catalog, ledger, from, to) : null,
-    parentFiled: parentOnly && calendar.isQuarterEnd(end) ? parentSchedule(catalog, ledger, Math.max(since, to-offset), to) : null,
+    parent: parentOnly ? parentSchedule(catalog, ledger, from, to, bank, state) : null,
+    parentFiled: parentOnly && calendar.isQuarterEnd(end) ? parentSchedule(catalog, ledger, Math.max(since, to-offset), to, bank, state) : null,
     // Filed income runs from January (or the first month of this issuer).
     filed: filing ? schedules(state,catalog, group ? companyLedger(bank, state, fileFrom, to, since) : ledger,
       state.closes.slice(fileFrom, to+1), group, true,combined) : null,
