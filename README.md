@@ -1,6 +1,10 @@
 # Phase 9 archive
 
-The working branches of De Novo Phase 9, put together on 29 December 2026 so that they could be deleted. Never merge this branch: the game is on `phase-9`, and the evidence of each stage on `phase-9-checkpoints`.
+The working branches of De Novo Phase 9, put together on 29 December 2026 so that they could be deleted. The game is on `phase-9`, and the evidence of each stage on `phase-9-checkpoints`.
+
+**Never merge this branch into another, and do not delete it.** It holds notes and no game, so a merge would take the game's files out of the branch it is merged into. The deleted branches' history is kept here alone.
+
+It was first called `claude/brave-dijkstra-uqs52b`.
 
 - **notes/**: the working notes, reviews, pictures and check scripts that stood in each branch's last version, by branch. `notes/after-the-acceptance` has the reviews and hand-offs of the last three repairs and the fee.
 - **History**: the last commit of every branch is a parent of this one, so each of their commits and files is kept.
