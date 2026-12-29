@@ -22,7 +22,8 @@ import {busyBench,desk as titleDesk,route as titleRoute,sells} from '../bin/titl
 
 /**
  * One rule for the bank's common costs (Stage 34, C5; 9.17.9): each company of the group at work weighs the bank's pools by its own people
- * and work, whoever owns it, and the row of its line at the bank carries the share. Worked here pool by pool, beside `allocate`.
+ * and work, whoever owns it, and the row of its line at the bank carries the share. What a processor hosts for other banks is no work of the
+ * bank's and weighs nothing (Stage 36, item 156). Worked here pool by pool, beside `allocate`.
  */
 const {catalog:c}=createEngine(bankConfig,{checkInvariants:false}),METHODS=['revenue','rwa'] as const;
 function need<T>(v:T|null|undefined):T{if(v===undefined||v===null)throw Error('Missing');return v;}
@@ -48,7 +49,7 @@ function byHand(rows:readonly Fact[],method:'revenue'|'rwa'){
  const due=new Map<Fact,number>();let given=0;
  for(const pool of rows){
   const d=pool.driver;if(!d)continue;
-  const count=(f:Fact,company:boolean)=>d==='overhead'?Math.max(0,method==='rwa'?f.rwa:f.interestIncome-f.interestExpense+f.noninterestIncome+f.securitiesGains+f.ftp):d==='platform'&&company?Math.min(1,f.platform):f[d];
+  const count=(f:Fact,company:boolean)=>company&&f.line==='processing'&&(d==='accounts'||d==='transactions')?0:d==='overhead'?Math.max(0,method==='rwa'?f.rwa:f.interestIncome-f.interestExpense+f.noninterestIncome+f.securitiesGains+f.ftp):d==='platform'&&company?Math.min(1,f.platform):f[d];
   const all=bank.reduce((n,f)=>n+count(f,false),0)+at.reduce((n,f)=>n+count(f,true),0);
   if(!all)continue;
   given+=pool.noninterestExpense;

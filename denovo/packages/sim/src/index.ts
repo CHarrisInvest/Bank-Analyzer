@@ -790,6 +790,7 @@ export type { ClientMonth, Handing } from './businesses/client-months';
 export type { DeliveryView } from './businesses/delivery-view';
 export type { AssetFlows, TrustClients, TrustTeam, TrustView } from './businesses/trust-view';
 export type { BrokerageView, DealerView, WealthTeam, WealthView } from './businesses/wealth-view';
+export type { OfficeWork } from './businesses/office-work';
 export type { BreakEvenRow, NoBreakEven } from './businesses/break-even';
 export type { ChangePart, HealthChange, HealthRow, HealthView } from './businesses/business-health';
 export type { PerformanceBooks, PerformanceCut, PerformanceFigures, PerformanceGap, PerformanceKind, PerformanceRequest, PerformanceRow, PerformanceSpan, PerformanceView, ServicesPart } from './businesses/performance';

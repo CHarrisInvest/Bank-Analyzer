@@ -8707,6 +8707,8 @@ ordinary times or a downturn that never ends.
 
 **What the accounts charge.** The bank's row of the line bears the bank's common costs by the people it lends (9.32.27): the two bases "as kept". The other two are what the business would carry if the company's own people and work weighed the bank's pools too, as catalog 27's broker-dealer does (9.17.9).
 *Since Stage 34* that is what the accounts charge (9.34.49), and the two bases "as kept" are gone: 251,837 accounts by revenue and 238,396 by risk weight.
+*Since 29 December 2026* (Stage 36, item 156) what the company hosts for other banks weighs nothing in the bank's pools: 197,853 accounts by revenue, recovered in month 94, and 188,254 by risk weight, in 90. The bank's row bears $128,531.51 and
+$106,889.55 a month over the charge, where it bore $184,256.86 and $162,614.91. The base case is inside the band on every basis; of 54 cases 12 are above it, six on each shared basis at the low price, and 29 are never recovered in ten years. The table and the misses below are Stage 32's.
 They are measured over twelve months of a company that serves the accounts at which the usual price breaks even, with four clients, two steps and seven people, nobody converting and nobody idle, by a rule fixed beforehand.
 **The first figures of the last two bases counted some shared costs twice**, some $25,000 a month, and all set a year at work beside the charge of the opening month. The full review found both. One charge, of the twelve months measured, $30,428.45, now stands on all five bases, so that the first column moved too.
 Over that charge the bank's row bears $26,450.21 a month by revenue and $23,382.76 by risk weight as kept, and both rows $184,337.10 and $162,651.34 if the company weighed.

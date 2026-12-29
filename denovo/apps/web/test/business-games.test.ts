@@ -53,6 +53,7 @@ describe('the games the browser tests open with businesses in them', () => {
     ['brokers', ['brokerDealer effective', 'networking effective']],
     ['licensed', ['agency suspended']],
     ['lenders', ['mortgage effective', 'servicing effective', 'sba effective']],
+    ['office', ['mortgageOffice effective']],
     ['lendingToFunds', ['communityDesk effective']],
     ['development', ['communityDesk effective']],
     ['insured', ['insurer effective', 'title effective', 'agency effective']],

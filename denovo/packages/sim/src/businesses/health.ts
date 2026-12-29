@@ -5,6 +5,7 @@ import { annualized, ratio } from '../accounting/period';
 import { marginOf } from './data-services-economics';
 import { statements, entityStatements, type ReportRequest } from '../corporate/reporting';
 import { networkView } from '../game/network';
+import { officeWork } from './office-work';
 import { allocate, revenue, split, unpack, type Method } from './profit';
 import { vintageBalances } from './transfer';
 
@@ -286,6 +287,8 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
   }).sort((a, b) => (b[sort] ?? -Infinity) - (a[sort] ?? -Infinity));
   const current = to === s.meta.monthIndex - 1;
   const peers = s.valuation.reports.findLast((r) => r.published <= to);
+  // The work of a holding company's mortgage office is the bank's: these books show it, or are the office's own, which do not.
+  const offices = scope === 'parent' ? [] : officeWork(s, from, to).filter((one) => entity === undefined || one.entity === entity);
   return structuredClone({
     from,
     to,
@@ -366,6 +369,7 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
       return [{id:d.id,owner,closes:d.history.filter(h=>h.month>=from&&h.month<=to),
         cohorts:current?d.cohorts.map(x=>({...x,product:c.loans[x.product]?.id})):null}];
     }),
+    ...(offices.length > 0 ? { offices } : {}),
     mortgageProduction:
       scope === 'parent' || (entity !== undefined && entity !== 1)
         ? []

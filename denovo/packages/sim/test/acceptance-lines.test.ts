@@ -149,7 +149,7 @@ function enter(s: GameState, line: string): number {
 
 /** Lines that earn within fourteen months of their opening on the orders below. The others earn on orders of their own, in tests of their own (`docs/spec/phase_9_acceptance.md`). */
 const EARNS: readonly string[] = [
-  'agentCards', 'ownCards', 'merchant', 'merchantSub', 'merchantCompany', 'mortgage', 'servicingOffice', 'correspondent_banking', 'trust', 'networking', 'privateBanking', 'ria', 'advisory', 'brokerDealer',
+  'agentCards', 'ownCards', 'merchant', 'merchantSub', 'merchantCompany', 'mortgage', 'mortgageOffice', 'servicingOffice', 'correspondent_banking', 'trust', 'networking', 'privateBanking', 'ria', 'advisory', 'brokerDealer',
   'protection', 'localAgency', 'limitedAgency', 'agency', 'muniDealer', 'investmentBank', 'insurer', 'communityDesk', 'cdc', 'cdcCompany', 'settlement', 'title',
 ];
 /** What has customers by then, and so something a price may be asked for. */
@@ -166,17 +166,17 @@ function ask(s: GameState, line: string, id: number) {
       return b.sign(s, { community: { ...at, policy: { ...by, total: 20 * M, each: 2.5 * M, spread: 0, loans: true, deposits: true } } });
     case 'servicingOffice':
       return b.sign(s, { servicing: { ...at, policy: { retain: false, limit: 6.4 * M, utilization: 1 }, contract: 2 * M } });
-    case 'mortgage': case 'settlement': case 'title':
+    case 'mortgage': case 'mortgageOffice': case 'settlement': case 'title':
       return b.sign(s, { modes: { mortgageSales: 'manual' }, loanSales: { mortgageShare: { res_1st_fixed30: 1 } } });
     default:
   }
 }
-/** Income of the last month in the line's own row: fees, or interest. */
+/** Income of the last month in the line's own row, or of a mortgage office's work in the bank's: fees, or interest. */
 function earned(s: GameState, id: number): number {
   const month = engine.performance(s, { cut: 'line', span: 'month', books: 'company' });
   if (month.why !== null) throw Error(month.why);
-  const figures = month.rows.find((one) => one.business === id)?.figures;
-  return Math.max(figures?.fees ?? 0, figures?.interestIncome ?? 0);
+  const figures = month.rows.find((one) => one.business === id)?.figures, office = month.offices.find((one) => one.id === id);
+  return Math.max(figures?.fees ?? 0, figures?.interestIncome ?? 0, office?.fees ?? 0, office?.interest ?? 0);
 }
 
 /** The bank with this line at work, for the services that are part of it. */
@@ -376,8 +376,9 @@ describe('Phase 9 acceptance: every business, from its proposal to its end', () 
     const host = p.addonOf ? need(s.businesses.cases.find((one) => one.terms.line === (p.addonOf === 'custody' ? 'trust' : p.addonOf))).id : at;
     const row = need(accounts.rows.find((one) => one.business === host));
     expect(row.figures.direct).toBeGreaterThan(0);
-    // The licensed mortgage office finds borrowers for the bank, which makes and sells the loans (9.6.2): what the office earns and costs once set up is in the bank's row of mortgage banking.
-    if (id === 'mortgageOffice') expect(need(accounts.rows.find((one) => one.key === 'mortgage')).figures.direct).toBeGreaterThan(0);
+    // The licensed mortgage office finds borrowers for the bank, which makes and sells the loans (9.6.2): what its work earns and costs is in the bank's row of mortgage banking, and is told as the office's own beside it. It is the only such line.
+    const bank = accounts.rows.find((one) => one.key === 'mortgage')?.figures;
+    expect(accounts.offices.map((one) => [one.id, one.line, one.fees, one.interest, one.direct])).toEqual(id === 'mortgageOffice' ? [[at, id, bank?.fees, bank?.interestIncome, bank?.direct]] : []);
     expect(row.months.some((month) => month.pretax !== 0)).toBe(true);
     const health = engine.businessHealth(s, 'trailing');
     if (health.why !== null) throw Error(health.why);

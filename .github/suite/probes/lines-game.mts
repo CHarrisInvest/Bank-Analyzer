@@ -1,6 +1,5 @@
-/** Item 155: a planned game of Stage 36's acceptance played again, order for order, with every loan the desk leads told as it is made, and every loan it might have led and did not.
- *  The books are reckoned apart each month (own-books.ts).
- *  synd-game.mts TREE GAME(1-6) [months] [seed]  — run from packages/sim. Prints PLAY and BAD lines; ends with a code other than 0 after a BAD. */
+/** Stage 36, A3: one of the six games of games-plan.md, on the supplied data. Everything as shipped; every order signed as a player signs it.
+ *  lines-game.mts TREE GAME(1-6) [months] [seed]  — run from packages/sim. Prints PLAY and BAD lines; ends with a code other than 0 after a BAD. */
 import {existsSync,readFileSync} from 'node:fs';import {resolve} from 'node:path';
 const T=resolve(process.argv[2]!),R=T+'/packages/sim/',game=Number(process.argv[3]??1);
 type S=any;const load=(p:string):Promise<any>=>import(T+'/packages/'+p);
@@ -28,7 +27,6 @@ function assets(){
 const data=assets(),engine=createEngine(bankConfig,{checkInvariants:true,assets:data}),c=engine.catalog;
 const {counties}=data.markets.geo,tam=data.markets.depositTam.table.columns.tamDeposits,mine=counties.map((_:S,k:number)=>k).filter((k:number)=>String(counties[k].fips).startsWith(plan.fips)),home=mine.reduce((a:number,k:number)=>Math.abs(tam[k]-plan.near)<Math.abs(tam[a]-plan.near)?k:a);
 const s:S=engine.newGame({seed,bankName:'Acceptance Bank',homeState:plan.state,homeCounty:home,countyName:counties[home].name,countyDeposits:tam[home],commonStock:money.fromDollars(plan.capital*1e5),surplus:money.fromDollars(plan.capital*9e5),preOpeningCosts:money.fromDollars(1.5e6)});
-const {ownBooks}=await import(R+'bin/own-books.ts'),mineOwn=ownBooks(engine,bankConfig,s);
 const count:Record<string,number>={},n=(k:string)=>{count[k]=(count[k]??0)+1;},why:Record<string,number>={};
 const give=(o:S,k:string,loud=false)=>{let r;try{r=engine.submitDecisions(s,o);}catch(e:any){BAD('month '+s.meta.monthIndex+': '+k+' threw as it was signed: '+String(e.message).slice(0,200));return false;}
  n((r.ok?'ok ':'no ')+k);if(!r.ok){const w=k+': '+(r.issues?.[0]?.reason??JSON.stringify(r.issues)).slice(0,140);why[w]=(why[w]??0)+1;}return r.ok;};
@@ -164,23 +162,11 @@ function year(){
  }
  made.year=0;
 }
-const seen={over:0,led:0,alone:0,asked:0,placed:0,fee:0,passed:0,aloneCents:0,lost:0};
-/** What came to the desk this month: led, or made by the bank alone though over what the desk would keep. */
-function ledger(){
- const d=s.entityBooks?.syndications?.[0],h=d?.history.at(-1),m=s.meta.monthIndex-1;if(!h||h.month!==m)return;
- const keep=Math.min(h.house,h.legal,Math.floor(h.legal*h.policy.hold)),ids=c.config.syndications.products,rights=s.industry?.matched?.rights??[];
- for(const l of h.led){const t=rights.find((y:S)=>y.loan.primary?.loan===l.loan)?.loan,f=s.bank.loans.material.loans.find((y:S)=>y.id===l.loan),parts=t?t.shares.slice(1):[],short=parts.reduce((a:number,y:S)=>a+y.face-y.cost,0),fee=Math.round(l.placed*h.policy.fee);
-  seen.over++;seen.led++;seen.asked+=l.asked;seen.placed+=l.placed;seen.fee+=fee;seen.passed+=short;
-  SAY(`month ${m}: led ${c.loans[f?.product]?.id}, asked ${usd(l.asked)}, kept ${usd(l.retained)}, placed ${usd(l.placed)} with ${parts.length} banks, rate ${(100*(t?.listing.lot.coupon??0)).toFixed(3)}%, fee ${usd(fee)}, of it to the banks ${usd(short)}`);}
- if(h.reason||!keep)return;
- for(const f of s.bank.loans.material.loans)if(f.made===m&&f.agent===undefined&&!f.lead&&ids.includes(c.loans[f.product].id)&&f.lent+f.participated>keep){seen.over++;seen.alone++;seen.aloneCents+=f.lent+f.participated;SAY(`month ${m}: not led ${c.loans[f.product].id}, asked ${usd(f.lent+f.participated)}, over the ${usd(keep)} it would keep, made alone for ${usd(f.lent)}; slots ${h.slots}, room ${usd(h.room)}, stress ${h.stress.toFixed(2)}`);}
- seen.lost+=s.bank.loans.material.month.overLimit;
-}
 let ids=0;const t0=Date.now(),stopped:Record<number,string>={};
 try{for(let m=0;m<months&&s.status==='active';m++){
  orders();
  const twin=m%12===11?engine.load(engine.save(s)):null,before=s.bank.loans.material.nextId;
- engine.advanceMonth(s);look();for(const x of mineOwn.close(s))BAD(x);ledger();
+ engine.advanceMonth(s);look();
  made.year=(made.year??0)+s.bank.loans.material.nextId-before;ids+=s.bank.loans.material.nextId-before;
  if(twin){engine.advanceMonth(twin);if(engine.hash(twin)!==engine.hash(s))BAD(`month ${m}: a save goes on differently`);if(engine.hash(engine.load(engine.save(s)))!==engine.hash(s))BAD(`month ${m}: a save opens as another game`);}
  // What was signed and did not settle for the month's news is signed again; the reason is told at the end.
@@ -193,7 +179,6 @@ try{for(let m=0;m<months&&s.status==='active';m++){
 }}catch(e:any){BAD('month '+s.meta.monthIndex+': '+String(e.stack).slice(0,900));}
 if(s.meta.monthIndex<months&&!bad)SAY(`ended in month ${s.meta.monthIndex}: ${s.status} ${JSON.stringify(s.failure)}`);
 for(const x of LINES){const o=own[x.line];SAY(`TOTAL ${x.line}: ${o?`result on own costs over the game ${usd(o.run)}, running total last under nothing at the June of month ${o.under}`:'nothing'}, ${x.id===undefined?'not launched':kase(x.id).status}`);}
-SAY(`REQUESTS over what the desk keeps ${seen.over}: led ${seen.led} (asked ${usd(seen.asked)}, placed ${usd(seen.placed)}, fees ${usd(seen.fee)}, of them to the banks ${usd(seen.passed)}), made alone ${seen.alone} (${usd(seen.aloneCents)}); turned away for a limit while it could lead ${usd(seen.lost)}`);
 SAY(`loans made one by one over the game ${ids}; orders ${JSON.stringify(count)}`);
 for(const [w,k] of Object.entries(why).sort((a,b)=>b[1]-a[1]).slice(0,25))SAY(`refused ${k} times: ${w}`);
 console.log(`PLAY game ${game} seed ${seed}: ${s.meta.monthIndex} of ${months} months, ${s.status}, ${bad} bad, ${Math.round((Date.now()-t0)/1000)} s`);process.exit(bad?1:0);

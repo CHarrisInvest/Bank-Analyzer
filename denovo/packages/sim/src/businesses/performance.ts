@@ -10,6 +10,7 @@ import { openPeriod } from '../accounting/ledger';
 import { endedIn, openingPaid } from './companies';
 import type { Method } from './profit';
 import { contribution, profitability, UntiedError, type ProfitRequest } from './health';
+import type { OfficeWork } from './office-work';
 
 export type PerformanceCut = NonNullable<ProfitRequest['dimension']>;
 export type PerformanceSpan = NonNullable<ProfitRequest['span']>;
@@ -103,6 +104,8 @@ export interface PerformanceView {
   readonly methods: readonly Method[];
   readonly targets: readonly number[];
   readonly services: readonly ServicesPart[];
+  /** What the work of a holding company's mortgage office brought, which the bank's row of mortgage banking has in it. It is told beside the rows and is in no total of its own. */
+  readonly offices: readonly OfficeWork[];
   /** Whole banks alone: no other bank publishes what a line earns. */
   readonly peer: { readonly through: number; readonly published: number; readonly count: number; readonly medianRoa: number | null } | null;
   /** The company's own return on assets beside it; null for one company's books, whose statements give none. */
@@ -179,7 +182,9 @@ export function performanceWith(parts: EngineParts, s: GameState, { cut, span, b
   const brief = ({ month, revenue, pretax, net }: { month: number; revenue: number; pretax: number; net: number }) => ({ month, revenue, pretax, net });
   const rows = health.map((row): PerformanceRow => {
     const { name, monthly } = row, there = monthly.filter(something);
-    return { key: name, ...about(name), figures: slim(row), either: { revenue: row.byRevenue, rwa: row.byRwa }, seen: there.length, first: there[0]?.month ?? null, months: monthly.map(brief) };
+    // A row with an office's work in it is no one business's of its own line.
+    const holds = cut === 'line' && (report.offices ?? []).some((one) => one.row === name);
+    return { key: name, ...about(name), ...(holds ? { business: null, rank: null } : {}), figures: slim(row), either: { revenue: row.byRevenue, rwa: row.byRwa }, seen: there.length, first: there[0]?.month ?? null, months: monthly.map(brief) };
   }).filter((row) => row.seen > 0 || row.kind === 'business' || row.kind === 'company');
   const last = (kind: PerformanceKind) => (kind === 'eliminated' ? 3 : kind === 'unassigned' ? 2 : kind === 'shared' ? 1 : 0);
   rows.sort((a, b) => last(a.kind) - last(b.kind));
@@ -202,6 +207,7 @@ export function performanceWith(parts: EngineParts, s: GameState, { cut, span, b
     methods: [...new Set(series.map((h) => h.method))],
     targets: [...new Set(s.management.history.slice(from, to + 1).map((h) => h.target))],
     services,
+    offices: report.offices ?? [],
     peer: peer ? { through: peer.through, published: peer.published, count: peer.count, medianRoa: peer.medianRoa } : null,
     roa: 'measures' in statement ? statement.measures.returnOnAssets : null,
     unavailable: report.unavailable,

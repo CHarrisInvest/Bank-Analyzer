@@ -384,6 +384,16 @@ export const BUSINESS_GAMES = {
     b.play(s, 16);
     return { engine: b.engine, game: s };
   },
+  /** A bank whose holding company has a mortgage office at work: it finds the borrowers, and the bank makes the loans and sells them. */
+  office: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening(), [id = 0] = b.authorize(s, { id: 'mortgageOffice', terms: need(b.engine.launchProposal(s, 'mortgageOffice', 'build')).terms, capital: 0 });
+    b.form(s, id);
+    b.open(s, id);
+    b.sign(s, { modes: { mortgageSales: 'manual' }, loanSales: { mortgageShare: { res_1st_fixed30: 1 } } });
+    b.play(s, 9);
+    return { engine: b.engine, game: s };
+  },
   /** A bank with the three desks that lend against collateral at work: funds and finance companies, businesses, and mortgage companies. */
   collateral: (assets) => {
     const b = companyBench(bankConfig, true, assets);

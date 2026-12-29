@@ -43,6 +43,8 @@ export interface HealthView {
   /** The months it is set against, as many as are told; null where the books do not reach back so far. */
   readonly before: { readonly from: number; readonly to: number } | null;
   readonly rows: readonly HealthRow[];
+  /** As Performance has it. */
+  readonly offices: PerformanceView['offices'];
   readonly totals: { readonly pretax: number; readonly net: number; readonly change: HealthChange | null };
   /** The way of sharing overhead in force, the one signed for the month to be played, and those the months told and set against were closed under. */
   readonly method: Method;
@@ -113,7 +115,7 @@ export function businessHealth(parts: EngineParts, s: GameState, span: Performan
     return { ...row, change: earlier ? changeOf(sumsOf(was), sumsOf(monthsOf(now, row.key))) : null, seenBefore: was.filter(something).length };
   });
   return {
-    why: null, companies, from, to, before: earlier ? { from: from - count, to: from - 1 } : null, rows,
+    why: null, companies, from, to, before: earlier ? { from: from - count, to: from - 1 } : null, rows, offices: view.offices,
     totals: { pretax: view.totals.pretax, net: view.totals.net, change: earlier ? together(rows.flatMap((row) => row.change ?? [])) : null },
     method: s.management.method, signed: s.management.pending?.method ?? null,
     methods: [...new Set(s.management.history.slice(earlier ? from - count : from, to + 1).map((one) => one.method))],

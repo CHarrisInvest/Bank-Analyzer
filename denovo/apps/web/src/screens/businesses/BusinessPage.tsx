@@ -20,6 +20,7 @@ import { DeskPolicy } from './DeskPolicy';
 import { Stops } from './LineDetail';
 import { Opening, Renewal } from './Opening';
 import { BusinessOrders } from './Orders';
+import { officeOwnText } from './performance-words';
 import { idleText, outcomeTexts, standsOf } from './restart-words';
 import { useArrival } from './use-chosen';
 import { activePath, answersOf, catalogLink, dollars, lineName, nextOf, ownerOf, pageLink, peopleText, lastReason, owedBy, shutBy, stageOf, waitsOf, type Business, type BusinessesView } from './words';
@@ -119,18 +120,22 @@ function LastMonth({ view, business, now }: Props) {
       <div className={table.stack}>
         {recent ? (
           <Await answer={report}>
-            {({ health }) => {
-              const row = health.find((entry) => entry.name === line);
+            {({ health, offices }) => {
+              // The work of a holding company's mortgage office is told where it stands: in the bank's row, unless another business has a part of that.
+              const office = offices?.find((one) => one.id === business.id), row = health.find((entry) => entry.name === (office?.others.length === 0 ? office.row : line));
               return row ? (
-                <Figures label="Result of the month">
-                  <Figure label="Revenue" value={dollars(row.revenue)} />
-                  <Figure label="Its own costs" value={dollars(row.direct)} />
-                  {row.provision !== 0 ? <Figure label="Set aside for credit losses" value={dollars(row.provision)} /> : null}
-                  <Figure label="Its share of the bank’s common costs" value={dollars(row.allocated + row.overhead)} />
-                  <Figure label="Before tax" value={dollars(row.pretax)} />
-                  <Figure label="After tax" value={dollars(row.net)} />
-                  <Figure label="People" value={peopleText(close.people)} />
-                </Figures>
+                <>
+                  <Figures label="Result of the month">
+                    <Figure label="Revenue" value={dollars(row.revenue)} />
+                    <Figure label="Its own costs" value={dollars(row.direct)} />
+                    {row.provision !== 0 ? <Figure label="Set aside for credit losses" value={dollars(row.provision)} /> : null}
+                    <Figure label="Its share of the bank’s common costs" value={dollars(row.allocated + row.overhead)} />
+                    <Figure label="Before tax" value={dollars(row.pretax)} />
+                    <Figure label="After tax" value={dollars(row.net)} />
+                    <Figure label="People" value={peopleText(close.people)} />
+                  </Figures>
+                  {office ? <p>{officeOwnText(office)}</p> : null}
+                </>
               ) : (
                 <p className={table.muted}>Nothing was earned or spent on it.</p>
               );

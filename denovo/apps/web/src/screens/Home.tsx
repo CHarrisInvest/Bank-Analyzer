@@ -9,7 +9,7 @@ import { monthName, monthsText } from '../labels';
 import { useGame } from '../state/game';
 import { useAsk } from '../state/use-ask';
 import { useView } from '../state/use-view';
-import { rowsOf } from './businesses/ActiveBusinesses';
+import { rowsOf, withinTexts } from './businesses/ActiveBusinesses';
 import business from './businesses/Businesses.module.css';
 import { pageLink, type BusinessesView } from './businesses/words';
 import { TableScroll } from '../components/TableScroll';
@@ -167,7 +167,7 @@ export function YourBusinesses({ view, results, now }: { readonly view: Business
         </table>
       </TableScroll>
       <p className={table.note}>
-        After tax, with each line’s share of the bank’s common costs. <a href="#/play/businesses/active">{homeUi.businesses.all}</a>
+        After tax, with each line’s share of the bank’s common costs.{withinTexts(rows)} <a href="#/play/businesses/active">{homeUi.businesses.all}</a>
       </p>
     </Panel>
   );

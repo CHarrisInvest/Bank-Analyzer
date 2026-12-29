@@ -11,7 +11,8 @@ import { TableScroll } from '../../components/TableScroll';
 import { Whole } from '../../components/Whole';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
-import { booksName, countText, exact, figureLines, gapText, kindText, methodText, missingText, periodText, pointsText, priceText, returnText, rowNames, seenText, unavailableText } from './performance-words';
+import { Kept } from './Kept';
+import { booksName, countText, exact, figureLines, gapText, kindText, methodText, missingText, officeOwnText, officesIn, officeTexts, periodText, pointsText, priceText, returnText, rowNames, seenText, unavailableText } from './performance-words';
 import { center, show } from './use-chosen';
 import { lineName, pageLink } from './words';
 
@@ -88,6 +89,11 @@ export function PartDetail({ row, view, now, onBack }: { readonly row: Named | n
       {row ? (
         <div className={table.noteBlock}>
           <p>{[`${kindText(row, view.cut)}.`, seen, about].filter(Boolean).join(' ')}</p>
+          {officeTexts(row, view).map((says) => (
+            <p key={says}>
+              <Kept text={says} />
+            </p>
+          ))}
           {business !== null && row.line !== null ? (
             <p>
               <a className={styles.link} href={pageLink(business)}>
@@ -95,6 +101,13 @@ export function PartDetail({ row, view, now, onBack }: { readonly row: Named | n
               </a>
             </p>
           ) : null}
+          {officesIn(row, view).map((one) => (
+            <p key={one.id}>
+              <a className={styles.link} href={pageLink(one.id)}>
+                {`Go to ${lineName(one.line)}`}
+              </a>
+            </p>
+          ))}
         </div>
       ) : null}
       <div className={table.noteBlock}>
@@ -254,6 +267,7 @@ function Parts({ view, now, books, period, arranged, onArrange }: { readonly vie
               'Choose a row with a click or Enter to see how each of its figures is reckoned. Returns on capital are at the right end of the table. Columns shows more of them: revenue by type, balances, volumes and prices.',
               ...(['shared', 'unassigned', 'eliminated'] as const).map((kind) => (has(kind) ? noteOf(kind, view.cut) : null)),
               alone ? null : methodText(view.methods), alone ? null : words.notes.taxed,
+              ...new Set(view.offices.map(officeOwnText)),
             ].filter((says) => says !== null).map((says) => (
               <li key={says}>{says}</li>
             ))}
