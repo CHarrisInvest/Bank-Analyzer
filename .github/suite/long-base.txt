@@ -56,3 +56,7 @@ strict1	lscpu | grep Model; pnpm sim:run --months 120 --budgets --strict
 strict2	lscpu | grep Model; pnpm sim:run --months 120 --budgets --strict
 strict3	lscpu | grep Model; pnpm sim:run --months 120 --budgets --strict
 accept	bash ../.github/suite/accept.sh
+synd-game-2	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/synd-game.mts" "$D" 2
+synd-seeds-24	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/synd-seeds.mts" "$D" 24 60 120
+synd-seeds-61	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/synd-seeds.mts" "$D" 61 97 120
+synd-seeds-98	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/synd-seeds.mts" "$D" 98 134 120

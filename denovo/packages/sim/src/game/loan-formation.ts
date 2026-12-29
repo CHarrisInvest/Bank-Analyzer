@@ -128,7 +128,7 @@ export function loanFormation(c: Catalog, model: IndustryModel, opening: Industr
         if (!plan || !lead || file.agent !== lead.desk || plan.legal !== legal || plan.house !== house)
           return reject('Desk');
         const result = subscribeLoan(c, model, opening, runs, {
-          mode: 'game', month, rates, market, book, room: remaining, ...(lock.failed && { failed: lock.failed }),
+          mode: 'game', month, rates, market, book, room: remaining, fee: plan.policy.fee, ...(lock.failed && { failed: lock.failed }),
           desk: { id: lead.desk, month: plan.month, expires: plan.expires, reason, legal, house,
             hold: lead.hold, slots: lead.slots, room: lead.room },
           loan: { ...file, asked, ...atIssue(c, closing, conditions, product, file.tier) },

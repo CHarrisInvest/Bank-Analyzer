@@ -41,6 +41,8 @@ export interface SyndicationMonth {
   readonly led: number;
   readonly placed: number;
   readonly fee: number;
+  /** Paid out of the fee to banks that found their parts worth less than face. */
+  readonly passed: number;
   readonly partner: number;
   readonly servicing: number;
   readonly remitted: number;
@@ -153,7 +155,7 @@ export function syndicationsDetail(c: Catalog, s: GameState, b: BusinessCase): S
     rule, funds: over ? null : loanFunds(c, s), closed,
     termsClosed: closed ?? (d.exit !== undefined ? 'It is winding down: it leads no new loans, and has no terms left to set.' : null) ?? syndicationBar(c, s, d, { id: d.id, month, policy: d.policy }), ruleClosed: closed ?? syndicationBar(c, s, d, { id: d.id, month, rule: rule.own }),
     months: d.history.slice(-KEPT_MONTHS).map((h): SyndicationMonth => ({
-      month: h.month, led: h.opened.length, placed: h.placed, fee: h.fee, partner: h.partner, servicing: h.skim, remitted: h.remitted, lost: h.loss, people: h.payroll, running: h.cost - h.payroll, count: h.book.credits.length, held: h.stock, kept: h.retained,
+      month: h.month, led: h.opened.length, placed: h.placed, fee: h.fee, passed: h.passed ?? 0, partner: h.partner, servicing: h.skim, remitted: h.remitted, lost: h.loss, people: h.payroll, running: h.cost - h.payroll, count: h.book.credits.length, held: h.stock, kept: h.retained,
     })),
   };
 }

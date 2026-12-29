@@ -115,10 +115,10 @@ describe('AI authority on open and funded books', () => {
     if (!result.funded) throw Error(JSON.stringify(result.refusals));
     expect(batch).toEqual(saved);
     const row = need(result.settlement.journal.find(x => x.bank === 1));
-    // $600 primary accrues $3.00 less $0.06 servicing. Gross
+    // $600 primary accrues $3.00, the servicing fee on top of it. Gross
     // spending includes the secondary's premium or discount.
     expect(row.spent).toBe(5e6 * price + 60000);
-    expect(row.cash).toBe(294 - row.spent);
+    expect(row.cash).toBe(300 - row.spent);
     expect(state.matched?.positions[books.length + ci]?.basis).toBe(part ? 250000 : -250000);
     const snapshot = structuredClone(state);
     const projected = [0, 1].map(b => tick.funding(state, b));
@@ -196,7 +196,7 @@ describe('AI authority on open and funded books', () => {
     const before = structuredClone(original);
     const attempt = (failures: FundingRefusal[]) => {
       const funded = subscribeLoan(catalog, model, original, runs, {
-        ...lock.attempt(), failed: new Set(failures.map(f => f.bank)),
+        ...lock.attempt(), failed: new Set(failures.map(f => f.bank)), fee: 0.005,
         desk: { month: 0, id: 1, slots: 4, room: 6e9, legal: 1e9, house: 1e9, hold: 0.5, expires: 12, reason: '' },
         book: { nextId: 7 }, loan: { id: 7, borrower: 'Ash', asked: 1e9, made: 0, product, tier: 2, health: 0,
           coupon: 0.12, remaining: 60, monthlyLoss: 0 },
@@ -279,8 +279,8 @@ describe('AI authority on open and funded books', () => {
     b.state.enforcement[1] = 1;
     const paid = fundLoanTrades(model, b.state, b.tick, { ...b.order, receipts: [receipt] }, room);
     if (!paid.funded) throw Error('Existing service was refused');
-    // $300 principal paid plus $4.50 interest less $0.09 servicing.
-    expect(paid.settlement.journal[0]).toMatchObject({ bank: 1, spent: 0, interest: 441, cash: 30441 });
+    // $300 principal paid plus $4.50 interest. The $0.09 for servicing is the borrower's.
+    expect(paid.settlement.journal[0]).toMatchObject({ bank: 1, spent: 0, interest: 450, cash: 30450 });
     expect(trace).toHaveLength(model.count);
     b.tick.close(b.state);
     expect(trace).toHaveLength(2 * model.count);

@@ -194,7 +194,7 @@ export function settlePlayerSales(c: Catalog, s: State, locked: Lock, reserved: 
         sale.primary.fee === roundHalfAway(sale.sold * agentFee) && fills.size === d.match.fills.length &&
         fills.size === loan.shares.length - 1 && loan.shares.slice(1).every(s => {
           const f = fills.get(s.owner);
-          return f && f.price === 1 && f.principal === s.face && f.consideration === s.cost;
+          return f && f.price === s.price && f.principal === s.face && f.consideration === s.cost;
         }));
       continue;
     }

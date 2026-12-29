@@ -138,7 +138,7 @@ describe('the lines over a result come to it, each with its sign', () => {
     ['leases', leaseRows([numbered(month('leases', 'leases'))]), 'interest resale commission people running losses', 'leaseResult'],
     ['issues', poolRows([numbered(month('issues', 'pools'))]), 'gain kept marks fees borrowed issue people desk', 'poolResult'],
     ['swaps', swapRows([numbered(month('swaps', 'swaps'))]), 'fees partner execution moves people running', 'result'],
-    ['syndications', syndicationRows([numbered(month('syndications', 'syndications'))]), 'fees partner servicing people running', 'result'],
+    ['syndications', syndicationRows([numbered(month('syndications', 'syndications'))]), 'fees passed partner servicing people running', 'result'],
     ['dealers', figureRows([{ ...banker, result: banker.fees + banker.trading - banker.office - banker.work }], 1), 'fees trading office work', 'result'],
   ])('%s', (_, rows, over, result) => {
     const at = (id: string) => dollars(need(rows.find((row) => row.id === id)).last);

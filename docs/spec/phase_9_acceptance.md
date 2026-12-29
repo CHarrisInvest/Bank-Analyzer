@@ -2,7 +2,7 @@
 
 ## Outcome
 
-Business Lines is built as 9.P1 asks, and the checks below pass on Linux, with the exceptions named here. **The final strict chain failed on one step, the time of a forecast,** and the owner is asked about it. No figure of config was tuned, and no budget, pin or test was loosened. One fault of the engine was found and mended ([B-1](#faults-of-the-engine)); no save version was raised.
+Business Lines is built as 9.P1 asks, and the checks below pass on Linux, with the exceptions named here. **The final strict chain failed on one step, the time of a forecast,** and the owner accepted that as a listed exception (9.36.42). No figure of config was tuned, and no budget, pin or test was loosened. One fault of the engine was found and mended ([B-1](#faults-of-the-engine)); no save version was raised.
 
 Three things are not met:
 
@@ -10,10 +10,7 @@ Three things are not met:
 2. **The strict forecast budget is not held.** The final chain, on one machine of GitHub, measured 163 ms where 150 is allowed, and ended there. This session's machine took 165 to 210 in seven runs. Four other machines met the budget, with 116 to 146. The code sits near its budget and passes or fails by the machine and the moment. [Speed](#speed).
 3. **Nothing here was seen on Windows Edge or on the owner's laptop.** [What only those machines can show](#c5-what-only-the-owners-machines-can-show).
 
-**Open, for the owner** (9.36.42). The miss in the chain is a new question. The answer below was given when three machines of GitHub had met the budget, and covers where the chain runs, not a miss in it. Either:
-
-- accept the miss as a listed exception and commit, the forecast's speed going to the laptop check of Phase 12. *Recommended:* this stage made nothing slower, every result is the same, and no budget is changed;
-- or hold the stage until the forecast is made faster by a redesign.
+**The owner accepted the miss** (9.36.42), 29 December 2026: "Handle as recommended (option 1)". It is a listed exception. The forecast's speed goes to the laptop check of Phase 12, and the budget stays at 150 ms.
 
 **The owner's answer to three earlier questions**, 28 December 2026: "Handle questions as recommended". It covers these three and nothing else. Each is a row of the [decision register](OWNER_DECISIONS.md#phase-9-stage-36--acceptance):
 
@@ -71,7 +68,7 @@ On the first joined version 11,313 unit tests in 522 files and 409 browser tests
 | C4 · Structure and Home with debts | Seven openings of three groups | Under half a second at the median. Item 146 closed |
 | D1–D3 · six strategies and diagnostics | All commands exit 0; 60 years tie to the cent | Held but for the misses of [22 §5](#against-22-5) |
 | E1–E3 · the industry panel | One whole run, 7,200 months, reckoned again from its rows | All held gates met. Consolidation cannot be judged before Phase 10 |
-| S1 · strict budgets | The ten-year game, 15 samples a figure | **Not held.** 163 ms in the final chain, where 150 are allowed, and 165 to 210 on this session's machine; 116 to 146 on four others. The other four figures are within their budgets everywhere. Open: 9.36.42 |
+| S1 · strict budgets | The ten-year game, 15 samples a figure | **Not held.** 163 ms in the final chain, where 150 are allowed, and 165 to 210 on this session's machine; 116 to 146 on four others. The other four figures are within their budgets everywhere. Accepted by the owner as a listed exception (9.36.42) |
 | S2 · W13 | Three pairs, turn about, the first part's commit against the joined version | Passed. Medians of three runs each in turn on this idle machine, 28 December, 21:47 UTC: mean month 968 → 936 ms, slowest quarter-end 1,404 → 1,338, forecast 169.4 → 171.7 (+1.3%), preview 198.7 → 197.1. Hash `51a5881f26086403` and 27.3 MB in all six. All six runs end 1 on the strict 150 ms alone, before as after |
 | S3 · the bank with nine lines | [Item 120](STATUS.md#open-items) and B-2; the long games of B4 | Over the budget of a month. For the owner |
 
@@ -603,7 +600,7 @@ Under $100M, outside the gate, efficiency is over 5 points off in years 16 to 20
 | The session machine of the first part, same commit | 665 | 959 | 122 | 141 | 27.3 | 0 |
 | **GitHub, Xeon Platinum 8573C, the final chain** | 889 | 1,231 | **163, over** | 193 | 27.3 | 1 |
 
-The hash after 120 months is `51a5881f26086403` on all six. The chain's fifteen forecasts took 152 to 199 ms, none of them under 150. Later the same day the forecast took 179 to 185 ms here by a harness, and 165 to 173 in the six runs of W13. **The budget is missed on two machines of six and was not changed.** This stage made nothing slower: by W13 the forecast moved by 1.3%, within what one machine varies. The code sits near its budget, and whether it passes depends on the machine and the moment. The chain was not run again to get another machine. What becomes of the miss is the owner's to say (9.36.42).
+The hash after 120 months is `51a5881f26086403` on all six. The chain's fifteen forecasts took 152 to 199 ms, none of them under 150. Later the same day the forecast took 179 to 185 ms here by a harness, and 165 to 173 in the six runs of W13. **The budget is missed on two machines of six and was not changed.** This stage made nothing slower: by W13 the forecast moved by 1.3%, within what one machine varies. The code sits near its budget, and whether it passes depends on the machine and the moment. The chain was not run again to get another machine. The owner accepted the miss as a listed exception (9.36.42).
 
 **A faster engine was tried and not taken** (9.36.32). Seventeen files, every result the same to the last bit. On an idle machine three rounds turn about gave forecast medians of 184.8, 179.1 and 185.4 ms before and 191.0, 181.9 and 169.7 with it: no gain beyond the noise. The time is spread over some 1,500 functions, the largest of them 5%, and 150 ms is not in reach on this machine by such changes.
 
@@ -614,7 +611,7 @@ The hash after 120 months is `51a5881f26086403` on all six. The chain's fifteen 
 | What | Whose | Why it is safe to carry | How it closes |
 |---|---|---|---|
 | Break-even curves outside their bands (A2) | Accepted by the owner as an exception, 9.36.25; figures Phase 12 | Advice locks nothing (12 §1); each study tells the player before a launch | Each line's figures and band kept or changed in Phase 12 |
-| **Strict forecast over 150 ms**, in the final chain (163) and on this session's machine (165 to 210) | **The owner, open: 9.36.42** | Only time: every result is the same, and the stage made nothing slower. Four other machines meet it; no budget moved | The owner's word: a listed exception, with the speed measured on the laptop in Phase 12, or a faster forecast by a redesign first |
+| **Strict forecast over 150 ms**, in the final chain (163) and on this session's machine (165 to 210) | **Accepted by the owner, 9.36.42.** Phase 12, with the laptop check | Only time: every result is the same, and the stage made nothing slower. Four other machines meet it; no budget moved | A strict chain that passes on the reference laptop |
 | Windows Edge images, 462 (356 new); the laptop | Phase 12, on the owner's machines (9.36.26, 8.15.11) | Every screen was measured or looked at on Linux; no figure hangs on it | Images taken and compared on Edge, the laptop's checks recorded |
 | Syndications desk places nothing (155) | The owner, else Phase 12 | No cent is wrong; the line costs what its page shows | One of three ways out |
 | Processor's common costs (156); mortgage office's result (157) | The owner, else Phase 12 | Management accounts alone; rows still add up | The owner's word, or a change to the rule |

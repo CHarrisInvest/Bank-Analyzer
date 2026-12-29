@@ -209,7 +209,7 @@ describe('known borrower principal', () => {
     const next = (more: number) => {
       const material = { loans: [...loans, advance(5, 1 + more)] };
       const attempt = need(lockLoanMandates(c, model, s, runs, { ...input, month: 5, prior, material })).attempt();
-      return subscribeLoan(c, model, s, runs, { ...attempt, book: { nextId: 6 },
+      return subscribeLoan(c, model, s, runs, { ...attempt, fee: 0.005, book: { nextId: 6 },
         desk: { ...desk, month: 5, legal: 100000, house: 100000 },
         loan: { id: 6, made: 5, borrower: 'Mill', asked: 100000, product: term, tier: 2,
           health: 0, coupon: 0.15, remaining: 60, monthlyLoss: 0 } });

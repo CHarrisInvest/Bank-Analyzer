@@ -157,7 +157,7 @@ export function retainedPrimaries(c: Catalog, bank: PlayerBank, month: number, r
     const loan = sale.loans[0];
     check(loan && sale.loans.length === 1 && loan.id === sale.ticket + ':part' &&
       !loan.placements && loan.listing.month === month && loan.remaining === loan.listing.lot.remaining &&
-      sale.sold === sale.primary.credit.placed && sale.cash === sale.sold && sale.gain === 0 &&
+      sale.sold === sale.primary.credit.placed && sale.cash <= sale.sold && sale.sold - sale.cash <= sale.primary.fee && sale.gain === sale.cash - sale.sold &&
       sale.retained === sale.primary.credit.retained && !issued.has(sale.ticket) &&
       sale.accrued.length === loan.shares.length && loan.shares.every((s, i) =>
         s.original === s.owner && s.owner === sale.accrued[i]?.owner));

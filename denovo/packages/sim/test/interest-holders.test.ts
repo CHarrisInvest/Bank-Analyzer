@@ -181,8 +181,8 @@ describe('in the game', () => {
     expect(event.interest).toBeCloseTo((file().balance * rate * 3) / 12, 2);
     expect(s.bank.loans.curedInterest[p]).toBe(Math.round(need(event.interest)));
     const held = need(x.led(s).find((r) => r.loan.primary?.loan === id)).loan.balance - file().balance, row = need(h.rows.find((r) => r.loan === id));
-    // Three months missed and half of this one, on what they hold; the agent's fee on the same.
-    expect(Math.abs(row.interest - (held * rate * 3.5) / 12)).toBeLessThanOrEqual(1);
+    // Three months missed and half of this one, on what they hold; the agent's fee on the same, which the borrower pays on top.
+    expect(Math.abs(row.interest - (held * (rate + fee) * 3.5) / 12)).toBeLessThanOrEqual(1);
     expect(Math.abs(row.skim - (held * fee * 3.5) / 12)).toBeLessThanOrEqual(1);
     // What it paid is what it owed as the month opened, or the month's record is refused.
     engine.load(engine.save(s));

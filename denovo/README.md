@@ -7291,6 +7291,18 @@ either way, and what is placed never counts against it.
 
 ### Servicing, payoff and default
 
+Since 29 December 2026 (STATUS item 155) the borrower pays the servicing
+fee on top of the loan's rate, so what is collected and what is remitted
+are higher by it than in the tables below, which are Stage 26's. In month 16
+the example now prints $77,582.16 of interest and fee where it last printed
+$74,743.86, and $380,469.15 remitted for $377,630.85. The fee, the principal, the losses
+and the desk's income did not move. With real banks a part of a loan made
+under the market's rate is worth less than its face. What is missing is paid
+to that bank out of the arrangement fee (`syndications.passed`, Dr 7187,
+Cr 1120), never beyond the fee on its part, and the bank does not lead the
+loan where that is too little. The invented panel of this example takes
+every part at face.
+
 Each month's journal is `collected` (Dr 1120, Cr 2377), `remitted`
 (Dr 2377, Cr 1120) and `servicing` (Dr 2377, Cr 7160). What the
 participants hold is floor(placed × piece kept ÷ kept at closing),
@@ -7449,7 +7461,8 @@ from `src/businesses/syndication-economics.ts`. All 2,916 cases
 agree (486 a hold and basis: three banks, three credits, three fees,
 three paces, three seat counts, calm and strained). The worksheet is
 the same model by the same author: it checks the arithmetic, not the
-assumptions.
+assumptions. One of them is that other banks find every part worth its
+face, as they do of a loan at the day's market rate (STATUS items 9 and 155).
 
 One credit by hand, the $1B bank ($120M capital, $18M legal limit,
 $9M hold) and a $25M credit at 50 bp: $16M placed, fee $80,000.
@@ -9263,7 +9276,7 @@ The volume, credit and profitability experiments and the four history profiles r
 | The same on GitHub, run [52362594624](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52362594624) | Exit 0 three times. Forecast 146, 141 and 116 ms; preview 172, 168 and 132; mean month 879, 905 and 662; slowest quarter-end 1,254, 1,229 and 918 (Xeon Platinum 8370C, EPYC 7763, Xeon 6975P-C) |
 | W13, machine idle, three runs each in turn, against the first part | Passed. Medians of three runs each in turn on this idle machine, 28 December, 21:47 UTC: mean month 968 → 936 ms, slowest quarter-end 1,404 → 1,338, forecast 169.4 → 171.7 (+1.3%), preview 198.7 → 197.1. Hash `51a5881f26086403` and 27.3 MB in all six. All six runs end 1 on the strict 150 ms alone, before as after |
 | Looked at | 302 of the 462 pictures of the visual tests, both tours on the supplied data (116 pictures each) in whole or in part, 114 whole pages. Windows Edge is the owner's |
-| Final strict chain, `pnpm verify --acceptance`, whole on one machine of GitHub | **Failed**, exit 1 after 89.3 minutes. Run [52392527989](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52392527989), tree `00e22c98`, Xeon Platinum 8573C, four CPUs. 11 of the 12 steps it reached passed: lint, types, 11,355 unit tests in 525 files, each exactly once, both backtests, industry, stress, credit, runs, failures, operations. The twelfth, the ten-year game: mean month 889 ms, slowest quarter-end 1,231, **forecast 163 where 150 are allowed** (samples 152 to 199), preview 193, save 27.3 MB, hash `51a5881f26086403`, the profit of month 36 held. It was not run again. Open with the owner: [9.36.42](../docs/spec/OWNER_DECISIONS.md#phase-9-stage-36--acceptance) |
+| Final strict chain, `pnpm verify --acceptance`, whole on one machine of GitHub | **Failed**, exit 1 after 89.3 minutes. Run [52392527989](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52392527989), tree `00e22c98`, Xeon Platinum 8573C, four CPUs. 11 of the 12 steps it reached passed: lint, types, 11,355 unit tests in 525 files, each exactly once, both backtests, industry, stress, credit, runs, failures, operations. The twelfth, the ten-year game: mean month 889 ms, slowest quarter-end 1,231, **forecast 163 where 150 are allowed** (samples 152 to 199), preview 193, save 27.3 MB, hash `51a5881f26086403`, the profit of month 36 held. It was not run again. Accepted by the owner as a listed exception: [9.36.42](../docs/spec/OWNER_DECISIONS.md#phase-9-stage-36--acceptance) |
 | `--planning --profitability --span trailing --checkpoints` after it | Exit 0 |
 | Every unit test and the 45 examples on the same tree | Run [52392543739](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52392543739): passed |
 | Web build and browser tests, which the chain did not reach | Passed on the same code, run [52408944667](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52408944667): the build, and 412 of 412 browser tests, each once |

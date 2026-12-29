@@ -289,10 +289,11 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
               // Prior pending volume already went through the officers.
               // It supplies neither new staff capacity nor new money.
               const start = product * catalog.tiers;
-              let made = lent;
+              let made = 0;
               for (let t = 0; t < catalog.tiers; t++) made += Number(closing.volume[start + t]);
               const staffed = Math.floor(Number(work.ownClosed[product]) * (common / current));
-              if (made > staffed + Math.max(0, Number(bank.loans.material.pending[product]))) return false;
+              // Like any loan (formLoans), the piece kept may be made ahead of its closings once half of it has closed.
+              if (staffed + Number(bank.loans.material.pending[product]) - made < lent / 2) return false;
               if (!chosen.growthGate || state.settings.takenOver.loans[product]) return true;
               const trial = { ...closing, volume: closing.volume.slice() };
               trial.volume[row] = Number(trial.volume[row]) + lent;

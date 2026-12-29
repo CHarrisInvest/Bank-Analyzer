@@ -197,6 +197,9 @@ export function ownBooks(engine: Engine, config: BankConfig, from: GameState): O
     // What is paid on to those who hold parts of a led credit is all that is taken out of their money: none of it stays behind as a fee.
     const passed = (...of: string[]) => sum(of, (code) => cost('syndications.remitted', code));
     if (passed('2377') + passed(...CASH)) wrong(`${passed('2377')} of the participants’ money passed on, ${-passed(...CASH)} of it paid`);
+    // What the banks paid under face for the parts they took this month is what the agent paid them out of its fee.
+    const under = sum(s.industry?.matched?.rights ?? [], ({ loan }) => (loan.primary && loan.listing.month === period ? sum(loan.shares, (x) => x.face - x.cost) : 0));
+    if (cost('syndications.passed', '7187') !== under) wrong(`${cost('syndications.passed', '7187')} of the fee paid on, and ${under} paid under face`);
     credits(s, wrong);
   }
 

@@ -72,7 +72,7 @@ function issue({ s, industry }: Books) {
     const borrower = 'Office ' + id, led = id <= 2;
     if (led) {
       const sub = subscribeLoan(c, model, industry, runs, { month: first, rates, market: saleMarket(c, 0, 0),
-        mode: 'game', desk: limits, book: material, room,
+        mode: 'game', fee: 0.005, desk: limits, book: material, room,
         loan: { id, made: first, borrower, asked: 100000, product, tier: 2, health: 0,
           coupon: 0.15, remaining: 60, monthlyLoss: 0 } });
       if (!sub.funded) throw Error(sub.reason);

@@ -65,25 +65,26 @@ function note(scale: number, id = 7) {
 describe('one material servicing pass through later sales', () => {
   it('changes the stock at delivery, accrues next month, and keeps the skim through miss and cure', () => {
     const before = issued(), sale = sell(before.loan);
-    expect(before.desk.row).toMatchObject({ interest: 600, outstanding: 60000 });
+    expect(before.desk.row).toMatchObject({ interest: 613, outstanding: 60000 });
     expect(sale).toMatchObject({ cash: 10100, gain: 100, outstanding: 70000,
       credit: { placed: 60000, retained: 40000, balance: 30000 } });
     expect(sale.holding).toEqual([20000, 40000, 4000, 6000]);
     expect(held(sale.credit, 30000)).toEqual(sale.holding);
     expect(others(sale.credit, 30000)).toBe(70000);
     const month = step(sale.loan, 30000, true);
-    expect(month.desk).toMatchObject({ fee: 0, accrual: 700, row: { skim: 15, holding: sale.holding } });
-    expect(sum(month.desk.row.remitted)).toBe(685);
+    expect(month.desk).toMatchObject({ fee: 0, accrual: 713, row: { skim: 15, holding: sale.holding } });
+    // On the first 60,000 the agent's 13 comes on top of 600. On the 10,000 sold later its 2 comes out of 100.
+    expect(sum(month.desk.row.remitted)).toBe(698);
     expect(month.rows.map(r => r.accretion)).toEqual([0, 0, 0, 50, -75]);
     expect(month.rows[0]).toMatchObject({ interest: 300, fee: 15, cash: 15 });
     const miss = step(month.loan, 30000, false);
-    expect(miss.desk.row).toMatchObject({ interest: 350, skim: 7 });
+    expect(miss.desk.row).toMatchObject({ interest: 356, skim: 7 });
     expect(miss.rows.map(r => r.basis)).toEqual([0, 0, 0, -150, 225]);
     const cure = step(miss.loan, 30000, true, [
       { loan: 7, kind: 'cured', before: 30000, amount: 0, months: 2, interest: 600 },
     ]);
-    expect(cure.desk).toMatchObject({ fee: 0, catchUp: 1400, accrual: 350, row: { skim: 36 } });
-    expect(sum(cure.desk.row.remitted)).toBe(1714);
+    expect(cure.desk).toMatchObject({ fee: 0, catchUp: 1425, accrual: 356, row: { skim: 36 } });
+    expect(sum(cure.desk.row.remitted)).toBe(1745);
     expect(cure.rows.map(r => r.basis)).toEqual([0, 0, 0, -75, 112]);
     expect(cure.rows[0]).toMatchObject({ cash: 636, interest: 750 });
   });
@@ -95,8 +96,8 @@ describe('one material servicing pass through later sales', () => {
     expect(result.movements.map(m => m.removed)).toEqual([[3000, 2000, 4000, 400, 600], [9000, 6000, 12000, 1200, 1800]]);
     // Accelerate a third of the residual basis, then one quarter of the rest.
     expect(result.rows.map(x => x.accretion)).toEqual([0, 0, 0, 100, -150]);
-    expect(result.desk.row).toMatchObject({ interest: 560, skim: 12, outstanding: 42000, principal: 28000 });
-    expect(sum(result.desk.row.remitted)).toBe(28548);
+    expect(result.desk.row).toMatchObject({ interest: 570, skim: 12, outstanding: 42000, principal: 28000 });
+    expect(sum(result.desk.row.remitted)).toBe(28558);
     const end = receipt(result.loan, 0, false);
     const runoff = { ...end.runoff, before: 0, afterScheduled: 0, after: 0 };
     const matured = serviceRetainedParts(c, result.loan, { ...end, begin: end.close, runoff });
@@ -105,7 +106,7 @@ describe('one material servicing pass through later sales', () => {
     expect(matured.rows.map(x => x.accretion)).toEqual([0, 0, 0, 100, -150]);
     const left = serviceRetainedParts(c, result.loan, { ...end, runoff: { ...runoff, exited: true } });
     expect(left.movements[0]?.kind).toBe('prepaid');
-    expect(left.desk.row.interest).toBe(210);
+    expect(left.desk.row.interest).toBe(214);
     expect(left.closed && matured.closed).toBe(true);
   });
 

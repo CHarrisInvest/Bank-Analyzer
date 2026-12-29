@@ -185,8 +185,8 @@ describe('dated retained sales through the common 11a journal', () => {
     const one = first.settle(first.deliver(1, undefined, 123));
     expect(one.issued).toEqual([]);
     expect(one.serviced).toHaveLength(2);
-    // Each 60,000 earns 625 less 13. Delivery earns no new agent fee.
-    expect(one.journal).toMatchObject([{ bank: 0, cash: 1224, interest: 1224, fees: 0 },
+    // Each 60,000 earns 625, and the agent 13 on top. Delivery earns no new agent fee.
+    expect(one.journal).toMatchObject([{ bank: 0, cash: 1250, interest: 1250, fees: 0 },
       { bank: 1, spent: 3800, cash: -3800, interest: 0 }, { bank: 2, spent: 6300, cash: -6300, interest: 0 }]);
     expect(one.serviced[0]).toMatchObject({ desk: { fee: 0, row: { skim: 13, outstanding: 60000 } },
       loan: { primary: { balance: 40000 } } });
@@ -251,7 +251,7 @@ describe('dated retained sales through the common 11a journal', () => {
     expect(() => fund({ ...plan, cash: 5250, creRoom: 4999 })).toThrow('Invalid industry loan authority');
     const funded = fund({ ...plan, cash: 5250 });
     if (!funded.funded) throw Error(JSON.stringify(funded.refusals));
-    expect(funded.settlement.journal[0]).toMatchObject({ spent: 5250, cash: 1224 - 5250 });
+    expect(funded.settlement.journal[0]).toMatchObject({ spent: 5250, cash: 1250 - 5250 });
     expect(f.position(0)).toMatchObject({ face: 125000, basis: 250 });
     tick.close(state);
     expect(industryFailures(model, state)).toEqual([]);

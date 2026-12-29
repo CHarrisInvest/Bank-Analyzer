@@ -147,7 +147,7 @@ function fixture(scenario: Scenario) {
             const failed = fresh ? new Set([instId(1), instId(2)]) :
               fault === 'duplicate' ? new Set<LoanListing['lot']['owner']>() : attempt.failed;
             const result = subscribeLoan(catalog, model, attempt.opening, runs, {
-              ...bids.mandates.attempt(), room: bids.remaining, failed,
+              ...bids.mandates.attempt(), room: bids.remaining, failed, fee: 0.005,
               desk: { id: 1, month: 0, slots: 4, room: 6e9, legal: 5e8, house: 5e8, hold: 0.5, expires: 12, reason: '' },
               book: { nextId: 7 }, loan: { id: 7, borrower: 'Ash', asked: 5e8, made: 0, product, tier: 2, health: 0,
                 coupon: 0.12, remaining: 60, monthlyLoss: 0 },
@@ -191,7 +191,7 @@ function fixture(scenario: Scenario) {
             if (fault === 'corrupt') deliveries.push(...deliveries);
             const settlement = attempt.fund(ctx, { month: fault === 'stale' ? 1 : ctx.month, catalog, deliveries, receipts: [], claims });
             if (settlement.issued.length) {
-              expect(settlement.journal.map(r => [r.bank, r.spent, r.cash])).toEqual([[3, 250000000, -248776042]]);
+              expect(settlement.journal.map(r => [r.bank, r.spent, r.cash])).toEqual([[3, 250000000, -248750000]]);
               expect(settlement.issued[0]?.primary?.fee).toBe(1250000);
             }
             attempt.close(ctx);

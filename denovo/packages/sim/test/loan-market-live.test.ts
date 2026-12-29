@@ -63,8 +63,9 @@ function launch(seed: string, panel: 'thin' | 'county' | 'national', unobserved?
     const stock = Number(BigInt(placed) * BigInt(balance) / BigInt(retained));
     const principal = issued ? 0 : placed - stock;
     const rate = issued ? row.rate : need(h.tape.primary?.service[0]).begin.reading.rate;
-    const gross = Math.round(placed * rate / 24);
+    // The banks have the loan's rate whole. The agent's quarter point is the borrower's to pay on top.
     const skim = Math.round(placed * 0.0025 / 24);
+    const gross = Math.round(placed * rate / 24) + skim;
     expect(h).toMatchObject({ retained: balance, stock, principal, interest: gross, skim,
       collected: principal + gross, remitted: principal + gross - skim, fee: issued ? Math.round(placed * 0.005) : 0 });
     expect(loan.primary).toMatchObject({ balance, paying, loan: piece(s).id });
@@ -267,7 +268,7 @@ function unobservedMonth(config: BankConfig, funded: boolean, seed = setup.seed)
     expect(loan.balance).toBe(balance + stock);
     expect(h.tape.primary?.service).toHaveLength(issued ? 0 : 1);
     if (issued) {
-      const interest = Math.round(placed * row.rate / 24), skim = Math.round(placed * 0.0025 / 24);
+      const skim = Math.round(placed * 0.0025 / 24), interest = Math.round(placed * row.rate / 24) + skim;
       expect(h).toMatchObject({ principal: 0, interest, skim, remitted: interest - skim });
     } else {
       expect(h.principal).toBe(placed - stock);
@@ -354,7 +355,7 @@ describe('unobserved subscription and next close', () => {
     expect(last(restored)).toEqual(h);
     const principal = issue.stock - h.stock;
     const rate = need(h.tape.primary?.service[0]).begin.reading.rate;
-    const interest = Math.round(issue.stock * rate / 24), skim = Math.round(issue.stock * 0.0025 / 24);
+    const skim = Math.round(issue.stock * 0.0025 / 24), interest = Math.round(issue.stock * rate / 24) + skim;
     expect(principal).toBeGreaterThan(0);
     expect(h).toMatchObject({ month: 9, interest, skim, principal, collected: principal + interest,
       remitted: principal + interest - skim });

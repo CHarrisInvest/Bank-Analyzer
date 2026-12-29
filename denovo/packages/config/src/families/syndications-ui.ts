@@ -26,7 +26,7 @@ export const syndicationsUiSchema = versioned(1, {
   outside: keyed(sentence, 'Grade', 'Diligence', 'Amount', 'Concentration', 'Offer'),
   /** Why an order in the loan market came to what it did. */
   results: z.strictObject({ buy: keyed(sentence, 'filled', 'declined', 'overLimit', 'unfunded', 'outbid', 'none', 'withdrawn'), sell: keyed(sentence, 'filled', 'noBuyer', 'partlySold', 'withdrawn', 'notListed') }),
-  figures: keyed(named, 'kept', 'held', 'placed', 'fees', 'partner', 'servicing', 'remitted', 'lost', 'people', 'running', 'result'),
+  figures: keyed(named, 'kept', 'held', 'placed', 'fees', 'passed', 'partner', 'servicing', 'remitted', 'lost', 'people', 'running', 'result'),
 });
 export type SyndicationsUi = z.infer<typeof syndicationsUiSchema>;
 export const syndicationsUiFrom = (config: BankConfig, source: unknown = raw): SyndicationsUi => fillWords('ui/families/syndications.json', parseConfig('ui/families/syndications.json', syndicationsUiSchema, source), config);

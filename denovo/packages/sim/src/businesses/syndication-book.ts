@@ -302,7 +302,7 @@ export interface Serviced {
   readonly noted: number;
   readonly recovered: number;
   readonly claims: number;
-  /** The agent's servicing fee, kept out of the interest collected. */
+  /** The agent's servicing fee, collected with the interest and kept: on top of the loan's rate, but out of it on a part sold after the loan was made. */
   readonly skim: number;
   /** What they hold at the close, and by part what each was sent and holds. */
   readonly outstanding: number;
@@ -326,8 +326,9 @@ export interface Collections {
  * between them, and after the last, whatever else the piece fell by was repaid by the borrower.
  * Interest is on the average of what the participants held at the open and the close of a month
  * the loan paid through, at the rate known at the open; a loan that catches up pays what it
- * missed instead. The agent keeps `servicingFee` a year of the same base, never more than the
- * interest. Returns what to collect, keep and remit, and the credit as it now stands.
+ * missed instead. The borrower pays the agent `servicingFee` a year of the same base on top, so
+ * the participants have the loan's rate whole. Returns what to collect, keep and remit, and the
+ * credit as it now stands.
  *
  * A workout that writes part of the credit off and expects some of it back (an A/B note) is
  * shared as everything else is: of what comes off the participants' parts, their share of what
@@ -371,8 +372,9 @@ export function service(credit: Credit, events: readonly AgentEvent[], close: { 
       // The borrower paid the bank all its piece had missed: the parts are paid the same on every dollar they hold.
       const theirs = holding.reduce((a, b) => a + b, 0);
       const paid = round(theirs * ((e.interest ?? 0) / e.before));
-      interest += paid;
-      skim += Math.min(paid, round(((theirs * (e.months ?? 0)) / 12) * servicingFee));
+      const fee = round(((theirs * (e.months ?? 0)) / 12) * servicingFee);
+      interest += paid + fee;
+      skim += fee;
       caughtUp = true;
     } else move(e.before - e.amount, e.kind === 'charged' ? 'loss' : e.kind === 'forgiven' ? 'forgiven' : e.kind === 'sold' ? 'proceeds' : 'inKind', e.kind === 'sold');
     if (e.kind === 'forgiven') {
@@ -394,9 +396,9 @@ export function service(credit: Credit, events: readonly AgentEvent[], close: { 
   const through = credit.paying && !caughtUp && !eased && !sums.loss && !sums.inKind && !sums.proceeds && (close.paying || close.balance === 0);
   if (through) {
     const base = (open + outstanding) / 24;
-    const paid = round(base * credit.rate);
-    interest += paid;
-    skim += Math.min(paid, round(base * servicingFee));
+    const fee = round(base * servicingFee);
+    interest += round(base * credit.rate) + fee;
+    skim += fee;
   }
   // Interest net of the agent's fee, and what was collected on amounts written off, go to the parts in the proportion they closed at.
   shared(credit, interest - skim).forEach((x, j) => (byPart[j] = (byPart[j] as number) + x));
