@@ -68,18 +68,18 @@ export const unmeasured: string = words.standing.unmeasured;
 export interface ReviewRow { readonly key: string; readonly id: number; readonly line: string; readonly what: string; readonly filed: number | null; readonly due: number; readonly cost: number; readonly pending: boolean; readonly says: string; readonly refused: boolean }
 const RECENT = 12;
 /** The reviews of the bank's businesses: those that wait for an answer, the next first, then those answered in the last year, the latest first. */
-export function reviewRows(cases: readonly Pick<Business, 'id' | 'status' | 'terms' | 'filed' | 'reviews' | 'relicensing'>[], now: MonthRef): ReviewRow[] {
+export function reviewRows(cases: readonly Pick<Business, 'id' | 'status' | 'terms' | 'filed' | 'reviews' | 'relicensing' | 'filingCosts'>[], now: MonthRef): ReviewRow[] {
   const say = words.reviews, rows: ReviewRow[] = [];
   for (const one of cases) {
     const { id, terms: { line } } = one, over = ['refused', 'cancelled', 'expired'].includes(one.status);
-    const row = (key: string, what: string, filed: number | null, { due, cost, granted }: { readonly due: number; readonly cost: number; readonly granted: boolean | null }, purchase: boolean) => {
+    const row = (key: string, what: string, filed: number | null, { due, granted }: { readonly due: number; readonly granted: boolean | null }, cents: number | undefined, purchase: boolean) => {
       const pending = granted === null && !over, answered = granted !== null;
       if (!pending && due < now.period - RECENT) return;
       const text = pending ? say.pending : !answered ? say.ended : granted ? (purchase ? say.purchase : say.granted) : say.refused;
-      rows.push({ key, id, line, what, filed, due, cost, pending, says: put(text, { month: monthNameAt(now, due) }), refused: granted === false });
+      rows.push({ key, id, line, what, filed, due, cost: (cents ?? 0) / 100, pending, says: put(text, { month: monthNameAt(now, due) }), refused: granted === false });
     };
-    for (const review of one.reviews) row(`${String(id)}.${review.kind}`, reviewName(line, review.kind), one.filed, review, isPurchase(one as Business));
-    one.relicensing?.forEach((again, k) => { row(`${String(id)}.again${String(k)}`, say.renewal, again.filed, again, false); });
+    one.reviews.forEach((review, k) => { row(`${String(id)}.${review.kind}`, reviewName(line, review.kind), one.filed, review, one.filingCosts.reviews[k], isPurchase(one as Business)); });
+    one.relicensing?.forEach((again, k) => { row(`${String(id)}.again${String(k)}`, say.renewal, again.filed, again, one.filingCosts.relicensing[k], false); });
   }
   return rows.sort((a, b) => (a.pending === b.pending ? (a.pending ? a.due - b.due : b.due - a.due) : a.pending ? -1 : 1));
 }

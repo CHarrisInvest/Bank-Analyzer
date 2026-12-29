@@ -7,7 +7,7 @@
 import type { AuthorityProfile, BusinessTerms } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { totalAssets } from '../bank/measures';
-import { businessOdds } from '../game/applications';
+import { businessOdds, filingCents } from '../game/applications';
 import { restrictionsOf } from '../game/enforcement';
 import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
@@ -24,7 +24,7 @@ export interface CatalogReview {
   readonly kind: ReturnType<typeof schedule>['filings'][number]['kind'];
   /** Months from the filing to the answer. */
   readonly months: number;
-  /** Cents. */
+  /** Cents, at the prices of the month it would be filed in. */
   readonly cost: number;
 }
 export interface CatalogWay {
@@ -71,11 +71,11 @@ export interface LineCatalog {
 function wayOn(c: Catalog, s: GameState, p: AuthorityProfile, terms: BusinessTerms, bars: readonly string[]): CatalogWay {
   const { route } = terms, month = s.meta.monthIndex;
   const extended = restrictionsOf(c, s, month).action === 'informal' || !!s.organization.parent?.review?.order;
-  const { filings, earliest } = schedule(c, p, terms, month, extended), answered = Math.max(month, ...filings.map((x) => x.due));
+  const { filings, earliest } = schedule(c, p, terms, month, extended), answered = Math.max(month, ...filings.map((x) => x.due)), paid = filingCents(c, filings.map((x) => x.cost), month);
   return {
     mode: route.mode, proposal: route.mode === 'buy', open: !bars.length, bars, setup: exposure(route), share: route.mode === 'partner' ? route.bankShare : 1,
     team: 'producers' in route ? route.producers : 0, capital: leastCapital(c, terms),
-    reviews: filings.map((x) => ({ kind: x.kind, months: x.due - month, cost: Math.round(x.cost * 100) })),
+    reviews: filings.map((x, i) => ({ kind: x.kind, months: x.due - month, cost: paid[i] ?? 0 })),
     build: earliest - answered, months: earliest - month, works: earliest - month + (p.entity === 'bank' ? 2 : 3), renewal: earliest - month >= c.config.governance.expires,
   };
 }

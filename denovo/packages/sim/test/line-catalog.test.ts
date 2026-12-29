@@ -28,6 +28,8 @@ const lines = profiles.map((p) => [p.id, p] as const);
 const catalog = engine.businessCatalog(strong);
 const lineOf = (id: string, view = catalog) => need(view.lines.find((line) => line.id === id));
 const copy = (s: GameState) => engine.load(engine.save(s));
+/** What filings of these fees made in one month cost, cents: at the month's prices, rounded once and divided so that they add up (review 3.6). */
+const atPrices = (fees: readonly number[], month: number) => { const through = (n: number) => Math.round(fees.slice(0, n).reduce((sum, fee) => sum + fee, 0) * 100 * (1 + bankConfig.opex.annualGrowth) ** (month / 12)); return fees.map((_, i) => through(i + 1) - through(i)); };
 
 describe('the terms the game proposes', () => {
   it.each(lines)('pass the schema and are complete for each way into it: %s', (_, p) => {
@@ -94,8 +96,8 @@ describe('the catalog', () => {
       // The reviews are the line's: no way asks for another one.
       for (const way of line.ways) expect(way.reviews).toEqual(line.ways[0]?.reviews);
     }
-    // Cents: a filing of $5,000 at the broker-dealers' association, and the surplus an insurer must be given.
-    expect(lineOf('brokerDealer').ways[0]).toMatchObject({ capital: 25_000_000, reviews: expect.arrayContaining([{ kind: 'finra', months: 6, cost: 500_000 }]) as unknown });
+    // Cents: a filing of $5,000 at the broker-dealers' association, at the month's prices, and the surplus an insurer must be given.
+    expect(lineOf('brokerDealer').ways[0]).toMatchObject({ capital: 25_000_000, reviews: expect.arrayContaining([{ kind: 'finra', months: 6, cost: atPrices([25_000, 0, 0, 5_000], strong.meta.monthIndex)[3] }]) as unknown });
     expect(lineOf('insurer').ways[0]).toMatchObject({ capital: 500_000_000 });
   });
 
@@ -111,7 +113,8 @@ describe('the catalog', () => {
       const filed = need(s.businesses.cases.at(-1));
       expect(['review', 'building']).toContain(filed.status);
       expect(need(filed.earliest) - need(filed.filed)).toBe(way.months);
-      expect(filed.reviews.map((review) => ({ kind: review.kind, months: review.due - need(filed.filed), cost: Math.round(100 * review.cost) }))).toEqual(way.reviews);
+      const costs = atPrices(filed.reviews.map((review) => review.cost), need(filed.filed));
+      expect(filed.reviews.map((review, i) => ({ kind: review.kind, months: review.due - need(filed.filed), cost: costs[i] }))).toEqual(way.reviews);
     }
   });
 
