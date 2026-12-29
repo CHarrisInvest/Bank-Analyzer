@@ -1,0 +1,87 @@
+from playwright.sync_api import sync_playwright
+import re,sys,time
+from pathlib import Path
+import os
+url=os.getenv('DENOVO_REVIEW_URL','http://localhost:4173/game/de-novo/')
+exported=str(Path(__file__).with_name('review-test-bank.denovo'))
+pw=sync_playwright().start()
+browser=pw.chromium.launch(executable_path=os.getenv('DENOVO_REVIEW_BROWSER','/usr/bin/chromium'),args=['--disable-webgl'])
+print(browser.version)
+ctx=browser.new_context(viewport={'width':1280,'height':800})
+def tab():
+ p=ctx.new_page()
+ p.set_default_timeout(60000)
+ p.on('pageerror',lambda e:print('ERR',str(e)[:350]))
+ p.on('console',lambda m:print('console',m.text[:240]) if m.type=='error' else None)
+ p.on('crash',lambda p:print('CRASH'))
+ return p
+p=tab()
+def btn(n,page=p): return page.get_by_role('button',name=n,exact=True)
+def banner(page=p):return page.get_by_role('banner')
+def saved(page=p):banner(page).get_by_text("Saved",exact=True).wait_for()
+def body(page=p):return page.locator('body').inner_text()
+def slots(page=p):return page.evaluate("""async()=>{let d=await new Promise(r=>{let q=indexedDB.open('de-novo');q.onsuccess=()=>r(q.result)});let all=await new Promise(r=>{let q=d.transaction('slots').objectStore('slots').getAll();q.onsuccess=()=>r(q.result)});d.close();return all.map(x=>[x.id,x.monthIndex,x.stateHash,x.size])}""")
+try:
+ if 'csp' in sys.argv:
+  def csp(route):
+   r=route.fetch()
+   route.fulfill(response=r,headers={**r.headers,'content-security-policy':"worker-src 'self'"})
+  p.route('**/assets/engine.worker*.js',csp)
+ p.goto(url+'#/new')
+ p.get_by_label('Seed',exact=True).fill('E2E-1')
+ for i in range(7):
+  if i==2:p.get_by_label('Bank name',exact=True).fill('Quarry Lane Bank')
+  btn(re.compile('^Next:')).click()
+ print("Opening",time.time());btn('Open the bank').click()
+ btn(re.compile('^Begin')).click(timeout=120000)
+ saved()
+ print('Opened',time.time(),banner().inner_text(),slots())
+ if 'map' in sys.argv:
+  p.route('**/CountyMap-*.js',lambda r:r.abort())
+  p.goto(url+'#/play/markets/map')
+  p.wait_for_timeout(9000)
+  print('blocked',body()[:480],body()[-420:])
+  p.unroute('**/CountyMap-*.js')
+  p.goto(url+'#/play/home');p.wait_for_timeout(1200)
+  print('home',body()[:220])
+  p.goto(url+'#/play/markets/map');p.wait_for_timeout(2000)
+  print('retry',body()[:200],body()[-350:])
+ elif 'real' in sys.argv:
+  p.goto(url+'#/play/markets/map');p.wait_for_timeout(4500)
+  print('map',body()[-1100:])
+  p.goto(url+'#/play/home')
+  for i in range(1,4):
+   btn('Continue').click()
+   p.wait_for_function("document.querySelector('header').innerText.includes('closed.')")
+   saved()
+   print(i,banner().inner_text(),slots())
+  p.goto(url+'#/play/settings/saves')
+  with p.expect_download() as d:btn('Download a save file').click()
+  d.value.save_as(exported)
+  p.reload()
+  btn(re.compile('^Continue Quarry')).click()
+  saved()
+  print('reload',banner().inner_text())
+  p.goto(url+'#/play/settings/saves')
+  p.locator('input[type=file]').set_input_files(exported)
+  p.wait_for_url('**/play/home')
+  print('import',banner().inner_text(),slots())
+ elif 'tabs' in sys.argv:
+  b=tab()
+  b.goto(url)
+  btn(re.compile('^Continue Quarry'),b).click()
+  saved(b)
+  p.goto(url+'#/play/markets/map')
+  p.wait_for_timeout(6000)
+  print('no WebGL fallback', 'could not draw the map' in body(),p.locator('[role=img]').count(),p.locator('canvas').count(),body()[260:760])
+  p.goto(url+'#/play/deposits/rates')
+  p.wait_for_timeout(800)
+  print(body()[:580])
+  for i in range(3):
+   btn('Continue',b).click()
+   b.wait_for_function("document.querySelector('header').innerText.includes('closed.')")
+   saved(b)
+   print(slots())
+  print('Tab A',banner().inner_text(),'unload blocked?',p.evaluate("!window.dispatchEvent(new Event('beforeunload',{cancelable:true}))"))
+except Exception as e: print(str(e)[:400],p.url,body()[-800:]);raise
+finally: browser.close();pw.stop()

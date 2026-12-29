@@ -1,0 +1,31 @@
+securitizationOffice 25 effective false 100000000 180 []
+securitizationOffice 26 effective true 99000000 180 [
+  {
+    control: 'entityOrders',
+    code: 'notAllowed',
+    reason: 'An agreement or a license it rests on is not in hand, or runs out within a month.'
+  }
+]
+securitizationOffice 27 effective true 96100000 180 [
+  {
+    control: 'entityOrders',
+    code: 'notAllowed',
+    reason: 'An agreement or a license it rests on is not in hand, or runs out within a month.'
+  }
+]
+swapOffice 25 effective false 100000000 undefined []
+swapOffice 26 effective true 99000000 undefined []
+swapOffice 27 effective true 97500000 undefined []
+mortgageOffice 26 effective false 20000000 undefined []
+mortgageOffice 27 effective false 19000000 undefined []
+mortgageOffice 28 effective false 19000000 undefined []
+servicingOffice 26 effective false 60000000 undefined []
+servicingOffice 27 effective true 59000000 undefined []
+servicingOffice 28 effective true 58100000 undefined []
+title 26 effective false 60000000 undefined []
+title 27 effective true 52500000 undefined []
+title 28 effective true 51750000 undefined []
+merchantSub 21 effective false 200000000 undefined []
+merchantSub 22 effective true 199000000 undefined []
+merchantSub 23 effective true 198880000 undefined []
+exit 0

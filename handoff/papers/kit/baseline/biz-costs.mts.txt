@@ -1,0 +1,11 @@
+date 14 quoted [
+  { kind: 'plan', months: 2, cost: 2500000, odds: 0.9706877692486436 },
+  {
+    kind: 'powers',
+    months: 3,
+    cost: 1200000,
+    odds: 0.9890130573694068
+  }
+]
+journal [{"id":390,"period":14,"phase":"opex","source":"business.powers","lines":[{"account":145,"amount":3829821,"dims":{"line":"business.1"}},{"account":1,"amount":-3829821,"dims":{"line":"business.1"}}]}]
+exit 0

@@ -1,0 +1,23 @@
+# Unit E. The browser: a check before "Saved", then 4.2, 4.1, 4.4, 4.3, 4.5
+
+Files: `apps/web/src/state/game.ts`, `persist/db.ts`, `engine/client.ts`, `engine/host.ts`, `workers/`, `screens/MarketsMap.tsx`, `Title.tsx`, `Saves.tsx`; `packages/sim/src/save/save.ts`. Hand in as `handoff/unit-e.md`. One order, one builder: most of it meets in `state/game.ts`. It is committed in stage 2; stage 1 (units A, B, F) is built beside you and will be laid under you.
+
+First run the kit's browser scripts at your base (`kit/review-probes/browser.py real`, `tabs`, `map`, `csp`; `policy.py`) against a local production build, and record what they print. They have not been run here yet. Chromium is installed; set `DENOVO_REVIEW_BROWSER` (the setup names `/opt/google/chrome/chrome`; `/opt/pw-browsers/chromium` is Playwright's). If Python's Playwright is not there, write the same steps as Playwright tests; do not install another browser. Permanent tests go in `apps/web/test` and `apps/web/e2e`. Run Playwright with `--trace off`.
+
+**New. Check before saying "Saved".** The web build runs no monthly checks, so it can write a file that the same build refuses and show it as saved. Before a checkpoint is compressed, run what a load would ask of the state. If it fails: do not write, do not rotate a good slot away, say plainly that this position cannot be saved, and offer the last good one. Measure what it adds to a save and to a month; the budgets are in `docs/spec/01_architecture.md` §8.
+
+**4.2 A blocked compression worker stalls everything.** `encodeCheckpoint` waits for fflate's blob worker with no limit. Compress without a blob worker. Try the browser's `CompressionStream('deflate')` first (it writes the zlib form `unzlibSync` reads); else a bundled worker of our own; else compress in the engine's worker. Keep the captured bytes until compression has answered. Every wait has a limit and ends in an answer: autosave, manual save, export, founding, import, and IndexedDB blocked. The synchronous codec for the tools stays. A file saved by one route opens by the other, with the same state hash. The engine must still answer while a save is compressed.
+Tests: founding, import and export under `worker-src 'self'`; a compressor that never answers; IndexedDB blocked.
+
+**4.1 Another tab removes a save still shown as "Saved".** One writer for each game: the Web Locks API is in every current browser; say what happens where it is missing. A second tab opening the same game is told so and may take over, which stops the first, or open a separate copy with a game id of its own. The slot's id and hash are looked up again on focus and before switching, leaving or recovering; if it is gone, the state in memory is saved again, never replaced by the other tab's game. Deleting a save in another tab counts too.
+Tests: the kit's `tabs`; rotation and deletion from a second tab; take-over; a copy.
+
+**4.4 Recovery may restore an unrelated point, or need a reload.** Each line of play has its own recovery point: opening an old slot starts a new line. After a failed month only that line's last good point is restored unasked. Another line's is offered with its bank, month and time. After a stopped worker, build a new one with the same starting data and load the verified point, without a reload; stop after a second failure and say so. With no storage at all, offer a file before a month is played, without nagging. Never save or resume a half-played month.
+Slots may carry a new field, and the database a new version, if existing slots stay readable.
+Tests: a stopped worker; an old slot played on while writes fail; file-only play.
+
+**4.3 A missing map file replaces the whole game with an error.** An error boundary round the map inside the shell: the list at once, words, and a refresh the player chooses. Nothing reloads by itself. Look at the router too: no error of a screen should take the shell and the way to export with it. A missing file and a graphics failure are tested apart.
+
+**4.5 No limit on memory in import and saves.** Limits on a file's size and on its decoded size, checked before the memory is taken and while decoding, set from the largest histories supported (a save's budget is 40 MB; long games take 27 to 28) and kept in config with their reason. One compression at a time for each revision, reused where a save and an export ask for the same one. A refusal leaves the open game untouched. Measure the whole browser through a long game's import, an export at once and quick months, before and after; see item 158 in STATUS. No crash was ever seen: claim only what is measured.
+
+Look at every changed screen in light and dark (`CLAUDE.md` §9.4). List the reference images that need taking again.
