@@ -4,7 +4,7 @@
  * the accounts' own, in cents; the sums written out here are those the engine did, shown and not done again.
  */
 import { performanceUi, type PerformanceUi } from '@denovo/config';
-import type { MonthRef, PerformanceBooks, PerformanceCut, PerformanceFigures, PerformanceGap, PerformanceRow, PerformanceSpan, PerformanceView } from '@denovo/sim';
+import type { MonthRef, OfficeWork, PerformanceBooks, PerformanceCut, PerformanceFigures, PerformanceGap, PerformanceRow, PerformanceSpan, PerformanceView } from '@denovo/sim';
 import { formatMoneyFull, formatNumber, formatPercent } from '@denovo/ui';
 import { CHANNELS } from '../../business-words';
 import { monthAt, monthNameAt, termText } from '../../figures';
@@ -76,6 +76,30 @@ export const ratioText = (value: number | null, missing: string): string => (val
 export const pointsText = (value: number): string => `${formatNumber(value * 100, { decimals: 1, signed: true })} points`;
 /** A return in the list: one on next to no capital says nothing by its size, and is told in full with the row. */
 export const returnText = (value: number, text: (value: number) => string = percent): string => (Math.abs(value) <= 10 ? text(value) : value < 0 ? 'Under −1,000%' : 'Over 1,000%');
+
+/** An office of the holding company in the middle of a sentence. */
+const officeName = (line: string): string => lineName(line).replace(/^./, (letter) => letter.toLowerCase());
+/** Where the result of an office's work stands, which the bank books. */
+export const officeOwnText = ({ line, row }: Pick<OfficeWork, 'line' | 'row'>): string => words.offices.own.replace('{office}', officeName(line)).replace('{row}', lineName(row));
+function broughtText({ fees, interest, direct, left }: OfficeWork): string {
+  const income = fees + interest, { brought, lost } = words.offices;
+  return (income < 0 ? lost.replace('{loss}', exact(-income)).replace('{left}', exact(-left)) : brought.replace('{income}', exact(income)).replace('{left}', exact(left))).replace('{direct}', exact(direct));
+}
+/** The offices whose work a row of the bank's has in it. */
+export const officesIn = (row: Pick<PerformanceRow, 'key'>, { cut, offices }: Pick<PerformanceView, 'cut' | 'offices'>): readonly OfficeWork[] => (cut === 'line' ? offices.filter((one) => one.row === row.key) : []);
+/** What a row is told of the offices whose work the bank books: of an office's own row where its result is, of the bank's row whose work it has in it. */
+export function officeTexts(row: Pick<PerformanceRow, 'key' | 'business' | 'line' | 'part'>, { cut, offices, rows }: Pick<PerformanceView, 'cut' | 'offices' | 'rows'>): string[] {
+  const { shared, alone, holds } = words.offices;
+  const sharing = (one: OfficeWork) => shared.replace('{others}', one.others.map(({ line }) => lineName(line)).join(', '));
+  const own = offices.filter((one) => row.part === null && (row.business === null ? row.line === one.line : row.business === one.id));
+  return [
+    ...own.flatMap((one) => {
+      const bank = cut === 'line' ? rows.find((other) => other.key === one.row) : undefined;
+      return [officeOwnText(one), broughtText(one), ...(one.others.length > 0 ? [sharing(one)] : bank ? [alone.replace('{pretax}', exact(bank.figures.pretax))] : [])];
+    }),
+    ...officesIn(row, { cut, offices }).flatMap((one) => [holds.replace('{office}', officeName(one.line)), ...(one.others.length > 0 ? [broughtText(one), sharing(one)] : [])]),
+  ];
+}
 
 export interface FigureLine {
   readonly id: string;

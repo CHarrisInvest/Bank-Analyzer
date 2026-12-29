@@ -40,7 +40,7 @@ function fixture(pooled = true) {
   const loan = { asked: 1e9, borrower: 'Orchard', id: 7, made: month, product: c.loans.findIndex((x) => x.id === 'ci_term'),
     tier: 2, health: 0, coupon: 0.0825, remaining: 60, monthlyLoss: 0 };
   const desk = { id: 1, month, slots: 4, room: 6e9, legal: 1e9, house: 1e9, hold: 0.5, expires: 12, reason: '' };
-  const input: SubscriptionRequest = { month, rates, market, mode: 'game', desk, loan, book: { nextId: 7 }, room: { player, plans } };
+  const input: SubscriptionRequest = { month, rates, market, mode: 'game', desk, fee: 0.005, loan, book: { nextId: 7 }, room: { player, plans } };
   const subscribe = (changes: Partial<SubscriptionRequest> = {}, panel = q.syndications.panel) =>
     subscribeLoan({ ...c, config: { ...q, syndications: { ...q.syndications, panel } } }, model, s, runs, { ...input, ...changes });
   return { subscribe, s, model, runs, ci, plans, plan, input, desk, loan };
@@ -81,23 +81,67 @@ describe('binding primary loan subscriptions', () => {
     const batch = settle(2500000);
     expect(batch.reductions).toEqual([]);
     expect(batch.issued).toMatchObject([{ cash: 500e6, sold: 500e6, gain: 0, retained: 500e6 }]);
-    // Each $2.5M piece earns $8,593.75 less the $250 skim; the purchase is still funded in full.
-    expect(batch.journal.map((row) => [row.bank, row.cash, row.interest, row.spent])).toEqual([1, 2].map((bank) => [bank, -249165625, 834375, 250e6]));
+    // Each $2.5M piece earns $8,593.75, the servicing fee on top of it; the purchase is funded in full.
+    expect(batch.journal.map((row) => [row.bank, row.cash, row.interest, row.spent])).toEqual([1, 2].map((bank) => [bank, -249140625, 859375, 250e6]));
     expect(batch.matched.rights).toMatchObject([{ loan: { balance: 1e9, shares: [
       { owner: 'player', face: 500e6 }, { owner: 1, face: 250e6, basis: 0 }, { owner: 2, face: 250e6, basis: 0 },
     ] } }]);
   });
 
-  it('requires par before rounding money, including the servicing skim, stress and credit', () => {
+  it('takes a piece where its worth as the loan is made is face, or short of it by no more than the arrangement fee', () => {
     const { subscribe, loan } = fixture();
-    // 4% Treasury + 275 bp C&I, 25 bp skim, recover the 2% liquidity
-    // discount over the expected life with a 10% annual prepayment rate.
-    const par = 0.0675 + 0.0025 + 0.02 * (24 / 60 + 12 * (1 - 0.9 ** (1 / 12)));
-    for (const coupon of [0.075, 0.08, par - 1e-9, par + 1e-9, 0.0825]) {
-      expect(subscribe({ loan: { ...loan, coupon, asked: 500e6 + 1 } }).funded).toBe(coupon > par);
+    // 4% Treasury + 275 bp C&I is the market's rate. No skim and no discount
+    // for resale. Over the expected life with a 10% annual prepayment rate.
+    const life = 1 / (24 / 60 + 12 * (1 - 0.9 ** (1 / 12)));
+    for (const fee of [0, 0.0025, 0.005, 0.01]) {
+      const least = 0.0675 - fee / life;
+      for (const coupon of [least - 0.005, least - 1e-9, least + 1e-9, 0.0675 + 1e-9, 0.0825])
+        expect(subscribe({ fee, loan: { ...loan, coupon, asked: 500e6 + 1 } }).funded).toBe(coupon > least);
     }
-    expect(subscribe({ market: saleMarket(c, 0, 0.025) }).funded).toBe(false);
+    // Strain in the market makes a loan harder to sell on, and one just made is not sold on.
+    expect(subscribe({ loan: { ...loan, coupon: 0.0676 }, market: saleMarket(c, 0, 0.025) }).funded).toBe(true);
     expect(subscribe({ loan: { ...loan, monthlyLoss: 0.01 } }).funded).toBe(false);
+    for (const fee of [-0.001, 1, NaN]) expect(() => subscribe({ fee })).toThrow();
+  });
+
+  it('pays each bank what it is short of face out of the fee, in whole cents and never more than the fee', () => {
+    const { subscribe, loan, input, s, plans } = fixture();
+    const life = 1 / (24 / 60 + 12 * (1 - 0.9 ** (1 / 12)));
+    const at = (coupon: number, fee = 0.005) => funded(subscribe({ fee, loan: { ...loan, coupon } }));
+    // Three tenths of a point under the market's rate.
+    const short = at(0.0645, 0.01), back = Math.round(250e6 * 0.003 * life);
+    expect(back).toBeGreaterThan(1_400_000);
+    expect(short).toMatchObject({ retained: 500e6, placed: 500e6 });
+    expect(short.delivery.match.fills).toEqual([1, 2].map((buyer) => ({ buyer, principal: 250e6, consideration: 250e6 - back, price: (250e6 - back) / 250e6 })));
+    // Its cash falls by what it paid net. Its room and what it holds of the borrower count the face.
+    expect(short.remaining.batch?.spent).toEqual([1, 2].map((bank) => ({ bank, cash: 250e6 - back })));
+    expect(short.remaining.exposure?.filter((x) => x.buyer !== 'player').map((x) => x.principal)).toEqual([250e6, 250e6]);
+    for (const bank of [1, 2]) expect(need(plans.find((p) => p.bank === bank)).cash - need(short.remaining.plans.find((p) => p.bank === bank)).cash).toBe(250e6 - back);
+    // The player's own piece is paid for whole, and nothing of the fee is held back from it here.
+    expect(short.remaining.player).toMatchObject({ cash: 500e6, principal: 500e6 });
+    // A bank short of loans pays more, and is paid less of the fee. The dearest goes first.
+    s.loanPosture[2] = -0.4;
+    const mixed = at(0.0645, 0.01).delivery.match.fills;
+    expect(mixed.map((x) => x.buyer)).toEqual([2, 1]);
+    expect(mixed.map((x) => 250e6 - x.consideration)).toEqual([Math.round(250e6 * (0.003 - 0.4 * q.marketDynamics.loans.rateDispersion) * life), back]);
+    s.loanPosture[2] = 0;
+    // The money for the whole piece must be there, though some of it comes back.
+    const lean = plans.map((p) => (p.bank === 1 ? { ...p, cash: 250e6 - 1 } : p));
+    expect(funded(subscribe({ fee: 0.01, loan: { ...loan, coupon: 0.0645 }, room: { player, plans: lean } })).delivery.match.fills.map((x) => x.principal)).toEqual([250e6 - 1, 250e6, 1]);
+    fc.assert(fc.property(fc.double({ min: 0, max: 0.05, noNaN: true }), fc.double({ min: 0.04, max: 0.09, noNaN: true }), fc.integer({ min: 500e6 + 1, max: 1e9 }), (fee, coupon, asked) => {
+      const x = subscribe({ fee, loan: { ...loan, coupon, asked } });
+      if (!x.funded) return;
+      const { fills } = x.delivery.match, given = fills.reduce((n, f) => n + f.principal - f.consideration, 0);
+      expect(fills.reduce((n, f) => n + f.principal, 0)).toBe(asked - 500e6);
+      expect(given).toBeLessThanOrEqual(Math.round((asked - 500e6) * fee));
+      for (const f of fills) {
+        expect(Number.isSafeInteger(f.consideration) && f.consideration <= f.principal && f.principal - f.consideration <= f.principal * fee).toBe(true);
+        expect(Math.round(f.principal * f.price)).toBe(f.consideration);
+        // Never a cent beyond what it was short.
+        expect(f.principal - f.consideration).toBeLessThanOrEqual(Math.max(0, f.principal * (0.0675 - coupon) * life) + 1);
+      }
+    }));
+    expect(input.fee).toBe(0.005);
   });
 
   it('replaces a failed bank from the lock or releases the whole placement', () => {

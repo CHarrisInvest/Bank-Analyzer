@@ -1,5 +1,5 @@
 /** Businesses > Business health (12_business_lines.md §6): the lines by what they bring in or by their trend, what of a change came from volume and what from price, how far each business is from covering its costs, and the way overhead is shared among them, both ways beside each other before one is signed. */
-import { businessHealthUi } from '@denovo/config';
+import { businessHealthUi, performanceUi } from '@denovo/config';
 import type { BreakEvenRow, HealthRow, HealthView, MonthRef, PerformanceGap } from '@denovo/sim';
 import { Button, cx, Field, Figure, Figures, formatMoney, Panel, SegmentedControl, Select, SubHeading } from '@denovo/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -12,10 +12,11 @@ import { useAsk, type Answer } from '../../state/use-ask';
 import table from '../decision-table.module.css';
 import { countedText } from './family/capital-markets-words';
 import styles from './Businesses.module.css';
+import { Kept } from './Kept';
 import { measureText } from './catalog-words';
 import { againstText, cameOrWent, distanceShort, flipText, groupOf, isLine, moved, movedExact, paceText, readingOfRow, readingText, sorted, volumeLines, type HealthSpan, type Sharing, type Sorting } from './health-words';
 import { SignOrder, TopicWords } from './Orders';
-import { exact, gapText, kindText, performancePath, rowNames } from './performance-words';
+import { exact, gapText, kindText, officesIn, officeTexts, performancePath, rowNames } from './performance-words';
 import { center, rowId, show } from './use-chosen';
 import { lineName, pageLink } from './words';
 
@@ -30,9 +31,6 @@ function useHeld<T>({ value, pending }: Answer<T>, period: number): T | null {
   if (value !== null) held.current = { period, value };
   return value ?? (pending && held.current?.period === period ? held.current.value : null);
 }
-
-/** A sentence whose sums keep their sign at a line's end. */
-const Kept = ({ text }: { readonly text: string }) => <>{text.split(/(−\$[\d,.]*\d)/).map((part, i) => (part.startsWith('−') ? <span key={i} className={styles.sum}>{part}</span> : part))}</>;
 
 interface Named extends HealthRow {
   readonly name: string;
@@ -87,13 +85,14 @@ export function Lines({ view, rows, by, chosen, pending, onChoose }: { readonly 
         <tbody>
           {rows.map((row) => {
             const { figures: f } = row, line = isLine(row), far = distanceShort(row.kind === 'book' ? undefined : row.breakEven);
+            const office = view.offices.find((one) => one.line === row.line), inside = officesIn(row, { cut: 'line', offices: view.offices }).length > 0;
             return (
               <tr key={row.key} className={cx(chosen === row.key && styles.asked)}>
                 <th scope="row" {...(chosen === row.key ? { 'aria-current': 'true' as const } : {})}>
                   <button type="button" id={rowId(row.key)} className={styles.choose} aria-pressed={chosen === row.key} onClick={() => onChoose(row.key)}>
                     {row.name}
                   </button>
-                  <span className={styles.what}>{line ? words.readings[readingOfRow(row)] : kindText(row, 'line')}</span>
+                  <span className={styles.what}>{office ? performanceUi.offices.short.replace('{row}', lineName(office.row)) : line ? words.readings[readingOfRow(row)] : kindText(row, 'line')}</span>
                 </th>
                 <Money cents={f.pretax} />
                 <Money cents={f.net} />
@@ -102,7 +101,7 @@ export function Lines({ view, rows, by, chosen, pending, onChoose }: { readonly 
                   {!line ? '' : pending && row.kind === 'business' ? (
                     'Being worked out'
                   ) : row.kind === 'business' && !row.breakEven ? (
-                    words.breakEven.over.short
+                    inside ? performanceUi.offices.far : words.breakEven.over.short
                   ) : (
                     <>
                       <span className={cx(row.kind === 'book' && styles.unstated)}>{far.says}</span>
@@ -168,22 +167,35 @@ function Distance({ row }: { readonly row: BreakEvenRow }) {
 /** One line in full: how it does and on what sums, what its result changed by to the cent, and how far it is from covering its costs. */
 export function LineHealth({ row, view, now, pending, onBack }: { readonly row: Named; readonly view: HealthView; readonly now: MonthRef; readonly pending: boolean; readonly onBack: () => void }) {
   const { change } = row, line = isLine(row), came = cameOrWent(row), business = row.breakEven?.id ?? row.business;
+  const about = { cut: 'line' as const, offices: view.offices, rows: view.rows }, inside = officesIn(row, about), told = officeTexts(row, about), elsewhere = view.offices.find((one) => one.line === row.line);
   return (
     <Panel title={row.name} flush actions={<Button variant="quiet" onClick={onBack}>Back to the list</Button>}>
       <div className={cx(table.noteBlock, styles.reading)}>
-        <p>{line ? <Kept text={readingText(row)} /> : `${kindText(row, 'line')}. It is no line of business, and stands here so that the lines add up to the company.`}</p>
+        {elsewhere ? null : <p>{line ? <Kept text={readingText(row)} /> : `${kindText(row, 'line')}. It is no line of business, and stands here so that the lines add up to the company.`}</p>}
+        {told.map((says) => (
+          <p key={says}>
+            <Kept text={says} />
+          </p>
+        ))}
         <p className={styles.links}>
           {business !== null && row.line !== null ? (
             <a className={styles.link} href={pageLink(business)}>
               {`Go to ${lineName(row.line)}`}
             </a>
           ) : null}
+          {inside.map((one) => (
+            <a key={one.id} className={styles.link} href={pageLink(one.id)}>
+              {`Go to ${lineName(one.line)}`}
+            </a>
+          ))}
           <a className={styles.link} href={`#${performancePath}`}>
             See how each figure is reckoned under Performance
           </a>
         </p>
       </div>
-      {change ? (
+      {elsewhere ? (
+        <p className={table.note}>{performanceUi.offices.change.replace('{row}', lineName(elsewhere.row))}</p>
+      ) : change ? (
         <>
           <TableScroll plain label="What its income changed by, sideways">
             <table className={cx(table.table, styles.reckoned)}>
@@ -228,7 +240,7 @@ export function LineHealth({ row, view, now, pending, onBack }: { readonly row: 
       {row.kind === 'business' ? (
         <div className={cx(table.noteBlock, styles.distance)}>
           <SubHeading className={styles.caption}>How far it is from covering its costs</SubHeading>
-          {row.breakEven ? <Distance row={row.breakEven} /> : <p role="status">{pending ? 'Being worked out.' : words.breakEven.over.says}</p>}
+          {row.breakEven ? <Distance row={row.breakEven} /> : <p role="status">{pending ? 'Being worked out.' : inside.length > 0 ? performanceUi.offices.study : words.breakEven.over.says}</p>}
         </div>
       ) : null}
     </Panel>

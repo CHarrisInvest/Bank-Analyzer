@@ -296,8 +296,8 @@ describe('servicing the participants’ parts', () => {
       const row = need(last(s).rows[0]);
       const now = need(s.bank.loans.material.loans.find((x) => x.id === loan)).balance;
       const before = floorOf(placed, balance, retained), after = floorOf(placed, now, retained);
-      // Their share of what the borrower repaid, their interest on the average held, and the agent's quarter point.
-      const interest = Math.round(((before + after) / 24) * rate), skim = Math.round(((before + after) / 24) * c.config.sales.participations.servicingFee);
+      // Their share of what the borrower repaid, their interest on the average held, and the agent's quarter point on top of it.
+      const skim = Math.round(((before + after) / 24) * c.config.sales.participations.servicingFee), interest = Math.round(((before + after) / 24) * rate) + skim;
       expect(row).toMatchObject({ principal: before - after, interest, skim, outstanding: after, balance: now, loss: 0, proceeds: 0, inKind: 0, forgiven: 0 });
       expect(now).toBeLessThan(balance);
       const collected = before - after + interest;
@@ -329,7 +329,7 @@ describe('servicing the participants’ parts', () => {
     sign(s, { modes: { materialLoans: 'manual' }, loanActions: [{ loan: credit.loan, action: 'secure' }] });
     sure.advance(s, { target: { months: 1 }, stopOn: [] });
     const row = need(last(s).rows[0]);
-    const interest = Math.round((credit.placed / 24) * credit.rate), skim = Math.round((credit.placed / 24) * c.config.sales.participations.servicingFee);
+    const skim = Math.round((credit.placed / 24) * c.config.sales.participations.servicingFee), interest = Math.round((credit.placed / 24) * credit.rate) + skim;
     expect(row).toMatchObject({ principal: credit.placed, outstanding: 0, balance: 0, interest, skim, loss: 0 });
     expect(row.remitted.reduce((a, x) => a + x, 0)).toBe(credit.placed + interest - skim);
     expect(row.holding.every((x) => x === 0)).toBe(true);

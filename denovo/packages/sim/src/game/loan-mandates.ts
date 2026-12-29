@@ -196,7 +196,7 @@ export function lockLoanMandates(c: Catalog, model: IndustryModel, s: IndustrySt
       const { listing: { lot, borrower } } = match;
       check(lot.owner === 'player' && lot.agent !== undefined && lot.material !== undefined &&
         lot.principal === retained + placed && lot.partial === placed && !match.unfilled &&
-        match.fills.every(f => typeof f.buyer === 'number' && f.price === 1));
+        match.fills.every(f => typeof f.buyer === 'number' && f.consideration <= f.principal));
       advance(retained, retained, borrower);
     }
     for (const { listing, fills, unfilled, look } of [...matches, ...funded.map<LoanMatch>(x => x.delivery.match)]) {

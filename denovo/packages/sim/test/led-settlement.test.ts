@@ -108,7 +108,7 @@ describe('real participant books at 11a', () => {
     const { state, open, asset, rwa } = panel();
     const plans = quarterlyLoanMarket(c, model, state, runs, 0, 'game', 1);
     const funded = subscribeLoan(c, model, state, runs, {
-      month: 0, rates, market: saleMarket(c, 0, 0), mode: 'game',
+      month: 0, rates, market: saleMarket(c, 0, 0), mode: 'game', fee: 0.005,
       desk: { id: 1, month: 0, slots: 4, room: 6e9, legal: 1e9, house: 1e9, hold: 0.5, expires: 12, reason: '' },
       loan: { id: 7, made: 0, borrower: 'Oak', asked: 1e9, product: ci, tier: 2, health: 0,
         coupon: 0.12, remaining: 60, monthlyLoss: 0 }, book: { nextId: 7 },
@@ -132,9 +132,9 @@ describe('real participant books at 11a', () => {
     });
     const pool = state.loans.balance.slice();
     const result = settle([d]);
-    expect(result.issued[0]?.primary).toMatchObject({ fee: 2500000, row: { interest: 2500000, skim: 52083 } });
-    expect(result.journal.reduce((n, r) => n + r.interest, 0)).toBe(2447917);
-    expect(result.journal.reduce((n, r) => n + r.cash, 0)).toBe(-497552083);
+    expect(result.issued[0]?.primary).toMatchObject({ fee: 2500000, row: { interest: 2552083, skim: 52083 } });
+    expect(result.journal.reduce((n, r) => n + r.interest, 0)).toBe(2500000);
+    expect(result.journal.reduce((n, r) => n + r.cash, 0)).toBe(-497500000);
     expect(state.loans.balance).toEqual(pool);
     for (const b of before) {
       const row = need(result.journal.find(r => r.bank === b.buyer));
@@ -149,14 +149,14 @@ describe('real participant books at 11a', () => {
 
   it('pays the two endpoints, misses, cures and sells written-down collateral once', () => {
     const { issue, service, state } = panel();
-    // On 60,000 the annual skim is 150. Half a month rounds to 6.
-    expect(issue(delivery()).journal[0]).toMatchObject({ cash: -59706, interest: 294 });
-    expect(service(40000, false).journal[0]).toMatchObject({ cash: 294, interest: 294 });
+    // Half a month at 12% on 60,000. The agent's 25 bp is the borrower's to pay on top.
+    expect(issue(delivery()).journal[0]).toMatchObject({ cash: -59700, interest: 300 });
+    expect(service(40000, false).journal[0]).toMatchObject({ cash: 300, interest: 300 });
     expect(service(40000, false).journal[0]).toMatchObject({ cash: 0, interest: 0 });
-    // 1,200 catch-up less 25 plus 294 at the paying endpoint.
+    // 1,200 catch-up plus 300 at the paying endpoint.
     expect(service(40000, true, [{ loan: 7, kind: 'cured', before: 40000, amount: 0, months: 2,
-      interest: 800 }]).journal[0]).toMatchObject({ cash: 1469, interest: 1469 });
-    expect(service(30000, true).journal[0]).toMatchObject({ cash: 15514, interest: 514 });
+      interest: 800 }]).journal[0]).toMatchObject({ cash: 1500, interest: 1500 });
+    expect(service(30000, true).journal[0]).toMatchObject({ cash: 15525, interest: 525 });
     service(30000, false);
     expect(service(21000, false, [{ loan: 7, kind: 'charged', before: 30000, amount: 9000 }])
       .journal[0]).toMatchObject({ cash: 0, nco: 13500 });
@@ -172,7 +172,7 @@ describe('real participant books at 11a', () => {
     const step = open(), receipt = step.receipt(7, 40000, true);
     step.reject([], [receipt]);
     const result = step.settle([], [{ ...receipt, restructured: true }]);
-    expect(result.journal[0]).toMatchObject({ interest: 294, cash: 294, nco: 0 });
+    expect(result.journal[0]).toMatchObject({ interest: 300, cash: 300, nco: 0 });
     step.close();
   });
 

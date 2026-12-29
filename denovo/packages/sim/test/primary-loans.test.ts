@@ -201,11 +201,11 @@ describe('primary delivery on the open books', () => {
     expect(batch.remaining.player).toEqual({ cash: 200, principal: 300, perBorrower: 15000000 });
     expect(mandates.plans).toEqual(batch.remaining.plans);
     expect(state.bank.loans.interest[term]).toBe(37500);
-    // 12.5M cents at 12% for half a month, less 25 bp on the same
-    // balance. 50 bp on the placement, of which 40% goes to the partner.
-    expect(result.journal).toMatchObject([{ spent: placed, cash: -12438802, interest: 61198 }]);
-    expect(last(state)).toMatchObject({ retained, placed, fee: 62500, partner: 25000, interest: 62500,
-      skim: 1302, remitted: 61198 });
+    // 12.5M cents at 12% for half a month, and 25 bp on the same
+    // balance on top for the agent. 50 bp on the placement, of which 40% goes to the partner.
+    expect(result.journal).toMatchObject([{ spent: placed, cash: -12437500, interest: 62500 }]);
+    expect(last(state)).toMatchObject({ retained, placed, fee: 62500, partner: 25000, interest: 63802,
+      skim: 1302, remitted: 62500 });
     expect(cash).toEqual([38802]);
     expect(need(state.industry).matched?.rights[0]?.loan).toEqual(need(desk(state).book.titles)[0]?.loan);
   });
@@ -264,9 +264,9 @@ describe('primary delivery on the open books', () => {
     const next = follow(state, pairs);
     expect(next.mandates).toBeNull();
     expect(next.result?.issued).toEqual([]);
-    expect(next.result?.journal).toMatchObject([{ spent: 0, cash: 122396 }]);
+    expect(next.result?.journal).toMatchObject([{ spent: 0, cash: 125000 }]);
     expect(last(state)).toEqual(last(projected));
-    expect(last(state)).toMatchObject({ interest: 125000, fee: 0, skim: 2604, remitted: 122396 });
+    expect(last(state)).toMatchObject({ interest: 127604, fee: 0, skim: 2604, remitted: 125000 });
     expect(marketFailures(markets, model, need(state.markets), need(state.industry))).toEqual([]);
     expect(state.meta.rng).toEqual(before.meta.rng);
   });

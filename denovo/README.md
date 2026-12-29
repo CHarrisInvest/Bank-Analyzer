@@ -7291,6 +7291,18 @@ either way, and what is placed never counts against it.
 
 ### Servicing, payoff and default
 
+Since 29 December 2026 (STATUS item 155) the borrower pays the servicing
+fee on top of the loan's rate, so what is collected and what is remitted
+are higher by it than in the tables below, which are Stage 26's. In month 16
+the example now prints $77,582.16 of interest and fee where it last printed
+$74,743.86, and $380,469.15 remitted for $377,630.85. The fee, the principal, the losses
+and the desk's income did not move. With real banks a part of a loan made
+under the market's rate is worth less than its face. What is missing is paid
+to that bank out of the arrangement fee (`syndications.passed`, Dr 7187,
+Cr 1120), never beyond the fee on its part, and the bank does not lead the
+loan where that is too little. The invented panel of this example takes
+every part at face.
+
 Each month's journal is `collected` (Dr 1120, Cr 2377), `remitted`
 (Dr 2377, Cr 1120) and `servicing` (Dr 2377, Cr 7160). What the
 participants hold is floor(placed × piece kept ÷ kept at closing),
@@ -7449,7 +7461,8 @@ from `src/businesses/syndication-economics.ts`. All 2,916 cases
 agree (486 a hold and basis: three banks, three credits, three fees,
 three paces, three seat counts, calm and strained). The worksheet is
 the same model by the same author: it checks the arithmetic, not the
-assumptions.
+assumptions. One of them is that other banks find every part worth its
+face, as they do of a loan at the day's market rate (STATUS items 9 and 155).
 
 One credit by hand, the $1B bank ($120M capital, $18M legal limit,
 $9M hold) and a $25M credit at 50 bp: $16M placed, fee $80,000.
@@ -8694,6 +8707,8 @@ ordinary times or a downturn that never ends.
 
 **What the accounts charge.** The bank's row of the line bears the bank's common costs by the people it lends (9.32.27): the two bases "as kept". The other two are what the business would carry if the company's own people and work weighed the bank's pools too, as catalog 27's broker-dealer does (9.17.9).
 *Since Stage 34* that is what the accounts charge (9.34.49), and the two bases "as kept" are gone: 251,837 accounts by revenue and 238,396 by risk weight.
+*Since 29 December 2026* (Stage 36, item 156) what the company hosts for other banks weighs nothing in the bank's pools: 197,853 accounts by revenue, recovered in month 94, and 188,254 by risk weight, in 90. The bank's row bears $128,531.51 and
+$106,889.55 a month over the charge, where it bore $184,256.86 and $162,614.91. The base case is inside the band on every basis; of 54 cases 12 are above it, six on each shared basis at the low price, and 29 are never recovered in ten years. The table and the misses below are Stage 32's.
 They are measured over twelve months of a company that serves the accounts at which the usual price breaks even, with four clients, two steps and seven people, nobody converting and nobody idle, by a rule fixed beforehand.
 **The first figures of the last two bases counted some shared costs twice**, some $25,000 a month, and all set a year at work beside the charge of the opening month. The full review found both. One charge, of the twelve months measured, $30,428.45, now stands on all five bases, so that the first column moved too.
 Over that charge the bank's row bears $26,450.21 a month by revenue and $23,382.76 by risk weight as kept, and both rows $184,337.10 and $162,651.34 if the company weighed.
@@ -9267,3 +9282,22 @@ The volume, credit and profitability experiments and the four history profiles r
 | `--planning --profitability --span trailing --checkpoints` after it | Exit 0 |
 | Every unit test and the 45 examples on the same tree | Run [52392543739](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52392543739): passed |
 | Web build and browser tests, which the chain did not reach | Passed on the same code, run [52408944667](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52408944667): the build, and 412 of 412 browser tests, each once |
+
+### Stage 36 repairs, verification
+
+Phase 9 Stage 36, the three repairs of 29 December 2026 (STATUS items 155 to 157). No command is new. The recovery record of Phase 9 ended with the acceptance, so the evidence is here and in GitHub's runs (9.36.54).
+
+```sh
+pnpm exec vitest run packages/sim/test/led-at-market.test.ts packages/sim/test/loan-subscriptions.test.ts packages/sim/test/hosted-accounts.test.ts packages/sim/test/office-work.test.ts apps/web/test/office-work.test.tsx
+pnpm --filter @denovo/web exec playwright test e2e/office-work.spec.ts
+pnpm sim:run --syndications-example
+pnpm sim:run --processing-example
+```
+
+| Check | Result |
+|---|---|
+| The syndications repair alone | Run [52442580775](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52442580775), tree `ce1245c3`: 11,366 unit tests in 526 files, each once; lint and types; game 2 played again (seed ACCEPT-2, 144 months) and 111 seeds on invented banks, 2,529 loans led, no fault. Before it, on this session's machine, 23 seeds and 491 loans |
+| The three joined | Run [52444431483](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52444431483), tree `206c52ff`: 11,391 unit tests in 529 files and 413 browser tests, each once; web build, both backtests, every calibration, both pins; game 5 again (ACCEPT-5); the six strategies and three seeds of the panel the same as in the acceptance's run [52379085449](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52379085449), but for the seconds printed |
+| Worked examples | Two moved, as meant: `--syndications-example` by the 0.25% on top, `--processing-example` by the share. The rest as at 7782041e |
+| After the review's small points | Run [52447939067](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52447939067), tree `4b269a8b`: 11,396 unit tests in 529 files and 413 browser tests, each once; lint, types, web build, both backtests, every calibration, both pins; three more seeds of the panel as in the acceptance's run; the same two worked examples moved, 42 the same there and the insurer's, run on this session's machine, the same too. After it only documents changed |
+| W13, machine idle, three runs each in turn, against 7782041e | Passed. Medians of three: mean month 904 → 910 ms, slowest quarter-end 1,301 → 1,385, forecast 162 → 165 (+1.9%), preview 189 → 191; save 27.3 MB, hash `51a5881f26086403` six times. All six are over the strict 150 ms of a forecast, as at the acceptance (9.36.42), and so is one machine of GitHub, at 152 |

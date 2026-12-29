@@ -254,12 +254,12 @@ describe('what the participants hold and are paid', () => {
     // floor(1,000,000,001 × 245 / 250) = 980,000,000 held; 20,000,001 repaid.
     expect(month.outstanding).toBe(980_000_000);
     expect(month.principal).toBe(20_000_001);
-    // (1,000,000,001 + 980,000,000) / 24 × 6% = 4,950,000.00; the agent keeps 0.25% of the same base, 206,250.
-    expect(month.interest).toBe(4_950_000);
+    // (1,000,000,001 + 980,000,000) / 24 × 6% = 4,950,000.00; the borrower pays the agent 0.25% of the same base on top, 206,250.
+    expect(month.interest).toBe(5_156_250);
     expect(month.skim).toBe(206_250);
     expect(month.holding).toEqual([326_666_667, 326_666_667, 326_666_666]);
-    // Each part: 6,666,667 of principal and 1,581,250 of interest after the fee.
-    expect(month.remitted).toEqual([8_247_917, 8_247_917, 8_247_917]);
+    // Each part: 6,666,667 of principal and 1,650,000 of interest.
+    expect(month.remitted).toEqual([8_316_667, 8_316_667, 8_316_667]);
     expect(sum(month.remitted)).toBe(month.principal + month.interest - month.skim);
     expect(month).toMatchObject({ loss: 0, proceeds: 0, inKind: 0, forgiven: 0, balance: 245_000_000, paying: true });
   });
@@ -270,9 +270,9 @@ describe('what the participants hold and are paid', () => {
     expect(month.principal).toBe(980_000_000);
     expect(month.outstanding).toBe(0);
     // 980,000,000 / 24 × 6% = 2,450,000; fee 980,000,000 / 24 × 0.25% = 102,083.33.
-    expect(month.interest).toBe(2_450_000);
+    expect(month.interest).toBe(2_552_083);
     expect(month.skim).toBe(102_083);
-    expect(sum(month.remitted)).toBe(980_000_000 + 2_450_000 - 102_083);
+    expect(sum(month.remitted)).toBe(980_000_000 + 2_450_000);
     expect(month.holding).toEqual([0, 0, 0]);
   });
 
@@ -313,19 +313,21 @@ describe('what the participants hold and are paid', () => {
     expect(service(late, [], { balance: 245_000_000, paying: false, rate: 0.06 }, FEE)).toMatchObject({ interest: 0, skim: 0, principal: 0, outstanding: 980_000_000 });
     const cured = service(late, [{ loan: 5, kind: 'cured', before: 245_000_000, amount: 0, months: 2, interest: 2_450_000 }], { balance: 245_000_000, paying: true, rate: 0.06 }, FEE);
     // Two months at 0.5% a month on 980,000,000; the fee on two months at 0.25% a year.
-    expect(cured.interest).toBe(9_800_000);
+    expect(cured.interest).toBe(10_208_333);
     expect(cured.skim).toBe(408_333);
-    expect(sum(cured.remitted)).toBe(9_800_000 - 408_333);
+    expect(sum(cured.remitted)).toBe(9_800_000);
     // A loan that first misses a payment this month pays no interest this month.
     expect(service(credit, [], { balance: 250_000_000, paying: false, rate: 0.06 }, FEE)).toMatchObject({ interest: 0, skim: 0 });
   });
 
-  it('never lets the fee exceed the interest, and handles a rate of nothing', () => {
+  it('charges the fee on top of any rate, and takes none of it from the participants', () => {
     const free = service({ ...credit, rate: 0 }, [], { balance: 245_000_000, paying: true, rate: 0 }, FEE);
-    expect(free).toMatchObject({ interest: 0, skim: 0, principal: 20_000_001 });
+    expect(free).toMatchObject({ interest: 206_250, skim: 206_250, principal: 20_000_001 });
+    expect(sum(free.remitted)).toBe(20_000_001);
     const thin = service({ ...credit, rate: 0.001 }, [], { balance: 250_000_000, paying: true, rate: 0.001 }, FEE);
-    expect(thin.skim).toBe(thin.interest);
-    expect(sum(thin.remitted)).toBe(0);
+    // 1,000,000,001 / 12 at 0.1% and at 0.25%.
+    expect(thin).toMatchObject({ skim: 208_333, interest: 83_333 + 208_333 });
+    expect(sum(thin.remitted)).toBe(83_333);
   });
 
   it('refuses a path that cannot be: a piece that grew, or another loan’s event', () => {

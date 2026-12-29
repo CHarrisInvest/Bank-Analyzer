@@ -1,10 +1,12 @@
 /** Par commitments for a new syndication, before booking the retained
- * piece. An existing loan must go through the signed secondary auction. */
+ * piece. An existing loan must go through the signed secondary auction.
+ * What a bank finds its part worth under face it is paid out of the
+ * arrangement fee, never beyond the fee on that part (07 §11). */
 import type { Catalog } from '../bank/catalog';
 import { gradeOf, PAYING, type MaterialBook, type MaterialLoan } from '../bank/material';
 import { leadTerms } from '../businesses/syndication-book';
 import type { Close } from '../businesses/syndications';
-import { cents } from '../core/money';
+import { cents, roundHalfAway } from '../core/money';
 import { loanQuote, openLoanBids, type LoanAuction, type LoanFill, type LoanListing } from './loan-bids';
 import type { IndustryModel } from './model';
 import type { IndustryRuns } from './runs';
@@ -17,6 +19,8 @@ export interface SubscriptionRequest extends Pick<LoanAuction, 'month' | 'rates'
     readonly id: number;
     readonly hold: number;
   };
+  /** The arrangement fee of the policy in force, a share of what is placed. */
+  readonly fee: number;
   /** The next material file, still outside the book. No inventory for sale. */
   readonly book: Pick<MaterialBook, 'nextId'>;
   readonly loan: Pick<MaterialLoan, 'id' | 'made' | 'borrower' | 'product' | 'tier' | 'health'> & {
@@ -48,7 +52,7 @@ function coverage(offers: readonly { capacity: number }[], seats: number) {
  * with cumulative failures and any earlier secondary looks preserved.
  * Only the final delivery goes to 11a, with its actual opening accrual. */
 export function subscribeLoan(c: Catalog, model: IndustryModel, s: IndustryState, runs: IndustryRuns, input: SubscriptionRequest) {
-  const { desk, loan, month, room, market } = input;
+  const { desk, loan, month, room, market, fee } = input;
   const { asked, borrower, product, tier, coupon, remaining, monthlyLoss } = loan;
   const { panel, skin, products } = c.config.syndications;
   const refuse = (reason: string) => ({ funded: false as const, reason, desk, remaining: room });
@@ -57,7 +61,7 @@ export function subscribeLoan(c: Catalog, model: IndustryModel, s: IndustryState
   if (!asked || !borrower || !loan.id || !Number.isFinite(loan.health) || !(market.stress >= 1 && Number.isFinite(market.stress)) ||
     // The locked policy already bounds a Policy or Delegated hold. Manual
     // may set any positive share. leadTerms tests agent skin in all modes.
-    !(desk.hold > 0 && desk.hold <= 1)) throw new RangeError('Invalid subscription terms');
+    !(desk.hold > 0 && desk.hold <= 1) || !(fee >= 0 && fee < 1)) throw new RangeError('Invalid subscription terms');
   if (input.mode !== 'game' || desk.month !== month || desk.reason || month >= desk.expires ||
     input.failed?.has('player')) return refuse('Desk');
   if (loan.made !== month || loan.id !== input.book.nextId || !products.includes(String(c.loans[product]?.id)))
@@ -80,24 +84,28 @@ export function subscribeLoan(c: Catalog, model: IndustryModel, s: IndustryState
     lot: { owner: 'player', material: loan.id, agent: desk.id, product, tier, coupon, remaining,
       bucket: 0, cell: (product * c.tiers + tier) * c.credit.buckets, principal: asked, whole: false, partial: placed },
   };
-  const quote = loanQuote(c, model, listing, input.rates, market);
-  // Willingness ranks the subscribers. Both the cash test and contract
-  // use face, including for bidders willing to pay more than face.
-  const offers = lock.bankBids(listing.lot, quote, 1)
+  const quote = loanQuote(c, model, listing, input.rates, market, true);
+  // Willingness ranks the subscribers. The cash test and the contract are
+  // at face for every one, including those willing to pay more.
+  const offers = lock.bankBids(listing.lot, quote, 1 - fee)
     .sort((a, b) => b.price - a.price || a.buyer - b.buyer)
     .map((offer) => {
       const bid = { ...offer, price: 1 };
-      return { bid, capacity: lock.limit(bid, borrower, panel.ticket).principal };
+      return { bid, worth: Math.min(1, offer.price), capacity: lock.limit(bid, borrower, panel.ticket).principal };
     }).filter((x) => x.capacity);
   const cover = coverage(offers, panel.members);
   if (cover(0, panel.members) < placed) return refuse('Funding');
   const fills: LoanFill[] = [];
   let left = placed;
-  for (const [i, { bid, capacity }] of offers.entries()) {
+  for (const [i, { bid, worth, capacity }] of offers.entries()) {
     const principal = Math.min(left, capacity);
     if (principal + cover(i + 1, panel.members - fills.length - 1) < left) continue;
-    lock.reserve(bid, borrower, principal, principal);
-    fills.push({ buyer: bid.buyer, principal, price: 1, consideration: principal });
+    // Whole cents: to the nearest, and no more than this part's own fee
+    // rounded down, so that all of them together stay within the fee.
+    const back = Math.min(principal - roundHalfAway(principal * worth), Math.floor(principal * fee));
+    const consideration = principal - back;
+    lock.reserve(bid, borrower, principal, consideration);
+    fills.push({ buyer: bid.buyer, principal, price: consideration / principal, consideration });
     left -= principal;
     if (!left) break;
   }

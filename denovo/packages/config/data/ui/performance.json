@@ -131,12 +131,24 @@
     "untied": "The accounts of the parts do not add up to the income statement for these months, so no figure of them is shown. Another period may add up. The income statement itself stands, and is under Reports."
   },
   "services": {
-    "says": "The bank charges the processor for people and systems it shares with it. The charge is income of the bank and a cost of the processor, so the group as a whole earns nothing on it. Only what clients pay is a price of the business.",
+    "says": "The bank charges the processor for people and systems it shares with it. The charge is income of the bank and a cost of the processor, so the group as a whole earns nothing on it. Only what clients pay is a price of the business. The accounts it runs for other banks are not the bank’s, and bring its line no part of the bank’s common costs; its people do.",
     "both": "Its line’s fees, and the fees for each piece of its work, hold what clients pay and the bank’s charge together. Here the two stand apart.",
     "price": "The bank’s own charge is in these fees. What clients pay for each stands apart further down.",
     "clients": "Clients’ bills and fees, less what outages gave back.",
     "margin": "What clients pay, less its own costs, before the bank’s charge.",
     "charge": "For the bank’s people and systems it uses. It is on both books and in none of the group’s."
+  },
+  "offices": {
+    "own": "The bank makes, funds and sells the loans that the {office} finds. What that work brings stands in the bank’s books, by line under {row}, and is counted there once. The office’s own books have what setting it up cost.",
+    "holds": "The work of the {office} is in this row: the bank makes, funds and sells the loans it finds.",
+    "brought": "In these months its work brought in {income} of gains and interest on loans sold. Its people, files and commissions cost {direct}, which leaves {left}.",
+    "lost": "In these months its work lost {loss} on loans sold, with their interest and their hedge counted. Its people, files and commissions cost {direct} besides. In all that is a loss of {left}.",
+    "alone": "With what the money for those loans cost and its part of the common costs, the bank’s row comes to {pretax} before tax.",
+    "shared": "That row also has what this did in these months: {others}. What the money cost and the common costs are not told apart between them.",
+    "short": "Its result is in the row {row}.",
+    "change": "What moved its result is told with the row {row}.",
+    "far": "Told with the office",
+    "study": "How far the office is from covering its costs is told with the office’s own row."
   },
   "peers": {
     "whole": "Only whole banks can be compared: no other bank publishes what a line, a product or a kind of customer earns.",

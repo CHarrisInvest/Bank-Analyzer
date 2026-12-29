@@ -56,13 +56,13 @@ describe('one accrual convention on both books (item 18)', () => {
       const months = kind === 'cure' ? Number(missed?.months) : 0;
       const accrued = Math.round((theirs(start) * was.rate + theirs(end) * now.rate) / 24), late = Math.round(theirs(was.balance) * now.rate / 12 * months);
       const skim = Math.round((theirs(start) + theirs(end)) * fee / 24) + Math.round(theirs(was.balance) * months / 12 * fee);
-      // What the banks took to income is that less the agent's fee, and the bank has its fee.
+      // The banks took all of that to income. The borrower pays the agent's fee on top, and the bank has it.
       const journal = x.journals.at(-1) ?? [];
       if (x.led().length === 1) {
-        expect(sum(journal.map(r => r.interest))).toBe(accrued + late - skim);
+        expect(sum(journal.map(r => r.interest))).toBe(accrued + late);
         expect(h.skim).toBe(skim);
       }
-      if (row) expect(row).toMatchObject({ interest: accrued + late, skim });
+      if (row) expect(row).toMatchObject({ interest: accrued + late + skim, skim });
       // The bank's own piece, on its own ledger: the same halves of the same months.
       const own = (start * was.rate + end * now.rate) / 24;
       const rest = ((before ? others(x, before, id) : 0) + others(x, s, id)) / 24;

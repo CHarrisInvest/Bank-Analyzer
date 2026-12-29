@@ -130,7 +130,7 @@ function checkPlacement(q: BankConfig, original: boolean) {
     const monthlyLoss = monthlyHazard(probabilityAt(logit)) * Math.min(1, Number(credit.lgd[product]) * Number(closing.severity[row]));
     const coupon = Number(closing.coupon[row]), remaining = Number(closing.amort[row]);
     const loan = { id, made: month, asked, borrower, product, tier, health: 0, coupon, remaining, monthlyLoss };
-    const result = subscribeLoan(c, model, industry, runs, { mode: 'game', month, desk, rates, market, room, book: material, loan });
+    const result = subscribeLoan(c, model, industry, runs, { mode: 'game', month, desk, fee: desk.policy.fee, rates, market, room, book: material, loan });
     if (original) {
       expect(result).toEqual({ funded: false, reason: 'Funding', desk, remaining: room });
       continue;

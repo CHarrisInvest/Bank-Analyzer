@@ -65,7 +65,7 @@ function example() {
       const plans = quarterlyLoanMarket(c, model, industry, runs, m, 'game', 1);
       const id = material.nextId;
       const sub = subscribeLoan(c, model, industry, runs, {
-        month: m, rates, market: saleMarket(c, 0, 0), mode: 'game',
+        month: m, rates, market: saleMarket(c, 0, 0), mode: 'game', fee: p.policy.fee,
         desk: { id: d.id, month: m, reason: p.reason, slots: p.slots, room: p.room,
           legal: p.legal, house: p.house, expires: p.expires, hold: p.policy.hold },
         loan: { id, made: m, borrower: 'Oak', asked: 100000, product, tier: 2,
@@ -121,16 +121,16 @@ describe('the agent consumes the settled participant rows', () => {
     const { s, bank, month, amounts } = example();
     const a = month('open'), before = cashBalance(c, bank);
     a.post();
-    // 60,000 x 12% / 24 = 300, skim 6.25 rounded to 6.
+    // 60,000 x 12% / 24 = 300, and on top of it 6.25 rounded to 6 for the agent.
     // 50 bp on placement = 300, partner takes 120.
     expect(amounts('funded')).toEqual([60000, -60000]);
     expect(amounts('advanced')).toEqual([60000, -60000]);
     expect(amounts('agentFee')).toEqual([180, -300, 120]);
-    expect(amounts('collected')).toEqual([300, -300]);
-    expect(amounts('remitted')).toEqual([294, -294]);
+    expect(amounts('collected')).toEqual([306, -306]);
+    expect(amounts('remitted')).toEqual([300, -300]);
     expect(amounts('servicing')).toEqual([6, -6]);
     expect(cashBalance(c, bank) - before).toBe(186);
-    expect(a.result.journal.map(x => x.cash)).toEqual([-59706]);
+    expect(a.result.journal.map(x => x.cash)).toEqual([-59700]);
     expect(last(s).book.credits[0]?.parts).toEqual([{ member: a.result.journal[0]?.bank, original: 60000 }]);
     expect(bank.loans.interest[product]).toBe(200);
     expect(retainedPieces(c, s, 1)[0]?.acl).toBe(bank.loans.allowance[product]);
@@ -160,17 +160,17 @@ describe('the agent consumes the settled participant rows', () => {
     const b = month('miss');
     b.post();
     expect(last(s).cost).toBe(q.syndications.staff + q.syndications.platform + q.syndications.administer);
-    expect(last(s)).toMatchObject({ interest: 300, skim: 6, remitted: 294, fee: 0 });
-    expect(b.result.journal.map(x => x.cash)).toEqual([294]);
+    expect(last(s)).toMatchObject({ interest: 306, skim: 6, remitted: 300, fee: 0 });
+    expect(b.result.journal.map(x => x.cash)).toEqual([300]);
     b.finish();
     const recovery = month('cure');
     recovery.post();
     // The additional 600 catch-up earns a separate 12.5-cent fee.
-    expect(last(s)).toMatchObject({ interest: 900, skim: 19, remitted: 881, fee: 0 });
-    expect(recovery.result.journal.map(x => x.cash)).toEqual([881]);
+    expect(last(s)).toMatchObject({ interest: 919, skim: 19, remitted: 900, fee: 0 });
+    expect(recovery.result.journal.map(x => x.cash)).toEqual([900]);
     recovery.finish();
     const h = need(desk(s).history.find(x => x.placed));
-    need(h.rows[0]?.remitted as number[])[0] = 295;
+    need(h.rows[0]?.remitted as number[])[0] = 301;
     expect(invalidSyndications(c, s, false, false)).toBe(true);
   });
 
@@ -213,7 +213,7 @@ describe('the agent consumes the settled participant rows', () => {
     expect(change.post).toThrow();
     change.source.workouts.push(need(bank.loans.material.loans[0]).id);
     change.post();
-    expect(last(s).interest).toBe(300);
+    expect(last(s).interest).toBe(306);
     change.finish();
   });
 });

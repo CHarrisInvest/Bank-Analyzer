@@ -13,6 +13,7 @@ import { useView } from '../../state/use-view';
 import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
+import { officeOwnText } from './performance-words';
 import { changeText, decidedBy, forceText, keptText, MODE_OPTIONS, POSTURE_OPTIONS, PRICE_OPTIONS } from './terms-words';
 import { answersOf, catalogPath, dollars, lineName, nextOf, ownerOf, pageLink, stageOf, type Business, type BusinessesView } from './words';
 
@@ -80,6 +81,8 @@ export interface BusinessRow {
   readonly trend: number | null;
   readonly path: readonly number[];
   readonly terms: DeskTerms | undefined;
+  /** Where its result stands, if not with its own line. */
+  readonly within: string | null;
 }
 /** The list as it is shown. An add-on’s figures are with the business it is part of. */
 export function rowsOf(view: BusinessesView, terms: readonly DeskTerms[], results: readonly LineResult[], now: MonthRef): BusinessRow[] {
@@ -92,11 +95,13 @@ export function rowsOf(view: BusinessesView, terms: readonly DeskTerms[], result
       id: String(c.id), name: lineName(line), owner: businessesUi.owners[ownerOf(view, line)].name, stage: stageOf(c).name,
       next: !next || next.month === null ? 'None' : `${monthNameAt(now, next.month)}: ${next.what.replace(/^./, (first) => first.toLowerCase())}`, nextMonth: next?.month ?? null,
       lacks: lacksText(view, c), month: last, year: result && path.length > 0 ? result.net / 100 : null, trend: last !== null && before !== null ? last - before : null, path,
-      terms: terms.find((one) => one.id === c.id),
+      terms: terms.find((one) => one.id === c.id), within: result?.within ? officeOwnText({ line, row: result.within }) : null,
     };
   });
 }
 
+/** What to add under a list of businesses whose results do not all stand with their own line. */
+export const withinTexts = (rows: readonly Pick<BusinessRow, 'within'>[]): string => [...new Set(rows.flatMap((row) => row.within ?? []))].map((says) => ` ${says}`).join('');
 const amount = (value: unknown) => (typeof value === 'number' ? formatMoney(value) : '—');
 const full = (value: unknown) => (typeof value === 'number' ? formatMoneyFull(value, { cents: false }) : undefined);
 /** Pixels for the longest name, beside the box its row is chosen by. */
@@ -234,7 +239,7 @@ function List({ view, now }: { readonly view: BusinessesView; readonly now: Mont
           }}
           height="auto" exportName="businesses" filterPlaceholder="Filter businesses" emptyText="No business matches."
         />
-        <p className={table.note}>More columns stand to the right: who decides, price, new customers, people kept, what it lacks, next date and owner. Scroll sideways, or move there with the arrow keys; Columns hides those you do not need. Choose rows with a click or the space bar to change their terms together below. Enter or a business’s name opens its page. Results are by line of business; those of a service that is part of another business are with that one.</p>
+        <p className={table.note}>More columns stand to the right: who decides, price, new customers, people kept, what it lacks, next date and owner. Scroll sideways, or move there with the arrow keys; Columns hides those you do not need. Choose rows with a click or the space bar to change their terms together below. Enter or a business’s name opens its page. Results are by line of business; those of a service that is part of another business are with that one.{withinTexts(rows)}</p>
       </Panel>
       <Panel title="Change those chosen" flush>
         <div className={table.noteBlock}>

@@ -164,8 +164,11 @@ function route(c: Catalog, model: IndustryModel, p: number) {
 /** 07 §11, bank/sales.poolPrice. Match the ordinary loss baseline to the
  * seller's grid. Life uses quarter ages, including on AI seasoning grids.
  * A participant receives the note coupon less the existing servicing skim.
+ * One that takes its part as the loan is made has the coupon whole, since
+ * the borrower pays the agent on top (led-loans.ts), and buys nothing that
+ * another holder wants to be rid of: no discount for resale (07 §11).
  */
-export function loanQuote(c: Catalog, model: IndustryModel, x: LoanListing, rates: MarketRates, market: SaleMarket) {
+export function loanQuote(c: Catalog, model: IndustryModel, x: LoanListing, rates: MarketRates, market: SaleMarket, made = false) {
   const l = x.lot, p = c.loans[amount(l.product)], player = l.owner === 'player';
   if (!p) throw new RangeError('Invalid loan product');
   const book = route(c, model, l.product);
@@ -181,8 +184,8 @@ export function loanQuote(c: Catalog, model: IndustryModel, x: LoanListing, rate
   const life = lifeYears(c, l.product, age, l.remaining);
   const yieldRate = benchmarkRate(rates, p.rate.benchmark) + p.rate.spread + Number(c.config.tiers[p.credit.tiers].rateAdd[l.tier]);
   const { portfolio, participations } = c.config.sales;
-  const coupon = l.coupon - (x.right === 'part' ? participations.servicingFee : 0);
-  const liquidity = portfolio.liquidityDiscount[p.family] * market.stress;
+  const coupon = l.coupon - (x.right === 'part' && !made ? participations.servicingFee : 0);
+  const liquidity = made ? 0 : portfolio.liquidityDiscount[p.family] * market.stress;
   const excess = Math.max(0, x.monthlyLoss - ordinary) * MONTHS_PER_YEAR;
   const caution = portfolio.lossCaution * excess * life;
   const price = (posture: number) => {

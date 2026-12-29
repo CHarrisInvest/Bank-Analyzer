@@ -50,7 +50,7 @@ describe('funded primary servicing on one matched right', () => {
     const runs = createIndustryRuns(model, { runs: q.runs, capital: q.capital, borrowing: q.borrowing, loans: q.loanProducts });
     const plans = quarterlyLoanMarket(c, model, s, runs, month, 'game', 1);
     const player = { cash: 1e9, principal: 1e9, perBorrower: 1e9 };
-    const funded = subscribeLoan(c, model, s, runs, { month, rates, market: saleMarket(c, 0, 0), mode: 'game',
+    const funded = subscribeLoan(c, model, s, runs, { month, rates, market: saleMarket(c, 0, 0), mode: 'game', fee: 0.005,
       desk: { id: 1, month, slots: 4, room: 6e9, legal: 1e9, house: 1e9, hold: 0.5, expires: 12, reason: '' },
       loan: { id: 7, made: month, borrower: 'Timber', asked: 1e9, product, tier: 2, health: 0,
         coupon: 0.12, remaining: 60, monthlyLoss: 0 }, book: { nextId: 7 }, room: { plans, player } });
@@ -59,39 +59,42 @@ describe('funded primary servicing on one matched right', () => {
     const result = prepareSettlement(model, { ...s, creditMonths: month + 1 }, {
       catalog: c, month, receipts: [], claims: new Map(), deliveries: [{ ...funded.delivery, primary }],
     }, new Float64Array(0), () => 5e6);
-    expect(result.issued[0]?.primary).toMatchObject({ fee: 2500000, row: { interest: 2500000, skim: 50000 } });
-    expect(sum(result.journal.map((x) => x.interest))).toBe(2450000);
-    expect(sum(result.journal.map((x) => x.cash))).toBe(-497550000);
+    expect(result.issued[0]?.primary).toMatchObject({ fee: 2500000, row: { interest: 2550000, skim: 50000 } });
+    // Half a month at 12% is the banks'; the 24 bp the borrower pays the agent comes on top.
+    expect(sum(result.journal.map((x) => x.interest))).toBe(2500000);
+    expect(sum(result.journal.map((x) => x.cash))).toBe(-497500000);
     expect(sum(Object.values(result.matched.positions).map((x) => x.face))).toBe(500e6);
     expect(result.reductions).toEqual([]);
   });
 
   it('uses the two paying endpoints, repricing, cure and actual maturity cash exactly once', () => {
     const issued = issue(), loan = need(issued.loans[0]);
-    expect(issued.primary).toMatchObject({ fee: 300, accrual: 300, catchUp: 0,
-      row: { outstanding: 60000, interest: 300, skim: 6, remitted: [98, 196] } });
+    expect(issued.primary).toMatchObject({ fee: 300, accrual: 306, catchUp: 0,
+      row: { outstanding: 60000, interest: 306, skim: 6, remitted: [100, 200] } });
     expect(issued.accrued.map((r) => [r.owner, r.interest, r.cash])).toEqual([
-      ['player', 200, 6], [0, 98, 98], [1, 196, 196],
+      ['player', 200, 6], [0, 100, 100], [1, 200, 200],
     ]);
     const miss = run(loan, read(40000, false));
-    expect(miss.desk).toMatchObject({ fee: 0, row: { interest: 300, skim: 6 } });
+    expect(miss.desk).toMatchObject({ fee: 0, row: { interest: 306, skim: 6 } });
     expect(miss.rows[0]).toMatchObject({ interest: 200, cash: 6 });
     const late = run(miss.loan, read(40000, false));
     expect(late.rows.map((r) => r.cash)).toEqual([0, 0, 0]);
     const cure = run(late.loan, read(40000, true, 0.18),
       [{ loan: 7, kind: 'cured', before: 40000, amount: 0, interest: 800, months: 2 }]);
-    expect(cure.desk).toMatchObject({ accrual: 450, catchUp: 1200,
-      row: { interest: 1650, skim: 30, remitted: [540, 1080] } });
+    expect(cure.desk).toMatchObject({ accrual: 456, catchUp: 1224,
+      row: { interest: 1680, skim: 30, remitted: [550, 1100] } });
     expect(cure.rows[0]).toMatchObject({ interest: 1100, cash: 830 });
     // A balloon retires half before weightedBegin. Of 30,000 left
-    // outside at 12%, 15,000 remain at 8%. (3,600 + 1,200) / 24.
+    // outside at 12%, 15,000 remain at 8%. (3,600 + 1,200) / 24,
+    // and 25 bp on the 45,000 for the agent.
     const amortized = run(cure.loan, read(10000, true, 0.08), [], { begin: read(20000), servicingFee: 0.0025 });
-    expect(amortized.desk.row).toMatchObject({ principal: 45000, interest: 200, skim: 5 });
+    expect(amortized.desk.row).toMatchObject({ principal: 45000, interest: 205, skim: 5 });
     expect(amortized.movements.map((x) => x.kind)).toEqual(['matured', 'repaid']);
     expect(amortized.movements.map((x) => x.removed)).toEqual([[20000, 10000, 20000], [10000, 5000, 10000]]);
     expect(run(amortized.loan, read(0), [], { begin: read(0) }).desk.row).toMatchObject({ principal: 15000, interest: 0 });
     const prepaid = run(amortized.loan, read(0), [], { servicingFee: 0.2 });
-    expect(prepaid.desk.row).toMatchObject({ principal: 15000, interest: 50, skim: 50, remitted: [5000, 10000] });
+    // 15,000 / 24 at 8% is the banks', and at 20% the agent's: a fee over the rate takes nothing from them.
+    expect(prepaid.desk.row).toMatchObject({ principal: 15000, interest: 175, skim: 125, remitted: [5016, 10034] });
     expect(prepaid.closed).toBe(true);
   });
 

@@ -158,7 +158,7 @@ function subscription(f: Funded, p: Plan, s: GameState, servicingFee: number) {
     batch.used.includes(p.month + ':lot:player:loan:' + id) &&
     f.placed === lot.partial && f.retained === lot.principal - lot.partial &&
     remaining.exposure?.some(e => e.buyer === 'player' && e.borrower === borrower && e.principal >= f.retained));
-  for (const fill of fills) check(batch.spent.some(x => x.bank === fill.buyer && x.cash >= fill.principal) &&
+  for (const fill of fills) check(batch.spent.some(x => x.bank === fill.buyer && x.cash >= fill.consideration) &&
     remaining.exposure?.some(x => x.buyer === fill.buyer && x.borrower === borrower && x.principal >= fill.principal));
   const close = observe(s, id, lot.coupon).reading;
   return { desk, delivery: { ...delivery, primary: { close, servicingFee, agentFee: p.policy.fee } } };
@@ -348,7 +348,7 @@ export function executeLed(c: Catalog, p: Plan, tape: Tape, book: Book, result?:
     }
   }
   check(gone.size === sales.length);
-  let placed = 0, fee = 0;
+  let placed = 0, fee = 0, passed = 0;
   const opened: Credit[] = [];
   for (const [i, led] of p.led.entries()) {
     const sub = proof.subscriptions[i], file = tape.opened[i];
@@ -372,7 +372,7 @@ export function executeLed(c: Catalog, p: Plan, tape: Tape, book: Book, result?:
       file.product === lot.product && file.tier === lot.tier && file.borrower === listing.borrower && file.rate === primary.close.rate);
     seen.add(led.loan);
     const expected = issueMatchedLoans(p.month, [delivery])[0], loan = expected?.loans[0];
-    check(expected?.primary && loan);
+    check(expected?.primary && loan && loan.shares.every(s => s.cost <= s.face) && expected.sold - expected.cash <= expected.primary.fee);
     verifyPrimary(c, loan);
     const actual = result?.issued.find(x => x.ticket === expected.ticket);
     if (result) check(actual?.primary && same(actual, expected));
@@ -383,6 +383,8 @@ export function executeLed(c: Catalog, p: Plan, tape: Tape, book: Book, result?:
     rows.push(view.row);
     placed = cents(placed + view.credit.placed);
     fee = cents(fee + view.fee);
+    // What the banks were short of face: paid to them out of the fee.
+    passed = cents(passed + expected.sold - expected.cash);
   }
-  return { credits, titles, rows, placed, fee, opened, resold };
+  return { credits, titles, rows, placed, fee, passed, opened, resold };
 }

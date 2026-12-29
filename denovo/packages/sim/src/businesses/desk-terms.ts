@@ -274,15 +274,19 @@ export interface LineResult {
   /** The months closed, the last one last. */
   readonly months: readonly { readonly month: number; readonly net: number }[];
   readonly net: number;
+  /** The line in whose row at the bank its work is counted, where that is not its own (`office-work.ts`). */
+  readonly within?: string;
 }
 export function lineResults(parts: EngineParts, s: GameState): LineResult[] {
   if (!s.management.history.length || !s.businesses.cases.length) return [];
   const lines = new Set(s.businesses.cases.map((b) => b.terms.line));
-  return profitability(parts, s, { dimension: 'line', span: 'trailing' }).health.filter((row) => lines.has(row.name)).map((row) => {
+  const { health, offices } = profitability(parts, s, { dimension: 'line', span: 'trailing' });
+  return health.filter((row) => lines.has(row.name)).map((row) => {
     // The months before it was there say nothing of it, nor do those of one the bank had in the line before it.
     const mine = s.businesses.cases.filter((b) => b.terms.line === row.name && openingPaid(s, b)), ended = Math.max(-1, ...mine.slice(0, -1).map((b) => endedIn(s, b) ?? -1));
     const first = row.monthly.findIndex((m) => m.month > ended && (m.net !== 0 || m.revenue !== 0 || m.direct !== 0 || m.allocated !== 0 || m.overhead !== 0));
     const months = first < 0 ? [] : row.monthly.slice(first).map(({ month, net }) => ({ month, net }));
-    return { line: row.name, net: ended < 0 ? row.net : months.reduce((all, one) => all + one.net, 0), months };
+    const office = offices?.find((one) => one.line === row.name);
+    return { line: row.name, net: ended < 0 ? row.net : months.reduce((all, one) => all + one.net, 0), months, ...(office ? { within: office.row } : {}) };
   });
 }

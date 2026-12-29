@@ -8,7 +8,9 @@
  * of shared costs. A credit's parts are taken to be repaid in equal monthly steps over
  * `study.life`; `study.loss` of what is serviced stops paying each year and pays no servicing
  * fee. Stress (`study.stress`) halves the credits on offer and the panel's monthly room and
- * raises that loss in the same proportion. `study.capital` is what the pieces kept need of the
+ * raises that loss in the same proportion. The other banks are taken to find every part worth its
+ * face, so that the desk keeps its whole fee. In a game a loan made under the day's rate costs the
+ * desk some or all of it, and one further under is not led. `study.capital` is what the pieces kept need of the
  * bank's capital: it is shown and tested against the capital to spare, never charged to the desk.
  */
 import type { Catalog } from '../bank/catalog';

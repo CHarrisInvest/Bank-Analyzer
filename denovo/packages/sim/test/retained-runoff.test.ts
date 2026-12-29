@@ -184,7 +184,8 @@ describe('actual retained repayments after a later sale', () => {
     expect(receipt.runoff).toMatchObject({ before: 30000, afterScheduled: 30000, after: 15000 });
     expect(receipt.begin.rate).toBe(0.125);
     const result = close.service(title, receipt);
-    expect(result.desk.row).toMatchObject({ interest: 547, skim: 11, principal: 35000 });
+    expect(result.desk.row).toMatchObject({ interest: 556, skim: 11, principal: 35000 });
+    // 547 of interest, and on top of it the agent's 9 on the parts taken as the loan was made. Its 2 on the part sold later is in the 547.
     expect(result.rows[0]?.interest).toBe(234);
     expect(result.rows[2]).toMatchObject({ basis: -187, accretion: 313 });
     expect(f.s.bank.loans.grid.remTerm[cell + 1]).toBe(10);

@@ -59,8 +59,12 @@ function creditOf(loan: MatchedLoan, split = false): Credit {
     Number.isFinite(loan.remaining) && loan.remaining > 0);
   reading(primary, lot.material);
   const first = loan.placements?.[0]?.first ?? shares.length;
-  for (const s of shares.slice(0, first)) {
-    check(s.price === 1 && s.basis === 0 && amount(s.face) > 0 && s.cost === s.face &&
+  for (const [i, s] of shares.slice(0, first).entries()) {
+    // Every part is for its face. A participant may have been paid some of
+    // the arrangement fee, and then stands under it until it is repaid.
+    check(amount(s.face) > 0 && amount(s.cost) > 0 && s.cost <= s.face && (i || s.cost === s.face) &&
+      Number.isFinite(s.price) && s.price > 0 && s.price <= 1 && s.cost === roundHalfAway(s.face * s.price) &&
+      s.basis <= 0 && cents(s.basis) >= s.cost - s.face && (month !== opened || s.basis === s.cost - s.face) &&
       (s.owner === 'player' || s.owner === 'outside' || amount(s.owner) >= 0));
   }
   let prior = -1;
@@ -92,7 +96,10 @@ export function ledBalances(loan: MatchedLoan) {
 }
 function checkedBalances(loan: MatchedLoan, credit: Credit) {
   const balances = positions(credit, credit.balance);
-  check(sum(balances) === loan.balance);
+  check(sum(balances) === loan.balance && loan.shares.every(({ basis }, i) => {
+    const face = Number(balances[i]);
+    return !basis || (face > 0 && amount(face + basis) >= 0);
+  }));
   return balances;
 }
 
@@ -231,44 +238,54 @@ type Rows = ReturnType<typeof ledger>;
 
 // Match the grid's weighted endpoints, rounding the aggregate participant
 // accrual once. Attribute each endpoint's cents to actual holders there.
+// Those who took their parts as the loan was made have its rate whole: the
+// borrower pays the agent's fee on what they hold on top of it. A part sold
+// later was priced less that fee, which comes out of its interest.
 // Cure cash is additional: the holders' share of what the material event says the piece paid.
 function income(credit: Credit, rows: Rows, begin: LeadReading, close: LeadReading,
   servicingFee: number, cure?: AgentEvent) {
   rate(servicingFee);
   const start = begin.paying ? begin.balance : 0, end = close.paying ? close.balance : 0;
-  const first = alongside(credit, start), last = alongside(credit, end);
   const average = (a: number, b: number) => amount(roundHalfAway((a * begin.rate + b * close.rate) * (1 / 24)));
-  const accrual = average(first, last);
-  const skim = Math.min(accrual, amount(roundHalfAway((first + last) * (1 / 24) * servicingFee)));
   const lead = rows[0];
   check(lead);
   const retainedAccrual = average(start, end);
   lead.interest = retainedAccrual;
-  lead.fee = skim;
-  function pay(balance: number, net: number) {
-    if (!net) return;
-    divideParts(held(credit, balance), net).forEach((paid, i) => {
-      const row = rows[i + 1];
-      check(row);
-      row.interest = amount(row.interest + paid);
-    });
+  const original = credit.parts.length;
+  const base = cure ? amount(cure.before) : 0, months = cure ? amount(Number(cure.months)) : 0, missed = cure ? rate(Number(cure.interest)) : 0;
+  check(!cure || months > 0);
+  const slots = { opening: held(credit, start), closing: held(credit, end), cured: cure ? held(credit, base) : [] };
+  let accrual = 0, catchUp = 0;
+  for (const later of credit.placements ? [false, true] : [false]) {
+    const from = later ? original : 0, group = (all: readonly number[]) => (later ? all.slice(original) : all.slice(0, original));
+    const opening = group(slots.opening), closing = group(slots.closing), cured = group(slots.cured);
+    const pay = (parts: readonly number[], net: number) => {
+      if (net) divideParts(parts, net).forEach((paid, i) => {
+        const row = rows[from + i + 1];
+        check(row);
+        row.interest = amount(row.interest + paid);
+      });
+    };
+    // What the borrower pays on a group's parts, and what of it is the agent's.
+    const split = (interest: number, fee: number) => (later ? { paid: interest, fee: Math.min(interest, fee) } : { paid: amount(interest + fee), fee });
+    const first = sum(opening), last = sum(closing);
+    const month = split(average(first, last), amount(roundHalfAway((first + last) * (1 / 24) * servicingFee)));
+    const net = month.paid - month.fee;
+    const fromStart = net ? Math.min(net, roundHalfAway(net * ((first * begin.rate) /
+      (first * begin.rate + last * close.rate)))) : 0;
+    pay(opening, fromStart);
+    pay(closing, net - fromStart);
+    accrual = amount(accrual + month.paid);
+    lead.fee = amount(lead.fee + month.fee);
+    if (cure) {
+      const theirs = sum(cured);
+      const back = split(amount(roundHalfAway(theirs * (missed / base))), amount(roundHalfAway(theirs * months / 12 * servicingFee)));
+      pay(cured, back.paid - back.fee);
+      catchUp = amount(catchUp + back.paid);
+      lead.fee = amount(lead.fee + back.fee);
+    }
   }
-  const net = accrual - skim;
-  const fromStart = net ? Math.min(net, roundHalfAway(net * ((first * begin.rate) /
-    (first * begin.rate + last * close.rate)))) : 0;
-  pay(start, fromStart);
-  pay(end, net - fromStart);
-  let catchUp = 0;
-  if (cure) {
-    const base = alongside(credit, cure.before);
-    const months = amount(Number(cure.months)), interest = rate(Number(cure.interest));
-    check(months > 0);
-    catchUp = amount(roundHalfAway(base * (interest / cure.before)));
-    const fee = Math.min(catchUp, amount(roundHalfAway(base * months / 12 * servicingFee)));
-    pay(cure.before, catchUp - fee);
-    lead.fee = amount(lead.fee + fee);
-    lead.interest = amount(lead.interest + roundHalfAway(interest));
-  }
+  if (cure) lead.interest = amount(lead.interest + roundHalfAway(missed));
   for (const r of rows) {
     // The bank's ordinary accrual remains receivable until next month's
     // collection. The agent remits the participants' net receipt at 11a.
@@ -458,10 +475,12 @@ function closeLedMonth(model: CreditModel, loan: MatchedLoan, receipt: LeadMonth
   if (workout) repay();
   if (runoff) check(balance === close.balance);
   else move(close.balance, 'repaid');
-  const shares = runoff ? loan.shares.map((s, i) => {
+  const shares = loan.shares.map((s, i) => {
     const r = rows[i];
     check(r);
-    if (close.paying && r.principal && r.basis) {
+    // With the month's own schedule known, a discount or a premium also runs
+    // off by time. Without it, by what is repaid.
+    if (runoff && close.paying && r.principal && r.basis) {
       const release = basisPortion(r.basis, 1, amount(Math.ceil(loan.remaining)));
       r.basis -= release;
       r.accretion = cents(r.accretion - release);
@@ -469,7 +488,7 @@ function closeLedMonth(model: CreditModel, loan: MatchedLoan, receipt: LeadMonth
     check(amount(r.principal + r.basis) + r.repaid + r.loss + r.proceeds + r.inKind ===
       r.opening + s.basis + r.accretion + r.gain);
     return { ...s, basis: r.basis };
-  }) : loan.shares;
+  });
   const received = income(credit, rows, begin, close, servicingFee, cure);
   const next: MatchedLoan = { ...loan, shares, month, primary: { ...close }, claims: pending,
     balance: sum(rows.map((r) => r.principal)), remaining: Math.max(1, loan.remaining - 1) };

@@ -2,7 +2,7 @@ import { issuingDesk } from './card-desks';
 import {team} from './capital-markets';
 import {servicesBills,servicesCharge,servicesClaim,servicesExpense} from './data-services';
 import {netCapitalOf,type Position} from './capital-markets-book';
-import {bankingLine,insurerLine,merchantLines} from '@denovo/config';
+import {bankingLine,insurerLine,merchantLines,processingLine} from '@denovo/config';
 import {insurerTeam} from './insurer';
 import {statutoryAt} from './insurer-capital';
 import {communityLines} from '@denovo/config';
@@ -962,11 +962,16 @@ function assignPeople(group: Fact[], count: number, weight: (r: Fact) => number)
 }
 export const revenue = (r: Fact) =>
   r.interestIncome - r.interestExpense + r.noninterestIncome + r.securitiesGains + r.ftp;
+/**
+ * What a processor hosts belongs to other banks, runs on the platform its clients pay for and is insured by those banks: its accounts and
+ * transactions use nothing of the bank's and weigh nothing in its pools. The people and systems of the bank it does use weigh by themselves.
+ */
+const hosted = (company: Fact, d: Driver) => company.line === processingLine && (d === 'accounts' || d === 'transactions');
 const works = (f: Fact | undefined) => !!f && (f.fte > 0 || f.transactions > 0 || f.accounts > 0 || f.originations > 0 || f.platform > 0);
 /**
  * Shares the bank's common costs over its lines, and over every company of the group at work, whoever owns it (9.17.9; the owner's
- * checklist for Stage 34, C5): a company weighs each pool by its own people and work, and the row of its line at the bank carries the
- * share. The company's own row takes none: its books, cash, tax and capital are its own.
+ * checklist for Stage 34, C5): a company weighs each pool by its own people and work, but for what it hosts for other banks, and the row of its
+ * line at the bank carries the share. The company's own row takes none: its books, cash, tax and capital are its own.
  */
 export function allocate(rows: Fact[], method: Method) {
   // Own a single copy per sensitivity. Tax and offset allocation finish on it.
@@ -991,7 +996,7 @@ export function allocate(rows: Fact[], method: Method) {
   const weigh = (r: Fact, d: Driver) => (d === 'overhead' ? Math.max(0, method === 'rwa' ? r.rwa : revenue(r)) : r[d]);
   const weight = (r: (typeof out)[number], d: Driver) => {
     const company = beside.get(r);
-    return weigh(r, d) + (company ? (d === 'platform' ? Math.min(1, company.platform) : weigh(company, d)) : 0);
+    return weigh(r, d) + (!company || hosted(company, d) ? 0 : d === 'platform' ? Math.min(1, company.platform) : weigh(company, d));
   };
   for (const pool of out) {
     const d = pool.driver;
