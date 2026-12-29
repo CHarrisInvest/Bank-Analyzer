@@ -48,7 +48,7 @@ export const performanceUiSchema = versioned(1, {
   gaps: z.strictObject({ ...words('unvalued', 'none', 'noParent', 'untied').shape, before: holding('month') }),
   services: words('says', 'both', 'price', 'clients', 'margin', 'charge'),
   /** Of a holding company's office whose work the bank books: where its result stands, and what of the bank's row is its. */
-  offices: z.strictObject({ own: holding('office', 'row'), holds: holding('office'), brought: holding('income', 'direct', 'left'), alone: holding('pretax'), shared: holding('others'), short: holding('row'), change: holding('row'), far: sentence, study: sentence }),
+  offices: z.strictObject({ own: holding('office', 'row'), holds: holding('office'), brought: holding('income', 'direct', 'left'), /** The same where its loans brought a loss. */ lost: holding('loss', 'direct', 'left'), alone: holding('pretax'), shared: holding('others'), short: holding('row'), change: holding('row'), far: sentence, study: sentence }),
   peers: words('whole', 'none', 'books'),
   /** What the management accounts do not tell apart, by the engine's own sentence. */
   unavailable: z.array(z.strictObject({ code: sentence, says: sentence })).min(1),

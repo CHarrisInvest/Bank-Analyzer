@@ -9282,3 +9282,22 @@ The volume, credit and profitability experiments and the four history profiles r
 | `--planning --profitability --span trailing --checkpoints` after it | Exit 0 |
 | Every unit test and the 45 examples on the same tree | Run [52392543739](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52392543739): passed |
 | Web build and browser tests, which the chain did not reach | Passed on the same code, run [52408944667](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52408944667): the build, and 412 of 412 browser tests, each once |
+
+### Stage 36 repairs, verification
+
+Phase 9 Stage 36, the three repairs of 29 December 2026 (STATUS items 155 to 157). No command is new. The recovery record of Phase 9 ended with the acceptance, so the evidence is here and in GitHub's runs (9.36.54).
+
+```sh
+pnpm exec vitest run packages/sim/test/led-at-market.test.ts packages/sim/test/loan-subscriptions.test.ts packages/sim/test/hosted-accounts.test.ts packages/sim/test/office-work.test.ts apps/web/test/office-work.test.tsx
+pnpm --filter @denovo/web exec playwright test e2e/office-work.spec.ts
+pnpm sim:run --syndications-example
+pnpm sim:run --processing-example
+```
+
+| Check | Result |
+|---|---|
+| The syndications repair alone | Run [52442580775](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52442580775), tree `ce1245c3`: 11,366 unit tests in 526 files, each once; lint and types; game 2 played again (seed ACCEPT-2, 144 months) and 111 seeds on invented banks, 2,529 loans led, no fault. Before it, on this session's machine, 23 seeds and 491 loans |
+| The three joined | Run [52444431483](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52444431483), tree `206c52ff`: 11,391 unit tests in 529 files and 413 browser tests, each once; web build, both backtests, every calibration, both pins; game 5 again (ACCEPT-5); the six strategies and three seeds of the panel the same as at 7782041e, but for the seconds printed |
+| Worked examples | Two moved, as meant: `--syndications-example` by the 0.25% on top, `--processing-example` by the share. The rest as at 7782041e |
+| After the review's small points | FINAL-RESULT |
+| W13, machine idle, three runs each in turn, against 7782041e | W13-RESULT |

@@ -3,13 +3,17 @@
  * comes out of the arrangement fee, and the piece kept needs half of it to
  * have closed. Every cent worked by hand from the title and the journals.
  * Invented banks. Every invariant is asserted at every month end. */
-import { bankConfig } from '@denovo/config';
+import { bankConfig, type BusinessTerms } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import { periodRecord } from '../src/accounting/ledger';
 import { leafOf } from '../src/accounting/coa';
 import { benchmarkRate } from '../src/bank/market-rates';
+import { retainedPrimaries } from '../src/bank/matched-book';
+import { settlePlayerSales } from '../src/bank/matched-sales';
+import { syndicationValuation } from '../src/businesses/syndication-routes';
+import { execute, type Tape } from '../src/businesses/syndications';
 import { industryFailures, type GameState } from '../src/index';
-import { positionBalances } from '../src/industry/matched-loans';
+import { issueMatchedLoans, positionBalances } from '../src/industry/matched-loans';
 import { agent, landlord, quiet } from './loan-live-fixture';
 import { desk, last, need, OFFICE } from './syndication-fixture';
 
@@ -41,10 +45,10 @@ function lead(x: Game, over: number) {
   }
   throw Error('Not led in eight months');
 }
-const game = () => agent({ config: quiet(bankConfig) });
+const game = (route?: BusinessTerms['route']) => agent({ config: quiet(bankConfig), ...(route && { route }) });
 /** A credit whose banks were short of face, and the game that led it. */
-function short() {
-  const x = game(), title = lead(x, -0.001);
+function short(route?: BusinessTerms['route']) {
+  const x = game(route), title = lead(x, -0.001);
   // It leads no other from here, so that the months after are this credit's alone.
   const pause = (g = x.s) => x.submit({ syndications: { month: g.meta.monthIndex, id: 1, policy: { mode: 'manual', lead: false, hold: 0.5, fee: 0.005 } } }, g);
   return { ...x, title, id: need(title.primary).loan, pause };
@@ -94,6 +98,42 @@ describe('a loan led at the market’s rate', () => {
     expect(need(view.rows.find((r) => r.key === 'syndications')).figures.fees).toBe(kept + h.skim);
     expect(view.totals.net).toBeCloseTo(view.statement, 0);
     expect(h.revenue).toBe(kept + h.skim);
+  });
+
+  it('is worth to convert what is left of its fees, not what was passed on', () => {
+    const { s, c } = short({ mode: 'build', producers: 1, platformCents: 1_000_000, rampMonths: 2 }), d = desk(s), closes = d.history.slice(-12);
+    const { conversion } = syndicationValuation(c, s, need(s.businesses.cases[0]), d);
+    const fee = sum(closes.map((h) => h.fee)), passed = sum(closes.map((h) => h.passed ?? 0));
+    expect(passed).toBeGreaterThan(0);
+    // Its own desk shares with no partner, so the bank keeps all that is left.
+    expect(closes.every((h) => h.partner === 0)).toBe(true);
+    const left = Math.round((12 / closes.length) * (fee - passed));
+    expect(conversion).toMatchObject({ fees: left, kept: left });
+  });
+
+  it('is refused at each later check where a part is priced beyond the fee', () => {
+    const { s, c, title } = short(), h = last(s), before = need(desk(s).history.at(-2)).book;
+    const sold = need(h.tape.primary).subscriptions, { delivery } = need(sold[0]), { fills } = delivery.match, first = need(fills[0]);
+    /** The same delivery with the banks paid `cents` in all, the odd ones on the first part. */
+    const paid = (cents: number) => {
+      const consideration = first.consideration - (cents - need(h.passed));
+      return { ...delivery, match: { ...delivery.match, fills: [{ ...first, consideration, price: consideration / first.principal }, ...fills.slice(1)] } };
+    };
+    // The desk's close, worked out again from its tape.
+    const close = (d: typeof delivery) => execute(c, h, { ...h.tape, primary: { ...need(h.tape.primary), subscriptions: [{ ...need(sold[0]), delivery: d }] } } as Tape, before);
+    expect(sold).toHaveLength(1);
+    expect(close(paid(h.fee)).passed).toBe(h.fee);
+    expect(() => close(paid(h.fee + 1))).toThrow();
+    // The title beside the bank's own file.
+    const result = (d: typeof delivery) => ({ issued: issueMatchedLoans(h.month, [d]), serviced: [], journal: [] }) as never;
+    expect(retainedPrimaries(c, s.bank, h.month, result(paid(h.fee))).issued.has(title.id.replace(':part', ''))).toBe(true);
+    expect(() => retainedPrimaries(c, s.bank, h.month, result(paid(h.fee + 1)))).toThrow();
+    // The delivery beside the title, as the month settles: its books still open.
+    const { ledger } = s.bank, open = { ...s, bank: { ...s.bank, ledger: { ...ledger, periods: ledger.periods.slice(0, -1) } } };
+    const settle = (d: typeof delivery) => settlePlayerSales(c, open, null as never, new Map(), [d], result(delivery));
+    expect(() => settle(delivery)).not.toThrow();
+    const price = 1 - (h.fee + 1) / title.listing.lot.partial;
+    expect(() => settle({ ...delivery, match: { ...delivery.match, fills: [{ ...first, price }, ...fills.slice(1)] } })).toThrow();
   });
 
   it('leaves out a loan further under the market than the fee can make good, and the bank then makes what its limits let it alone', () => {
@@ -263,6 +303,32 @@ describe('the piece the bank keeps', () => {
       expect(need(need(made[1])[0])).toMatchObject({ lent: asked, participated: 0 });
       expect(need(need(made[1])[0]).agent).toBeUndefined();
     }
+  });
+
+  it('counts what the bank’s own lenders closed, and what it lent ahead of them, and not what a partner sent', () => {
+    const x = game(), { s, engine, c } = x, p = x.product, slots = c.pipelineSlots, legal = legalOf(s), asked = Math.floor(legal * 0.7), kept = Math.floor(legal * 0.5);
+    const mix = Array.from({ length: c.tiers }, () => 1 / c.tiers);
+    /** The month played on a copy: the bank's own closings, a partner's as large as the loan itself, and what stood over from before. */
+    const played = (own: number, pending: number, size = asked) => {
+      const g = engine.load(engine.save(s)), { pipeline } = g.bank.loans;
+      borrower(x, 0.01, size, pending, g);
+      for (let tier = 0; tier < c.tiers; tier++) for (let i = (p * c.tiers + tier) * slots, first = i; i < first + slots; i++) pipeline.volume[i] = Number(pipeline.volume[i]) > 0 && i - first < c.pipelineDue ? own : 0;
+      g.programs.partners.programs.push({ id: 90, type: 0, name: 'Sender', product: p, opens: 0, started: 0, tiers: c.tiers, mix, cap: asked, volume: asked * 1000, premium: 0.01, fee: 0, risk: 0, lent: 0, lastMonth: 0, seen: 0 } as never);
+      const month = g.meta.monthIndex;
+      x.go(1, g);
+      return { g, made: g.bank.loans.material.loans.filter((l) => l.made === month && l.product === p && l.lent + l.participated === asked), pending: Number(g.bank.loans.material.pending[p]) };
+    };
+    // What the bank's own lenders close of it: all that stands over where no loan is made, less the partner's.
+    const per = 10_000_000, own = played(per, 0, 1e13).pending - asked;
+    expect(own).toBeGreaterThan(0);
+    const closed = (share: number) => Math.round((per * share * kept) / own);
+    const agents = (share: number, ahead: number) => played(closed(share), -Math.floor(kept * ahead)).made.map((l) => l.agent);
+    // The partner's closings would do for the whole loan. The kept piece wants half of itself from the bank's own.
+    expect(agents(0.45, 0)).toEqual([undefined]);
+    expect(agents(0.55, 0)).toEqual([1]);
+    // Six tenths closed, of which two tenths were lent already: four are left.
+    expect(agents(0.6, 0.2)).toEqual([undefined]);
+    expect(agents(0.6, 0.05)).toEqual([1]);
   });
 });
 

@@ -1,5 +1,6 @@
 import { bankConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
+import { officeWork } from '../src/businesses/office-work';
 import { exposure } from '../src/businesses/powers';
 import type { GameState, OfficeWork, PerformanceRequest, PerformanceRow, PerformanceView } from '../src/index';
 import { companyBench, lineOf, need, type Line } from '../bin/company-lines';
@@ -89,6 +90,41 @@ describe('the work of the holding company’s mortgage office', () => {
     expect(rowOf(later, 'mortgage')).toMatchObject({ business: second, rank: 1 });
     expect(engine.profitability(at, { span: 'trailing' })).not.toHaveProperty('offices');
     expect(engine.lineResults(at).every((one) => one.within === undefined)).toBe(true);
+  });
+  it('is the office’s alone where the bank’s own desk came first: that is over more than a year before, and its number is not on the row', () => {
+    const at = b.opening(), [old = 0] = b.authorize(at, desk);
+    b.sign(at, b.batch(at, [old, 'commit', exposure(b.caseOf(at, old).terms.route)]));
+    b.play(at);
+    const opened = at.meta.monthIndex - 1;
+    b.sign(at, sell);
+    b.play(at, 6);
+    b.sign(at, b.act(at, 'runoff', old));
+    b.play(at);
+    // An office may be proposed as soon as nothing is left of the desk, and not before.
+    const asks = () => engine.submitDecisions(engine.load(engine.save(at)), b.launch(at, office.terms));
+    for (let k = 0; !asks().ok; k++) {
+      expect([k < 12, asks().issues[0]?.reason]).toEqual([true, 'The group may have one mortgage business, and the one it had is still winding down.']);
+      b.play(at);
+    }
+    const [id = 0] = b.authorize(at, office);
+    b.form(at, id);
+    b.open(at, id);
+    b.play(at, 6);
+    const last = at.meta.monthIndex - 1, month = (to: number) => inRow(rowOf(told(at, { span: 'month', to }), 'mortgage')), months = Array.from({ length: last - opened + 1 }, (_, k) => opened + k);
+    const worked = months.filter((to) => month(to).some((cents) => cents !== 0)), first = worked.findIndex((to, k) => k > 0 && to - need(worked[k - 1]) > 1);
+    // No span of the page is longer than a year, so that none has both.
+    expect(need(worked[first]) - need(worked[first - 1])).toBeGreaterThanOrEqual(12);
+    const year = told(at), work = need(year.offices[0]);
+    expect(work).toMatchObject({ id, others: [] });
+    expect(brings(work)).toEqual(inRow(rowOf(year, 'mortgage')));
+    expect(work.fees).toBeGreaterThan(0);
+    expect(rowOf(year, 'mortgage')).toMatchObject({ business: null, rank: null });
+    // Over all the months of both, which no page tells together, each has its own part by its records: what is before the gap is the desk’s, what is after it the office’s.
+    const sum = (all: readonly number[]) => all.map(month).reduce((n, one) => n.map((cents, i) => cents + need(one[i])), [0, 0, 0]);
+    const [both, ...more] = officeWork(at, opened, last);
+    expect([more, both?.others]).toEqual([[], [{ id: old, line: 'mortgage' }]]);
+    expect(brings(need(both))).toEqual(sum(worked.slice(first)));
+    expect(sum(worked.slice(0, first)).every((cents) => cents > 0)).toBe(true);
   });
   it('is the row to the cent too where loans are written down, hedges lose and Ginnie Mae’s come back, and is in no other company’s books', () => {
     const homes = { ...bankConfig, standin: { ...bankConfig.standin, loans: { ...bankConfig.standin.loans, annualDemandShareOfDeposits: { res_fha_va: 0.1 } } } };

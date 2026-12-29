@@ -14378,3 +14378,29 @@ Units A to F of row 36, judged against a checklist frozen before any result was 
 | Strategies and panel played again on it | Run 52379085449: the same to the byte, but for the seconds printed |
 | Final chain, strict, whole on one GitHub machine | **Failed.** Run 52392527989, tree `00e22c98`: 11 of the 12 steps it reached passed, 11,355 unit tests in 525 files among them, each once. The ten-year game: **forecast 163 ms (150)**, month 889, quarter-end 1,231, preview 193, save 27.3 MB. Accepted by the owner as a listed exception (9.36.42) |
 | Web build and browser tests, not reached by the chain | Passed on the same code, run [52408944667](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52408944667): the build, and 412 of 412 browser tests, each once |
+
+### 2026-12-29 — Phase 9 Stage 36 — Three repairs after the acceptance
+
+On the owner's word: "Handle 1-3 as recommended. Note 4 as an open item for phase 12". [Decisions 9.36.43–54](OWNER_DECISIONS.md#phase-9-stage-36--acceptance). [What they changed](phase_9_acceptance.md#after-the-acceptance-three-repairs). [Evidence](../../denovo/README.md#stage-36-repairs-verification).
+
+**Built.** No config figure moved.
+- *Item 155.* A syndications desk places loans made at the market's rate. Another bank values a part taken as the loan is made without the discount for resale and without the agent's 0.25%, which the borrower pays on top. What is short of face is paid to that bank out of the arrangement fee, never beyond the fee on its part. It must have the money for the whole part at face (9.27.2 stands). The piece kept needs half of it closed, as any loan. `led-at-market.test.ts`.
+- *Item 156.* What a processor hosts for other banks weighs nothing in the bank's common costs. `hosted-accounts.test.ts`.
+- *Item 157.* The mortgage office's page, Performance and Business health show what its work earned and cost, and that it stands in the bank's books. `office-work.test.ts`.
+
+**Chosen by the coordinator.** The record named two courses each for 156 and 157 and recommended none. The office is not paid for its work, since that moves cash, tax and capital between the companies.
+
+**Left out.** The time of long games with businesses: Phase 12 (items 15, 26, 120, 161). A share of the fee that belongs to the life of the piece kept (9.36.46). The studies' bands and misses (Phase 12).
+
+**Review.** One reviewer who had built none of it, with a model of a led loan of their own over 3,000 random lives: passed, seven small points, all mended.
+
+**Games on the supplied data** (W8 allows six): the two replays below, and trials of 26, 24 and 4 months. No figure was tuned on them.
+
+| Measure | Result |
+|---|---|
+| Game 2 of the record, played again | 19 of 23 requests led, $39.9M placed, $199,358 of fees, $6,084 passed on; none before. The desk loses $2.84M on its own costs in 144 months |
+| 134 seeds on invented banks, 60 to 120 months | 3,020 loans led, 1,204 with a bank short of face; books reckoned apart each month, no fault |
+| Game 5, twelfth year | The processor bears $8.8M of common costs, where it bore $13.0M |
+| The standard game, strategies, three of the panel's seeds | As before to the last bit |
+| W13, against the acceptance | W13-RESULT |
+| Checks on GitHub | FINAL-RESULT |

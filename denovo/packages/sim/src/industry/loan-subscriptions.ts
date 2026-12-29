@@ -96,14 +96,14 @@ export function subscribeLoan(c: Catalog, model: IndustryModel, s: IndustryState
   const cover = coverage(offers, panel.members);
   if (cover(0, panel.members) < placed) return refuse('Funding');
   const fills: LoanFill[] = [];
-  let left = placed, purse = roundHalfAway(placed * fee);
+  let left = placed;
   for (const [i, { bid, worth, capacity }] of offers.entries()) {
     const principal = Math.min(left, capacity);
     if (principal + cover(i + 1, panel.members - fills.length - 1) < left) continue;
-    // Whole cents: to the nearest, and no cent the fee does not hold.
-    const back = Math.min(principal - roundHalfAway(principal * worth), Math.floor(principal * fee), purse);
+    // Whole cents: to the nearest, and no more than this part's own fee
+    // rounded down, so that all of them together stay within the fee.
+    const back = Math.min(principal - roundHalfAway(principal * worth), Math.floor(principal * fee));
     const consideration = principal - back;
-    purse -= back;
     lock.reserve(bid, borrower, principal, consideration);
     fills.push({ buyer: bid.buyer, principal, price: consideration / principal, consideration });
     left -= principal;

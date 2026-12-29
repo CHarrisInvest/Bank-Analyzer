@@ -81,7 +81,10 @@ export const returnText = (value: number, text: (value: number) => string = perc
 const officeName = (line: string): string => lineName(line).replace(/^./, (letter) => letter.toLowerCase());
 /** Where the result of an office's work stands, which the bank books. */
 export const officeOwnText = ({ line, row }: Pick<OfficeWork, 'line' | 'row'>): string => words.offices.own.replace('{office}', officeName(line)).replace('{row}', lineName(row));
-const broughtText = ({ fees, interest, direct, left }: OfficeWork): string => words.offices.brought.replace('{income}', exact(fees + interest)).replace('{direct}', exact(direct)).replace('{left}', exact(left));
+function broughtText({ fees, interest, direct, left }: OfficeWork): string {
+  const income = fees + interest, { brought, lost } = words.offices;
+  return (income < 0 ? lost.replace('{loss}', exact(-income)).replace('{left}', exact(-left)) : brought.replace('{income}', exact(income)).replace('{left}', exact(left))).replace('{direct}', exact(direct));
+}
 /** The offices whose work a row of the bank's has in it. */
 export const officesIn = (row: Pick<PerformanceRow, 'key'>, { cut, offices }: Pick<PerformanceView, 'cut' | 'offices'>): readonly OfficeWork[] => (cut === 'line' ? offices.filter((one) => one.row === row.key) : []);
 /** What a row is told of the offices whose work the bank books: of an office's own row where its result is, of the bank's row whose work it has in it. */

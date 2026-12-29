@@ -75,6 +75,14 @@ describe('a mortgage office of the holding company', () => {
     const other = BUSINESS_GAMES.atWork(await marketAssets());
     expect(withinTexts(rowsOf(other.engine.businesses(other.game), [], other.engine.lineResults(other.game), now))).toBe('');
   });
+  it('says that its loans lost where they did, by how much and with its costs, and never that they brought in less than nothing', () => {
+    const view = performance(), whole = need(view.offices[0]), row = need(view.rows.find((one) => one.key === 'mortgageOffice'));
+    const says = (fees: number, interest: number) => officeTexts(row, { ...view, offices: [{ ...whole, fees, interest, direct: 40_000, left: fees + interest - 40_000 }] })[1] ?? '';
+    expect(says(-70_000, 20_000)).toBe('In these months its work lost $500.00 on loans sold, with their interest and their hedge counted. Its people, files and commissions cost $400.00 besides. In all that is a loss of $900.00.');
+    // To the cent on either side of nothing.
+    expect(says(-20_001, 20_000)).toContain('its work lost $0.01 on loans sold');
+    expect(says(-20_000, 20_000)).toBe('In these months its work brought in $0.00 of gains and interest on loans sold. Its people, files and commissions cost $400.00, which leaves −$400.00.');
+  });
   it('tells its own part from its records where the bank’s row has the work of another too, and gives no sum of both as its own', () => {
     const view = performance(), work = { ...need(view.offices[0]), others: [{ id: 9, line: 'mortgage' }] }, shared = { ...view, offices: [work] };
     const own = officeTexts(need(view.rows.find((row) => row.key === 'mortgageOffice')), shared).join(' '), bank = officeTexts(need(view.rows.find((row) => row.key === 'mortgage')), shared).join(' ');

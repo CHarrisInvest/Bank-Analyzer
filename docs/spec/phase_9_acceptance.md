@@ -20,7 +20,7 @@ Three things are not met:
 | 9.36.25 | The sentence of 23 on break-even does not hold for the phase as a whole and is accepted as a listed exception. The figures go to Phase 12 |
 | 9.36.26 | The Windows Edge images of Phase 9's screens go to Phase 12 with the older ones |
 
-Other findings still wait for the owner and hold up nothing. A syndications desk places nothing at market rates ([finding 1](#findings-on-businesses)). A processor is charged for accounts that are not the bank's (finding 2). The mortgage office of a holding company has no result of its own (finding 3). And long games with businesses pass the budget of a month's time, most of all beside a syndications desk ([B-2](#faults-of-the-engine), items 15, 26, 120 and 161).
+**Three findings on businesses were mended after the acceptance**, 29 December 2026, on the owner's word: "Handle 1-3 as recommended. Note 4 as an open item for phase 12". The fourth is the time of long games with businesses, which pass the budget of a month, most of all beside a syndications desk ([B-2](#faults-of-the-engine), items 15, 26, 120 and 161): it is noted for Phase 12. The rest of this record tells the game as the acceptance found it. [What the repairs changed](#after-the-acceptance-three-repairs).
 
 ## Boundary and how to reproduce
 
@@ -240,7 +240,7 @@ What did not agree at first sight was looked into:
 
 ### Findings on businesses
 
-None is mended. Each is a new open item with what closes it.
+None was mended in the acceptance. All three are since, on 29 December ([after the acceptance](#after-the-acceptance-three-repairs)). What follows is what was found.
 
 **Finding 1 · a syndications desk cannot place a loan made at the market's rate** (item 155). Three desks were at work 372 months and led nothing. In game 2's first nine years 28 of 202 requests, $109M, were over the desk's hold. None was led, for two causes, fourteen each:
 
@@ -613,9 +613,8 @@ The hash after 120 months is `51a5881f26086403` on all six. The chain's fifteen 
 | Break-even curves outside their bands (A2) | Accepted by the owner as an exception, 9.36.25; figures Phase 12 | Advice locks nothing (12 §1); each study tells the player before a launch | Each line's figures and band kept or changed in Phase 12 |
 | **Strict forecast over 150 ms**, in the final chain (163) and on this session's machine (165 to 210) | **Accepted by the owner, 9.36.42.** Phase 12, with the laptop check | Only time: every result is the same, and the stage made nothing slower. Four other machines meet it; no budget moved | A strict chain that passes on the reference laptop |
 | Windows Edge images, 462 (356 new); the laptop | Phase 12, on the owner's machines (9.36.26, 8.15.11) | Every screen was measured or looked at on Linux; no figure hangs on it | Images taken and compared on Edge, the laptop's checks recorded |
-| Syndications desk places nothing (155) | The owner, else Phase 12 | No cent is wrong; the line costs what its page shows | One of three ways out |
-| Processor's common costs (156); mortgage office's result (157) | The owner, else Phase 12 | Management accounts alone; rows still add up | The owner's word, or a change to the rule |
-| The time of a month, and with several lines of a forecast, in long games with businesses (120, 26), most of all beside a syndications desk (B-2; 161, 15) | The owner, else Phase 12 | Only time is lost. 9.34.94 accepts it for large groups unless the engine can be faster with the same game | The owner's word on how the budgets speak of it, or a month played once where the desk does nothing, shown the same to the last bit |
+| Syndications desk places nothing (155); processor's common costs (156); mortgage office's result (157) | *Closed on 29 December 2026* | | [Three repairs](#after-the-acceptance-three-repairs) |
+| The time of a month, and with several lines of a forecast, in long games with businesses (120, 26), most of all beside a syndications desk (B-2; 161, 15) | Phase 12, by the owner's word of 29 December (9.36.53) | Only time is lost. 9.34.94 accepts it for large groups unless the engine can be faster with the same game | The owner's word on how the budgets speak of it, or a month played once where the desk does nothing, shown the same to the last bit |
 | Engine's worker at 597 MB of 600 (158) | Phase 12 | Mostly buffers waiting to be let go; no fault seen | A memory trace with its cause |
 | Misses of 22 §5 (159): year-five return over the range; no more failures of the rate buyer; the mortgage banker not played | Phase 12 | Observations, not gates; Phase 8 had the first two | Scripted strategies over more seeds |
 | Consolidation (160); acquirer and failed-bank buyer; purchases and sales of businesses (14) | Phase 10 | No bank can be bought yet | Phase 10's own tests |
@@ -644,3 +643,19 @@ The second reviewer found the money and the capital right. Six long games played
 - Losses by product or region in the 30-seed panel, and the size of its single largest bank.
 - The measurements of C3 on the version with the mends; B-2 on the coast games by profile.
 - Two insurers at work at once, and nine lines at work through storms for twenty years.
+
+## After the acceptance: three repairs
+
+29 December 2026, a commit of its own after the acceptance (9.36.43 to 9.36.54). For findings 2 and 3 this record named two courses and recommended none; the ones taken are the coordinator's choice.
+
+| Finding | Built | Before | After |
+|---|---|---|---|
+| 1, syndications | Way A. A part taken as the loan is made is valued without the discount for resale and without the agent's 0.25%, which the borrower pays on top. What is short of face is paid to that bank out of the fee, never beyond it. The piece kept needs half of it closed, as any loan | Game 2: led none of 28 requests in its first nine years | The same orders played again: led 19 of 23 in twelve years, $39.9M placed, $199,358 of fees, $6,084 of them passed on |
+| 2, processor | What it hosts for other banks weighs nothing in the bank's common costs | Break-even in the example 251,837 accounts by revenue, 238,396 by risk weight. Game 5, twelfth year: $13.0M charged | 197,853 and 188,254, inside the band. $8.8M charged, mostly for people |
+| 3, mortgage office | Its page, Performance and Business health show what its work earned and cost, and whose books it is in | $0 | Equal to the bank's row to the cent; no money and no total moves |
+
+- **The syndications desk still loses money at that size.** Game 2's lost $2.84M on its own costs in 144 months, where the bank's requests over its hold are two a year. The study's bands and misses stand (item 9).
+- **A game with no such line did not move.** Both pins, both backtests and every calibration of the chain; the six strategies and three of the panel's seeds to the byte, but for the seconds printed. Of the 45 examples two moved, `--syndications-example` by the 0.25% and `--processing-example` by the share.
+- **Saves** of an older version are refused (120, rule 62).
+- **Reviewed** by one who had built none of it: passed, with seven small points, all mended.
+- [Evidence](../../denovo/README.md#stage-36-repairs-verification).
