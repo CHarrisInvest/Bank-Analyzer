@@ -40,7 +40,7 @@ export function TitleScreen() {
   };
   const open = (save: SaveInfo, how?: 'take' | 'copy') => void load(() => useGame.getState().open(save.id, how ? { elsewhere: how } : {}), save);
   const onFile = (file: File | undefined) => {
-    if (file) void load(async () => useGame.getState().importFile(new Uint8Array(await file.arrayBuffer())));
+    if (file) void load(async () => useGame.getState().importFile(file));
   };
 
   return (

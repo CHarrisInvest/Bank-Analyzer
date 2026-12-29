@@ -1194,6 +1194,7 @@ export const LOAD_PROBLEMS: Record<LoadFailure | 'gone' | 'elsewhere', string> =
   olderVersion: 'This save was made by an earlier build of the game and cannot be opened.',
   corrupt: 'This save is damaged and cannot be opened.',
   incompatible: 'This save was made with different game data and cannot be opened here.',
+  tooLarge: 'This file is larger than any save of the game, so it was not opened.',
   gone: 'This save is no longer in the browser.',
   elsewhere: 'This game is open in another tab.',
 };

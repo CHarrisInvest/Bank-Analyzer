@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, truncate, writeFile } from 'node:fs/promises';
+import { savesConfig } from '@denovo/config';
 import { readSaveHeader } from '@denovo/sim';
 import { expect, test, type Page } from '@playwright/test';
 import { foundBank, openSave, playMonth, prepare, rail } from './support';
@@ -161,5 +162,18 @@ test('an old save played on goes back to its own line when the engine stops, and
   await page.reload();
   await page.getByRole('button', { name: /^Load Quarry Lane Bank, September 2026/ }).click();
   await expect(banner(page)).toContainText('September 2026');
+  await playMonth(page);
+});
+
+test('a file larger than any save is refused in words, with the open game as it was', async ({ page }, info) => {
+  await prepare(page);
+  await foundBank(page);
+  await saved(page);
+  const { hash } = await download(page), path = info.outputPath('large.denovo');
+  await writeFile(path, '');
+  await truncate(path, savesConfig.limits.fileBytes + 1);
+  await page.locator('input[type=file]').setInputFiles(path);
+  await expect(page.getByText('This file is larger than any save of the game, so it was not opened.')).toBeVisible();
+  expect((await download(page)).hash).toBe(hash);
   await playMonth(page);
 });

@@ -1,6 +1,7 @@
 /** The open game as the UI holds it: the shell read model, a revision counter, and the actions. */
 import type { AdvanceRequest, DecisionPatch, OrderRef, ValidationResult, WithdrawResult } from '@denovo/sim';
 import { savesConfig } from '@denovo/config';
+import { transfer } from 'comlink';
 import { create } from 'zustand';
 import type { LoadFailure, NewGameRequest, RecapView, SavedGame, Shell, Snapshot } from '../engine/api';
 import { gameDataIfAvailable, giveEngineDataAgain } from '../data/use-game-data';
@@ -35,6 +36,8 @@ interface GameStore {
   readonly watched: boolean;
   /** A month stopped part-way, or the engine did, and nothing was found to go back to: this game is neither played on nor saved. */
   readonly broken: boolean;
+  /** The engine stopped twice and is not started again: only a reload helps. */
+  readonly engineGone: boolean;
   /** The player has been offered a file, or has taken one, since the browser last failed to keep this game. */
   readonly fileOffered: boolean;
   /** Something went wrong that the player should know about, in plain words. */
@@ -57,7 +60,7 @@ interface GameStore {
   open(saveId: number, options?: { readonly discard?: boolean; readonly elsewhere?: 'take' | 'copy' }): Promise<LoadFailure | 'gone' | 'elsewhere' | null>;
   /** Goes on with the position on screen as a game of its own, once another tab has taken over the one it was. */
   keepCopy(): Promise<void>;
-  importFile(bytes: Uint8Array): Promise<LoadFailure | null>;
+  importFile(file: Blob | Uint8Array): Promise<LoadFailure | null>;
   close(discard?: boolean): Promise<boolean>;
   removeSave(id: number): Promise<void>;
   advance(request: AdvanceRequest): Promise<void>;
@@ -123,8 +126,26 @@ export const useGame = create<GameStore>((set, get) => {
   /** The player has been told that positions cannot be saved: not again until one has been. */
   let toldUnsavable = false;
 
-  /** The game as a file. An engine that never answers must not hold the player: the wait ends in a refusal. */
-  const pack = (savedAt: string) => within(savesConfig.waits.engineSeconds, engine().saveGame(savedAt), 'The game engine does not answer.');
+  /** The file being made: one at a time, since each holds the whole game more than once while it is made. */
+  let packing: { readonly revision: number; readonly file: Promise<SavedGame> } | null = null;
+  /**
+   * The game as a file. A save and an export of the same position share one, and one the browser
+   * would not keep is still here. An engine that never answers must not hold the player: the wait
+   * ends in a refusal.
+   */
+  const pack = async (): Promise<SavedGame> => {
+    while (packing && packing.revision !== get().revision) await packing.file.catch(() => undefined);
+    if (packing) return packing.file;
+    const { revision, broken } = get();
+    if (kept && (broken || kept.saved.revision === revision)) return kept.saved;
+    const file = within(savesConfig.waits.engineSeconds, (async () => engine().saveGame(new Date().toISOString()))(), 'The game engine does not answer.');
+    const mine = packing = { revision, file };
+    const done = () => { if (packing === mine) packing = null; };
+    file.then(done, done);
+    return file;
+  };
+  /** Bytes the page is done with go to the engine as they are, not as a copy. */
+  const handed = (bytes: Uint8Array) => transfer(bytes, [bytes.buffer]);
 
   // One tab writes a game. The lock is held from before the game is on screen until another one is.
   let writer: Claim | null = null;
@@ -170,8 +191,8 @@ export const useGame = create<GameStore>((set, get) => {
     const auto = kind === 'auto';
     if (auto) set({ autosave: 'saving' });
     try {
+      saved = await pack();
       const savedAt = new Date().toISOString();
-      saved = await pack(savedAt);
       captured = saved.revision;
       if (get().taken) return false;
       const record = {
@@ -198,6 +219,15 @@ export const useGame = create<GameStore>((set, get) => {
       } else if (auto) set({ autosave: 'failed' });
       return false;
     }
+  };
+
+  /** The file of the position on screen: the one the browser holds, where it does, or a new one. */
+  const filed = async (): Promise<Pick<SavedGame, 'bytes' | 'bankName' | 'month' | 'status'>> => {
+    await running;
+    const { savedId, lastGood } = get();
+    const slot = savedId === null ? undefined : await readSave(savedId).catch(() => undefined);
+    if (slot && slot.stateHash === lastGood?.stateHash) return { bytes: slot.bytes, bankName: slot.bankName, status: slot.status, month: { period: slot.monthIndex, year: slot.year, monthOfYear: slot.monthOfYear } };
+    return pack();
   };
 
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -373,7 +403,7 @@ export const useGame = create<GameStore>((set, get) => {
     stopped = get().lastGood || get().savedId !== null
       ? 'The game engine stopped again, so it was not started a third time. Reload the page to reopen your last saved position.'
       : 'The game engine stopped again, so it was not started a third time. Reload the page to open an earlier save if there is one. What was not saved is lost.';
-    set({ broken: true, autosave: get().savedId !== null ? 'saved' : 'failed' });
+    set({ broken: true, engineGone: true, autosave: get().savedId !== null ? 'saved' : 'failed' });
     say(stopped);
   };
   // A stopped engine takes its game with it. One more is started with the same data and
@@ -425,6 +455,7 @@ export const useGame = create<GameStore>((set, get) => {
     taken: false,
     watched: true,
     broken: false,
+    engineGone: false,
     fileOffered: false,
     recap: null,
     founding: false,
@@ -461,10 +492,11 @@ export const useGame = create<GameStore>((set, get) => {
         // The newest save of its line is gone on with. An older one is where another line begins.
         const goesOn = retained && (await savesOf(gameId)).find((save) => lineOf(save) === lineOf(record))?.id === saveId;
         await gameDataIfAvailable();
-        const outcome = await engine().loadGame(record.bytes);
+        const from = retained ? infoOf(record) : null;
+        const outcome = await engine().loadGame(handed(record.bytes));
         if (!outcome.ok) return outcome.code;
         holds(mine);
-        activate(outcome.value, { gameId, line: goesOn ? lineOf(record) : newId(), origin: retained ? saveId : null, from: retained ? infoOf(record) : null });
+        activate(outcome.value, { gameId, line: goesOn ? lineOf(record) : newId(), origin: retained ? saveId : null, from });
         if (!retained) await autosave();
         return null;
       } finally {
@@ -483,10 +515,13 @@ export const useGame = create<GameStore>((set, get) => {
       await autosave();
     }),
 
-    importFile: (bytes) => replace(async () => {
+    importFile: (file) => replace(async () => {
+      // Its size is known before a byte of it is read.
+      if ((file instanceof Uint8Array ? file.length : file.size) > savesConfig.limits.fileBytes) return 'tooLarge';
+      const bytes = file instanceof Uint8Array ? file : new Uint8Array(await file.arrayBuffer());
       await keepCurrent();
       await gameDataIfAvailable();
-      const outcome = await engine().loadGame(bytes);
+      const outcome = await engine().loadGame(handed(bytes));
       if (!outcome.ok) return outcome.code;
       const gameId = newId();
       holds(await claim(gameId));
@@ -592,10 +627,10 @@ export const useGame = create<GameStore>((set, get) => {
       await commands;
       if (mending) await mending;
       set({ fileOffered: true });
-      const saved = await pack(new Date().toISOString());
-      const date = saveMonth(saved.month, saved.status);
-      const stem = saved.bankName.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'bank';
-      return { bytes: saved.bytes, fileName: `${stem}-${date.year}-${String(date.monthOfYear).padStart(2, '0')}.denovo` };
+      const { bytes, bankName, month, status } = await filed();
+      const date = saveMonth(month, status);
+      const stem = bankName.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'bank';
+      return { bytes, fileName: `${stem}-${date.year}-${String(date.monthOfYear).padStart(2, '0')}.denovo` };
     },
 
     dismissFounding: () => set({ founding: false }),

@@ -152,10 +152,11 @@ export function createHost(options: HostOptions): EngineApi & {
     try {
       return write(current);
     } catch (error) {
-      // A figure a file cannot hold.
-      throw error instanceof Error && error.name === 'CodecError' ? unsavable(error.message) : error;
+      throw fileProblem(error);
     }
   };
+  /** A figure a file cannot hold, or a game grown past what one may. */
+  const fileProblem = (error: unknown): unknown => (error instanceof Error && ['CodecError', 'SaveError'].includes(error.name) ? unsavable(error.message) : error);
   const businessesNow = (): ReturnType<EngineApi['businesses']> => {
     const current = whole();
     if (businesses?.revision !== revision) businesses = { revision, view: engine.businesses(current) };
@@ -270,7 +271,7 @@ export function createHost(options: HostOptions): EngineApi & {
     checkpoint(savedAt) {
       const captured = revision;
       const identity = engine.identity();
-      return savable((current) => encodeCheckpoint(catalog, current, savedAt, identity, compress)).then((bytes) => saved(bytes, captured, identity));
+      return savable((current) => encodeCheckpoint(catalog, current, savedAt, identity, compress)).then((bytes) => saved(bytes, captured, identity), (error: unknown) => { throw fileProblem(error); });
     },
     closeGame() {
       state = null;

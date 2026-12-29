@@ -1,3 +1,4 @@
+import { savesConfig } from '@denovo/config';
 import type * as Sim from '@denovo/sim';
 import type { Engine, GameState } from '@denovo/sim';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -106,5 +107,17 @@ it('says of a sound position that it can be saved, with businesses at work', asy
       expect(engine.hash(engine.load(engine.save(state)))).toBe(engine.hash(state));
       engine.advanceMonth(state);
     }
+  }
+});
+
+it('a game grown past what a load takes is not written either', async () => {
+  const { limits } = savesConfig, was = { ...limits };
+  try {
+    Object.assign(limits, { decodedBytes: 1000 });
+    expect(() => host.checkpoint('')).toThrow(/^This position cannot be saved: .*larger than the game can open/);
+    Object.assign(limits, was, { fileBytes: 1000 });
+    await expect(host.checkpoint('')).rejects.toSatisfy(isUnsavable);
+  } finally {
+    Object.assign(limits, was);
   }
 });

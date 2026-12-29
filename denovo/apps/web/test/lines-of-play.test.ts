@@ -1,3 +1,4 @@
+import { savesConfig } from '@denovo/config';
 import type * as Sim from '@denovo/sim';
 import type { Engine } from '@denovo/sim';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -202,6 +203,64 @@ it('with no storage, a failed month and a stopped engine go back to the last pos
   expect(game()).toMatchObject({ broken: false, autosave: 'failed', shell: { month: { period: 1 } } });
   // The file is that position too.
   expect((await game().exportFile()).fileName).toBe('Kestrel-Bank-2026-08.denovo');
+});
+
+it('makes one file at a time, and one for a save and an export of the same position', async () => {
+  const files: (() => void)[] = [], make = host.saveGame.bind(host);
+  let open = 0, most = 0;
+  const saveGame = vi.spyOn(host, 'saveGame').mockImplementation(((at: string) => {
+    most = Math.max(most, ++open);
+    const file = make(at);
+    return new Promise((resolve) => { files.push(() => { open--; resolve(file); }); });
+  }) as unknown as typeof host.saveGame);
+  const settle = () => vi.advanceTimersByTimeAsync(1000);
+  await month();
+  const exported = game().exportFile(), named = game().save('manual', 'Mine');
+  await settle();
+  // The month's autosave is being made: the export and the named save wait for that one.
+  expect(files).toHaveLength(1);
+  files.shift()?.();
+  await settle();
+  expect((await exported).fileName).toBe('Kestrel-Bank-2026-08.denovo');
+  files.shift()?.();
+  expect(await named).toBe(true);
+  // What the browser holds is not made again.
+  const made = saveGame.mock.calls.length;
+  expect((await game().exportFile()).bytes).toBe(slots.get(game().savedId as number)?.bytes);
+  expect(saveGame).toHaveBeenCalledTimes(made);
+  // Months played faster than files are made: the newest is made next, and no two at once.
+  for (let i = 0; i < 3; i++) await game().advance({ target: { months: 1 }, stopOn: [] });
+  await settle();
+  const rest = game().exportFile();
+  await settle();
+  while (files.length) {
+    files.shift()?.();
+    await settle();
+  }
+  await rest;
+  expect(most).toBe(1);
+  expect(game()).toMatchObject({ autosave: 'saved', shell: { month: { period: 4 } } });
+  // One the browser would not keep is the one exported.
+  kit.full = true;
+  await month();
+  files.shift()?.();
+  await settle();
+  const count = saveGame.mock.calls.length;
+  expect(game().autosave).toBe('failed');
+  expect((await game().exportFile()).fileName).toBe('Kestrel-Bank-2026-12.denovo');
+  expect(saveGame).toHaveBeenCalledTimes(count);
+  saveGame.mockRestore();
+});
+
+it('refuses a file too large before reading it, with the open game as it was', async () => {
+  const now = hash(), { savedId } = game();
+  const large = { size: savesConfig.limits.fileBytes + 1, arrayBuffer: vi.fn() };
+  expect(await game().importFile(large as unknown as Blob)).toBe('tooLarge');
+  expect(large.arrayBuffer).not.toHaveBeenCalled();
+  expect(hash()).toBe(now);
+  expect(game()).toMatchObject({ savedId, autosave: 'saved', switching: false });
+  await month();
+  expect(game().shell?.month.period).toBe(1);
 });
 
 // Last: a page whose engine has stopped twice stays so.

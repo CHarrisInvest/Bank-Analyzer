@@ -46,9 +46,9 @@ import { satisfactionStateProblem } from '../game/satisfaction';
 import { marketingStateProblem } from '../game/marketing';
 import { technologyStateProblem } from '../game/technology';
 import { incidentsStateProblem } from '../game/incidents';
-import { OFFICE_KINDS, TENURES } from '@denovo/config';
+import { OFFICE_KINDS, savesConfig, TENURES } from '@denovo/config';
 import { SAVE_VERSION, SAVE_FORMAT, saveHeaderSchema, type SaveHeader, type SaveIdentity } from '@denovo/data-schema';
-import { unzlibSync, zlibSync } from 'fflate';
+import { zlibSync } from 'fflate';
 import { checkBank, createPlayerBank } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import { fingerprint } from '../core/hash';
@@ -72,6 +72,7 @@ import { craStateProblem } from '../game/cra';
 import { planProblem } from '../game/plan';
 import { organizationProblem } from '../corporate/validation';
 import { applicationsStateProblem } from '../game/applications';
+import { inflateWithin, release } from './deflate';
 import { type ArraySection,type Destination, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`: a save of an older version is refused. */
@@ -81,7 +82,7 @@ const MAGIC = [0x44, 0x4e, 0x53, 0x56]; // "DNSV"
 const PREFIX = MAGIC.length + 1 + 4;
 const ALIGN = 8;
 
-export type SaveErrorCode = 'notASave' | 'newerVersion' | 'olderVersion' | 'corrupt' | 'incompatible';
+export type SaveErrorCode = 'notASave' | 'newerVersion' | 'olderVersion' | 'corrupt' | 'incompatible' | 'tooLarge';
 
 export class SaveError extends Error {
   constructor(
@@ -150,6 +151,7 @@ function prepare(header: Omit<SaveHeader, 'stateHash'>, tree: unknown) {
   const headerBytes = text.encode(JSON.stringify({ ...header, stateHash: fingerprint(body) } satisfies SaveHeader));
   // Reuse the hashed layout as the compression buffer, retaining the original binary as source.
   regroupBytes(binary, layout, false, body.subarray(body.length - binary.length));
+  release(binary);
   return { headerBytes, body };
 }
 
@@ -174,11 +176,18 @@ export type CompressionLevel = 3 | 6;
 /**
  * Freezes all the bytes at once, so that another decision or month may start while the host
  * compresses them. The host answers with the zlib form of the body, however it makes it: a file
- * opens the same whichever way it was compressed.
+ * opens the same whichever way it was compressed. One larger than a load takes is refused here.
  */
 export function encodeCheckpoint(catalog: Catalog, state: GameState, savedAt: string, identity: SaveIdentity, compress: (body: Uint8Array, level: CompressionLevel) => Promise<Uint8Array>): Promise<Uint8Array> {
   const { headerBytes, body } = prepare(headerOf(catalog, state, savedAt, identity), state);
-  return compress(body, compressionLevel(state)).then((compressed) => assemble(headerBytes, compressed));
+  if (body.length > savesConfig.limits.decodedBytes) throw new SaveError('tooLarge', TOO_LARGE);
+  return compress(body, compressionLevel(state)).then((compressed) => {
+    const file = assemble(headerBytes, compressed);
+    release(body);
+    release(compressed);
+    if (file.length > savesConfig.limits.fileBytes) throw new SaveError('tooLarge', TOO_LARGE);
+    return file;
+  });
 }
 
 function headerOf(catalog: Catalog, state: GameState, savedAt: string | null, identity: SaveIdentity, projection = false) {
@@ -194,6 +203,8 @@ function headerOf(catalog: Catalog, state: GameState, savedAt: string | null, id
   } satisfies Omit<SaveHeader, 'stateHash'>;
 }
 
+const TOO_LARGE = 'the save is larger than the game can open';
+
 function split(bytes: Uint8Array): { header: SaveHeader; compressed: Uint8Array } {
   if (bytes.length < PREFIX || MAGIC.some((b, i) => bytes[i] !== b)) throw new SaveError('notASave', 'this is not a De Novo save file');
   const container = bytes[MAGIC.length] as number;
@@ -201,6 +212,7 @@ function split(bytes: Uint8Array): { header: SaveHeader; compressed: Uint8Array 
   if (container < CONTAINER_VERSION) throw new SaveError('olderVersion', OLDER);
   const headerLength = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(MAGIC.length + 1, true);
   if (PREFIX + headerLength > bytes.length) throw new SaveError('corrupt', 'the save file is cut short');
+  if (headerLength > savesConfig.limits.headerBytes) throw new SaveError('corrupt', 'the save header cannot be read');
   let raw: unknown;
   try {
     raw = JSON.parse(fromText.decode(bytes.subarray(PREFIX, PREFIX + headerLength)));
@@ -407,6 +419,7 @@ export function gameProblem(catalog: Catalog, state: GameState, identity: SaveId
 }
 
 export function decodeSave(catalog: Catalog, bytes: Uint8Array, regional: RegionalModel | null, industry: IndustryModel | null, markets: MarketModel | null, identity: SaveIdentity, forecast = false, shocks: ShockModel | null = null): GameState {
+  if (bytes.length > savesConfig.limits.fileBytes) throw new SaveError('tooLarge', TOO_LARGE);
   const { header, compressed } = split(bytes);
   if (header.saveVersion > SAVE_VERSION) throw new SaveError('newerVersion', 'this save was written by a newer version of the game');
   if (header.saveVersion < SAVE_VERSION) throw new SaveError('olderVersion', OLDER);
@@ -425,12 +438,13 @@ export function decodeSave(catalog: Catalog, bytes: Uint8Array, regional: Region
       (!forecast && (header.projection || prior.dataVersion !== identity.dataVersion))) {
     throw new SaveError('incompatible', 'this file requires different rules or starting data');
   }
-  let wire: Uint8Array;
+  let wire: Uint8Array | null;
   try {
-    wire = unzlibSync(compressed);
+    wire = inflateWithin(compressed, savesConfig.limits.decodedBytes);
   } catch {
     throw new SaveError('corrupt', 'the save file is damaged');
   }
+  if (!wire) throw new SaveError('tooLarge', TOO_LARGE);
   let tree: Record<string, unknown>;
   try {
     if (wire.length < 4) throw new CodecError('the save is cut short');
@@ -449,6 +463,8 @@ export function decodeSave(catalog: Catalog, bytes: Uint8Array, regional: Region
     wire.set(binary,binaryStart);
     for(const {bytes,offset} of sections)bytes.set(binary.subarray(offset,offset+bytes.length));
     if (fingerprint(wire) !== header.stateHash) throw new SaveError('corrupt', 'the save file is damaged');
+    release(wire);
+    release(binary);
   } catch (error) {
     if (error instanceof CodecError || error instanceof TypeError || error instanceof RangeError) throw new SaveError('corrupt', 'the save file is damaged');
     throw error;

@@ -17,6 +17,7 @@ export function SavesScreen() {
   const shell = useGame((s) => s.shell);
   const autosave = useGame((s) => s.autosave);
   const broken = useGame((s) => s.broken);
+  const engineGone = useGame((s) => s.engineGone);
   const watched = useGame((s) => s.watched);
   const lastGood = useGame((s) => s.lastGood);
   const { save, open, importFile, exportFile, close } = useGame.getState();
@@ -65,7 +66,7 @@ export function SavesScreen() {
   const onFile = (file: File | undefined) =>
     guarded(async () => {
       if (!file) return;
-      const problem = await importFile(new Uint8Array(await file.arrayBuffer()));
+      const problem = await importFile(file);
       setMessage(problem ? LOAD_PROBLEMS[problem] : `Opened ${file.name}.`);
       if (!problem) void navigate({ to: '/play/home' });
     });
@@ -95,7 +96,7 @@ export function SavesScreen() {
             Save game
           </Button>
         </div>
-        {watched ? null : <p className={styles.muted}>This browser cannot tell when a game is open in another tab. Play it in one tab at a time, or each saves over the other.</p>}
+        {watched ? null : <p className={styles.message}>This browser cannot tell when a game is open in another tab. Play it in one tab at a time, or each saves over the other.</p>}
         <p className={styles.message} role="status">
           {message}
         </p>
@@ -103,7 +104,7 @@ export function SavesScreen() {
 
       <Panel title="Saved games" flush>
         {broken ? (
-          <p className={styles.padded} role="status">This game stopped part-way, and its line of play has no save to go back to. It is neither played on nor saved. Open another save, or return to the title screen.</p>
+          <p className={styles.padded} role="status">{engineGone ? 'The game engine stopped twice. Reload the page, then open one of these saves.' : 'This game stopped part-way, and its line of play has no save to go back to. It is neither played on nor saved. Open another save, or return to the title screen.'}</p>
         ) : autosave === 'unsavable' ? (
           <div className={styles.padded}>
             <p role="status">This position cannot be saved: the game could not open a save of it again. Nothing was written, and your earlier saves are as they were.</p>
