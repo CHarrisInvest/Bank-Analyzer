@@ -310,6 +310,8 @@ export interface Engine {
   forecastPacket(state: GameState): Uint8Array;
   loadForecast(bytes: Uint8Array): GameState;
   save(state: GameState, savedAt?: string | null): Uint8Array;
+  /** Why a save of the game as it stands would not open again, or null: asked before one is written over the last that does. */
+  saveProblem(state: GameState): string | null;
   /** Opens a save file; throws `SaveError` if it cannot be opened. */
   load(bytes: Uint8Array): GameState;
   /** Fingerprint of the whole state: equal for two games exactly when they are identical. */
@@ -1379,6 +1381,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     },
     loadForecast: bytes => decodeSave(catalog, bytes, regional, industry, markets, identity(), true, shocks),
     save: (state, savedAt = null) => encodeSave(catalog, state, savedAt, identity()),
+    saveProblem: (state) => gameProblem(catalog, state, identity(), regional, industry, markets, shocks),
     load: (bytes) => decodeSave(catalog, bytes, regional, industry, markets, identity(), false, shocks),
     hash: (state) => stateHash(state),
     project: (state, months) => forecast(state, { months }).months,

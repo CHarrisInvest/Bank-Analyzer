@@ -15,6 +15,7 @@ export function SavesScreen() {
   const gameId = useGame((s) => s.gameId);
   const shell = useGame((s) => s.shell);
   const autosave = useGame((s) => s.autosave);
+  const lastGood = useGame((s) => s.lastGood);
   const { save, open, importFile, exportFile, close } = useGame.getState();
   const { saves, failed, refresh, remove } = useSaves();
   const navigate = useNavigate();
@@ -33,7 +34,7 @@ export function SavesScreen() {
   const saveNamed = async () => {
     const label = name.trim() || defaultName;
     const ok = await save('manual', label);
-    setMessage(ok ? `Saved as "${label}".` : 'The game could not be saved. The browser may be out of storage or in private browsing.');
+    setMessage(ok ? `Saved as "${label}".` : useGame.getState().autosave === 'unsavable' ? 'This position cannot be saved, so nothing was written.' : 'The game could not be saved. The browser may be out of storage or in private browsing.');
     if (ok) setName('');
   };
   /** One load at a time, with any failure put into words. */
@@ -50,9 +51,9 @@ export function SavesScreen() {
       refresh();
     }
   };
-  const load = (target: SaveInfo) =>
+  const load = (target: SaveInfo, discard = false) =>
     guarded(async () => {
-      const problem = await open(target.id);
+      const problem = await open(target.id, { discard });
       setMessage(problem ? LOAD_PROBLEMS[problem] : `Loaded ${target.bankName}.`);
       if (!problem) void navigate({ to: '/play/home' });
     });
@@ -95,7 +96,18 @@ export function SavesScreen() {
       </Panel>
 
       <Panel title="Saved games" flush>
-        {failed || autosave === 'failed' || autosave === 'deleted' ? (
+        {autosave === 'unsavable' ? (
+          <div className={styles.padded}>
+            <p role="status">This position cannot be saved: the game could not open a save of it again. Nothing was written, and your earlier saves are as they were.</p>
+            {lastGood ? (
+              <div className={styles.buttons}>
+                <Button disabled={busy} onClick={() => void load(lastGood, true)}>
+                  Go back to {monthName(saveMonth({ period: lastGood.monthIndex, year: lastGood.year, monthOfYear: lastGood.monthOfYear }, lastGood.status))}
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        ) : failed || autosave === 'failed' || autosave === 'deleted' ? (
           <div className={styles.padded}>
             <p role="status">{autosave === 'deleted' ? 'You deleted the save for the current position.' : 'Browser storage may be full or unavailable.'} Download a save file below to keep the game.</p>
             <div className={styles.buttons}>
@@ -171,16 +183,18 @@ export function SavesScreen() {
         open={leaving}
         onOpenChange={(isOpen) => (isOpen ? setLeaving(true) : closeLeaving())}
         title="Return to the title screen"
-        description={leaveFailed ? 'The game could not be saved in this browser. Download a save file to keep it, or leave without saving.' : 'The game will be saved as it stands.'}
+        description={leaveFailed ? autosave === 'unsavable' ? 'This position cannot be saved. Leaving now goes back to your last save.' : 'The game could not be saved in this browser. Download a save file to keep it, or leave without saving.' : 'The game will be saved as it stands.'}
         width="narrow"
         footer={
           leaveFailed ? (
             <>
               <Button onClick={closeLeaving}>Stay in the game</Button>
               <Button disabled={busy} onClick={() => void leave(true)}>Leave without saving</Button>
-              <Button variant="primary" onClick={() => void download()}>
-                Download a save file
-              </Button>
+              {autosave === 'unsavable' ? null : (
+                <Button variant="primary" onClick={() => void download()}>
+                  Download a save file
+                </Button>
+              )}
             </>
           ) : (
             <>

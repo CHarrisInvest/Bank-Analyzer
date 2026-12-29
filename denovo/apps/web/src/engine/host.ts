@@ -68,6 +68,7 @@ import {
 } from '@denovo/sim';
 import type { CharterComparison, EngineApi, ForecastApi, ImpactYears, OfficePlan, NewGameRequest, RecapPoint, RecapView, Snapshot } from './api';
 import { splitCapital } from './split-capital';
+import { unsavable } from './unsavable';
 
 const IMPACT_MONTHS = bankConfig.game.budgets.previewMonths;
 /** Years ahead the Network screen shows the bank with and without the offices being considered: long enough for a branch to open and find its feet. */
@@ -141,6 +142,18 @@ export function createHost(options: HostOptions): EngineApi & {
   const whole = (): GameState => {
     if (halted) throw new Error('The last month stopped part-way through. Load a save to go on.');
     return game();
+  };
+  /** Writes a save of the game only where it would open again: the build for the web checks no month, so a fault first shows here. */
+  const savable = <T>(write: (state: GameState) => T): T => {
+    const current = whole();
+    const found = engine.saveProblem(current);
+    if (found !== null) throw unsavable(found);
+    try {
+      return write(current);
+    } catch (error) {
+      // A figure a file cannot hold.
+      throw error instanceof Error && error.name === 'CodecError' ? unsavable(error.message) : error;
+    }
   };
   const businessesNow = (): ReturnType<EngineApi['businesses']> => {
     const current = whole();
@@ -250,12 +263,12 @@ export function createHost(options: HostOptions): EngineApi & {
       return { ok: true, value: changed() };
     },
     saveGame(savedAt) {
-      return saved(engine.save(whole(), savedAt), revision, engine.identity());
+      return saved(savable((current) => engine.save(current, savedAt)), revision, engine.identity());
     },
     async checkpoint(savedAt) {
       const captured = revision;
       const identity = engine.identity();
-      const bytes = await encodeCheckpoint(catalog, whole(), savedAt, identity);
+      const bytes = await savable((current) => encodeCheckpoint(catalog, current, savedAt, identity));
       return saved(bytes, captured, identity);
     },
     closeGame() {

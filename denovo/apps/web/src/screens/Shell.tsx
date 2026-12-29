@@ -155,9 +155,9 @@ export function Shell() {
           <span className={styles.status} role="status" title={status || undefined}>
             {status}
           </span>
-          {autosave === 'failed' || autosave === 'deleted' ? (
+          {autosave === 'failed' || autosave === 'deleted' || autosave === 'unsavable' ? (
             <a href="#/play/settings/saves" className={cx(styles.autosave, styles.autosaveFailed)} role="status">
-              Not saved. Keep a save file
+              {autosave === 'unsavable' ? 'This position cannot be saved' : 'Not saved. Keep a save file'}
             </a>
           ) : (
             <span className={styles.autosave}>{AUTOSAVE_TEXT[autosave]}</span>
