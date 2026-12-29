@@ -161,6 +161,7 @@ export const SAMPLES: readonly string[] = [
   'syndications #9 What it had committed to lead before the suspension closed as agreed. It leads no other until it is restarted.',
   'syndications #9 A workout wrote 500000 cents off the participants’ parts that is still to be collected. Their share of each collection is remitted as it comes in.',
   'syndications #9 Paid 1250000 cents of the arrangement fee to participants that found their parts worth less than face.',
+  'syndications #9 Put off 250000 cents of the arrangement fee. It is earned with the pieces kept, as they are repaid.',
   // dealers, community
   'Inside the player’s bounds. Signed municipal issuer 12003 for 300000000 cents (order), municipal issuer 12004 for 100000000 cents (policy). Left 12005: Team capacity, 12006: Capital limit for one issue',
   'Hiring. Signed ',

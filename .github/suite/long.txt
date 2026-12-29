@@ -1,2 +1,2 @@
-part1	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=3 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
-strict1	lscpu | grep Model; pnpm sim:run --months 120 --budgets --strict
+spread-seeds-7	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/synd-seeds.mts" "$D" 7 43 120
+spread-seeds-44	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/synd-seeds.mts" "$D" 44 80 120

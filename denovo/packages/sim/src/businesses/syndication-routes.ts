@@ -121,7 +121,7 @@ export function syndicationValuation(c: Catalog, s: GameState, b: BusinessCase, 
   const quality = placed > 0 ? paying / placed : 0;
   const growth = first?.stock && now ? now.stock / first.stock - 1 : 0;
   const price = (stress: boolean) => indication(c.config.profit, revenue, pretax, quality, growth, stress);
-  // The fees that are left once the banks have what their parts were short of face.
+  // The fees that are left once the banks have what their parts were short of face. What is put off is the bank's all the same: only its month is another.
   const fees = Math.round(annual * sum((h) => h.fee - (h.passed ?? 0))), kept = Math.round(annual * sum((h) => h.fee - (h.passed ?? 0) - h.partner));
   const payroll = Math.round(annual * sum((h) => h.payroll));
   // A partner desk has one seat, paid as the bank's own: what a conversion saves is the pay of every producer beyond the first.

@@ -7300,7 +7300,14 @@ and the desk's income did not move. With real banks a part of a loan made
 under the market's rate is worth less than its face. What is missing is paid
 to that bank out of the arrangement fee (`syndications.passed`, Dr 7187,
 Cr 1120), never beyond the fee on its part, and the bank does not lead the
-loan where that is too little. The invented panel of this example takes
+loan where that is too little. The same rate on the piece the bank keeps
+is then no pay for arranging the loan (ASC 310-20): it is put off
+(`syndications.putOff`, Dr 7187, Cr 1480), joins the fees not yet earned on
+that loan's product, and is earned into its interest as those loans are
+repaid. Each loan by itself: what went to the banks x kept / placed, to the
+nearest cent, and no more than the bank has left of that loan's fee once a
+partner has its share. With $4M kept, $6M placed at 50 bp and $3,000 to the
+banks, $2,000 is put off and $25,000 is income of the month. The invented panel of this example takes
 every part at face.
 
 Each month's journal is `collected` (Dr 1120, Cr 2377), `remitted`
@@ -9297,7 +9304,7 @@ pnpm sim:run --processing-example
 | Check | Result |
 |---|---|
 | The syndications repair alone | Run [52442580775](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52442580775), tree `ce1245c3`: 11,366 unit tests in 526 files, each once; lint and types; game 2 played again (seed ACCEPT-2, 144 months) and 111 seeds on invented banks, 2,529 loans led, no fault. Before it, on this session's machine, 23 seeds and 491 loans |
-| The three joined | Run [52444431483](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52444431483), tree `206c52ff`: 11,391 unit tests in 529 files and 413 browser tests, each once; web build, both backtests, every calibration, both pins; game 5 again (ACCEPT-5); the six strategies and three seeds of the panel the same as at 7782041e, but for the seconds printed |
+| The three joined | Run [52444431483](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52444431483), tree `206c52ff`: 11,391 unit tests in 529 files and 413 browser tests, each once; web build, both backtests, every calibration, both pins; game 5 again (ACCEPT-5); the six strategies and three seeds of the panel the same as in the acceptance's run [52379085449](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52379085449), but for the seconds printed |
 | Worked examples | Two moved, as meant: `--syndications-example` by the 0.25% on top, `--processing-example` by the share. The rest as at 7782041e |
-| After the review's small points | Run [52447939067](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52447939067), tree `4b269a8b`: 11,396 unit tests in 529 files and 413 browser tests, each once; lint, types, web build, both backtests, every calibration, both pins; three more seeds of the panel as at 7782041e; the same two worked examples moved, 42 the same there and the insurer's, run on this session's machine, the same too. After it only documents changed |
+| After the review's small points | Run [52447939067](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52447939067), tree `4b269a8b`: 11,396 unit tests in 529 files and 413 browser tests, each once; lint, types, web build, both backtests, every calibration, both pins; three more seeds of the panel as in the acceptance's run; the same two worked examples moved, 42 the same there and the insurer's, run on this session's machine, the same too. After it only documents changed |
 | W13, machine idle, three runs each in turn, against 7782041e | Passed. Medians of three: mean month 904 → 910 ms, slowest quarter-end 1,301 → 1,385, forecast 162 → 165 (+1.9%), preview 189 → 191; save 27.3 MB, hash `51a5881f26086403` six times. All six are over the strict 150 ms of a forecast, as at the acceptance (9.36.42), and so is one machine of GitHub, at 152 |

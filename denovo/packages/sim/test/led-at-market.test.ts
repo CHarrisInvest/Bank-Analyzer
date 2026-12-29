@@ -76,7 +76,10 @@ describe('a loan led at the market’s rate', () => {
     expect(lines('agentFee')).toEqual([[cash, fee - partner], [at(FEES), -fee], [at(FEES), partner]]);
     expect(lines('passed')).toEqual([[at(FEES), passed], [cash, -passed]]);
     const record = periodRecord(s.bank.ledger, h.month);
-    expect(record.activity[at(FEES)]).toBe(-(fee - passed - partner));
+    // The same rate on the bank's own piece waits with the fees not yet earned (led-fee-put-off.test.ts).
+    const waits = Number((2n * BigInt(passed) * BigInt(need(own).face) + BigInt(placed)) / (2n * BigInt(placed)));
+    expect(waits).toBeLessThan(fee - passed - partner);
+    expect(record.activity[at(FEES)]).toBe(-(fee - passed - partner - waits));
     expect(record.closing[at(CUSTODY)]).toBe(0);
     // On each bank's own books: what it paid net, and a loan at its face less what it got back.
     const { book } = need(rights().find((r) => r.loan.id === title.id)), journal = need(journals.at(-1)), banks = need(s.industry);
@@ -90,8 +93,9 @@ describe('a loan led at the market’s rate', () => {
     expect(JSON.stringify(s.businesses)).toContain('Paid ' + passed + ' cents of the arrangement fee to participants');
   });
 
-  it('shows in the desk’s own row as the fee that is left, and the rows still add up to the income statement', () => {
-    const x = short(), h = last(x.s), kept = h.fee - need(h.passed) - h.partner;
+  it('shows in the desk’s own row as the fee that is left and not put off, and the rows still add up to the income statement', () => {
+    const x = short(), h = last(x.s), { shares, listing } = x.title;
+    const kept = h.fee - need(h.passed) - h.partner - Math.round(need(h.passed) * need(shares[0]).face / listing.lot.partial);
     expect(kept).toBeGreaterThanOrEqual(0);
     const view = x.engine.performance(x.s, { cut: 'line', span: 'month', books: 'company' });
     if (view.why !== null) throw Error(view.why);

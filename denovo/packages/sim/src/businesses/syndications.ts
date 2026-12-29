@@ -42,7 +42,7 @@ import type { PurchaseResults } from '../game/programs';
 import { log, suspendedIn } from './lifecycle';
 import { recoveryDue } from '../credit/delinquency';
 import { executeLed, prepareLedSettlement, validateLedSettlement, type LedSources, type LedSettlement, type LedTape, type LedTitle } from './led-settlement';
-import { allocate, alongside, held, others, service, type AgentEvent, type Credit, type Serviced } from './syndication-book';
+import { allocate, alongside, held, others, partnerShare, putOff, service, type AgentEvent, type Credit, type Left, type Serviced } from './syndication-book';
 
 export const CUSTODY = '2377';
 export const AGENT_FEES = '7187';
@@ -473,7 +473,7 @@ function executePanel(c: Catalog, p: Plan, tape: Tape, opening: Book) {
     // Earned once, on what was placed with others. The piece kept earns no fee.
     fee += round(l.placed * p.policy.fee);
   }
-  return { credits: [...credits, ...opened], opened, rows, placed, fee, passed: 0, titles: undefined, resold: 0 };
+  return { credits: [...credits, ...opened], opened, rows, placed, fee, passed: 0, left: [] as Left[], titles: undefined, resold: 0 };
 }
 
 function assume(titles: LedTitle[] | undefined, { from, to }: Assumption) {
@@ -498,21 +498,24 @@ export function assumeSyndications(s: GameState, moves: readonly Assumption[]) {
 export function execute(c: Catalog, p: Plan, tape: Tape, opening: Book, result?: LedSettlement['result']) {
   if (!tape.primary && (opening.titles || result)) throw Error('Missing primary syndication tape');
   const out = tape.primary ? executeLed(c, p, tape, opening, result) : executePanel(c, p, tape, opening);
-  const { credits, opened, rows, placed, fee, passed, resold } = out;
+  const { credits, opened, rows, placed, fee, passed, left, resold } = out;
   const titles = (p.assumed ?? []).reduce(assume, out.titles);
   // A partner has its share of what is left of the fee once the banks are made whole.
-  const partner = round((fee - passed) * (1 - tape.share));
+  const partner = partnerShare(fee - passed, tape.share), deferred = passed ? putOff(left, tape.share) : [];
   const sum = (f: (r: Serviced) => number) => rows.reduce((n, r) => n + f(r), 0);
   const collected = sum((r) => r.principal + r.interest + r.proceeds + r.recovered), skim = sum((r) => r.skim);
   const book: Book = { credits, ...(titles?.length ? { titles } : {}) };
-  return { tape, book, rows, opened: opened.map((x) => x.loan), ...(resold && { resold }), placed, fee, ...(passed && { passed }), partner, collected, skim, remitted: collected - skim,
+  return { tape, book, rows, opened: opened.map((x) => x.loan), ...(resold && { resold }), placed, fee, ...(passed && { passed }), ...(deferred.length && { deferred }), partner, collected, skim, remitted: collected - skim,
     principal: sum((r) => r.principal), interest: sum((r) => r.interest), proceeds: sum((r) => r.proceeds),
     // What a workout wrote off for good is a loss with the rest; what it wrote off and still expects is a claim until it is collected.
     loss: sum((r) => r.loss + r.forgiven), inKind: sum((r) => r.inKind), recovered: sum((r) => r.recovered), claims: sum((r) => r.claims),
     stock: book.credits.reduce((n, x) => n + others(x, x.balance), 0), retained: book.credits.reduce((n, x) => n + x.balance, 0),
     // A bank desk pays its costs in cash each month and services every credit it leads: nothing waits and nothing is owed.
-    queue: 0, unpaid: 0, revenue: fee - passed - partner + skim };
+    queue: 0, unpaid: 0, revenue: fee - passed - partner - putOffIn({ deferred }) + skim };
 }
+
+/** What a month put off of its fees, to be earned with the pieces the bank kept. Cents. */
+export const putOffIn = (h: { readonly deferred?: readonly { readonly amount: number }[] }) => (h.deferred ?? []).reduce((n, x) => n + x.amount, 0);
 
 const read = (s: GameState, loan: MaterialLoan): Reading => {
   const { grid, material } = s.bank.loans;
@@ -523,7 +526,9 @@ const read = (s: GameState, loan: MaterialLoan): Reading => {
  * 11a, on open books (C2): the month's placements are funded by the participants and advanced
  * to the borrower through the agent, the agent fee is taken once, less what of it makes up to the
  * participants what their parts are worth under face, and what was collected for
- * the participants is remitted less the servicing fee. The custody account ends every month at
+ * the participants is remitted less the servicing fee. Where the participants were paid some of
+ * the fee, the same rate on the bank's own piece joins the fees not yet earned on its product, and
+ * is earned into that product's interest with them from the next month (`earnLoanFees`). The custody account ends every month at
  * nothing: the agent holds no one's money overnight.
  */
 export function settleSyndications(c: Catalog, s: GameState, actual?: LedSettlement) {
@@ -593,12 +598,16 @@ function postDesks(c: Catalog, s: GameState, proofs?: ReadonlyMap<number, LedTap
     const passed = h.passed ?? 0;
     post2('syndications.agentFee', [[cash, h.fee - h.partner], [AGENT_FEES, -h.fee], [AGENT_FEES, h.partner]]);
     post2('syndications.passed', [[AGENT_FEES, passed], [cash, -passed]]);
+    const deferred = putOffIn(h), { deferredFees } = s.bank.loans;
+    post2('syndications.putOff', [[AGENT_FEES, deferred], [c.roles.deferredLoanFees, -deferred]]);
+    for (const x of h.deferred ?? []) deferredFees[x.product] = Number(deferredFees[x.product]) + x.amount;
     post2('syndications.collected', [[cash, h.collected], [CUSTODY, -h.collected]]);
     post2('syndications.remitted', [[CUSTODY, h.remitted], [cash, -h.remitted]]);
     post2('syndications.servicing', [[CUSTODY, h.skim], [c.roles.loanServicingFees, -h.skim]]);
     if (h.placed || h.loss || h.inKind)
-      log(s, b, 'Led ' + h.opened.length + ' credits, placed ' + h.placed + ' cents for a fee of ' + (h.fee - passed - h.partner) + '. Participants lost ' + h.loss + ' and took ' + h.inKind + ' in kind.', h.loss > 0);
+      log(s, b, 'Led ' + h.opened.length + ' credits, placed ' + h.placed + ' cents for a fee of ' + (h.fee - passed - h.partner - deferred) + '. Participants lost ' + h.loss + ' and took ' + h.inKind + ' in kind.', h.loss > 0);
     if (passed) log(s, b, 'Paid ' + passed + ' cents of the arrangement fee to participants that found their parts worth less than face.');
+    if (deferred) log(s, b, 'Put off ' + deferred + ' cents of the arrangement fee. It is earned with the pieces kept, as they are repaid.');
     if (held) log(s, b, 'What it had committed to lead before the suspension closed as agreed. It leads no other until it is restarted.', true);
     const noted = h.rows.reduce((n, r) => n + r.noted, 0);
     if (noted) log(s, b, 'A workout wrote ' + noted + ' cents off the participants’ parts that is still to be collected. Their share of each collection is remitted as it comes in.', true);
@@ -761,7 +770,7 @@ export function invalidSyndications(c: Catalog, s: GameState, packet: boolean, t
         // Nothing above the limit is ever kept, and a fee is earned only on what was placed.
         for (const x of h.led) if (x.retained > Math.min(h.legal, h.house) || x.retained + x.placed !== x.asked || x.placed <= 0) return true;
       }
-      sums.set(m, (sums.get(m) ?? 0) + h.fee - (h.passed ?? 0) - h.partner);
+      sums.set(m, (sums.get(m) ?? 0) + h.fee - (h.passed ?? 0) - h.partner - putOffIn(h));
     }
     const last = d.history.at(-1);
     if (!same(d.book, last?.book ?? EMPTY) || d.expires !== (last?.expires ?? t.expires)) return true;

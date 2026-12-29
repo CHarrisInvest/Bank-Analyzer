@@ -200,6 +200,21 @@ export function ownBooks(engine: Engine, config: BankConfig, from: GameState): O
     // What the banks paid under face for the parts they took this month is what the agent paid them out of its fee.
     const under = sum(s.industry?.matched?.rights ?? [], ({ loan }) => (loan.primary && loan.listing.month === period ? sum(loan.shares, (x) => x.face - x.cost) : 0));
     if (cost('syndications.passed', '7187') !== under) wrong(`${cost('syndications.passed', '7187')} of the fee paid on, and ${under} paid under face`);
+    // And the same rate on the piece the agent kept of each waits with the loan fees not yet earned, up to what it has left of that fee.
+    let waits = 0;
+    for (const d of s.entityBooks?.syndications ?? []) {
+      const h = d.history.findLast((x) => x.month === period);
+      let left = 0, shared = 0;
+      for (const l of h?.led ?? []) {
+        const title = s.industry?.matched?.rights.find(({ loan }) => loan.primary?.loan === l.loan && loan.listing.month === period)?.loan;
+        const short = title ? sum(title.shares, (x) => x.face - x.cost) : 0, net = Math.round(l.placed * (h?.policy.fee ?? 0)) - short;
+        left += net;
+        const partner = Math.round(left * (1 - (h?.tape.share ?? 1))) - shared;
+        shared += partner;
+        waits += Math.min(net - partner, Number((2n * BigInt(short) * BigInt(l.retained) + BigInt(l.placed)) / (2n * BigInt(l.placed))));
+      }
+    }
+    if (cost('syndications.putOff', '7187') !== waits || cost('syndications.putOff', '1480') !== -waits) wrong(`${cost('syndications.putOff', '7187')} of the fee put off, by hand ${waits}`);
     credits(s, wrong);
   }
 
