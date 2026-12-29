@@ -1,3 +1,4 @@
+import { stopReason } from '../shocks/interrupted';
 import { obligations } from './trust-service';
 import {
   servicingOrder,
@@ -13,6 +14,8 @@ import type { ValidationResult } from '../game/decisions';
 import { decisionsOf } from '../game/month/parts';
 import { saleMarketOf } from '../game/sales';
 import type { GameState } from '../game/state';
+import { atWorkBar, DESK_CLOSING, DESK_SIGNED, NO_DESK, windingBar } from './desk-bar';
+import { ANOTHER_MONTH, firstOf, NOT_FILLED_IN, refused } from './refusals';
 import { deskCash } from './service';
 import { arrears, collect, fixed, newPool, strip } from './servicing-economics';
 
@@ -31,26 +34,31 @@ export function servicingAssets(ds: Servicer[] | undefined, month: number) {
 }
 export function submitServicing(c: Catalog, s: GameState, input: ServicingOrder): ValidationResult | null {
   const parsed = servicingOrder.safeParse(input);
-  const reject: ValidationResult = { ok: false, issues: [{ control: 'servicing', code: 'notAllowed' }] };
   const books = s.entityBooks;
-  if (!parsed.success || !books?.servicing) return reject;
+  if (!parsed.success) return refused('servicing', NOT_FILLED_IN);
   const o = parsed.data,
-    d = books.servicing.find((d) => d.id === o.id);
-  if (!d || d.pending || s.meta.monthIndex !== o.month) return reject;
-  const b = authority(s, d);
-  if (
-    b.pending ||
-    (o.transfer
-      ? b.status !== 'runoff' ||
-        !d.cohorts.length ||
-        d.cohorts.some((x) => x.ginnie && o.month < x.month + c.config.mortgage.buyoutDelay)
-      : b.status !== 'effective' ||
-        (b.terms.line === 'servicingOffice' && o.policy?.retain) ||
-        (o.contract && (b.terms.route.mode === 'partner' || o.contract > (o.policy ?? d.policy).limit)))
-  )
-    return reject;
+    d = books?.servicing?.find((d) => d.id === o.id);
+  const why = !d ? NO_DESK : s.meta.monthIndex !== o.month ? ANOTHER_MONTH : servicingBar(c, s, d, o);
+  if (why !== null || !d || !books?.servicing) return refused('servicing', why ?? NO_DESK);
   s.entityBooks = { ...books, servicing: books.servicing.map((x) => (x === d ? { ...x, pending: o } : x)) };
   return null;
+}
+/** Why a desk would not take such an order in the month to come: the first of its checks that fails. */
+export function servicingBar(c: Catalog, s: GameState, d: Servicer, o: Pick<ServicingOrder, 'policy' | 'contract' | 'transfer'>): string | null {
+  const b = authority(s, d), early = d.cohorts.filter((x) => x.ginnie).reduce((last, x) => Math.max(last, x.month), -Infinity) + c.config.mortgage.buyoutDelay;
+  const checks: [() => unknown, string][] = o.transfer
+    ? [
+        [() => b.status !== 'runoff', windingBar(b) ?? ''],
+        [() => !d.cohorts.length, 'It has no loans left to hand over.'],
+        [() => s.meta.monthIndex < early, 'Government loans it took on lately stay with the bank until their first months are over.'],
+      ]
+    : [
+        [() => b.status !== 'effective', atWorkBar(b) ?? ''],
+        [() => b.terms.line === 'servicingOffice' && o.policy?.retain, 'An office of the holding company keeps no rights to the bank’s loans.'],
+        [() => o.contract && b.terms.route.mode === 'partner', 'An outside company runs the business. Only a desk of the bank’s own takes contracts from other owners.'],
+        [() => o.contract && o.contract > (o.policy ?? d.policy).limit, 'It is more than the most it may take on in a month.'],
+      ];
+  return firstOf([[() => d.pending, DESK_SIGNED], [() => b.pending, DESK_CLOSING], ...checks]);
 }
 export function lockServicing(c: Catalog, s: GameState) {
   const q = c.config.servicing,
@@ -99,7 +107,9 @@ export function lockServicing(c: Catalog, s: GameState) {
     const capital = s.bank.capital,
       group = s.organization.parent?.review;
     const delegated = mode === 'delegated';
+    const halt = stopReason(s, d.id);
     if (b.status !== 'effective') h.reason = b.status;
+    else if (halt !== null) h.reason = halt;
     else if (!d.seats) h.reason = 'Awaiting team';
     else if (
       !capital?.wellCapitalized ||

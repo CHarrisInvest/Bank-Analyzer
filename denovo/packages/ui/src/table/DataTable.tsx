@@ -7,17 +7,18 @@
  * a screen can keep it, and saved views are a list of them.
  */
 import { getCoreRowModel, useReactTable, type ColumnDef, type SortingState } from '@tanstack/react-table';
-import { useVirtualizer } from '@tanstack/react-virtual';
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from '../components/Button';
 import { cx } from '../components/cx';
-import { ArrowDownIcon, ArrowUpIcon, ColumnsIcon, CopyIcon, DownloadIcon, SearchIcon } from '../components/icons';
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, ColumnsIcon, CopyIcon, DownloadIcon, NoteIcon, SearchIcon } from '../components/icons';
 import { Menu, MenuCheckboxItem, MenuItem, MenuLabel, MenuSeparator } from '../components/Menu';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { TextField } from '../components/TextField';
 import { formatNumber } from '../format/format';
 import { useUi } from '../theme/UiProvider';
 import { DENSITY, type Density } from '../tokens/tokens';
+import { grownHeight } from './height';
 import { downloadText, toCsv, toTsv, type ExportValue } from './csv';
 import styles from './DataTable.module.css';
 
@@ -82,6 +83,12 @@ export interface DataTableProps<T> {
   readonly selectedId?: string | null;
   /** Called when a row is clicked or Enter is pressed on it. */
   readonly onSelect?: (id: string, row: T) => void;
+  /**
+   * The rows chosen for one change made to all of them, by id. With `onChoose` a click on a row or Space chooses it or leaves
+   * it out, Ctrl+A chooses every row the filter shows, and `onSelect` is left to Enter.
+   */
+  readonly chosen?: ReadonlySet<string>;
+  readonly onChoose?: (ids: ReadonlySet<string>) => void;
   /** Label of the totals row, which appears when any column has a `total`. */
   readonly totalsLabel?: string;
   /** Hide the toolbar for small embedded tables. */
@@ -93,11 +100,16 @@ export interface DataTableProps<T> {
   /** What the filter matches, as a placeholder: "Filter banks". */
   readonly filterPlaceholder?: string;
   readonly emptyText?: string;
+  /** The whole table's height with text at its usual size: px (`tableHeight`), a CSS length, or `auto` for every row. As the text grows it grows with it, so that as many rows are seen. */
   readonly height?: number | string;
+  /** For a table as tall as its container (`100%`): what that is with text at its usual size, as a CSS length, to grow from. */
+  readonly usualHeight?: string;
   readonly className?: string;
 }
 
 const HEADER_ROW = -1;
+/** The keys that move the cell in use, and those held down with them. */
+const MOVES = /^(Arrow(Down|Up|Left|Right)|Page(Down|Up)|Home|End|Control|Meta|Shift|Alt)$/;
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 const widthOf = <T,>(column: DataColumn<T>, index: number) => column.width ?? (index === 0 ? 220 : column.kind === 'number' ? 112 : 180);
 const NO_VALUE = '—';
@@ -121,6 +133,8 @@ export function DataTable<T>({
   onViewChange,
   selectedId,
   onSelect,
+  chosen,
+  onChoose,
   totalsLabel = 'Total',
   toolbar = true,
   onDensityChange,
@@ -128,17 +142,24 @@ export function DataTable<T>({
   filterPlaceholder = 'Filter rows',
   emptyText = 'No rows match the filter.',
   height,
+  usualHeight,
   className,
 }: DataTableProps<T>) {
   const { density } = useUi();
   const scaleRef = useRef<HTMLSpanElement>(null);
   const [scale, setScale] = useState(1);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  /** The row with the focus as the text changes size: it stays drawn until it has been brought back into view, or the focus would go with it. */
+  const holding = useRef<number | null>(null);
   // Measure relative type independently of the virtualized rows, including text-only zoom.
   useEffect(() => {
     const probe = scaleRef.current;
     if (!probe || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(([entry]) => {
-      if (entry) setScale(Math.max(1, entry.contentRect.width / DENSITY[density].basePx));
+      if (!entry) return;
+      const cell = document.activeElement, row = cell instanceof HTMLElement && viewportRef.current?.contains(cell) ? Number(cell.dataset.row ?? HEADER_ROW) : HEADER_ROW;
+      holding.current = row > HEADER_ROW ? row : null;
+      setScale(Math.max(1, entry.contentRect.width / DENSITY[density].basePx));
     });
     observer.observe(probe);
     return () => observer.disconnect();
@@ -218,21 +239,38 @@ export function DataTable<T>({
     return order.map(i => filtered[i] as typeof filtered[number]);
   }, [filtered, sorting, byId]);
   const shown = table.getVisibleLeafColumns().map((c) => byId.get(c.id) as DataColumn<T>);
-  const widths = shown.map((c) => Math.ceil(widthOf(c, columns.indexOf(c)) * scale));
+  // The widths are given for the comfortable size: larger type and wider cells want more, or a figure would lose its end.
+  const { basePx, padX } = DENSITY[density], usual = DENSITY.comfortable, grown = Math.max(1, basePx / usual.basePx), padded = Math.max(0, 2 * (padX - usual.padX));
+  const widths = shown.map((c) => Math.ceil(widthOf(c, columns.indexOf(c)) * grown * scale + padded * scale));
   const tableWidth = widths.reduce((a, b) => a + b, 0);
   const hasTotals = columns.some((c) => c.total !== undefined);
 
-  const viewportRef = useRef<HTMLDivElement>(null);
+  const drawnRows = useCallback(
+    (range: Range) => {
+      const rows = defaultRangeExtractor(range), held = holding.current;
+      return held === null || held >= range.count || rows.includes(held) ? rows : [...rows, held].sort((a, b) => a - b);
+    },
+    // Another text size draws the rows again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [scale],
+  );
   const virtualizer = useVirtualizer({
     count: modelRows.length,
     getScrollElement: () => viewportRef.current,
     estimateSize: () => rowHeight,
     overscan: 10,
+    rangeExtractor: drawnRows,
     scrollMargin: headerHeight,
     scrollPaddingStart: headerHeight,
     scrollPaddingEnd: hasTotals ? rowHeight + 3 : 0,
   });
   useEffect(() => virtualizer.measure(), [rowHeight, virtualizer]);
+  // Rows of another height are the same rows at the top of the list.
+  const heightBefore = useRef(rowHeight);
+  useLayoutEffect(() => {
+    if (viewportRef.current && heightBefore.current !== rowHeight) viewportRef.current.scrollTop *= rowHeight / heightBefore.current;
+    heightBefore.current = rowHeight;
+  }, [rowHeight]);
 
   // A row selected from outside (a default, a choice made elsewhere) is brought into view; one already in view stays put.
   const selectedIndex = selectedId === undefined || selectedId === null ? -1 : modelRows.findIndex((row) => row.id === selectedId);
@@ -244,45 +282,88 @@ export function DataTable<T>({
 
   // One cell is the tab stop; arrow keys move it (the grid pattern).
   const [active, setActive] = useState<{ row: number; column: number }>({ row: HEADER_ROW, column: 0 });
-  const focusWanted = useRef(false);
+  /** The cell a key asked for, until it has the focus: its row may still have to be scrolled to and drawn, and a drawing asked for before the key may come first. */
+  const wanted = useRef<{ readonly row: number; readonly column: number } | null>(null);
   const activeRow = Math.min(active.row, modelRows.length - 1);
   const activeColumn = Math.min(active.column, Math.max(0, shown.length - 1));
   const moveTo = useCallback(
     (row: number, column: number) => {
       const nextRow = Math.max(HEADER_ROW, Math.min(modelRows.length - 1, row));
       const nextColumn = Math.max(0, Math.min(shown.length - 1, column));
-      focusWanted.current = true;
+      wanted.current = { row: nextRow, column: nextColumn };
       if (nextRow >= 0) virtualizer.scrollToIndex(nextRow);
       setActive({ row: nextRow, column: nextColumn });
     },
     [modelRows.length, shown.length, virtualizer],
   );
+  // A cell that takes the focus, by a key or a click, is the one in use, and none is waited for any longer.
+  const arrived = (row: number, column: number) => {
+    wanted.current = null;
+    setActive({ row, column });
+  };
+  // Reveals a cell's column beyond the pinned name.
+  const revealColumn = (cell: HTMLElement) => {
+    const box = viewportRef.current;
+    if (!box) return;
+    const boundary = box.getBoundingClientRect();
+    const pinned = cell.parentElement?.firstElementChild?.getBoundingClientRect().right ?? boundary.left;
+    const rect = cell.getBoundingClientRect();
+    const right = boundary.left + box.clientWidth;
+    if (rect.left < pinned) box.scrollLeft += rect.left - pinned;
+    else if (rect.right > right) box.scrollLeft += Math.min(rect.right - right, rect.left - pinned);
+  };
+  // Rows and columns grow with the text, and so does the page: the cell in use stays in view, once what stands over the table has grown too.
   useEffect(() => {
-    if (!focusWanted.current) return;
+    const show = () => {
+      const cell = document.activeElement;
+      // A cell a key has asked for since comes before it.
+      if (wanted.current || !(cell instanceof HTMLElement) || !viewportRef.current?.contains(cell)) return;
+      const { row, column } = cell.dataset;
+      if (Number(row ?? HEADER_ROW) >= 0) virtualizer.scrollToIndex(Number(row));
+      cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (Number(column ?? 0) > 0) revealColumn(cell);
+    };
+    show();
+    holding.current = null;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(show);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [scale, virtualizer]);
+  useEffect(() => {
+    if (!wanted.current) return;
     let tries = 0;
     let frame = 0;
     const focus = () => {
-      const cell = viewportRef.current?.querySelector<HTMLElement>(`[data-row="${activeRow}"][data-column="${activeColumn}"]`);
+      const box = viewportRef.current, on = document.activeElement;
+      if (!wanted.current || !box) return;
+      // The player has gone on to something beside the table.
+      if (on && !on.contains(box) && !box.contains(on)) {
+        wanted.current = null;
+        return;
+      }
+      // The list may have grown shorter since.
+      const row = Math.min(wanted.current.row, modelRows.length - 1), column = Math.min(wanted.current.column, Math.max(0, shown.length - 1));
+      const cell = box.querySelector<HTMLElement>(`[data-row="${row}"][data-column="${column}"]`);
       if (cell) {
-        focusWanted.current = false;
-        cell.focus({ preventScroll: activeRow >= 0 });
-        // The virtualizer handles vertical movement. Reveal the column beyond the pinned name.
-        const box = viewportRef.current;
-        if (box && activeColumn > 0) {
-          const boundary = box.getBoundingClientRect();
-          const pinned = cell.parentElement?.firstElementChild?.getBoundingClientRect().right ?? boundary.left;
-          const rect = cell.getBoundingClientRect();
-          const right = boundary.left + box.clientWidth;
-          if (rect.left < pinned) box.scrollLeft += rect.left - pinned;
-          else if (rect.right > right) box.scrollLeft += Math.min(rect.right - right, rect.left - pinned);
-        }
+        wanted.current = null;
+        cell.focus({ preventScroll: row >= 0 });
+        // The virtualizer handles vertical movement within the table; one taller than the window moves the page with it.
+        if (row >= 0) cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        if (column > 0) revealColumn(cell);
       } else if (tries++ < 5) {
         // The row has been scrolled to but not drawn yet.
         frame = requestAnimationFrame(focus);
       }
     };
     focus();
-    return () => cancelAnimationFrame(frame);
+    // A click, on this table or beside it, is no moving on.
+    const click = () => { wanted.current = null; };
+    window.addEventListener('pointerdown', click, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('pointerdown', click, true);
+    };
   });
 
   const toggleSort = (column: DataColumn<T>, add: boolean) => {
@@ -307,54 +388,74 @@ export function DataTable<T>({
       );
   };
 
+  const choose = (id: string) => {
+    if (!onChoose) return;
+    const next = new Set(chosen);
+    if (!next.delete(id)) next.add(id);
+    onChoose(next);
+  };
+  const chooseShown = () => onChoose?.(new Set([...(chosen ?? []), ...modelRows.map((row) => row.id)]));
+  const chosenHere = onChoose ? rows.reduce((sum, row) => sum + (chosen?.has(rowId(row)) ? 1 : 0), 0) : 0;
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const page = Math.max(1, Math.floor(((viewportRef.current?.clientHeight ?? 0) - headerHeight) / rowHeight) - 1);
     const mod = event.ctrlKey || event.metaKey;
     const target = event.target as HTMLElement;
     if (target.dataset.row === undefined) return;
+    // A key acts on the cell that shows the focus; an arrow pressed while the cell before is still being drawn goes on from that one.
+    const row = Number(target.dataset.row), column = Number(target.dataset.column);
+    const { row: fromRow, column: fromColumn } = wanted.current ?? { row, column };
+    // Whoever does anything but move on stays where the focus is, and the list with them.
+    if (wanted.current && !MOVES.test(event.key)) moveTo(row, column);
     switch (event.key) {
       case 'ArrowDown':
-        moveTo(activeRow + 1, activeColumn);
+        moveTo(fromRow + 1, fromColumn);
         break;
       case 'ArrowUp':
-        moveTo(activeRow - 1, activeColumn);
+        moveTo(fromRow - 1, fromColumn);
         break;
       case 'ArrowRight':
-        moveTo(activeRow, activeColumn + 1);
+        moveTo(fromRow, fromColumn + 1);
         break;
       case 'ArrowLeft':
-        moveTo(activeRow, activeColumn - 1);
+        moveTo(fromRow, fromColumn - 1);
         break;
       case 'PageDown':
-        moveTo(Math.max(0, activeRow) + page, activeColumn);
+        moveTo(Math.max(0, fromRow) + page, fromColumn);
         break;
       case 'PageUp':
-        moveTo(Math.max(0, activeRow - page), activeColumn);
+        moveTo(Math.max(0, fromRow - page), fromColumn);
         break;
       case 'Home':
-        moveTo(mod ? 0 : activeRow, 0);
+        moveTo(mod ? 0 : fromRow, 0);
         break;
       case 'End':
-        moveTo(mod ? modelRows.length - 1 : activeRow, shown.length - 1);
+        moveTo(mod ? modelRows.length - 1 : fromRow, shown.length - 1);
         break;
       case 'Enter':
       case ' ': {
-        if (activeRow === HEADER_ROW) {
-          const column = shown[activeColumn];
-          if (column) toggleSort(column, event.shiftKey);
+        if (row === HEADER_ROW) {
+          const sorted = shown[column];
+          if (sorted) toggleSort(sorted, event.shiftKey);
         } else {
-          const row = modelRows[activeRow];
-          if (row) onSelect?.(row.id, row.original);
+          const at = modelRows[row];
+          if (at && onChoose && (event.key === ' ' || !onSelect)) choose(at.id);
+          else if (at) onSelect?.(at.id, at.original);
         }
         break;
       }
+      case 'a':
+      case 'A':
+        if (!mod || !onChoose) return;
+        chooseShown();
+        break;
       case 'c':
       case 'C': {
-        if (!mod || activeRow < 0 || window.getSelection()?.toString()) return;
-        const row = modelRows[activeRow];
-        const column = shown[activeColumn];
-        if (!row || !column) return;
-        copy(display(column, column.value(row.original)), 'Copied the cell');
+        if (!mod || row < 0 || window.getSelection()?.toString()) return;
+        const at = modelRows[row];
+        const copied = shown[column];
+        if (!at || !copied) return;
+        copy(display(copied, copied.value(at.original)), 'Copied the cell');
         break;
       }
       default:
@@ -379,12 +480,13 @@ export function DataTable<T>({
     );
   }, [columns, hasTotals, modelRows]);
 
+  const tall = grownHeight(height, scale, density, toolbar, usualHeight);
   const style = {
     '--row-height': `${rowHeight}px`,
     '--table-columns': widths.map((w, i) => (i === 0 ? `minmax(${w}px, 1fr)` : `${w}px`)).join(' '),
     '--table-width': `${tableWidth}px`,
     '--table-header-height': `${headerHeight}px`,
-    ...(height === undefined ? {} : { height }),
+    ...(height === undefined ? {} : { height: tall === null ? height : 'auto' }),
   } as CSSProperties;
 
   const virtualItems = virtualizer.getVirtualItems();
@@ -394,7 +496,7 @@ export function DataTable<T>({
   const sortOrder = (id: string) => view.sort.findIndex((s) => s.id === id);
 
   return (
-    <div className={cx(styles.root, className)} style={style}>
+    <div className={cx(styles.root, className)} style={style} {...(tall === null ? {} : { 'data-grown': '' })}>
       <span ref={scaleRef} className={styles.scale} aria-hidden="true" />
       {toolbar ? (
         <div className={styles.toolbar}>
@@ -409,7 +511,18 @@ export function DataTable<T>({
           />
           <span className={styles.count} role="status">
             {notice ?? (modelRows.length === rows.length ? `${formatNumber(rows.length)} ${rows.length === 1 ? 'row' : 'rows'}` : `${formatNumber(modelRows.length)} of ${formatNumber(rows.length)} rows`)}
+            {onChoose && notice === null ? `, ${formatNumber(chosenHere)} chosen` : null}
           </span>
+          {onChoose ? (
+            <span className={styles.choosing}>
+              <Button variant="quiet" onClick={chooseShown} disabled={modelRows.every((row) => chosen?.has(row.id))}>
+                Choose all shown
+              </Button>
+              <Button variant="quiet" onClick={() => onChoose(new Set())} disabled={chosenHere === 0}>
+                Choose none
+              </Button>
+            </span>
+          ) : null}
           <div className={styles.tools}>
             {onDensityChange ? (
               <SegmentedControl
@@ -457,7 +570,7 @@ export function DataTable<T>({
           </div>
         </div>
       ) : null}
-      <div ref={viewportRef} className={styles.viewport} role="grid" aria-label={label} aria-rowcount={modelRows.length + 1 + (totals ? 1 : 0)} aria-colcount={shown.length} onKeyDown={onKeyDown}>
+      <div ref={viewportRef} className={cx(styles.viewport, tall !== null && styles.grown)} {...(tall === null ? {} : { style: { height: tall } })} role="grid" aria-label={label} aria-rowcount={modelRows.length + 1 + (totals ? 1 : 0)} aria-colcount={shown.length} {...(onChoose ? { 'aria-multiselectable': true } : {})} onKeyDown={onKeyDown}>
         <div className={styles.head} role="rowgroup">
           <div className={styles.row} role="row" aria-rowindex={1}>
             {shown.map((column, c) => {
@@ -475,7 +588,7 @@ export function DataTable<T>({
                   tabIndex={(activeRow === HEADER_ROW || !activeDrawn) && activeColumn === c ? 0 : -1}
                   data-row={HEADER_ROW}
                   data-column={c}
-                  onFocus={() => setActive({ row: HEADER_ROW, column: c })}
+                  onFocus={() => arrived(HEADER_ROW, c)}
                   onClick={(event) => toggleSort(column, event.shiftKey)}
                 >
                   <span className={styles.text}>
@@ -498,16 +611,20 @@ export function DataTable<T>({
           {virtualItems.map((item) => {
             const row = modelRows[item.index];
             if (!row) return null;
-            const selected = selectedId !== undefined && selectedId !== null && row.id === selectedId;
+            const selected = onChoose ? (chosen?.has(row.id) ?? false) : selectedId !== undefined && selectedId !== null && row.id === selectedId;
             return (
               <div
                 key={row.id}
                 role="row"
                 aria-rowindex={item.index + 2}
-                aria-selected={onSelect ? selected : undefined}
-                className={cx(styles.row, onSelect && styles.selectable)}
+                aria-selected={onSelect || onChoose ? selected : undefined}
+                className={cx(styles.row, (onSelect || onChoose) && styles.selectable)}
                 style={{ transform: `translateY(${item.start - headerHeight}px)` }}
-                onClick={() => onSelect?.(row.id, row.original)}
+                onClick={(event) => {
+                  if (!onChoose) onSelect?.(row.id, row.original);
+                  // A link in the row leads where it leads.
+                  else if (!(event.target as HTMLElement).closest('a, button')) choose(row.id);
+                }}
               >
                 {shown.map((column, c) => {
                   const value = column.value(row.original);
@@ -522,8 +639,14 @@ export function DataTable<T>({
                       tabIndex={activeRow === item.index && activeColumn === c ? 0 : -1}
                       data-row={item.index}
                       data-column={c}
-                      onFocus={() => setActive({ row: item.index, column: c })}
+                      onFocus={() => arrived(item.index, c)}
                     >
+                      {c === 0 && onChoose ? (
+                        <span className={cx(styles.box, selected && styles.boxChosen)} aria-hidden="true">
+                          {selected ? <CheckIcon size={12} /> : null}
+                        </span>
+                      ) : null}
+                      {tone === 'caution' && column.kind === 'number' ? <span role="img" aria-label="Worth a look" className={styles.note}><NoteIcon /></span> : null}
                       {column.render ? column.render(row.original) : <span className={styles.text}>{display(column, value)}</span>}
                     </div>
                   );

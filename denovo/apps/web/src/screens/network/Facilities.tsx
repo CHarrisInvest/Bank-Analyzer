@@ -18,6 +18,9 @@ import { COST_PART_NAMES, TENURE_NAMES, pointsText } from '../../labels';
 import { useGame } from '../../state/game';
 import { useDecision, useDraft, useTopics, useWhoDecides, type ModePatch } from '../../state/use-decision';
 import { useView } from '../../state/use-view';
+import lines from '../businesses/Businesses.module.css';
+import { catalogLink, lineName } from '../businesses/words';
+import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 import styles from '../Markets.module.css';
 import { KIND_NAMES } from './Offices';
@@ -69,6 +72,7 @@ function Editor({ view, network, decisions }: { readonly view: OperationsView; r
   return (
     <DecisionPage {...guide} {...decision} applyLabel="Set the head office">
       <Panel title="The head office">
+        <div className={table.stack}>
         <Figures className={NOTED}>
           <Figure label="Seats" value={formatNumber(hq.seats + hq.owned)}>
             <span>{`${formatNumber(hq.seats)} leased, ${formatNumber(hq.owned)} owned; ${formatNumber(hq.squareFeet)} square feet`}</span>
@@ -83,6 +87,22 @@ function Editor({ view, network, decisions }: { readonly view: OperationsView; r
             <Figure key={i} label={`Space ${entry.owned ? 'bought or built' : 'leased'}, ready ${monthNameAt(now, entry.ready)}`} value={`${formatNumber(entry.seats)} seats`} />
           ))}
         </Figures>
+        {hq.businesses.length > 0 ? (
+          <p className={table.muted}>
+            {'The people of the bank’s own lines of business work here too: '}
+            {hq.businesses.map(({ line, people }, i) => (
+              <span key={line}>
+                {i > 0 ? ', ' : ''}
+                {`${people.toFixed(1)} of `}
+                <a className={lines.link} href={catalogLink(line)}>
+                  {lineName(line)}
+                </a>
+              </span>
+            ))}
+            {'. A company the group owns houses its own.'}
+          </p>
+        ) : null}
+        </div>
       </Panel>
       <ModeControl saved={who.saved} area="the branch network" value={who.mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       <RuleStatus>{who.mode === 'delegated' && who.inForce ? `The head office ${policy.headOffice.inForce === 'lease' ? 'is grown by lease as its people fill it' : 'is held to the space ordered'}.` : null}</RuleStatus>
@@ -183,7 +203,7 @@ function Atms({ network, operations, fees, satisfaction }: { readonly network: N
       </Panel>
       <Panel title="ATM sites" flush>
         {sites.length > 0 ? (
-          <div className={table.scroll}>
+          <TableScroll plain label="ATM sites, sideways">
             <table className={table.table}>
               <thead>
                 <tr>
@@ -204,13 +224,13 @@ function Atms({ network, operations, fees, satisfaction }: { readonly network: N
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : (
           <p className={table.note}>{network ? 'The bank has no ATM site of its own: its ATMs are at its offices.' : 'This game was started without the county markets: the bank has its one office and its ATM.'}</p>
         )}
       </Panel>
       <Panel title="Other banks’ ATM fees given back" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="Other banks’ ATM fees given back, sideways">
           <table className={cx(table.table)}>
             <thead>
               <tr>
@@ -231,7 +251,7 @@ function Atms({ network, operations, fees, satisfaction }: { readonly network: N
                 ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
     </div>
   );

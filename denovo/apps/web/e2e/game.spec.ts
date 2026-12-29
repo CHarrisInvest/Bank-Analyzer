@@ -81,7 +81,7 @@ test('founds a bank, plays it, and finds the game again after a reload', async (
   const offered = page.getByRole('region', { name: 'Business loans: offered' });
   await expect(offered.getByRole('rowheader', { name: /Commercial term loans/ })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Consumer loans: available to add' }).getByRole('rowheader', { name: /Auto loans/ })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Not open to the bank yet' }).getByRole('row', { name: /Consumer credit cards/ })).toContainText('Opens with the Credit cards business');
+  await expect(page.getByRole('region', { name: 'With a line of business' }).getByRole('row', { name: /Consumer credit cards/ })).toContainText('Comes with Own card issuing.');
   await page.getByRole('link', { name: 'Pricing and standards' }).click();
   await expect(page.getByRole('rowheader', { name: 'Commercial term loans' })).toBeVisible();
   await expect(page.getByRole('rowheader', { name: /Auto/ })).toHaveCount(0);
@@ -119,7 +119,7 @@ test('founds a bank, plays it, and finds the game again after a reload', async (
   const assets = await lastCell('Total assets').textContent();
   expect(assets).toMatch(/^\d{2},\d{3},\d{3}$/);
   await expect(lastCell('Total liabilities and equity')).toHaveText(assets ?? '');
-  await page.getByRole('button', { name: /^Common stock, Aug 2026.*Show entries/ }).click();
+  await page.getByRole('button', { name: /^Common stock, August 2026.*Show entries/ }).click();
   await expect(page.getByRole('dialog', { name: /Common stock, account 3110/ })).toContainText('No entries were posted');
   await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'Income statement' }).click();
@@ -248,16 +248,16 @@ test('shows the economy as published, with what is driving it, by keyboard as we
   await existingBank(page);
   for (let i = 0; i < 4; i++) await playMonth(page);
 
-  // Alt+9 is the Customers section, the ninth in the rail; the sections after it are reached by Tab.
+  // Alt+9 is the Marketing section, the ninth in the rail; the sections after it are reached by Tab.
   await page.keyboard.press('Alt+9');
-  await expect(page.getByRole('heading', { name: 'Customers', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Marketing', exact: true })).toBeVisible();
   await rail(page, 'Economy').focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Economy', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'The economy as of October 2026' })).toBeVisible();
   // Unemployment is published a month late.
   const unemployment = page.getByRole('row', { name: /^Unemployment rate/ });
-  await expect(unemployment).toContainText('Sep 2026');
+  await expect(unemployment).toContainText('September 2026');
   await expect(page.getByRole('heading', { name: 'What is driving this' })).toBeVisible();
   await expect(page.getByText(/The unemployment rate (rose|fell|did not move)/)).toBeVisible();
   // Another indicator is chosen from the table with the keyboard.
@@ -297,7 +297,7 @@ test('shows the economy as published, with what is driving it, by keyboard as we
 
   await page.getByRole('link', { name: 'Disasters', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Across the country in November' })).toBeVisible();
-  await expect(page.getByText('These are odds only.')).toBeVisible();
+  await expect(page.getByText('These are odds. When one strikes a county')).toBeVisible();
   await page.getByRole('combobox', { name: 'Month' }).click();
   await page.getByRole('option', { name: 'September' }).click();
   await expect(page.getByRole('heading', { name: 'Across the country in September' })).toBeVisible();

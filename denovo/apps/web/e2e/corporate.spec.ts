@@ -24,34 +24,35 @@ test('explicit bank instructions, refusal, cancellation and continuing authority
   await page.keyboard.press('Escape');
   await expect(review).toBeFocused();
   await submit(page);
-  await expect(page.getByText(/Queued · BHC/)).toBeVisible();
+  await expect(page.getByText(/^The application for a bank holding company is signed/)).toBeVisible();
   await page.getByRole('button', { name: 'Withdraw queued corporate filings' }).click();
   await submit(page);
-  await expect(page.getByText(/Queued · No election/)).toBeVisible();
+  await expect(page.getByText(/^No application is signed/)).toBeVisible();
   await tab(page, 'Board');
   await page.getByText('Change credit ceiling').click();
   await page.getByLabel('Nonperforming loans (%)').fill('25');
-  await expect(page.getByText(/Excessive delinquency/)).toBeVisible();
+  await expect(page.getByText(/It would let too many loans fall behind\./)).toBeVisible();
   await review.click();
   await page.getByText('Submit for the record').click();
   await expect(page.getByRole('dialog', { name: 'Decision declined' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByText(/Excessive delinquency/).first()).toBeVisible();
+  // The board's record tells it by Home's words, with the terms it would take.
+  await expect(page.getByRole('region', { name: 'Consent and shareholder votes' })).toContainText(/The board asked for other terms for new limits on risk\. It would let too many loans fall behind\. Credit Limit [\d.]+%\./);
   await tab(page, 'Capital actions');
   const action = page.getByLabel('Capital instruction');
   await action.selectOption('ipo');
   await expect(page.getByText(/falls short/)).toBeVisible();
   await action.selectOption('placement');
   await submit(page);
-  await expect(page.getByText(/Pending #1/)).toBeVisible();
+  await expect(page.getByText(/^Waiting: /)).toBeVisible();
   await action.selectOption('cancel');
   await submit(page);
-  await expect(page.getByText('cancelled', { exact: true })).toBeVisible();
+  await expect(page.getByText('Withdrawn', { exact: true })).toBeVisible();
   await action.selectOption('rights');
   await submit(page);
-  await expect(page.getByText(/Pending #2/)).toBeVisible();
+  await expect(page.getByText(/^Waiting: /)).toBeVisible();
   await playMonth(page);
-  await expect(page.getByText(/Pending #2/)).toBeVisible();
+  await expect(page.getByText(/^Waiting: /)).toBeVisible();
 });
 
 test('an identical special dividend cannot pass review until the original is withdrawn', async ({ page }) => {
@@ -63,17 +64,17 @@ test('an identical special dividend cannot pass review until the original is wit
   const review = page.getByRole('button', { name: 'Review terms' });
   await action.selectOption('special');
   await submit(page);
-  await expect(page.getByText('scheduled', { exact: true })).toHaveCount(1);
+  await expect(page.getByText('Scheduled', { exact: true })).toHaveCount(1);
   await action.selectOption('special');
   await expect(page.getByText(/Unavailable on these terms/)).toBeVisible();
   await expect(review).toBeDisabled();
   await action.selectOption('cancel');
   await submit(page);
-  await expect(page.getByText('cancelled', { exact: true })).toBeVisible();
+  await expect(page.getByText('Withdrawn', { exact: true })).toBeVisible();
   await action.selectOption('special');
   await submit(page);
-  await expect(page.getByText('scheduled', { exact: true })).toHaveCount(1);
-  await expect(page.getByText('cancelled', { exact: true })).toHaveCount(1);
+  await expect(page.getByText('Scheduled', { exact: true })).toHaveCount(1);
+  await expect(page.getByText('Withdrawn', { exact: true })).toHaveCount(1);
 });
 
 test('worker interruption, retry, superseded price and signed funding', async ({ page }) => {
@@ -100,7 +101,7 @@ test('worker interruption, retry, superseded price and signed funding', async ({
   await expect(page.getByText(/matched months/)).toHaveCount(0);
   await page.getByLabel(/Face or facility/).fill('1000000');
   await submit(page);
-  await expect(page.getByText(/Pending #1/)).toBeVisible();
+  await expect(page.getByText(/^Waiting: /)).toBeVisible();
   await tab(page, 'Dividends');
   await page.getByLabel('Dividend instruction').selectOption('policy');
   await page.getByLabel('Execution', { exact: true }).selectOption('delegated');
@@ -136,7 +137,7 @@ for (const kind of ['group', 'otc', 'national', 'premier'] as const)
       await page.getByLabel('Reporting scope').selectOption('parent');
       await expect(page.getByText('Double leverage')).toBeVisible();
       await page.getByLabel('Reporting scope').selectOption('consolidated');
-      await expect(page.getByText(/Y-9C ·/)).toBeVisible();
+      await expect(page.getByText(/^FR Y-9C\. /)).toBeVisible();
       await page.getByLabel('Through', { exact: true }).selectOption('5');
       await expect(page.getByText(/No parent for this close/)).toBeVisible();
     }
@@ -150,7 +151,7 @@ for (const kind of ['group', 'otc', 'national', 'premier'] as const)
     if (kind === 'group') {
       await tab(page, 'Ratings');
       await page.getByLabel('Legal entity').selectOption('1');
-      await expect(page.getByText(/Bank · /).first()).toBeVisible();
+      await expect(page.getByRole('heading', { name: / on the bank$/ }).first()).toBeVisible();
       await tab(page, 'Dividends');
       await expect(page.getByLabel('Legal entity')).toHaveValue('1');
       await expect(page.getByText('Upstream to parent')).toBeVisible();
@@ -162,7 +163,7 @@ for (const kind of ['group', 'otc', 'national', 'premier'] as const)
       await expect(page.getByRole('button', { name: 'Review terms' })).toBeDisabled();
       await page.getByLabel('Instrument', { exact: true }).selectOption('line');
       await submit(page);
-      await expect(page.getByText(/Pending #1/)).toBeVisible();
+      await expect(page.getByText(/^Waiting: /)).toBeVisible();
     } else {
       await tab(page, 'Shareholders & stock');
       await expect(page.getByText(fixture.stock.count.toLocaleString('en-US'), { exact: true }).first()).toBeVisible();
@@ -176,7 +177,7 @@ for (const kind of ['group', 'otc', 'national', 'premier'] as const)
       await page.getByLabel('Capital instruction').selectOption('split');
       await expect(page.getByText(/Adjusted EPS change/)).toBeVisible();
       await submit(page);
-      await expect(page.getByText(/Pending #2/)).toBeVisible();
+      await expect(page.getByText(/^Waiting: /)).toBeVisible();
     }
   });
 
@@ -230,11 +231,11 @@ test('a listing remains pending through review and settles on its authorized dat
   await page.getByLabel('Venue', { exact: true }).selectOption('national');
   await submit(page);
   for (let i = 0; i < 3; i++) {
-    await expect(page.getByText(/Pending #1/)).toBeVisible();
+    await expect(page.getByText(/^Waiting: /)).toBeVisible();
     await playMonth(page);
   }
-  await expect(page.getByText('settled', { exact: true })).toBeVisible();
-  await expect(page.getByText(/Pending #1/)).toHaveCount(0);
+  await expect(page.getByText('Settled', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Waiting: /)).toHaveCount(0);
   await rail(page, 'Reports').click();
   await expect(
     page.getByText(formatMoneyFull(fixture.report.balance.totalEquity / 100), { exact: true }).first(),

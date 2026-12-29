@@ -28,7 +28,7 @@ const codeOf = (run: () => unknown) => {
 };
 const part = (id: number, amount: number): ParticipationOffer => ({ id, kind: 1, lead: 'nearby:0', borrower: 'Invented Borrower ' + id, industry: 0, product: BOUGHT, tier: 1, amount, share: 0.25, spread: 0.03, expires: 999, odds: 0.12, lemon: false });
 function lead(s: GameState, multiple = 4) {
-  ask(s, 'ci_term', multiple * legalOf(s));
+  ask(s, 'ci_term', Math.floor(multiple * legalOf(s)));
   play(s);
 }
 const SPANS = ['month', 'quarter', 'ytd', 'trailing'] as const, METHODS = ['revenue', 'rwa'] as const;
@@ -58,7 +58,9 @@ const grown = (() => {
   play(s, 2);
   lead(s, 3);
   play(s, 5);
-  lead(s, 5);
+  // 2026-12-25, Stages 33 and 34: 4.99 in place of 5. At five times its limit the half of the limit the bank holds is exactly the tenth of the credit an agent must keep,
+  // and a cent's rounding decides whether it leads: a supplier's failure, or the reserve on loans one payment behind, moves the limit by that cent.
+  lead(s, 4.99);
   return s;
 })();
 
@@ -374,9 +376,18 @@ describe('saves, interruptions and packets (C11)', () => {
     delete header.stateHash;
     const rest = header as Omit<ReturnType<typeof readSaveHeader>, 'stateHash'>;
     // The version before this stage's, and any older: refused by number, with no migration.
-    expect(SAVE_VERSION).toBe(109);
-    for (const saveVersion of [108, 107, 1]) expect(codeOf(() => engine.load(packSave({ ...rest, saveVersion }, s)))).toBe('olderVersion');
-    expect(() => engine.load(packSave({ ...rest, saveVersion: 108 }, s))).toThrow(/made by an earlier build/);
+    // 23 December 2026, 9.28: 110 became 111 with the capital markets desks.
+    // 24 December 2026, 9.29: 111 became 112 with the insurer.
+    // 25 December 2026, 9.30: 112 became 113 with community development.
+    // 25 December 2026, 9.31: 113 became 114 with the title company.
+    // 25 December 2026, 9.32: 114 became 115 with data processing.
+    // 25 December 2026, 9.33: 115 became 116 with shared shocks.
+    // 26 December 2026, Stage 34: 116 became 117 with interest missed, construction commitments and owned companies’ debts.
+    // 26 December 2026, the rest of Stage 34: 117 became 118 with the other banks’ businesses, interest missed at the desks and the allowance of owned companies.
+    // 27 December 2026, before Stage 36’s acceptance: 118 became 119 with the renewals of a business’s own agreement.
+    expect(SAVE_VERSION).toBe(121);
+    for (const saveVersion of [111, 110, 109, 108, 1]) expect(codeOf(() => engine.load(packSave({ ...rest, saveVersion }, s)))).toBe('olderVersion');
+    expect(() => engine.load(packSave({ ...rest, saveVersion: 109 }, s))).toThrow(/made by an earlier build/);
     expect(codeOf(() => engine.load(packSave({ ...rest, saveVersion: SAVE_VERSION + 1 }, s)))).toBe('newerVersion');
     // Damaged in transit.
     expect(codeOf(() => engine.load(bytes.subarray(0, bytes.length - 64)))).toBe('corrupt');

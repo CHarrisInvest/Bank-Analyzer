@@ -135,7 +135,7 @@ Elsewhere motion only responds to actions (expanding rows, opening panels, confi
 | Corporate | Structure (org chart), Capital actions, Shareholders & stock, Dividends, Debt & preferred, Ratings, Board, Guidance & analysts |
 | Deals | Marketplace (map/list), My pipeline, Integration tracker, Divestitures, FDIC invitations |
 | Economy | National dashboard, Rates & curve, Consensus outlook, Fed, Regional, Disasters |
-| Industry | Competitors (all banks list), Peer group, League tables, Deals & failures, Credit unions |
+| Industry | Competitors (all banks list), Peer group, League tables, Deals & failures, Credit unions, Businesses (what the other banks earn by family, 9.35.68) |
 | Reports | Monthly, Quarterly (statements, call report/Y-9C views), Annual report, NI/EPS walk, Profitability (segment/product/branch/business), Forecast vs actual, Exports |
 | Plan | Forecast (scenarios, fan chart), Budget, Multi-period plan, Stress test |
 | History | Log timeline, Milestones, Charts of the bank's life |
@@ -329,6 +329,7 @@ For a repeated special dividend wait for the worker response, check that
 review is disabled, then cancel the pending request and sign again.
 Keep the [Linux inventory and production tours](phase_8_acceptance.md)
 separate from the outstanding W12 comparison.
+[Phase 9's record](phase_9_acceptance.md#c-screens-accessibility-platform) has the latest inventory and tours.
 
 For the single-bank pass cover every screen at comfortable density and
 representative dense screens in compact and touch in Vault and Ledger.

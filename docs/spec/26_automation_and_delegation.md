@@ -89,6 +89,17 @@ risk appetite statement; dividend **policy** changes; securities sales at a loss
 materiality threshold; responses to regulators; accepting an offer for the bank. Department
 heads may **recommend** these (inbox item with a pro forma), never execute them.
 
+**9.31.7, 25 December 2026.** Applying for a title company's license in another state
+is asked of the player in every mode, as its launch, money and exit are.
+
+**9.32.16 and 36, 25 December 2026.** A processor's contracts are signed by the player in
+every mode. Taking its staffing back by hand starts from the team in force, with those on
+their way (§1).
+
+**9.34.72–73 and 78, 26 December 2026.** So on every line: a desk taken back by hand keeps the people, price, pace,
+hold, fee and review in force at its last close, and an order naming a policy signed in that month is the
+hand's. By a rule a company lets go only as many people as its own cash covers.
+
 **8.10, 17 December 2026.** Every private common instruction,
 including rights, employee or director purchases, holder repurchases
 and cancellations, requires explicit player authorization in every mode.
@@ -165,7 +176,8 @@ not substitute for it (20 §2.1). A checkpoint includes only applied changes.
 - **Stop conditions** (player-selected defaults): any blocking inbox item; any always-ask
   recommendation; any red alert; board or regulator letter; deal milestone; failed bank in
   footprint; macro regime change announcement; a standing-order stop; plan variance beyond a
-  tolerance; quarter end (optional).
+  tolerance; quarter end (optional); a business that comes to need the player's answer, by the rule of
+  Home's "waits for you" (optional, off until chosen: 9.35.59).
 - During auto-advance the month-end summary is condensed to a ticker; a recap covers the whole
   skipped period (KPIs start vs end, notable events, automated decisions count).
 - Speed is bounded only by processing time; no artificial delays.

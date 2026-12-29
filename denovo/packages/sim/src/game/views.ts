@@ -1,8 +1,12 @@
+import { issuingDesk } from '../businesses/card-desks';
+import { linesForecast, type LinesForecast } from '../businesses/forecast-lines';
+import { heldApart } from '../businesses/held-apart';
 import {brokerAvailable} from '../businesses/brokerage-books';
 /**
  * Read models for the screens (01_architecture.md §5): compact, already aggregated, with money
  * in dollars. The UI never reads the game state itself; it asks for these.
  */
+import { monthChanges } from './kept';
 import { financialPeriod, reportingMonth, type ReportingMonth } from './reporting';
 import { calendarSpans } from '../accounting/period';
 import type { BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, LoanFamily, LoanProduct, PcaCategory } from '@denovo/config';
@@ -125,7 +129,7 @@ export function shellView(catalog: Catalog, calendar: Calendar, state: GameState
     lastMonth: last ? { month: monthRef(calendar, last.month), netIncome: dollars(last.netIncome) } : null,
     modes: { ...state.settings.modes },
     alerts: state.alerts.map((a) => ({ ...a, ...(a.amount === undefined ? {} : { amount: dollars(a.amount) }) })),
-    changes: state.changes.map((c) => ({
+    changes: monthChanges(state).map((c) => ({
       ...c,
       ...(c.unit === 'cents' ? { to: dollars(c.to as number), ...(c.from === undefined ? {} : { from: dollars(c.from as number) }) } : {}),
       ...(c.effect?.kind === 'annualInterestCost' ? { effect: { ...c.effect, amount: dollars(c.effect.amount) } } : {}),
@@ -230,7 +234,7 @@ export function homeView(catalog: Catalog, calendar: Calendar, state: GameState)
   const loans = last ? last.loans : 0;
   const deposits = last ? last.deposits : 0;
   const allowance = -leaf(roles.allowance);
-  const recovered = last ? bank.loans.recovered.reduce((sum, value) => sum + value, 0) : 0;
+  const recovered = last ? bank.loans.recovered.reduce((sum, value) => sum + value, 0) + (bank.community?.recovered ?? 0) + heldApart(catalog, state, state.meta.monthIndex - 1).reduce((sum, x) => sum + x.recovered, 0) : 0;
   const net = last?.netChargeOffs ?? 0;
   return {
     history,
@@ -784,7 +788,7 @@ export function decisionsView(catalog: Catalog, state: GameState, signals?: Poli
       const index = benchmarkRate(rates, p.rate.benchmark);
       const market = index + Math.min(cap, p.rate.spread + tierAdd);
       const quote = (dispersions: number) => Math.max(p.rate.floor ?? 0, index + Math.min(cap, p.rate.spread + tierAdd + dispersions * standin.loans.rateDispersion));
-      const issued=p.id.startsWith('credit_card_')?state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1):undefined;
+      const issued=p.id.startsWith('credit_card_')?issuingDesk(state.entityBooks?.services?.desks)?.history.at(-1):undefined;
       const statement=issued?.issuing?.books.find(b=>b.id===p.id);
       const offered = settings.loanOffered[i] === true||(p.id==='ndfi_fund_finance'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.ndfi?.input.eligible))||(p.id==='abl'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.abl?.input.eligible))||(p.id==='ndfi_warehouse'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.warehouse?.input.eligible))||(p.id==='loans_to_depositories'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.interbank?.input.renew))||(p.id==='securities_based'&&brokerAvailable(state,'credit'))||!!(issued?.authority&&statement&&state.businesses.cases.some(b=>b.status==='effective'&&b.terms.issuing&&(p.id==='credit_card_business'?b.terms.issuing.businessShare>0:b.terms.issuing.businessShare<1)));
       const opens = settings.loanOpens[i] as number;
@@ -1160,6 +1164,8 @@ export interface ForecastView {
   readonly failure: { readonly month: MonthRef; readonly reason: 'liquidity' | 'capital' } | null;
   /** The economy the forecast ran on, month by month; null in a game whose rates are frozen. */
   readonly economy: Readonly<Record<ForecastEconomySeries, readonly number[]>> | null;
+  /** The lines of business on the same path, by the same periods. */
+  readonly lines: LinesForecast;
   /** For each of the bank's own capital targets (10 §4.5), the first month of the forecast its ratio falls under it; null where it never does. */
   readonly capitalTargets: readonly { readonly id: CapitalTarget; readonly target: number; readonly missedFrom: MonthRef | null }[];
 }
@@ -1169,7 +1175,8 @@ export function forecastView(catalog: Catalog, calendar: Calendar, state: GameSt
   const months = forecast.reports.map(s => point(calendar, s));
   const byYear = forecast.requestedMonths > 24;
   const first = forecast.months[0]?.month ?? 0;
-  const periods = calendarSpans(calendar, first, first + months.length - 1, byYear ? 'year' : 'quarter').map(span => {
+  const spans = calendarSpans(calendar, first, first + months.length - 1, byYear ? 'year' : 'quarter');
+  const periods = spans.map(span => {
     const end = months[span.to - first] as MonthPoint;
     const period = financialPeriod(forecast.reports.slice(span.from - first, span.to - first + 1));
     const label = byYear ? String(end.month.year) : calendar.quarterLabel(monthIndex(span.to));
@@ -1209,6 +1216,7 @@ export function forecastView(catalog: Catalog, calendar: Calendar, state: GameSt
     common:forecast.common??[],
     valuation:forecast.valuation??[],
     start: last ? point(calendar, reportingMonth(catalog, state.bank.ledger, last)) : null,
+    lines: linesForecast(catalog, state, forecast, spans.map((span) => ({ from: span.from - first, to: span.to - first })), periods.map((period) => period.net)),
     periods,
     months,
     failure: forecast.failure ? { month: monthRef(calendar, forecast.failure.month), reason: forecast.failure.reason } : null,

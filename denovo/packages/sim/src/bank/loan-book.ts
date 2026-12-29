@@ -12,26 +12,35 @@ import type {SbaPosition} from '@denovo/config';
  * quarter, when the vintages roll: fixed rates that reset and hybrids past their fixed years
  * take the quarter's rate, and balloons come due.
  */
-import { credit, debit, post, type Ledger, type PostingLine } from '../accounting/ledger';
+import { credit, debit, openPeriod, post, type Ledger, type PostingLine } from '../accounting/ledger';
 import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { createBookConditions, ordinaryConditions, type BookConditions } from '../credit/conditions';
 import { addLifetimeLosses, createAllowanceForecast, createAllowanceWork, ordinaryForecast, type AllowanceForecast } from '../credit/allowance';
-import { collectRecoveries, createDelinquencyFlows, scheduleRecoveries, stepDelinquency } from '../credit/delinquency';
+import { collectRecoveries, createDelinquencyFlows, recoveryDue, scheduleRecoveries, stepDelinquency } from '../credit/delinquency';
+import type { StruckBook } from '../credit/workout';
 import { drawCommitments } from '../credit/draws';
 import type { Rng } from '../core/rng';
-import { actOnLoans, createActionResults, createMaterialBook, loansApart, matureMaterial, moveWithCohorts, participatedOut, payingAt, payingCellsRead, stepMaterial, type LoanAction, type MaterialBook, type MaterialSettings } from './material';
+import type { LedSources } from '../businesses/led-settlement';
+import { verifyPrimary } from '../industry/matched-book';
+import { retainedBalances } from '../industry/retained-parts';
+import { actOnLoans, cellOf, createActionResults, createMaterialBook, loansApart, matureMaterial, moveWithCohorts, participatedOut, PAYING, payingAt, payingCellsRead, serviced, stepMaterial, type ActionResults, type LoanAction, type MaterialBook, type MaterialSettings } from './material';
+import { createArrearsMonth, missInterest, type ArrearsMonth } from './arrears';
+import { closeDraws, commitmentIn, openDraws, ownDraws, setShare } from './commitments';
 import { beginSalesMonth, createSalesBook, noteDiscount, poolPrice, type SaleMarket, type SalesBook } from './sales';
 import { createLossRates, growCollateral, lossRates, type LossRates } from '../credit/losses';
 import { beginWorkoutMonth, createWorkoutBook, defaultWorkoutSettings, holdProperty, inForeclosure, ordinaryPace, postForeclosures, settleWorkouts, workoutOf, type ForeclosurePace, type PropertyAction, type TakenLoan, type WorkoutBook, type WorkoutSettings } from './workouts';
 import { LATE, LATE_SLOTS, lateIn, createLoanFlows, createLoanGrid, createLoanProductParams, type LoanFlows, type LoanGrid, type LoanProductParams, type OriginationTerms, type VintageRules } from '../kernels/loan-grid';
-import { accrueOnAverage, beginMonth, loanTotals, matureBalloons, originate, performingWeighted, reprice, rollVintages, runoff, setRatesAgain } from '../kernels/loan-kernels';
+import { accrueOnAverage, beginMonth, loanTotals, matureBalloons, originate, performingWeighted, reprice, rollVintages, runoff, setRatesAgain, type CellPayments } from '../kernels/loan-kernels';
+import type { PlayerMatchedBook } from './matched-book';
 import type { Catalog } from './catalog';
 import { benchmarkRate, type MarketRates } from './market-rates';
 
 const QUARTERS_PER_YEAR = 4;
 
 export interface LoanBook {
+  /** Product totals of purchased rights outside the ordinary credit grid. */
+  matched?: PlayerMatchedBook;
   equipment?:{investment:number;acl:number;late:number;feeBasis:number;positions:{amount:number;rate:number;months:number;residual:number}[]};
   grid: LoanGrid;
   flows: LoanFlows;
@@ -54,6 +63,8 @@ export interface LoanBook {
   recovered: Float64Array;
   liquidated: Float64Array;
   curedInterest: Float64Array;
+  /** What loans behind have missed of their interest, as the month opened, and what it added, collected and gave up (`arrears.ts`). */
+  arrears: ArrearsMonth;
   provisionUnfunded: Float64Array;
   /** The allowance by product at the start of the month: with the month's provision, charge-offs and recoveries it gives the allowance at the end. */
   allowanceBegin: Float64Array;
@@ -82,6 +93,8 @@ export interface LoanBook {
   /** The loans kept one by one (07 §10): records of single loans, each a slice of its cohort in the grid. */
   material: MaterialBook;
   sba?: SbaPosition[];
+  /** Within a month: what borrowers of guaranteed loans kept with their cohorts paid on catching up, by cell. Read and removed as their investors are paid (`businesses/sba.ts`); never in a saved game. */
+  guaranteedPaid?: Map<number, number>;
   /** Foreclosures under way, property taken in foreclosure, and how often modified loans fail again (07 §8.3, §8.4). */
   workouts: WorkoutBook;
   /** Loans held for sale, the month's sales, and fees paid to partners and not yet expensed (07 §11, §14). */
@@ -174,6 +187,7 @@ export function createLoanBook(catalog: Catalog): LoanBook {
     recovered: perProduct(),
     liquidated: perProduct(),
     curedInterest: perProduct(),
+    arrears: createArrearsMonth(products),
     provisionUnfunded: perProduct(),
     allowanceBegin: perProduct(),
     unfunded: perProduct(),
@@ -244,6 +258,10 @@ export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger,
   });
   book.accrued.fill(0);
   book.chargedOff.fill(0);
+  if (book.matched) {
+    if (!book.matched.rights) delete book.matched;
+    else for (const m of book.matched.products) m.loss = 0;
+  }
   book.provision.fill(0);
   book.interest.fill(0);
   // Roll the calendar before individual workouts schedule new recoveries.
@@ -269,10 +287,12 @@ export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger,
     }
     setRatesAgain(book.grid, params.rules, params, params.floatIndex);
     const rules = quotes ? params.rules : { ...params.rules, refinancedShare: new Float64Array(catalog.loans.length) };
+    const draws = openDraws(book.grid, book.material, 1);
     matureBalloons(book.grid, rules, quotes?.coupon ?? book.work, quotes?.spread ?? book.work, book.flows);
     // The loans kept one by one are a quarter older too: those that came due are renewed with the rest, or let go.
     const let_ = matureMaterial(catalog, book.grid, book.material, rules.refinancedShare, new Float64Array(catalog.loans.length));
     for (let i = 0; i < let_.length; i++) book.flows.matured[i] = (book.flows.matured[i] as number) + (let_[i] as number);
+    closeDraws(book.grid, book.material, draws);
     const lines: PostingLine[] = [];
     let paidOff = 0;
     catalog.loans.forEach((p, i) => {
@@ -287,6 +307,7 @@ export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger,
   reprice(book.grid, params, book.floatIndex < 0 ? 0 : params.floatIndex - book.floatIndex);
   book.floatIndex = params.floatIndex;
   performingWeighted(book.grid, book.weightedBegin);
+  missInterest(book.grid, book.material, book.arrears, true);
 }
 
 /**
@@ -428,14 +449,20 @@ export function originateLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
   // A commitment drawn over months lends its first part the day it closes; a line, what its borrowers draw at once.
   const { useAtClosing, drawMonths } = catalog.credit;
   let lent = volume;
+  const closed: { cell: number; commitment: number }[] = [];
   for (let row = 0; row < volume.length; row++) {
     const p = (row / catalog.tiers) | 0;
     if ((drawMonths[p] as number) > 0 && (volume[row] as number) > 0) {
       if (lent === volume) lent = Float64Array.from(volume);
-      lent[row] = roundHalfAway((volume[row] as number) * (useAtClosing[p] as number));
+      // The loans kept one by one lend each its own first part, and the rest of the row its own.
+      const own = book.material.loans.filter((loan) => loan.committed !== undefined && loan.made === period && loan.product * catalog.tiers + loan.tier === row);
+      const agreed = own.reduce((n, loan) => n + (loan.committed as number), 0);
+      lent[row] = own.reduce((n, loan) => n + loan.balance, 0) + roundHalfAway(((volume[row] as number) - agreed) * (useAtClosing[p] as number));
+      if (own.length > 0) closed.push({ cell: row * book.grid.buckets, commitment: commitmentIn(book.grid, row * book.grid.buckets) + (volume[row] as number) });
     }
   }
   originate(book.grid, lent, coupon, spread, catalog.loanTermMonths, book.flows, terms, useAtClosing);
+  for (const { cell, commitment } of closed) setShare(book.grid, cell, commitment);
   const lines: PostingLine[] = [];
   let cashOut = 0;
   catalog.loans.forEach((p, i) => {
@@ -457,15 +484,17 @@ export function originateLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
  * `stress` is how hard lines are drawn on, from 0 in ordinary times to 1. What is drawn is
  * lent in cash; a line paid down comes back in cash.
  */
-export function drawOnCommitments(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, stress: number): void {
+export function drawOnCommitments(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, stress: number, traced?: ReadonlySet<number>): void {
   const read = payingCellsRead(book.grid, book.material);
   const before = read.length > 0 ? payingAt(book.grid, read, new Float64Array(book.grid.cells)) : null;
-  drawCommitments(catalog.credit, book.grid, 0, stress, book.drawn);
+  const own = ownDraws(catalog.credit, book.grid, book.material, period);
+  drawCommitments(catalog.credit, book.grid, 0, stress, book.drawn, own?.cells);
   if (before) {
     const after = payingAt(book.grid, read, new Float64Array(book.grid.cells));
-    moveWithCohorts(book.grid, book.material, period, before, after);
+    moveWithCohorts(book.grid, book.material, period, before, after, traced, own?.cells);
     repayModified(book.grid, read, before, after);
   }
+  own?.settle();
   const lines: PostingLine[] = [];
   let cashOut = 0;
   catalog.loans.forEach((p, i) => {
@@ -487,10 +516,90 @@ export function drawOnCommitments(catalog: Catalog, book: LoanBook, ledger: Ledg
  * the allowance (07 §8.4). Returns what is owed, cents, on the loans a review of the month
  * graded special mention or worse, and worse than their files had them.
  */
-export function actOnMaterialLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, settings: MaterialSettings, actions: readonly LoanAction[], draws: Rng | null, market?: SaleMarket): number {
+export function actOnMaterialLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, settings: MaterialSettings, actions: readonly LoanAction[], draws: Rng | null, market?: SaleMarket, reviewing = true): number {
   if (book.material.loans.length === 0) return 0;
-  const done = actOnLoans(catalog, book.grid, book.material, settings, actions, period, draws, createActionResults(catalog.loans.length), market?.stress ?? 1);
+  const open = openDraws(book.grid, book.material);
+  const done = actOnLoans(catalog, book.grid, book.material, settings, actions, period, draws, createActionResults(catalog.loans.length), market?.stress ?? 1, reviewing);
+  closeDraws(book.grid, book.material, open);
+  return postLoanActions(catalog, book, ledger, period, done);
+}
+
+/**
+ * In a matched month (including a projection of existing rights), use
+ * this in place of actOnMaterialLoans. Pass readLedOpening after maturity
+ * and before actions. The same opening and returned workouts go to the
+ * desk at close. Synthetic panels keep the original pooled calendar.
+ */
+export function actOnRetainedLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number,
+  settings: MaterialSettings, actions: readonly LoanAction[], draws: Rng | null,
+  opening: LedSources['opening'], market?: SaleMarket, departures?: Map<number, number>) {
+  const { material, grid } = book;
+  const files = new Map(material.loans.map(file => [file.id, file]));
+  const seen = new Set<number>();
+  function check(ok: unknown): asserts ok {
+    if (!ok) throw new RangeError('Invalid retained loan opening');
+  }
+  check(period === openPeriod(ledger) && files.size === material.loans.length &&
+    (!opening.length || material.agentEvents?.length === 0));
+  for (const { loan, begin } of opening) {
+    if (loan.placements !== undefined) retainedBalances(catalog, loan);
+    else verifyPrimary(catalog, loan);
+    const { reading, stage } = begin, { lot } = loan.listing;
+    const file = files.get(reading.loan);
+    check(loan.month === period - 1 && loan.primary && loan.primary.loan === reading.loan &&
+      lot.material === reading.loan && !seen.has(reading.loan) &&
+      Number.isInteger(stage) && stage >= PAYING && stage <= LATE.liquidation &&
+      reading.paying === (stage === PAYING && reading.balance > 0) &&
+      reading.paying === (loan.primary.paying && reading.balance > 0) &&
+      (stage === LATE.liquidation) === !!loan.liquidating);
+    seen.add(reading.loan);
+    if (!file) {
+      check(reading.balance === 0 && stage === PAYING && (loan.primary.paying || !loan.primary.balance));
+      continue;
+    }
+    check(file.agent === lot.agent && file.product === lot.product && file.tier === lot.tier &&
+      file.made === loan.listing.month && file.borrower === loan.listing.borrower && !file.lead && !file.sbaSold &&
+      file.lent === lot.principal - lot.partial && file.participated === lot.partial && file.share === file.lent / lot.principal &&
+      cents(file.balance) > 0 && file.balance <= loan.primary.balance && (reading.paying || file.balance === loan.primary.balance) &&
+      file.balance === reading.balance && file.stage === stage && file.modified === begin.modified &&
+      grid.coupon[cellOf(grid, material, file)] === reading.rate);
+  }
+  check(material.loans.every(file => file.agent === undefined || seen.has(file.id)));
+
+  // The market owns signed sales and participations. Never execute
+  // the old automatic sale for an unfilled or unavailable piece.
+  const queue = actions.filter(x => x.action !== 'sell' && x.action !== 'participate');
+  const results = createActionResults(catalog.loans.length);
+  const open = openDraws(grid, material);
+  const done = actOnLoans(catalog, grid, material, settings, queue, period, draws,
+    departures ? { ...results, departures } : results, market?.stress ?? 1);
+  closeDraws(grid, material, open);
+  const applied = done.applied.filter(x => seen.has(x.loan));
+  // Only the collectible second note is scheduled separately. Keep
+  // gross forgiveness in the ordinary product ledger and the unrelated
+  // recoveries pooled. Opening already shifted the ring (03 §2).
+  const { fromMonth, toMonth } = catalog.credit.config.recoveries;
+  for (const { product, back } of applied) {
+    if (!back) continue;
+    done.recoverable[product] = Number(done.recoverable[product]) - back;
+    for (let age = fromMonth; age <= toMonth; age++) {
+      const slot = product * toMonth + age - 1;
+      book.recoveries[slot] = cents(Number(book.recoveries[slot]) + recoveryDue(catalog.credit, back, age));
+    }
+  }
+  const downgraded = postLoanActions(catalog, book, ledger, period, done);
+  return { downgraded, workouts: applied.map(x => x.loan), applied };
+}
+
+/** Missed interest that will never be paid. */
+function forgo(book: LoanBook, interest: ArrayLike<number>): void {
+  const { forgone } = book.arrears;
+  for (let p = 0; p < forgone.length; p++) forgone[p] = (forgone[p] as number) + (interest[p] as number);
+}
+
+function postLoanActions(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, done: ActionResults): number {
   const { chart, roles } = catalog;
+  forgo(book, done.forgone);
   const cost = roundHalfAway(done.reviews * catalog.config.material.review.cost * 100);
   if (cost > 0) post(chart, ledger, { period, phase: 'originations', source: 'loans.reviewed', lines: [debit(roles.loanReview, cents(cost)), credit(roles.cash, cents(cost))] });
   const off: PostingLine[] = [];
@@ -534,16 +643,20 @@ export function payDiligence(catalog: Catalog, ledger: Ledger, period: number, a
 }
 
 /** Scheduled payments and prepayments on everything but this month's new loans. `speeds` is the share of each cohort that prepays this month (see `prepaySpeeds`); each product's own pace without it. */
-export function runOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, params: BankLoanParams, speeds?: ArrayLike<number>): void {
+export function runOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, params: BankLoanParams, speeds?: ArrayLike<number>,
+  trace?: CellPayments & { observe(before: Float64Array, after: Float64Array): void }): void {
   // A loan kept one by one is repaid with its cohort, in the same proportion.
   const read = payingCellsRead(book.grid, book.material);
   const before = read.length > 0 ? payingAt(book.grid, read, new Float64Array(book.grid.cells)) : null;
   const charge = penaltyCharge(catalog, book.grid);
-  runoff(book.grid, params, book.flows, speeds, charge ? { rate: charge, out: book.penaltyFees } : undefined);
+  const open = openDraws(book.grid, book.material);
+  runoff(book.grid, params, book.flows, speeds, charge ? { rate: charge, out: book.penaltyFees } : undefined, trace);
   if (before) {
     const after = payingAt(book.grid, read, new Float64Array(book.grid.cells));
     moveWithCohorts(book.grid, book.material, period, before, after);
+    closeDraws(book.grid, book.material, open);
     repayModified(book.grid, read, before, after);
+    trace?.observe(before, after);
   }
   const lines: PostingLine[] = [];
   let cashIn = 0;
@@ -615,6 +728,8 @@ function ordinaryRates(catalog: Catalog, book: LoanBook): LossRates {
 export interface WorkoutPlan {
   readonly settings: WorkoutSettings;
   readonly pace: ForeclosurePace;
+  /** What the month's storms do to the loans, where any struck them. */
+  readonly struck?: StruckBook;
 }
 
 /** The programs and dispositions a bank opens with, and foreclosures at the pace of a state that forecloses by power of sale. */
@@ -648,22 +763,29 @@ export function holdPropertyTaken(catalog: Catalog, book: LoanBook, ledger: Ledg
 export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, rates: LossRates = ordinaryRates(catalog, book), draws: Rng | null = null, plan: WorkoutPlan = ordinaryPlan(catalog)): void {
   const model = catalog.credit;
   const products = catalog.loans.length;
-  const flows = createDelinquencyFlows(products);
+  const flows = { ...createDelinquencyFlows(products), ...(book.sba?.length ? { paidByCell: new Map<number, number>() } : {}) };
   const { workouts } = book;
   const stock = inForeclosure(catalog, book.grid, new Float64Array(products));
-  const workout = workoutOf(catalog, workouts, plan.settings, plan.pace, stock);
+  const workout = workoutOf(catalog, workouts, plan.settings, plan.pace, stock, plan.struck);
+  // A storm took more, or less, of the collateral of a loan kept one by one than of its cohort's.
+  if (plan.struck) for (const loan of book.material.loans) loan.cover *= plan.struck.cover(loan);
   // What restructuring single loans wrote off earlier in the month is kept: the pass writes its own over it.
   const forgiven = Float64Array.from(workouts.done.forgiven);
   const taken: TakenLoan[] = [];
   const guaranteed=book.sba?.length?catalog.loans.findIndex(p=>p.id==='sba_7a'):-1;
-  // Nothing is drawn: the one kind of loan such a month steps one by one is the piece kept of a credit the bank leads (`stepMaterial`). Any other record is left as it is, and its loan moves with its cohort.
-  const stepped = draws ? book.material.loans : book.material.loans.filter((loan) => loan.agent !== undefined);
+  // Nothing is drawn: the loans such a month steps one by one are those others hold parts of, by a credit the bank leads or by title (`stepMaterial`). Any other record is left as it is, and its loan moves with its cohort.
+  const open = openDraws(book.grid, book.material);
+  const stepped = draws ? book.material.loans : book.material.loans.filter(serviced);
   if (stepped.length > 0) {
-    const apart = loansApart(book.grid, draws ? book.material : { ...book.material, loans: stepped }, period, { paying: new Float64Array(book.grid.cells), late: new Float64Array(book.grid.cells * LATE_SLOTS) });
+    const apart = loansApart(book.grid, draws ? book.material : { ...book.material, loans: stepped }, period, { paying: new Float64Array(book.grid.cells), late: new Float64Array(book.grid.cells * LATE_SLOTS), arrears: new Float64Array(book.grid.cells * LATE_SLOTS) });
     stepDelinquency(model, book.grid, 0, rates, flows, apart, workout,guaranteed);
     stepMaterial(catalog, book.grid, book.material, rates, flows, period, draws, { workout, pace: plan.pace, taken });
   } else stepDelinquency(model, book.grid, 0, rates, flows, undefined, workout,guaranteed);
   for (let p = 0; p < products; p++) workouts.done.forgiven[p] = (workouts.done.forgiven[p] as number) + (forgiven[p] as number);
+  closeDraws(book.grid, book.material, open);
+  forgo(book, flows.forgone);
+  book.arrears.paid.set(flows.arrearsPaid);
+  if (flows.paidByCell) book.guaranteedPaid = flows.paidByCell;
   settleWorkouts(catalog, book.grid, workouts, plan.settings, stock, taken, period);
   scheduleRecoveries(model, book.recoveries, flows, true);
   const off: PostingLine[] = [];
@@ -762,6 +884,9 @@ export function requiredAllowance(catalog: Catalog, book: LoanBook, outLoans: Fl
     }
     outUnfunded[p] = book.grid.issuing?.[p]?0:roundHalfAway((outUnfunded[p] as number) * (1 + basis.overlay));
     if (respondent?.product === p && respondent.frozen) outUnfunded[p] = Number(outUnfunded[p]) + respondent.frozen;
+    // Keep the previous matched reserve through phase 8. At 11a the
+    // common credit pass supplies its new target including the overlay.
+    if (book.matched) outLoans[p] = cents(Number(outLoans[p]) + Number(book.matched.products[p]?.acl));
   }
 }
 
@@ -822,6 +947,7 @@ export function closeLoanQuarter(book: LoanBook): void {
  */
 export function accrueLoanInterest(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, sbaYield = 0): void {
   performingWeighted(book.grid, book.weightedEnd);
+  missInterest(book.grid, book.material, book.arrears, false);
   accrueOnAverage(book.weightedBegin, book.weightedEnd, 1, MONTHS_PER_YEAR, true, book.interest);
   const lines: PostingLine[] = [];
   let total = 0;
@@ -841,7 +967,7 @@ export function accrueLoanInterest(catalog: Catalog, book: LoanBook, ledger: Led
 /** What left a product's loans this month other than by a scheduled payment: paid off early, matured, charged off, collateral sold, property taken, and sold. */
 function goneFrom(book: LoanBook, product: number): number {
   const { flows, sales } = book;
-  return (flows.prepaid[product] as number) + (flows.matured[product] as number) + (book.chargedOff[product] as number) + (book.liquidated[product] as number) + (book.workouts.done.taken[product] as number) + (sales.month.poolSold[product] as number) + (sales.month.noteSold[product] as number);
+  return (flows.prepaid[product] as number) + (flows.matured[product] as number) + ((book.chargedOff[product] as number) - (book.matched?.products[product]?.loss ?? 0)) + (book.liquidated[product] as number) + (book.workouts.done.taken[product] as number) + (sales.month.poolSold[product] as number) + (sales.month.noteSold[product] as number);
 }
 
 /**
@@ -922,12 +1048,13 @@ export interface PoolSale {
 export function sellFromPortfolio(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, orders: readonly PoolSale[], loss: LossRates, rates: MarketRates, market: SaleMarket): void {
   if (orders.length === 0) return;
   const { grid, sales, workouts } = book;
-  const { balance, fresh, late, modified, lost, tiers, buckets } = grid;
+  const { balance, fresh, late, arrears, modified, lost, tiers, buckets } = grid;
   if (!late) throw new TypeError('selling loans needs a grid that keeps what is behind');
   const perProduct = tiers * buckets;
-  const apart = book.material.loans.length > 0 ? loansApart(grid, book.material, period, { paying: new Float64Array(grid.cells), late: new Float64Array(grid.cells * LATE_SLOTS) }) : null;
+  const apart = book.material.loans.length > 0 ? loansApart(grid, book.material, period, { paying: new Float64Array(grid.cells), late: new Float64Array(grid.cells * LATE_SLOTS), arrears: new Float64Array(grid.cells * LATE_SLOTS) }) : null;
   const part = (owed: number, share: number) => (share >= 1 ? owed : Math.floor(owed * share));
   const { chart, roles } = catalog;
+  const open = openDraws(grid, book.material);
   const pools: PostingLine[] = [];
   const notes: PostingLine[] = [];
   const totals = { sold: 0, proceeds: 0, notes: 0, noteProceeds: 0 };
@@ -969,6 +1096,13 @@ export function sellFromPortfolio(catalog: Catalog, book: LoanBook, ledger: Ledg
       const overdue = part(Math.max(0, (late[slot + LATE.days90] as number) - own(LATE.days90)), share);
       const written = part(Math.max(0, (late[slot + LATE.liquidation] as number) - own(LATE.liquidation)), share);
       if (!(overdue + written > 0)) continue;
+      if (arrears && overdue > 0) {
+        // The interest they had missed goes with them.
+        const at = slot + LATE.days90, owed = (arrears[at] as number) - (apart ? (apart.arrears?.[at] as number) : 0);
+        const gone = Math.min(owed, roundHalfAway((owed * overdue) / ((late[at] as number) - own(LATE.days90))));
+        arrears[at] = (arrears[at] as number) - gone;
+        book.arrears.forgone[p] = (book.arrears.forgone[p] as number) + gone;
+      }
       const brought = roundHalfAway(overdue * Math.max(0, 1 - (loss.loss[cell] as number)) * (1 - discount)) + roundHalfAway(written * worth * (1 - discount));
       late[slot + LATE.days90] = (late[slot + LATE.days90] as number) - overdue;
       late[slot + LATE.liquidation] = (late[slot + LATE.liquidation] as number) - written;
@@ -990,6 +1124,7 @@ export function sellFromPortfolio(catalog: Catalog, book: LoanBook, ledger: Ledg
     totals.notes += sold;
     totals.noteProceeds += proceeds;
   }
+  closeDraws(grid, book.material, open);
   if (totals.sold > 0) {
     const lines: PostingLine[] = [...pools];
     if (totals.proceeds > 0) lines.push(debit(roles.cash, cents(totals.proceeds)));
@@ -1054,6 +1189,14 @@ export function settleLoanFees(catalog: Catalog, book: LoanBook, ledger: Ledger,
   if (servicing > 0) post(chart, ledger, { period, phase: 'accrual', source: 'loans.servicingFees', lines: [debit(roles.cash, cents(servicing)), credit(roles.loanServicingFees, cents(servicing))] });
 }
 
+const NO_TITLES = { owed: 0, late: 0 };
+/** Loans of a product held by title, off the grid (`matched-book.ts`), cents: what is owed, and what of it is 90 days late or not
+ * accruing. A title is one or the other: none is read as earlier behind. Whatever adds up the grid for the bank's loans adds these. */
+export function titledLoans(book: { readonly matched?: LoanBook['matched'] | undefined }, product: number): { readonly owed: number; readonly late: number } {
+  const m = book.matched?.products[product];
+  return m ? { owed: m.face, late: m.pastDue } : NO_TITLES;
+}
+
 /** Outstanding principal by product, cents. */
 export function loanBalances(book: LoanBook, out: Float64Array): void {
   loanTotals(book.grid, out, book.weightedEnd);
@@ -1061,4 +1204,5 @@ export function loanBalances(book: LoanBook, out: Float64Array): void {
   if(book.grid.abl)out[book.grid.abl.product]=book.grid.abl.balance;
   if(book.grid.warehouse)out[book.grid.warehouse.product]=book.grid.warehouse.balance;
   if(book.grid.interbank)out[book.grid.interbank.product]=book.grid.interbank.balance;
+  if (book.matched) for (let i = 0; i < out.length; i++) out[i] = cents(Number(out[i]) + titledLoans(book, i).owed);
 }

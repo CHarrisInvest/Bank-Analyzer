@@ -1,3 +1,4 @@
+import { heldApart } from '../../businesses/held-apart';
 import {postNdfi} from '../../businesses/ndfi';
 import {postAbl} from '../../businesses/abl';
 import {postWarehouse} from '../../businesses/warehouse';
@@ -24,6 +25,8 @@ import { recordDepositDecay } from '../../bank/rate-risk';
 import { shiftedLines } from '../../bank/deposit-behavior';
 import { accrueDepositInterest, applyDepositFlows, beginDepositMonth, recordDepositCosts, shiftDeposits } from '../../bank/deposit-book';
 import { cardEconomy, collectFees, stepInterchangeCoverage } from '../../bank/fees';
+import { openFollowed } from '../../industry/followed-parts';
+import { primaryOpening } from '../primary-loans';
 import { accrueLoanInterest, beginLoanMonth, closeLoanQuarter, settleLoanFees, type BankLoanParams } from '../../bank/loan-book';
 import { accrueHeldForSale, markHeldForSale } from '../../bank/sales';
 import { fundingStandingOf, saleMarketOf } from '../sales';
@@ -38,6 +41,7 @@ import { officeCosts } from '../network';
 import { examCosts } from '../supervision';
 import { underCapitalDirective } from '../enforcement';
 import { complianceCosts, guidanceStanding, payPenalties } from '../compliance';
+import { creditFlows, lossesAhead } from '../../businesses/community';
 import { craCosts } from '../cra';
 import { applicationCosts } from '../applications';
 import { charterCosts } from '../charter';
@@ -49,6 +53,7 @@ import { primaryBySegment, primaryCardSpending } from '../customers';
 import { depositAccountCount } from '../staffing';
 import { priceLevel } from '../compliance';
 import { type Alert, type GameState, type MonthSummary } from '../state';
+import { openSelldowns } from './loans';
 import { decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
 
 export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
@@ -74,7 +79,14 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       other += result.noninterestIncome - result.noninterestExpense - result.provision;
       if (i && state.entityBooks) other -= bankPickup(state.entityBooks,month-i);
     }
-    return { pretax: roundHalfAway(interest + other * span / observed), exempt: roundHalfAway(exempt) };
+    // A write-off of the year stays in the expense repeated, like any other cost that comes once.
+    return { pretax: roundHalfAway(interest + other * span / observed), exempt: roundHalfAway(exempt),
+      ...(state.entityBooks?.communities ? { passed: lossesAhead(catalog, state, month, span) } : {}) };
+  }
+  /** What the bank's tax credit funds bring its return this month, where they bring anything. */
+  function fundsBring(state: GameState, month: MonthIndex) {
+    const credits = creditFlows(state, month);
+    return credits ? { credits } : {};
   }
 
   function summarize(state: GameState, month: MonthIndex): MonthSummary {
@@ -104,7 +116,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       wellCapitalized: capital.wellCapitalized,
       cet1Ratio: capital.cet1Ratio,
       totalRatio: capital.totalRatio,
-      netChargeOffs: bank.loans.chargedOff.reduce((total, value) => total + value, 0) - bank.loans.recovered.reduce((total, value) => total + value, 0),
+      netChargeOffs: bank.loans.chargedOff.reduce((total, value) => total + value, 0) - bank.loans.recovered.reduce((total, value) => total + value, 0) + (bank.community ? bank.community.chargedOff - bank.community.recovered : 0) + heldApart(catalog, state, month).reduce((total, x) => total + x.chargedOff - x.recovered, 0),
     };
   }
 
@@ -174,7 +186,13 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         stepInterchangeCoverage(catalog, bank.fees, calendar.monthOfYear(ctx.month));
         if (bank.fees.covered && !covered) state.alerts.push({ kind: 'interchangeCapped', severity: 'amber', month: ctx.month, amount: bank.fees.yearEndAssets });
         // A balloon refinanced with the bank takes the rate the bank quotes this month.
-        beginLoanMonth(catalog, bank.loans, bank.ledger, ctx.month, quarterStart(ctx.month), work.params as BankLoanParams, loanPlan);
+        if (!openSelldowns(catalog, work, state, ctx, quarterStart(ctx.month)))
+          beginLoanMonth(catalog, bank.loans, bank.ledger, ctx.month, quarterStart(ctx.month), work.params as BankLoanParams, loanPlan);
+        // What is sold off the market this month is followed from here to its delivery.
+        work.loans.trade?.attempt.rollSales(ctx);
+        work.loans.followed = openFollowed(state);
+        if (work.loans.trade || work.loans.driven || (!state.industry && state.entityBooks?.syndications))
+          work.loans.opening = primaryOpening(state);
         beginDepositMonth(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.renewalShare, { rateRenewalShare: depositPlan.rateRenewalShare, breakRate: depositPlan.breakRate, breakStays: depositPlan.renewalShare },state.entityBooks?.services?.desks.findLast(d=>d.pool==='correspondent'&&!d.completed)?.history.at(-1)?.interbank?.paidExpense);
         beginSecuritiesMonth(catalog, bank.securities, bank.ledger, ctx.month, { rates: state.rates, economy: state.macro?.values ?? null, monthOfYear: calendar.monthOfYear(ctx.month) });
         const terms = decisionsOf(state).depositTerms;
@@ -264,6 +282,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           quarterEnd: calendar.isQuarterEnd(ctx.month),
           yearEnd: calendar.isYearEnd(ctx.month),
           nondeductible: state.compliance.penaltyPaid,
+          ...(state.entityBooks?.communities ? fundsBring(state, ctx.month) : {}),
           ...(state.entityBooks ? {pickup:(m:number)=>bankPickup(state.entityBooks,m)} : {}),
           outlook: () => taxOutlook(state, ctx.month),
         });

@@ -1,9 +1,11 @@
-import {brokerProgram} from '@denovo/config';
+import { issuingDesk } from './card-desks';
+import { interrupted } from '../shocks/interrupted';
+import {bankingLine,brokerProgram} from '@denovo/config';
 import { CHARTERS, type AuthorityProfile, type BusinessCase, type BusinessTerms } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { cashBalance, ledgerBalance } from '../bank/bank';
 import { parentCatalog } from '../corporate/books';
-import { fhcEligibility, insuredStanding, subsidiaryBar } from '../corporate/organization';
+import { fhcEligibility, insuredStanding, STANDING_LOST, subsidiaryBar } from '../corporate/organization';
 import { restrictionsOf } from '../game/enforcement';
 import { needsBusinessReview } from '../game/plan';
 import type { GameState } from '../game/state';
@@ -26,9 +28,9 @@ export function isParent(p: AuthorityProfile) {
 }
 
 export function commercialCards(state:GameState){
- const d=state.entityBooks?.services?.desks.find(d=>d.issuing);
+ const d=issuingDesk(state.entityBooks?.services?.desks);
  const h=d?.history.at(-1);
- return h?.authority&&h.operational&&!state.incidents.tail&&state.businesses.cases.some(b=>b.id===d?.id&&b.status==='effective'&&!b.pending)
+ return h?.authority&&h.operational&&!!d&&!interrupted(state, d.id)&&state.businesses.cases.some(b=>b.id===d?.id&&b.status==='effective'&&!b.pending)
    ?h.issuing?.books[1]?.active??0:0;
 }
 export function powers(catalog: Catalog, regional: RegionalModel | null, state: GameState, p: AuthorityProfile, mode?: BusinessTerms['route']['mode']) {
@@ -62,6 +64,17 @@ export function powers(catalog: Catalog, regional: RegionalModel | null, state: 
   return bars;
 }
 
+/**
+ * What `powers` says of a financial holding company that has lost its standing: the loss itself, and the cause of it
+ * where money for its insurer's policyholders goes in all the same. Of the bars on the bank only a formal agreement is
+ * such a cause (the owner, 24 December 2026). A consent order is none, nor is a bank that is undercapitalized or worse,
+ * whichever of the two is named; a bank that has only slipped to adequately capitalized has no bar of its own.
+ */
+export function standingBars(catalog: Catalog, state: GameState) {
+  const bar = restrictionsOf(catalog, state, state.meta.monthIndex).activitiesBarredBy;
+  return state.organization.fhcSince === null || fhcEligibility(insuredStanding(catalog, state, state.meta.monthIndex), state.organization.parent).eligible && state.organization.restrictedSince === null ? [] : [STANDING_LOST, ...(bar === 'formal' ? [bar] : [])];
+}
+
 const isRegistered=(p:AuthorityProfile)=>p.power==='registered'||p.power==='advisory';
 export function schedule(catalog: Catalog, p: AuthorityProfile, terms: BusinessTerms, filed: number, extended: boolean) {
   const cfg = catalog.config.authority;
@@ -77,6 +90,19 @@ export function schedule(catalog: Catalog, p: AuthorityProfile, terms: BusinessT
   } else if(terms.agency){
     const classes=terms.agency.licenses.filter(l=>l!=='contract');
     if(classes.length)filings.push({kind:'license',due:filed+cfg.licenseMonths+extra,cost:catalog.config.agency.filing*classes.length});
+  } else if (terms.insurer) {
+    // The state looks at a new insurer longer than at an agency: its plan, its actuary's opinion and its officers.
+    filings.push({kind:'license',due:filed+catalog.config.insurer.license.months+extra,cost:catalog.config.insurer.license.filing/100});
+  } else if (terms.titleCompany) {
+    // Its home state's license (12 §3, row 38). Other states are filed for once it works.
+    filings.push({kind:'license',due:filed+catalog.config.titleCompany.state.months+extra,cost:catalog.config.titleCompany.state.filing/100});
+  } else if (terms.line === bankingLine) {
+    // A broker-dealer of its own (12 §3, row 32), registered like the group's other one (row 27).
+    filings.push({kind:'license',due:filed+cfg.licenseMonths+extra,cost:0});
+    filings.push({kind:'finra',due:filed+catalog.config.dealer.membership+extra,cost:catalog.config.dealer.filing/100});
+  } else if (terms.underwriter) {
+    // The bank's department and the holding company's subsidiary register alike, as municipal securities dealers (12 §3, row 33).
+    filings.push({kind:'license',due:filed+catalog.config.capitalMarkets.registration+extra,cost:catalog.config.capitalMarkets.filing/100});
   } else if (terms.wealth?.dealer) {
     filings.push({kind:'license',due:filed+cfg.licenseMonths+extra,cost:0});
     filings.push({kind:'finra',due:filed+catalog.config.dealer.membership+extra,cost:catalog.config.dealer.filing/100});

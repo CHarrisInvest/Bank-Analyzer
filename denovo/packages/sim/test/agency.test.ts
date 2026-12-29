@@ -339,7 +339,7 @@ it('serves simultaneous trust, wealth, brokerage and insurance, carving annuitie
         ...need(example.annuity),
         agencyId: 1,
         carrier: mandate.carrier,
-        replacement: mandate.alternate?.carrier ?? 'second',
+        replacement: mandate.alternate?.carrier ?? 'other',
         arrangement: 'trail',
       },
     },
@@ -681,7 +681,7 @@ it.each(['upfront', 'trail'] as const)(
       ...need(example.annuity),
       agencyId: 1,
       carrier: 'first',
-      replacement: 'second',
+      replacement: 'other',
       arrangement,
     };
     openBroker({ ...example, annuity }, s);
@@ -706,7 +706,7 @@ it.each(['upfront', 'trail'] as const)(
         Math.round(0.01 * (prior.claim - prior.annuityClaim - prior.primaryClaim)),
     );
     expect(after.payout).toBe(Math.floor(((after.collected + after.immediate) * 35 + 50) / 100));
-    expect(flow.placing).toBe('second');
+    expect(flow.placing).toBe('other');
     expect(flow.primaryPrincipal).toBeGreaterThan(0);
     expect(flow.primaryPrincipal + flow.premium).toBe(flow.principal);
     if (arrangement === 'trail') {
@@ -750,20 +750,30 @@ it.each(['upfront', 'trail'] as const)(
   30000,
 );
 
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: -815455, 172051, 20729, 2074540, -1048890, -1049155, -1049479, -1451903, -1452233, -1452638.
 it('independently reconciles every quote and the actual cohort acquisition and closed costs', () => {
   const s = openAgency(mandate, { ...team, producers: 1 });
   play(s, 19);
   const v = auditAgency(s);
   expect(v.admitted).toBeCloseTo(19.90277778);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 168813, 20318, 2072298,
+  // -813213, -813213; with repair 1 alone 168819, 20317, 2072292, -813207, -813207.
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was -813228, 2072313, 20321, 168826.
   expect(v).toMatchObject({
-    perPolicy: 172051,
-    paid25: 20729,
-    closingCost: 2074540,
-    closingCash: -815455,
-    closingProfit: -815455,
+    perPolicy: 168918,
+    paid25: 20323,
+    closingCost: 2072318,
+    closingCash: -813233,
+    closingProfit: -813233,
   });
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was -1047583, -1450269, -1047266,
+  // -1449873, -1047007, -1449548; with repair 1 alone each is $0.05 to $0.07 higher than that.
+  // 2026-12-26, Stage 34, on the owner’s word: the line at the bank now bears its share of the bank’s common costs, and what a policy brings is told
+  // after it; the company’s own result above does not move by it. The last few cents are the other banks’ fees by their own volume. Was -1047596,
+  // -1450284, -1047279, -1449888, -1047019, -1449564.
   expect(v.audit.map((q) => q.contribution)).toEqual([
-    -1049479, -1452638, -1049155, -1452233, -1048890, -1451903,
+    -6087312, -7749930, -6086995, -7749533, -6086736, -7749209,
   ]);
   for (const q of v.audit) {
     expect(q.crossings).toEqual([]);
@@ -853,7 +863,7 @@ it('refuses unnamed direct counterparties and reverses a failed $100 annuity fee
       annuity: {
         source: 2,
         carrier: 'first',
-        replacement: 'second',
+        replacement: 'other',
         placing: 'first',
         premium: 333333,
         principal: 333333,

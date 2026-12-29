@@ -52,13 +52,59 @@
 
 .severity {
   flex: none;
-  min-width: 4.5em;
+  min-width: 9em;
   font-weight: 600;
   color: var(--caution);
 }
 
-.alerts li[data-severity='red'] .severity {
+.alerts li[data-kind='serious'] .severity {
   color: var(--negative);
+}
+
+/* What asks nothing of the player stands back: in weight and word, and not by color alone. */
+.alerts li[data-kind='news'] .severity {
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.alerts a,
+.waits a {
+  color: var(--brass);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.says {
+  margin-bottom: var(--space-4);
+  color: var(--ink-muted);
+}
+
+.waits {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.dates {
+  margin: var(--space-5) 0 var(--space-3);
+}
+
+.waits:last-child {
+  margin-bottom: 0;
+}
+
+/* Every link at the same edge, however long its name; under its sentence where the text is large. */
+.waits li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(45%);
+  gap: var(--space-2) var(--space-6);
+}
+
+.waits a {
+  justify-self: end;
+  text-align: right;
 }
 
 @media (max-width: 1000px) {
@@ -77,5 +123,21 @@
 @container (max-width: 60em) {
   .grid, .opening {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 40em) {
+  .waits li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .waits a {
+    justify-self: start;
+    text-align: left;
+  }
+
+  .alerts li {
+    flex-direction: column;
+    gap: 0;
   }
 }

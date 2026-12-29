@@ -24,6 +24,7 @@ import type { Guest } from '../markets/guest';
 import type { MarketAssets } from '../markets/model';
 import { priceLevel } from './compliance';
 import { spaceIndex } from './operations';
+import { shutOffices } from '../shocks/offices';
 import type { GameState } from './state';
 
 /** The owner of a fixed asset that is not an office's: the head office's space; a platform's software (its conversions and refreshes) and an upgrade's. */
@@ -213,9 +214,10 @@ export function officeCounts(catalog: Catalog, state: Pick<GameState, 'premises'
  * The bank's place in its counties follows its offices: each county's full-service branches, its
  * in-store and limited offices and its loan production offices, and what its offices that take
  * deposits are worth to customers as they age, weighed as convenience weighs them (a limited office
- * at the entrant's weight). Called whenever an office opens, closes or moves, and as each month opens.
+ * at the entrant's weight). An office a storm has shut is worth nothing while it is. Called whenever an
+ * office opens, closes or moves, as each month opens, and again where a storm strikes in it.
  */
-export function syncGuest(catalog: Catalog, state: Pick<GameState, 'premises' | 'franchise'>, month: number): void {
+export function syncGuest(catalog: Catalog, state: Pick<GameState, 'premises' | 'franchise' | 'shocks'>, month: number): void {
   const guest = state.franchise;
   if (!guest) return;
   const weight = catalog.config.marketDynamics.entrant.limitedOfficeWeight;
@@ -227,18 +229,28 @@ export function syncGuest(catalog: Catalog, state: Pick<GameState, 'premises' | 
     guest.loanOffices[k] = 0;
     guest.limited[k] = 0;
   }
+  const shut = shutOffices(catalog.config.shocks, state, month);
+  /** By county: loan production offices that are open, for a county with no other kind. */
+  const lending = new Float64Array(K);
   for (const office of state.premises.offices) {
     const k = guest.counties.indexOf(office.county);
     if (k < 0) continue;
+    if (office.kind === 'lpo' && !shut.has(office.id)) lending[k] = (lending[k] as number) + 1;
     if (office.kind === 'branch') guest.branches[k] = (guest.branches[k] as number) + 1;
     else if (office.kind === 'lpo') guest.loanOffices[k] = (guest.loanOffices[k] as number) + 1;
     else if (office.kind !== 'atm') guest.limited[k] = (guest.limited[k] as number) + 1;
     if (!takesDeposits(office.kind)) continue;
     const w = office.kind === 'branch' ? 1 : weight;
     weights[k] = (weights[k] as number) + w;
-    worth[k] = (worth[k] as number) + w * conditionOf(catalog.config.offices, office, month);
+    if (!shut.has(office.id)) worth[k] = (worth[k] as number) + w * conditionOf(catalog.config.offices, office, month);
   }
-  for (let k = 0; k < K; k++) guest.condition[k] = (weights[k] as number) > 0 ? (worth[k] as number) / (weights[k] as number) : 1;
+  for (let k = 0; k < K; k++) guest.condition[k] = (weights[k] as number) > 0 ? (worth[k] as number) / (weights[k] as number) : (guest.loanOffices[k] as number) > 0 ? (lending[k] as number) / (guest.loanOffices[k] as number) : 1;
+}
+
+/** What a county's offices that take deposits are worth to customers as they have aged, whether or not a storm has shut them (as `depositOffices` counts them). */
+export function openWorth(catalog: Catalog, state: Pick<GameState, 'premises'>, county: number, month: number): number {
+  const { limitedOfficeWeight } = catalog.config.marketDynamics.entrant;
+  return state.premises.offices.reduce((sum, office) => sum + (office.county === county && takesDeposits(office.kind) ? (office.kind === 'branch' ? 1 : limitedOfficeWeight) * conditionOf(catalog.config.offices, office, month) : 0), 0);
 }
 
 /** Opens an office: its record, kept in the order of ids. Its county is among the bank's already, from the month it was decided. */

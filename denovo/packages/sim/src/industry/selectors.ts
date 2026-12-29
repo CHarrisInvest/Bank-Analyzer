@@ -6,7 +6,7 @@ import { ratio } from '../accounting/period';
 import { MONTHS_PER_YEAR } from '../core/time';
 import type { IndustryModel } from './model';
 import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
-import { RESULT_AT, RESULT_LINES, RESULT_MONTHS, type IndustryState } from './state';
+import { RESULT_AT, RESULT_LINES, RESULT_MONTHS, titledBooks, type IndustryState } from './state';
 
 // Industry history holds monthly dollar flows and month-end assets, but only today's loans.
 // Recoveries are already netted in the loss month. See 20 §2 for the comparable player basis.
@@ -298,11 +298,15 @@ export function bankFigures(model: IndustryModel, state: IndustryState, bank: nu
   // Loans that are behind: by stage once the banks have been played a month, and as the bank reported them before that.
   let early = 0;
   let noncurrent = 0;
+  const titled = titledBooks(model, state);
   books.forEach((book, p) => {
     const slot = (bank * books.length + p) * LATE_SLOTS;
     if (state.creditMonths > 0) {
       early += (state.late[slot + LATE.missed] as number) + (state.late[slot + LATE.troubled] as number) + (state.late[slot + LATE.days60] as number);
       noncurrent += (state.late[slot + LATE.days90] as number) + (state.late[slot + LATE.liquidation] as number);
+      const title = titled[bank * books.length + p];
+      early += (title?.early ?? 0) / 100;
+      noncurrent += (title?.serious ?? 0) / 100;
     } else {
       const owed = Math.max(0, state.sheet[at + book.line] as number);
       early += owed * Math.max(0, book.pastDue30[bank] as number);

@@ -2,7 +2,7 @@ import type { PostingsView, StatementColumn, StatementGrouping, StatementKind, S
 import { Button, Checkbox, Dialog, DownloadIcon, SegmentedControl, cx, downloadText, formatFiscalYear, formatMoneyFull, formatQuarter, toCsv } from '@denovo/ui';
 import { useEffect, useState } from 'react';
 import { engine } from '../engine/client';
-import { monthName, monthShort } from '../labels';
+import { monthName } from '../labels';
 import { nameOf } from '../names';
 import { useGame } from '../state/game';
 import { useView } from '../state/use-view';
@@ -22,7 +22,7 @@ const amount = (value: number) => formatMoneyFull(value, { accounting: true, bar
 function columnLabel(kind: StatementKind, grouping: StatementGrouping, column: StatementColumn): string {
   if (column.opening) return kind === 'balanceSheet' ? 'At opening' : 'Before opening';
   const date = { year: column.to.year, month: column.to.monthOfYear };
-  if (kind === 'balanceSheet' || grouping === 'month') return monthShort(column.to);
+  if (kind === 'balanceSheet' || grouping === 'month') return monthName(column.to);
   const label = grouping === 'quarter' ? formatQuarter(date) : formatFiscalYear(date);
   if (grouping === 'year' && column.from.monthOfYear !== 1) return `${label}, ${column.to.period - column.from.period + 1} mo`;
   return column.partial ? `${label} to date` : label;
@@ -177,7 +177,7 @@ function Postings({ drill, onClose }: { readonly drill: Drill | null; readonly o
                 <tbody>
                   {view.postings.map((p, i) => (
                     <tr key={`${p.entryId}-${i}`}>
-                      <td>{p.month.period < 0 ? 'Opening' : monthShort(p.month)}</td>
+                      <td>{p.month.period < 0 ? 'Opening' : monthName(p.month)}</td>
                       <td>{p.entryId}</td>
                       <td>{sourceName(p.source)}</td>
                       <td>{p.detail.map((d) => `${DETAIL_NAMES[d.key] ?? d.key}: ${nameOf(d.value)}`).join('; ')}</td>

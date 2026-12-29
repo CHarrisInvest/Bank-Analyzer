@@ -1,3 +1,5 @@
+import { decideMaterial } from '../agents/assemble';
+import { committedOf } from '../bank/commitments';
 import {supervisedPrograms} from './compliance';
 /**
  * Read models for Lending > Programs and Lending > Participations (07_lending_and_credit.md
@@ -9,8 +11,11 @@ import type { Catalog } from '../bank/catalog';
 import { cellOf, lendingLimits, PAYING, type LoanAction } from '../bank/material';
 import { benchmarkRate } from '../bank/market-rates';
 import { netAssets } from '../bank/measures';
+import { governingDesk } from '../businesses/syndications';
+import { buyingRule, loanFunds } from '../businesses/syndications-view';
+import { marketSales } from './loan-sales';
 import { saleMarketOf } from './sales';
-import { APPROVAL, approvalsAllowed, leadName, type LeadBanks, type PartnerOffer } from './programs';
+import { APPROVAL, approvalsAllowed, offeredBorrower, leadName, type LeadBanks, type PartnerOffer } from './programs';
 import type { GameState } from './state';
 
 const CENTS = 100;
@@ -305,6 +310,10 @@ export interface ParticipationOfferView {
   readonly expiresInMonths: number;
   /** Queued to be bought in the coming month: how much, dollars, and the level of diligence by id; null where it is not. */
   readonly queued: { readonly amount: number; readonly diligence: string } | null;
+  /** What the bank's own purchase rule would buy of it, dollars, and how hard it would look first, or why none (`reason`); null where the bank has no syndications desk. */
+  readonly rule: { readonly amount: number; readonly diligence: string; readonly reason: string } | null;
+  /** The limit of the rule the order signed for it lies outside; empty inside all of them, or where none is signed. */
+  readonly outside: string;
 }
 
 export interface ParticipationsView {
@@ -327,6 +336,8 @@ export interface ParticipationsView {
     readonly products: readonly { readonly id: string; readonly name: string; readonly balance: number }[];
     readonly month: { readonly bought: number; readonly diligence: number; readonly declined: number };
   };
+  /** Dollars: what the bank could pay for parts now, and how much of them its capital leaves room for; null before its first month. */
+  readonly funds: { readonly cash: number; readonly principal: number } | null;
   /** Dollars: the bank's own limit on one borrower, and the legal one. */
   readonly houseLimit: number;
   readonly legalLimit: number;
@@ -342,12 +353,13 @@ export function participationsView(catalog: Catalog, leads: LeadBanks, state: Ga
   const book = state.bank.loans.material;
   const month = state.meta.monthIndex;
   const capital = state.bank.capital?.totalCapital ?? Math.max(0, netAssets(catalog, state.bank.ledger.balances));
-  const { legal, house } = lendingLimits(material, capital, settings.material);
+  const { legal, house } = lendingLimits(material, capital, decideMaterial(catalog, settings.modes.materialLoans, settings));
   const stress = saleMarketOf(catalog, state.macro).stress;
   const gradeName = (product: number, grade: number) => {
     const names = catalog.loans[product]?.credit.tiers === 'consumer' ? catalog.config.tiers.consumer.names : catalog.config.tiers.commercial.names;
     return grade < catalog.tiers ? (names[grade] ?? '') : (material.rating.criticized[grade - catalog.tiers] ?? '');
   };
+  const market = marketSales(catalog, state);
   const loans: SoldPartView[] = [];
   const sellable: SellablePartView[] = [];
   let othersHold = 0;
@@ -360,6 +372,8 @@ export function participationsView(catalog: Catalog, leads: LeadBanks, state: Ga
       loans.push({ id: loan.id, borrower: loan.borrower, productName: product?.name ?? '', balance: dollars(loan.balance), share: loan.share, othersHold: dollars(others) });
     }
     if (loan.stage !== PAYING || loan.made === month) continue;
+    // More of a loan others share already goes through the market, on its original terms.
+    if ((loan.titled || loan.agent !== undefined) && !market.file({ loan: loan.id, action: 'participate' })) continue;
     sellable.push({
       id: loan.id,
       borrower: loan.borrower,
@@ -367,26 +381,29 @@ export function participationsView(catalog: Catalog, leads: LeadBanks, state: Ga
       balance: dollars(loan.balance),
       rate: grid.coupon[cellOf(grid, book, loan)] as number,
       rating: gradeName(loan.product, loan.rating),
-      ofLimit: legal > 0 ? loan.balance / legal : 0,
+      ofLimit: legal > 0 ? committedOf(loan) / legal : 0,
       price: Math.max(0, 1 - Math.min(catalog.config.sales.market.highestDiscount, (material.actions.sale.discount[loan.rating] ?? 0) * stress)),
       queued: settings.loanActions.findLast((entry) => entry.loan === loan.id && entry.action === 'participate')?.share ?? 0,
     });
   }
+  const desk = governingDesk(state), rule = desk ? buyingRule(catalog, state, desk) : null, funds = loanFunds(catalog, state);
+  const led = (state.entityBooks?.syndications ?? []).flatMap((d) => d.history.filter((h) => h.month === month - 1));
+  const pooled = (offer: { readonly borrower: string }) => offer.borrower.startsWith('pool:');
   const offers = programs.participations.offers
     .filter((offer) => offer.expires >= month)
     .map((offer): ParticipationOfferView => {
       const kind = config.kinds[offer.kind];
       const product = catalog.loans[offer.product];
-      const queued = settings.participationOrders.find((order) => order.offer === offer.id);
+      const queued = settings.participationOrders.find((order) => order.offer === offer.id), ruled = rule?.parts.find((part) => part.offer === offer.id);
       return {
         id: offer.id,
         kind: kind?.id ?? '',
         kindLabel: kind?.label ?? '',
-        what: kind?.what ?? '',
+        what: pooled(offer) ? config.pool.what : kind?.what ?? '',
         lead: leadName(leads, offer.lead),
         dealings: programs.participations.bought.find((entry) => entry.lead === offer.lead)?.count ?? 0,
-        borrower: offer.borrower,
-        business: offer.industry >= 0 ? (material.industries[offer.industry]?.label ?? '') : 'Income property',
+        borrower: offeredBorrower(catalog, offer.borrower),
+        business: pooled(offer) && catalog.materialKind[offer.product] !== 'property' ? config.pool.business : offer.industry >= 0 ? (material.industries[offer.industry]?.label ?? '') : 'Income property',
         productName: product?.name ?? '',
         grade: gradeName(offer.product, offer.tier),
         amount: dollars(offer.amount),
@@ -396,6 +413,8 @@ export function participationsView(catalog: Catalog, leads: LeadBanks, state: Ga
         spread: offer.spread,
         expiresInMonths: offer.expires - month,
         queued: queued ? { amount: dollars(queued.amount), diligence: config.diligence[queued.diligence]?.id ?? config.defaultDiligence } : null,
+        rule: rule && ruled ? { amount: dollars(ruled.amount), diligence: rule.inForce.diligence, reason: ruled.reason } : null,
+        outside: rule?.signed.find((order) => order.offer === offer.id)?.outside ?? '',
       };
     });
   const perProduct = grid.tiers * grid.buckets;
@@ -406,11 +425,19 @@ export function participationsView(catalog: Catalog, leads: LeadBanks, state: Ga
       for (let cell = p * perProduct, end = cell + perProduct; cell < end; cell++) owed += grid.balance[cell] as number;
       return { id: catalog.loans[p]?.id ?? '', name: catalog.loans[p]?.name ?? '', balance: dollars(owed) };
     });
+  // Held by title, under the kind of loan each part is of.
+  state.bank.loans.matched?.products.forEach((m, p) => {
+    if (!m.face) return;
+    const row = products.find((x) => x.id === catalog.loans[p]?.id);
+    if (row) row.balance += dollars(m.face);
+    else products.push({ id: catalog.loans[p]?.id ?? '', name: catalog.loans[p]?.name ?? '', balance: dollars(m.face) });
+  });
   return {
     sold: {
       othersHold: dollars(othersHold),
       feeRate: catalog.config.sales.participations.servicingFee,
-      feesLastMonth: dollars(sum(sales.month.servicingFees)),
+      // What a syndications desk collects for the banks that joined its loans: their parts are in `othersHold`.
+      feesLastMonth: dollars(sum(sales.month.servicingFees) + led.reduce((n, h) => n + h.skim, 0)),
       soldLastMonth: dollars(book.month.participated),
       loans,
       sellable,
@@ -420,10 +447,11 @@ export function participationsView(catalog: Catalog, leads: LeadBanks, state: Ga
     diligence: { standard: config.defaultDiligence, levels: config.diligence.map((level) => ({ ...level })) },
     bought: {
       total: products.reduce((total, product) => total + product.balance, 0),
-      kept: book.loans.filter((loan) => loan.lead !== '').length,
+      kept: book.loans.filter((loan) => loan.lead !== '').length + (state.bank.loans.matched?.rights ?? 0),
       products,
       month: { bought: dollars(sum(sales.month.bought)), diligence: dollars(programs.participations.month.diligence), declined: dollars(programs.participations.month.declined) },
     },
+    funds: funds && { cash: dollars(funds.cash), principal: dollars(funds.principal) },
     houseLimit: dollars(house),
     legalLimit: dollars(legal),
     loanActions: settings.loanActions.map((entry) => ({ ...entry })),

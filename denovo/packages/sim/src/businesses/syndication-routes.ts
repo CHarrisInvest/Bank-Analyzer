@@ -21,7 +21,7 @@ const MODES = ['partner', 'build', 'liftout', 'buy'] as const;
 type Mode = (typeof MODES)[number];
 
 const COST: Record<Mode, string> = {
-  partner: 'The signed setup payment, once, when the commitment is funded. Then one seat, the platform and administration each month, and the partner keeps its signed share of every agent fee.',
+  partner: 'The signed setup payment, once, when the commitment is funded. Then one seat, the platform and administration each month, and the partner keeps its signed share of every agent fee, less what is paid out of it to the other banks.',
   build: 'The signed platform commitment, once, when it is funded. Then the desk’s people, platform and administration each month.',
   liftout: 'The signed signing payments and guarantees, once, when the commitment is funded. Then the desk’s people, platform and administration each month.',
   buy: 'The signed price and integration cost. A proposal only: nothing is paid and nothing closes before the marketplace does.',
@@ -121,7 +121,8 @@ export function syndicationValuation(c: Catalog, s: GameState, b: BusinessCase, 
   const quality = placed > 0 ? paying / placed : 0;
   const growth = first?.stock && now ? now.stock / first.stock - 1 : 0;
   const price = (stress: boolean) => indication(c.config.profit, revenue, pretax, quality, growth, stress);
-  const fees = Math.round(annual * sum((h) => h.fee)), kept = Math.round(annual * sum((h) => h.fee - h.partner));
+  // The fees that are left once the banks have what their parts were short of face. What is put off is the bank's all the same: only its month is another.
+  const fees = Math.round(annual * sum((h) => h.fee - (h.passed ?? 0))), kept = Math.round(annual * sum((h) => h.fee - (h.passed ?? 0) - h.partner));
   const payroll = Math.round(annual * sum((h) => h.payroll));
   // A partner desk has one seat, paid as the bank's own: what a conversion saves is the pay of every producer beyond the first.
   const partnerPayroll = Math.round(annual * sum((h) => Math.min(h.payroll, h.seats > 0 ? c.config.syndications.staff : 0)));

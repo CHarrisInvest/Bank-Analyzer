@@ -2,12 +2,16 @@ import { guidanceConfig } from '@denovo/config';
 import type { DecisionPatch } from '@denovo/sim';
 import { Button, Dialog, Panel, formatMoneyFull } from '@denovo/ui';
 import { useEffect, useState, useRef, type ReactNode } from 'react';
+import { companyText } from '../../business-words';
 import { engine } from '../../engine/client';
 import type { ForecastApi } from '../../engine/api';
 import { askForecaster } from '../../engine/forecast-client';
 import { useAsk, useProjection } from '../../state/use-ask';
 import { useGame } from '../../state/game';
-import { cash, count, counterText, pct, css, Detail, Facts, Grid, useDate, words } from './display';
+import { limitTables, notes } from './record-tables';
+import { CapitalPath } from './CapitalPath';
+import { Records } from './Records';
+import { cash, count, counterText, pct, css, Facts, Grid, useDate, words } from './display';
 
 type Review = ReturnType<ForecastApi['review']>;
 function Effects({ v }: { v: Review }) {
@@ -52,21 +56,21 @@ function Effects({ v }: { v: Review }) {
       {trial ? (
         <>
           <p>
-            Non-objection {trial.nonObjection ? 'required' : 'not indicated'} ·{' '}
-            {trial.reasons.join(', ') || 'No current block in the amount test'}
+            Non-objection {trial.nonObjection ? 'required' : 'not indicated'}.{' '}
+            {trial.reasons.map(companyText).join(' ') || 'No current block in the amount test.'}
           </p>
-          <Detail title="Dividend test" data={trial} />
+          <Records title="How the limit is reached" note={notes.limits} tables={() => limitTables([trial])} />
         </>
       ) : null}
       {v.minutes.map((m, i) => (
         <p key={i}>
-          <strong>Board decision ({words(m.decision)})</strong> {m.reason}. {counterText(m.counter)}{' '}
+          <strong>Board decision ({words(m.decision)})</strong> {companyText(m.reason)} {counterText(m.counter)}{' '}
           {m.vote
             ? 'Owner vote ' +
               count(m.vote.yes) +
               ' of ' +
               count(m.vote.eligible) +
-              (m.vote.passed ? ' in favor · passed' : ' in favor · failed')
+              (m.vote.passed ? ' in favor: passed' : ' in favor: failed')
             : ''}
         </p>
       ))}
@@ -78,7 +82,7 @@ function Effects({ v }: { v: Review }) {
           </p>
           {p.impact.changed.failure || p.impact.baseline.failure ? (
             <p className={css.warn}>
-              Bank closure · applied {at(p.impact.baseline.failure?.month)}, proposed {at(p.impact.changed.failure?.month)}.
+              Bank closure: applied {at(p.impact.baseline.failure?.month)}, proposed {at(p.impact.changed.failure?.month)}.
               Endpoints may differ.
             </p>
           ) : null}
@@ -120,23 +124,24 @@ function Effects({ v }: { v: Review }) {
               </tbody>
             </table>
           </div>
+          <CapitalPath months={p.path} />
           <p className={css.muted}>
             ¹ Each path uses its own share units. Compare splits using adjusted changes below. Competition stays fixed.
             Shocks and future trading volume are excluded.
           </p>
           {p.proposed.service?.map((x) => (
             <p key={x.id}>
-              Projected financing #{x.id} in {at(x.month)} ({x.status}). {x.reason}
+              Financing projected in {at(x.month)} ({x.status}). {companyText(x.reason)}
             </p>
           ))}
           {p.proposed.payments.map((x, i) => (
             <p key={i}>
-              {at(x.month)} ({cash(x.amount)} {x.status}). {x.reason}
+              {at(x.month)} ({cash(x.amount)} {x.status}). {companyText(x.reason)}
             </p>
           ))}
           {p.transactions?.map((x) => (
             <p key={x.id}>
-              {at(x.month)} ({words(x.status)}). {x.reason}
+              {at(x.month)} ({words(x.status)}). {companyText(x.reason)}
             </p>
           ))}
           {comparison ? (
@@ -166,17 +171,14 @@ function Effects({ v }: { v: Review }) {
               />
             </>
           ) : null}
-          <Detail
-            title="Applied and proposed paths · supporting evidence"
-            data={{ applied: p.applied, proposed: p.proposed, transactions: p.transactions, disclosure: p.disclosure }}
-          />
+          <p className={css.muted}>{notes.ticket}</p>
         </>
       ) : (
         <p role="alert">
           Unavailable on these terms.{' '}
           {v.minutes.some((m) => !m.accepted)
             ? 'Review the board response and change the proposal. Submitting this refusal only records the minutes.'
-            : (v.restriction ?? 'Check the issuer, outstanding orders, dates and limits.')}
+            : v.restriction ? companyText(v.restriction) : 'Check the issuer, outstanding orders, dates and limits.'}
         </p>
       )}
     </div>

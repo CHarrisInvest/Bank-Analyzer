@@ -179,6 +179,11 @@ Comparison of build vs buy vs lease NPV.
   depending on rate environment and deposit mix), buyer takes staff and leases.
 - Relocation and remodels: moderate cost; satisfaction and convenience effects.
 
+**§7, 9.33.32, 35 and 36, 25 December 2026.** A storm shuts a county's offices for one month where 2% of
+its buildings are destroyed and for three where 20% are. The bank expenses the 40% of the damage to its own
+building and fit-out that insurers do not pay, and $25,000 for each office that shuts. A shut office wins
+nothing. A shut main office stops the business lines too.
+
 ## 8. Efficiency metrics
 
 - Book efficiency for filed comparisons = RI 7 noninterest expense / (book NII + RI 5
@@ -203,6 +208,13 @@ Base operational loss rate (bps of revenue) by business plus tail events (fraud 
 check-kiting, wire fraud, cyber, compliance failures, litigation). Probabilities depend on
 staffing posture, controls spend, growth speed (rapid growth raises error and fraud rates),
 product complexity, and third-party exposure.
+
+**9.33.9, 20 and 38–40, 25 December 2026 (outside companies).** The provider of each of the three platforms,
+and each company a line names, fails one time in a hundred a year, once for all who rely on it. It
+costs the bank three months of the platform's fees, or a quarter of what was paid to open with it, and
+$10,000 at the least; customers mind once, and examiners count it once against third-party risk. A successor
+takes over on the same terms after one to three months. The digital and lending platforms' providers
+stop no line. Neither this nor a storm is one of the incidents of the bank's own.
 
 **§§2–3, 8.11 (17 December 2026).** Public ownership or registration
 adds the independent committee package, director stipends, executive

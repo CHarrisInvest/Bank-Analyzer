@@ -169,6 +169,8 @@ insurance underwriting (FHC), CDC/LIHTC, title, data processing.
 Acceptance: each business has config, engine, P&L, KPIs, add-ons, recommendation notes,
 launch modes, and exit paths; break-even curves match spec ranges.
 
+See the [Phase 9 assessment](phase_9_acceptance.md) for what holds and what does not.
+
 ## Phase 10 — M&A (L)
 
 Scope: marketplace, listings with hidden risks, deal stages and costs, pro forma tools,

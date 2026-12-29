@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import type { LendingProductView, LendingView } from '@denovo/sim';
 import { DataTable, Figure, Figures, Panel, formatMoney, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
 import { LOAN_FAMILY_NAMES } from '../labels';
@@ -51,7 +52,7 @@ function Pipeline({ view }: { readonly view: LendingView }) {
         </div>
       </Panel>
       <Panel title="What the bank’s lenders can close" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={table.table}>
             <thead>
               <tr>
@@ -84,7 +85,7 @@ function Pipeline({ view }: { readonly view: LendingView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           The bank has {count(branches, 'branch', 'branches')}
           {loanOffices > 0 ? ` and ${count(loanOffices, 'loan production office', 'loan production offices')}` : ''}. Each lender closes so much of a kind of loan in a month; every office keeps lenders for the kinds the bank makes, and the bank hires more as loans wait on them. When more loans come due than

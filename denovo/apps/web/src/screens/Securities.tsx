@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import { INVEST_METHODS, investmentConfig, playerDefaults, type ControlMode, type InvestMethod, type SecuritySector } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, SecuritiesView, SecurityLotView } from '@denovo/sim';
 import { Button, Checkbox, ColumnChart, DataTable, Field, Figure, Figures, Panel, Select, TextField, cx, formatMoney, formatMoneyFull, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
@@ -7,7 +8,7 @@ import { ModeControl } from '../components/ModeControl';
 import { NumberField, asPercent, readPercent } from '../components/NumberField';
 import { PolicyPanel, RuleStatus } from '../components/PolicyPanel';
 import { SetAll } from '../components/SetAll';
-import { gainOrLoss, monthNameAt, monthShortAt, rate, readWhole, share, termText } from '../figures';
+import { gainOrLoss, monthNameAt, rate, readWhole, share, termText } from '../figures';
 import { INVEST_METHOD_NAMES, SECURITY_SECTOR_NAMES } from '../labels';
 import { nameOf } from '../names';
 import { useGame } from '../state/game';
@@ -53,11 +54,11 @@ const EMPTY: Draft = { mode: null, target: null, mix: null, method: null, maturi
 
 const money = (value: unknown) => formatMoney(value as number);
 
-function lotColumns(now: Parameters<typeof monthShortAt>[0]): readonly DataColumn<SecurityLotView>[] {
+function lotColumns(now: Parameters<typeof monthNameAt>[0]): readonly DataColumn<SecurityLotView>[] {
   return [
     { id: 'security', header: 'Security', value: (row) => nameOf(row.classId), width: 250, hideable: false },
     { id: 'designation', header: 'Held as', value: (row) => DESIGNATION_NAMES[row.designation], width: 150 },
-    { id: 'due', header: 'Comes due', kind: 'number', value: (row) => row.dueMonth, format: (v) => monthShortAt(now, v as number), width: 110, description: 'The month it repays; for a pool, the month of its last payment.' },
+    { id: 'due', header: 'Comes due', kind: 'number', value: (row) => row.dueMonth, format: (v) => monthNameAt(now, v as number), width: 136, description: 'The month it repays; for a pool, the month of its last payment.' },
     { id: 'par', header: 'Par', kind: 'number', value: (row) => row.par, format: money, width: 104, total: 'sum' },
     { id: 'coupon', header: 'Pays', kind: 'number', value: (row) => row.coupon, format: (v) => rate(v as number), width: 88, description: 'The average coupon of what is held in it.' },
     { id: 'yield', header: 'A new one yields', kind: 'number', value: (row) => row.marketYield, format: (v) => rate(v as number), width: 144 },
@@ -81,7 +82,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
   const allowedNow = (id: string) => draft.allowed[id] ?? classOf.get(id)?.allowed ?? false;
 
   // The rule.
-  const targetText = draft.target ?? (policy.targetCashShareOfAssets * 100).toFixed(1);
+  const targetText = draft.target ?? asPercent(policy.targetCashShareOfAssets, 1);
   const target = readPercent(targetText, { min: 0, max: 100 });
   const mixText: Readonly<Record<string, string>> = draft.mix ?? Object.fromEntries(policy.mix.map((entry) => [entry.classId, asPercent(entry.share)]));
   const bought = Object.keys(mixText);
@@ -228,7 +229,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
               <NumberField label="Hold no more than, in securities" hint="Of total assets. At 100% the rule invests all the cash there is to spare." error={sizeError} suffix="%" value={sizeText} onChange={(size) => setDraft((d) => ({ ...d, size }))} />
             </div>
           </div>
-          <div className={table.scroll} onFocus={() => setTopic('securityClass')}>
+          <TableScroll onFocus={() => setTopic('securityClass')}>
             <table className={table.table}>
               <thead>
                 <tr>
@@ -266,7 +267,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           {mixError ? (
             <p className={table.error} role="alert">
               {mixError}
@@ -332,7 +333,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
           </div>
         }
       >
-        <div className={table.scroll} onFocus={() => setTopic('investmentLimits')}>
+        <TableScroll onFocus={() => setTopic('investmentLimits')}>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -366,13 +367,13 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         {longestError ?? sectorError ? (
           <p className={cx(table.note, table.error)} role="alert">
             {longestError ?? sectorError}
           </p>
         ) : null}
-        <div className={table.scroll} onFocus={() => setTopic('investmentLimits')}>
+        <TableScroll onFocus={() => setTopic('investmentLimits')}>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -402,7 +403,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           The investment policy is the board’s, and yours to set whoever decides investments. A rule buys only inside it. A trade you order yourself is not refused for it: the bank is told in the month its portfolio stands outside the policy.
         </p>
@@ -412,7 +413,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
         {heldClasses.length === 0 ? (
           <p className={table.note}>The bank holds no securities.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -453,7 +454,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Panel>
       {view.lots.length > 0 ? (
@@ -472,7 +473,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
         {restructure.length === 0 ? (
           <p className={table.note}>The bank has nothing available for sale to sell and buy again.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -513,7 +514,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>
           A holding under water pays less than a new issue would. Selling it realizes the loss at once, in income and in regulatory capital, which left the loss out while it was unrealized; what it fetches then earns today’s yield. The loss is earned back when the extra

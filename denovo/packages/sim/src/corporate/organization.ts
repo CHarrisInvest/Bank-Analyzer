@@ -106,6 +106,7 @@ export function structure(org: Organization) {
   return org.parent === null ? 'standalone' : org.fhcSince === null ? 'bhc' : org.restrictedSince === null ? 'fhc' : 'restrictedFhc';
 }
 
+export const STANDING_LOST = 'FHC powers require capital, management and CRA clearance';
 /** Existing election alone is insufficient. Re-read all insured charters
  * and the parent's latest review, including intervening restrictions. */
 export function subsidiaryBar(catalog: Catalog, state: GameState, financial: boolean): string | null {
@@ -114,6 +115,6 @@ export function subsidiaryBar(catalog: Catalog, state: GameState, financial: boo
   if (org.parent.review.restricted) return 'Parent restricted';
   if (financial && (structure(org) !== 'fhc' ||
     !fhcEligibility(insuredStanding(catalog, state, state.meta.monthIndex), org.parent).eligible))
-    return 'FHC powers require capital, management and CRA clearance';
+    return STANDING_LOST;
   return null;
 }

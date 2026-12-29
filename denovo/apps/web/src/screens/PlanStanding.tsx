@@ -2,11 +2,12 @@
 import type { BusinessPlanView, PlanFigure, PostMortemView } from '@denovo/sim';
 import { Figure, Figures, Panel, cx, formatMoney, formatPercent } from '@denovo/ui';
 import { NOTED } from '../components/noted';
-import { monthNameAt, monthShortAt, share } from '../figures';
-import { CAPITAL_CATEGORY_NAMES, CHARTER_NAMES } from '../labels';
+import { monthNameAt, share } from '../figures';
+import { CAPITAL_CATEGORY_NAMES, CHARTER_NAMES, monthsText } from '../labels';
 import { ACTION_NAMES, APPLICATION_LABELS, FAILURE_CAUSE_NAMES, FAILURE_REASON_NAMES, POST_MORTEM_EVENT_NAMES, signed } from '../regulation';
 import { FINDING_NAMES, MODEL_NAMES } from '../labels';
 import { useGame } from '../state/game';
+import { TableScroll } from '../components/TableScroll';
 import table from './decision-table.module.css';
 import styles from './Home.module.css';
 
@@ -29,7 +30,7 @@ export function PlanStanding({ plan }: { readonly plan: BusinessPlanView }) {
   return (
     <Panel title="Against the business plan" className={cx(styles.wide)}>
       {last?.actual ? (
-        <div className={table.scroll}>
+        <TableScroll plain label="Against the business plan, sideways">
           <table className={table.table}>
             <thead>
               <tr>
@@ -66,10 +67,10 @@ export function PlanStanding({ plan }: { readonly plan: BusinessPlanView }) {
               </tr>
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       ) : null}
       <Figures className={NOTED}>
-        <Figure label="The de novo period" value={`${String(plan.monthsLeft)} months left`}>
+        <Figure label="The de novo period" value={`${monthsText(plan.monthsLeft)} left`}>
           <span>{last?.outside ? 'The bank stands outside the plan’s bands: examiners judge management on it' : last ? 'Within the plan’s bands' : `The first quarter is set beside the plan at ${next ? monthNameAt(now, next.endsAt) : 'its end'}`}</span>
         </Figure>
         {plan.limits ? (
@@ -87,7 +88,7 @@ export function PostMortem({ view }: { readonly view: PostMortemView }) {
   const shell = useGame((s) => s.shell);
   if (!shell) return null;
   const now = shell.month;
-  const at = (period: number) => monthShortAt(now, period);
+  const at = (period: number) => monthNameAt(now, period);
   const first = view.path[0];
   const last = view.path[view.path.length - 1];
   const detail = (event: PostMortemView['timeline'][number]): string => {
@@ -144,7 +145,7 @@ export function PostMortem({ view }: { readonly view: PostMortemView }) {
         )}
       </Panel>
       <Panel title="Its last months" flush className={cx(styles.wide)}>
-        <div className={table.scroll}>
+        <TableScroll plain label="Its last months, sideways">
           <table className={table.table}>
             <thead>
               <tr>
@@ -185,10 +186,10 @@ export function PostMortem({ view }: { readonly view: PostMortemView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       <Panel title="What the record shows" flush className={cx(styles.wide)}>
-        <div className={table.scroll}>
+        <TableScroll plain label="What the record shows, sideways">
           <table className={table.table}>
             <thead>
               <tr>
@@ -207,7 +208,7 @@ export function PostMortem({ view }: { readonly view: PostMortemView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
     </>
   );

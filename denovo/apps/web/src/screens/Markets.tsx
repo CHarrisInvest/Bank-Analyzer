@@ -1,6 +1,8 @@
+import { TableScroll } from '../components/TableScroll';
 import type { MarketRow } from '@denovo/sim';
 import { DataTable, Figure, Figures, Panel, formatMoney, formatMoneyFull, formatNumber, formatPercent, type DataColumn } from '@denovo/ui';
 import { useEffect, useMemo, useState } from 'react';
+import { LIST_HEIGHT } from '../components/table-room';
 import type { Place } from '../data/assets';
 import { useGameData } from '../data/use-game-data';
 import type { MarketCountyView } from '../engine/api';
@@ -57,7 +59,7 @@ export function CountyDetail({ place, view }: { readonly place: Place; readonly 
         </Figures>
       </Panel>
       <Panel title="Who holds the deposits" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={table.table}>
             <thead>
               <tr>
@@ -101,10 +103,10 @@ export function CountyDetail({ place, view }: { readonly place: Place; readonly 
               ) : null}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       <Panel title="Whose deposits they are" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={table.table}>
             <thead>
               <tr>
@@ -127,10 +129,10 @@ export function CountyDetail({ place, view }: { readonly place: Place; readonly 
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       <Panel title="Who lends here" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={table.table}>
             <thead>
               <tr>
@@ -171,7 +173,7 @@ export function CountyDetail({ place, view }: { readonly place: Place; readonly 
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       <p className={table.muted}>Others are lenders that are not banks or credit unions: finance companies, mortgage companies, insurers and the government agencies. Banks elsewhere lend here with no office in the county.</p>
     </div>
@@ -221,21 +223,19 @@ export function MarketsScreen() {
         </Figures>
       </Panel>
       <Panel title="Counties" flush>
-        <div className={styles.tableBox}>
-          <DataTable
-            label="County markets"
-            rows={rows}
-            columns={COLUMNS}
-            rowId={(row) => String(row.county)}
-            selectedId={String(index)}
-            onSelect={(_, row) => setSelected(row.county)}
-            defaultView={{ sort: [{ id: 'deposits', desc: true }], hidden: ['offices', 'noOffice', 'yourLoans'], filter: '' }}
-            filterPlaceholder="Filter by county or state"
-            exportName="county-markets"
-            emptyText="No county matches the filter."
-            height="100%"
-          />
-        </div>
+        <DataTable
+          label="County markets"
+          rows={rows}
+          columns={COLUMNS}
+          rowId={(row) => String(row.county)}
+          selectedId={String(index)}
+          onSelect={(_, row) => setSelected(row.county)}
+          defaultView={{ sort: [{ id: 'deposits', desc: true }], hidden: ['offices', 'noOffice', 'yourLoans'], filter: '' }}
+          filterPlaceholder="Filter by county or state"
+          exportName="county-markets"
+          emptyText="No county matches the filter."
+          height={LIST_HEIGHT}
+        />
       </Panel>
       {place && detail?.view ? <CountyDetail place={place} view={detail.view} /> : null}
     </div>

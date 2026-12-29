@@ -3,9 +3,13 @@
  * the loans kept one by one as their files show them, the bank's limits on a loan, its review
  * program, and what is queued to be done about this loan or that.
  */
+import { decideMaterial } from '../agents/assemble';
+import { committedOf } from '../bank/commitments';
 import type { LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
-import { cellOf, lendingLimits, materialThreshold, PAYING, type LoanActionKind, type MaterialLoan } from '../bank/material';
+import { titledLoans } from '../bank/loan-book';
+import { heldApart } from '../businesses/held-apart';
+import { cellOf, lendingLimits, materialThreshold, PAYING, type LoanAction, type LoanActionKind, type MaterialLoan } from '../bank/material';
 import { leadName, type LeadBanks } from './programs';
 import { netAssets } from '../bank/measures';
 import { monthIndex } from '../core/ids';
@@ -74,6 +78,7 @@ export interface MaterialLoansView {
   readonly loans: readonly MaterialLoanView[];
   /** Dollars: the least a loan must be to be kept one by one, the most the law lets the bank lend one borrower, and the bank's own limit. */
   readonly threshold: number;
+  /** Dollars: the law's limit on one borrower, and the bank's own as it is in force, whoever sets it. */
   readonly legalLimit: number;
   readonly houseLimit: number;
   readonly settings: { readonly program: string; readonly houseLimitShare: number; readonly participate: boolean };
@@ -92,9 +97,11 @@ export interface MaterialLoansView {
   readonly byKind: readonly { readonly kind: string; readonly balance: number; readonly share: number }[];
   /** Per loan product id: closings waiting to make up the next loan of the kind, dollars (below zero where a loan was made ahead of them). */
   readonly pending: Readonly<Record<string, number>>;
+  /** The queued orders to sell loans bought of other banks (Lending > Participations): a change to the queue here is sent with them. */
+  readonly titleSales: readonly LoanAction[];
 }
 
-const STAGE_OF: Record<number, LoanStage> = { [PAYING]: 'paying', [LATE.missed]: 'missed', [LATE.troubled]: 'troubled', [LATE.days60]: 'days60', [LATE.days90]: 'days90', [LATE.liquidation]: 'liquidation' };
+export const STAGE_OF: Record<number, LoanStage> = { [PAYING]: 'paying', [LATE.missed]: 'missed', [LATE.troubled]: 'troubled', [LATE.days60]: 'days60', [LATE.days90]: 'days90', [LATE.liquidation]: 'liquidation' };
 
 /** What may be done about a loan as it stands. */
 function actionsFor(loan: MaterialLoan): LoanActionKind[] {
@@ -104,7 +111,8 @@ function actionsFor(loan: MaterialLoan): LoanActionKind[] {
   if (loan.lead !== '') return loan.stage !== LATE.liquidation ? [...out, 'sell'] : out;
   if (!loan.secured && loan.stage !== LATE.liquidation) out.push('secure');
   if (loan.stage !== PAYING && loan.stage !== LATE.liquidation) out.push('restructure');
-  if (loan.stage !== LATE.liquidation) out.push('sell');
+  // The bank keeps its piece of a credit it leads for others.
+  if (loan.stage !== LATE.liquidation && loan.agent === undefined) out.push('sell');
   return out;
 }
 
@@ -114,7 +122,7 @@ export function materialLoansView(catalog: Catalog, calendar: Calendar, markets:
   const book = state.bank.loans.material;
   const { grid } = state.bank.loans;
   const capital = state.bank.capital?.totalCapital ?? Math.max(0, netAssets(catalog, state.bank.ledger.balances));
-  const { legal, house } = lendingLimits(config, capital, state.settings.material);
+  const { legal, house } = lendingLimits(config, capital, decideMaterial(catalog, state.settings.modes.materialLoans, state.settings));
   const tierNames = catalog.config.tiers.commercial.names;
   const consumerNames = catalog.config.tiers.consumer.names;
   const gradeName = (loan: MaterialLoan, grade: number) => (grade < catalog.tiers ? ((catalog.loans[loan.product]?.credit.tiers === 'consumer' ? consumerNames : tierNames)[grade] ?? '') : (config.rating.criticized[grade - catalog.tiers] ?? ''));
@@ -163,7 +171,7 @@ export function materialLoansView(catalog: Catalog, calendar: Calendar, markets:
       secured: loan.secured,
       modified: loan.modified,
       exit: loan.exit,
-      ofLimit: legal > 0 ? loan.balance / legal : 0,
+      ofLimit: legal > 0 ? committedOf(loan) / legal : 0,
       actions,
       queued,
       inForeclosure: loan.stage === LATE.liquidation && Boolean(catalog.loanProperty[loan.product]),
@@ -176,6 +184,10 @@ export function materialLoansView(catalog: Catalog, calendar: Calendar, markets:
   });
   let allLoans = 0;
   for (let cell = 0; cell < grid.cells; cell++) allLoans += grid.balance[cell] as number;
+  for (let p = 0; p < catalog.loans.length; p++) allLoans += titledLoans(state.bank.loans, p).owed;
+  for (const desk of [grid.ndfi, grid.abl, grid.warehouse, grid.interbank]) allLoans += desk?.balance ?? 0;
+  for (const row of heldApart(catalog, state, state.meta.monthIndex - 1)) allLoans += row.balance;
+  allLoans += state.bank.community?.loans ?? 0;
   const programs = config.review.programs;
   return {
     loans,
@@ -192,5 +204,6 @@ export function materialLoansView(catalog: Catalog, calendar: Calendar, markets:
     byGrade: grades,
     byKind: [...kinds].map(([kind, balance]) => ({ kind, balance, share: total > 0 ? balance / total : 0 })).sort((a, b) => b.balance - a.balance || (a.kind < b.kind ? -1 : 1)),
     pending: Object.fromEntries(catalog.loans.flatMap((product, p) => (catalog.materialSizes[p] && (book.pending[p] as number) !== 0 ? [[product.id, (book.pending[p] as number) / CENTS]] : []))),
+    titleSales: state.settings.loanActions.filter((entry) => entry.title !== undefined).map((entry) => ({ ...entry })),
   };
 }

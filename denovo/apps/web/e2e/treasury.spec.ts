@@ -68,7 +68,7 @@ test('prices deposits by a posture in the survey of its markets, sets fees and o
   // The change list has the fee, the special and the new account.
   await page.getByRole('button', { name: /^Changes/ }).click();
   const changes = page.getByRole('dialog', { name: 'Changes in August 2026' });
-  await expect(changes.getByRole('row', { name: /Household checking: fee level/ })).toContainText('high');
+  await expect(changes.getByRole('row', { name: /Household checking: fee level/ })).toContainText('High');
   await expect(changes.getByRole('row', { name: /Now offering Business interest checking/ })).toBeVisible();
   await expect(changes.getByRole('row', { name: /^Deposit pricing Certificate special / }).first()).toBeVisible();
   await page.keyboard.press('Escape');

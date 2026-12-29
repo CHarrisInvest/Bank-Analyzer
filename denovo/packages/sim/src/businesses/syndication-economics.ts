@@ -8,7 +8,9 @@
  * of shared costs. A credit's parts are taken to be repaid in equal monthly steps over
  * `study.life`; `study.loss` of what is serviced stops paying each year and pays no servicing
  * fee. Stress (`study.stress`) halves the credits on offer and the panel's monthly room and
- * raises that loss in the same proportion. `study.capital` is what the pieces kept need of the
+ * raises that loss in the same proportion. The other banks are taken to find every part worth its
+ * face, so that the desk keeps its whole fee. In a game a loan made under the day's rate costs the
+ * desk some or all of it, puts off some of the rest, and one further under is not led. `study.capital` is what the pieces kept need of the
  * bank's capital: it is shown and tested against the capital to spare, never charged to the desk.
  */
 import type { Catalog } from '../bank/catalog';
@@ -33,6 +35,8 @@ export interface Quote {
   readonly staff: number;
   readonly hold: number;
   readonly stress: boolean;
+  /** What the bank keeps of the agent fee where a partner arranges, as the desk's month divides it. Its own desk leaves it out. */
+  readonly share?: number;
 }
 
 /**
@@ -49,7 +53,7 @@ export function study(c: Catalog, r: Resources, x: Quote) {
   const terms = leadTerms(x.ticket, { legal, house, hold: x.hold, skin: q.skin, room, slots: 1 });
   const retained = terms.led ? terms.retained : 0, placed = terms.led ? terms.placed : 0;
   const lossRate = a.loss / factor, servicing = c.config.sales.participations.servicingFee;
-  const fee = round(placed * x.fee);
+  const fee = round(placed * x.fee), agency = fee - round(fee * (1 - (x.share ?? 1)));
   // What the participants and the bank hold of one credit at each age, and the servicing fee of each month of its life.
   const others = (age: number) => mulDivFloor(placed, Math.max(0, life - age), life);
   const kept = (age: number) => mulDivFloor(retained, Math.max(0, life - age), life);
@@ -62,7 +66,7 @@ export function study(c: Catalog, r: Resources, x: Quote) {
     return Number((2n * top + bottom) / (2n * bottom));
   });
   const skim = schedule.reduce((n, v) => n + v, 0);
-  const unit = fee + skim;
+  const unit = agency + skim;
   const fixed = (credits: number) => x.staff * q.staff + q.platform + r.shared + q.administer * credits + q.step * Math.floor(credits / q.span);
   // Credits a year: what the team can lead, what it can administer at once, what the panel takes whole, and what is on offer.
   const bounds = {
@@ -100,7 +104,7 @@ export function study(c: Catalog, r: Resources, x: Quote) {
       servicingFees += n * (schedule[age - 1] as number);
       pieces += n * kept(age);
     }
-    const income = add * fee + servicingFees - fixed(credits);
+    const income = add * agency + servicingFees - fixed(credits);
     if (income < 0) losses -= income;
     cumulative += income;
     trough = Math.min(trough, cumulative);

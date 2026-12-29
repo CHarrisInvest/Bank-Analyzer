@@ -81,7 +81,8 @@ it('keeps one insured principal purchase separate from P&I advances', () => {
   x.ninety = 10000000;
   const h = servicingRow(4);
   collect(c, x, h, 0.06, 0.04, 2, false);
-  expect(h.fees).toBe(3667);
+  // 2026-12-25, Stage 34, unit U5: was 3667, the fee on what pays alone. A borrower who catches up now pays the fee of the month it missed too.
+  expect(h.fees).toBe(3667 + Math.round((h.cured * 0.0044) / 12));
   expect(h.advanced).toBe(60000);
   expect(h.buyout).toBeGreaterThan(0);
   expect(h.buyout).toEqual(h.defaults);

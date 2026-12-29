@@ -1,3 +1,6 @@
+import type { LoanMandates } from './loan-mandates';
+import type { LoanResults } from './loan-results';
+import type { ParticipantPair } from '../markets/loan-transfers';
 import type {Management} from '../businesses/profit';
 import type { EntityBooks } from '../businesses/books';
 import type { BusinessBook, MortgageDesk } from '@denovo/config';
@@ -54,6 +57,7 @@ import { createCustomersState, type CustomersState } from './customers';
 import { createSatisfactionState, type SatisfactionState } from './satisfaction';
 import { createMarketingState, type MarketingState } from './marketing';
 import { createTechnologyState, type TechnologyState } from './technology';
+import type { Shocks } from '../shocks/disasters';
 import { createIncidentsState, type IncidentsState } from './incidents';
 import { addOffice, capitalize as capitalizePremises, createPremisesState, officeOutlay, type PremisesState } from './premises';
 import { cents } from '../core/money';
@@ -125,7 +129,7 @@ export interface FoundingRecord {
   firstBranch: Tenure;
 }
 
-export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'depositsForRate', 'moneyFundsDrawing', 'interchangeCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'heldToMaturityTainted', 'investmentPolicyBreached', 'unrealizedLossesLarge', 'rateRiskLimitBreached', 'rateAssumptionOff', 'hedgeRefused', 'hedgesBeyondHedged', 'runRiskElevated', 'depositRun', 'depositRunEnded', 'banksRunOn', 'emergencyFacilityOpened', 'netInterestNegative', 'notWellCapitalized', 'deNovoLeverageShortfall', 'capitalBelowTarget', 'cblrGrace', 'cblrLeft', 'examScheduled', 'examReport', 'examFindings', 'findingsMet', 'findingsPastDue', 'civilMoneyPenalty', 'propertyPastLimit', 'hedgesUndesignated', 'enforcementAction', 'enforcementLifted', 'problemBankListed', 'problemBankDelisted', 'capitalRestoration', 'growthHeld', 'planDeparture', 'craReport', 'approvalLost', 'insuranceRate', 'thresholdCrossed', 'banksClosed', 'systemicRiskException', 'specialAssessment', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure', 'lendingHeld', 'satisfactionLow', 'satisfactionFlight', 'satisfactionRecovered', 'marketingFairLending', 'technologyLive', 'platformAging', 'operationalIncident', 'feesAtRisk', 'branchesShort', 'organization'] as const;
+export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'depositsForRate', 'moneyFundsDrawing', 'interchangeCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'heldToMaturityTainted', 'investmentPolicyBreached', 'unrealizedLossesLarge', 'rateRiskLimitBreached', 'rateAssumptionOff', 'hedgeRefused', 'hedgesBeyondHedged', 'runRiskElevated', 'depositRun', 'depositRunEnded', 'banksRunOn', 'emergencyFacilityOpened', 'netInterestNegative', 'notWellCapitalized', 'deNovoLeverageShortfall', 'capitalBelowTarget', 'cblrGrace', 'cblrLeft', 'examScheduled', 'examReport', 'examFindings', 'findingsMet', 'findingsPastDue', 'civilMoneyPenalty', 'propertyPastLimit', 'hedgesUndesignated', 'enforcementAction', 'enforcementLifted', 'problemBankListed', 'problemBankDelisted', 'capitalRestoration', 'growthHeld', 'planDeparture', 'craReport', 'approvalLost', 'insuranceRate', 'thresholdCrossed', 'banksClosed', 'systemicRiskException', 'specialAssessment', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure', 'lendingHeld', 'satisfactionLow', 'satisfactionFlight', 'satisfactionRecovered', 'marketingFairLending', 'technologyLive', 'platformAging', 'operationalIncident', 'feesAtRisk', 'branchesShort', 'organization', 'disasterStruck', 'officesStruck', 'supplierFailed'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /** Something the month produced that the player should see. Wording is the UI's, keyed by kind. */
@@ -165,6 +169,9 @@ export interface Alert {
    * For `technologyLive`: what went live, a platform and its tier ("core:standard": a conversion or a refresh done) or an upgrade ("upgrade:dataWarehouse").
    * For `platformAging`: the platform (`PLATFORMS`) grown old, with its age in years in `ratio`.
    * For `operationalIncident`: the kind of incident (`INCIDENT_KINDS`; "keyPerson:consumer" names the kind of loan whose lenders left), with what it cost in `amount` (cents; none for lenders leaving) and, for lenders leaving, how many in `ratio`.
+   * For `disasterStruck`: the hazards that struck the bank's counties (`REGIONAL_HAZARDS`) joined by commas, with what was destroyed there in `amount`, the largest share of a county's buildings in `ratio` and how many counties in `assumed`.
+   * For `officesStruck`: how many of the bank's offices storms shut in `ratio`, the most months any is shut for in `assumed`, and what repairs and clearing up cost in `amount`.
+   * For `supplierFailed`: the company in `policy`, what it cost the bank in `amount` and the months its work stops in `ratio`.
    * For `thresholdCrossed`: the thresholds first crossed (their ids, `craIntermediate` and `craLarge` for the act's sizes) joined by commas, with what they cost once in `amount` (cents) and a year in `assumed` (dollars), at today's prices.
    */
   readonly policy?: string;
@@ -278,6 +285,11 @@ export interface GameState {
   regional: RegionalState | null;
   /** The other banks; null in a game without them (no starting data for them). */
   industry: IndustryState | null;
+  /** Remaining AI limits and county links, never the month's provisional orders. */
+  loanMandates?: LoanMandates;
+  participantPairs?: ParticipantPair[];
+  /** What became of what the player signed for the last month; absent where it signed nothing. */
+  loanResults?: LoanResults;
   /** The county markets; null in a game without the other banks or without market data. */
   markets: MarketState | null;
   /** The bank's own place in the county markets: its offices, and what it holds and faces in each of its counties. Null where it is not in them. */
@@ -333,6 +345,8 @@ export interface GameState {
   technology: TechnologyState;
   /** Operational losses and incidents (13 §9): the month's losses, the year's, the incidents met and what examiners read of staffing. */
   incidents: IncidentsState;
+  /** Storms, floods and fires (04 §5): what struck which county, for as long as it does anything. Absent until something has. */
+  shocks?: Shocks;
   /** Premises (13 §6, §7): the bank's offices one by one, how each is had, and the books of its land, buildings, fit-outs and software. */
   premises: PremisesState;
 }

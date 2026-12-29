@@ -353,8 +353,9 @@ export {
   type ValidationResult,
 } from './game/decisions';
 export { ALERT_KINDS, CHANGE_REASONS, newGameState, type Alert, type AlertKind, type ChangeEffect, type ChangeEntry, type ChangeReason, type GameState, type MonthSummary, type NewGameSetup } from './game/state';
-export { autoAdvance, STOP_CONDITIONS, stopReason, type AdvanceRequest, type AdvanceResult, type MonthOutcome, type StopCondition } from './game/advance';
-export { createEngine, type AdvanceRecap, type Engine, type EngineOptions, type TurnResult } from './game/loop';
+export { autoAdvance, comesToWait, STOP_CONDITIONS, stopReason, type AdvanceRequest, type AdvanceResult, type MonthOutcome, type StopCondition } from './game/advance';
+export { createEngine, type AdvanceRecap, type Engine, type EngineOptions, type MonthAhead, type TurnResult, type WithdrawResult } from './game/loop';
+export type { OrderRef, SignedOrder } from './businesses/withdraw';
 export { delegationDigest, monthAlerts, monthChangeList, monthSummaries } from './game/selectors';
 export * as dmath from './core/dmath';
 export { fingerprint } from './core/hash';
@@ -430,7 +431,7 @@ export { LATE, LATE_SLOTS, lateIn } from './kernels/loan-grid';
 export { createReplayBook, replayMonth, type ReplayBook, type ReplaySetup } from './credit/replay';
 export { addLifetimeLosses, createAllowanceForecast, createAllowanceWork, ordinaryForecast, readForecast, type AllowanceForecast, type AllowanceWork, type LoanLives } from './credit/allowance';
 export { bankConcentration, createConditionsWork, playerConditions, type ConditionsWork } from './game/credit';
-export { creditQualityView, vintagesView, type CreditDriverView, type CreditProductView, type CreditQualityView, type PastDueView, type TierView, type VintageProductView, type VintageView, type VintagesView } from './game/credit-views';
+export { creditQualityView, vintagesView, type CreditCommunityView, type CreditDriverView, type CreditProductView, type CreditQualityView, type PastDueView, type TierView, type VintageProductView, type VintageView, type VintagesView } from './game/credit-views';
 export { allowanceBasis } from './game/credit';
 export { lendingView, type LendingProductView, type LendingView, type LoanReturnView, type LoanTermView } from './game/lending-views';
 export { commissionOn, countyWageIndex, createStaffState, openStaffMonth, staffVolumes, type StaffAdded, depositAccountCount, familiesLentIn, functionPay, januaryRaise, lendingCapacityOf, requiredLenders, requiredStaff, rolePay, staffStateProblem, staffView, type StaffState, type StaffView, type StaffVolumes } from './game/staffing';
@@ -438,9 +439,16 @@ export { attritionByCustomers, createCustomersState, customersStateProblem, cust
 export { awarenessIn, brandBeyond, closeMarketingMonth, costLevel, createMarketingMonth, createMarketingState, marketingStateProblem, marketingView, openingPrices, payMarketing, planMarketing, plannedSpend, type KindValues, type MarketingClose, type MarketingMonth, type MarketingParts, type MarketingState, type MarketingView } from './game/marketing';
 export { createIndustryMarketing, marketingBudget, marketingFactors, peerMarketing, type IndustryMarketing } from './industry/marketing';
 export { costParts, costsBuilt, createIndustryCosts, industryCostsView, mergeCosts, type IndustryCostGroup, type IndustryCosts, type IndustryCostsView, type IndustryEconomy } from './industry/costs';
+export { businessFailures, CONTESTED, createIndustryBusinesses, FAMILIES, FAMILY_AT, homeLendingOf, industryBusinessesView, type BusinessParts, type BusinessState, type IndustryBusinesses, type IndustryBusinessesView, type IndustryBusinessRow, type IndustryContest, type PlacedLine, type RestReason, type SavedMonth } from './industry/businesses';
+export { industryContest } from './game/contest';
 export { buildMediaModel, mediaPrices, type MediaModel } from './markets/media';
 export { attractionEffect, complaintsAt, createSatisfactionState, crossSellEffect, decidedFeeEffects, loanAppeal, loanRetention, loanRetentionEffect, measureSatisfaction, retentionEffect, runEffect, satisfactionStateProblem, satisfactionView, scoreMap, segmentSatisfaction, sensitivityEffect, shockSatisfaction, shockSatisfactionBy, stepOtherBanks, stepSatisfaction, targetFrom, type SatisfactionInputs, type SatisfactionState, type SatisfactionView, type SegmentSatisfaction } from './game/satisfaction';
 export { agingCost, agingHazard, conversionCost, createTechnologyState, openTechnologyMonth, pullThroughByProduct, technologyEffects, technologyStateProblem, technologyView, tierOf, upgradeCost, upgradesMonth, type TechnologyEffects, type TechnologyState, type TechnologyView } from './game/technology';
+export { shocksView, type ShocksView, type StruckView } from './shocks/selectors';
+export { companiesOf, platformProvider, register, reliance, type Relied } from './shocks/companies';
+export { interrupted } from './shocks/interrupted';
+export { lastMonth, ownersShare, type ShockModel, type Shocks, type Struck } from './shocks/disasters';
+export { aidIn, aidOf, damageIn, dipOf, fallBehind, hitsOf, rebuildingIn, type Hit } from './shocks/effects';
 export { averageShortfall, booksShort, clearIncidentHits, controlsFigure, createIncidentsState, errorFactor, expectedBaseLoss, growthFactor, incidentFindingOdds, incidentOdds, incidentsStateProblem, incidentsView, monthlyOdds, recordIncidentsMonth, sizeFactor, staffingFigure, stepIncidents, type Incident, type IncidentDraws, type IncidentOdds, type IncidentsState, type IncidentsView } from './game/incidents';
 export { boardFees, backOfficeQualities, backOfficeQuality, COST_PARTS, createOperationsState, crowding, headOfficeOutlay, headOfficePeople, inHousePeople, officeRent, officeRunning, officeYear, operationsMonth, platformsPerAccount, operationsStaff, operationsStateProblem, operationsView, outsourcedFee, spaceIndex, type CostPart, type OperationsState, type OperationsView } from './game/operations';
 export { defaultLoanTerms } from './game/decisions';
@@ -636,6 +644,7 @@ export {
   type ProgramsState,
   type PurchaseResults,
 } from './game/programs';
+export { LOAN_RESULT_REASONS, loanMarketView, type LoanMarketView, type LoanResult, type LoanResultReason, type TitleView } from './game/loan-results';
 export {
   participationsView,
   programsView,
@@ -748,3 +757,48 @@ export { statements, type Scope, type ReportRequest } from './corporate/reportin
 export { indications, investmentGrade, gradeAt, notch, scorecard, type Inputs as RatingInputs } from './corporate/scorecard';
 export { industrySummary as industryRatings, publishedRatings } from './industry/ratings';
 export type { BusinessCase, BusinessCommand, BusinessTerms } from '@denovo/config';
+export { closeOf, linesForecast, type LineForecast, type LinesForecast, type LineTurn } from './businesses/forecast-lines';
+export { businessImpact, type BusinessImpact, type LineAhead, type LineEffect } from './businesses/impact';
+export type { CatalogLine, CatalogReview, CatalogWay, LaunchReview, LineCatalog } from './businesses/line-catalog';
+export { MEASURES, type Measure, type Reach, type Volume, type WayStudy } from './businesses/line-studies';
+export { proposedTerms, type LaunchProposal, type ProposedTerms } from './businesses/proposed-terms';
+export { type FirstCapital, type IssueRoom, type IssuesCounted } from './businesses/issue-room';
+export { type ServiceLane } from './businesses/service-lane';
+export { type GroupCompany, type GroupMoney, type MoneyAct, type MoneyRoom, type OwnerDebts, type OwnerSigned, type OwnerWay } from './businesses/group-money';
+export { LINE_LIMITS, type LineLicense, type LineLimit, type LineLimitKind, type LineRules } from './businesses/line-rules';
+export { LAUNCH_ORDERS, type LaunchAhead, type LaunchOrder, type OpeningMoney } from './businesses/launch-ahead';
+export type { BoxOffice, TreasuryMonth, TreasuryServiceRow, TreasuryView, TreasuryWait } from './businesses/treasury-view';
+export type { ServiceMonth } from './businesses/service-view';
+export type { CardMonth, CardsView, CardTier, MerchantModel, MerchantMonth, MerchantView } from './businesses/cards-view';
+export type { SwapLoan, SwapMonth, SwapPairRow, SwapsView } from './businesses/swaps-view';
+export type { BuyingRule, LedCredit, RuleOrder, RulePart, SyndicationMonth, SyndicationsView } from './businesses/syndications-view';
+export type { LeaseMonth, LeasesView } from './businesses/leases-view';
+export type { NoteRow, PoolDeal, PoolLot, PoolMonth, PoolStock, PoolsView } from './businesses/pools-view';
+export type { FileAct, FileNotice, FileRow, FilesMonth, FilesPool, FilesView, OpenOrder } from './businesses/files-view';
+export type { BankStage, ClientBank, ClientBankMonth, CorrespondentView } from './businesses/correspondent-view';
+export type { SponsoredProgram, SponsorMonth, SponsorView } from './businesses/sponsor-view';
+export type { FamilyTeam, FamilyView } from './businesses/family-views';
+export type { CompanyLicense, OwnerMoney } from './businesses/company-license';
+export type { ClaimYear, FirstPayment, InsurerMonth, InsurerStorm, InsurerTeam, InsurerView } from './businesses/insurer-view';
+export type { ClosingMonth, ClosingPlace, ClosingTeam, ClosingView } from './businesses/title-view';
+export type { UnderwritingHolding, UnderwritingMonth, UnderwritingOffer, UnderwritingSale, UnderwritingTeam, UnderwritingView } from './businesses/capital-markets-view';
+export type { GuaranteedView, LendingMonth, LendingTeam, LendingDeskView, MortgageChannel, MortgageRoute, MortgageView, RightsGroup, ServicingView } from './businesses/lending-view';
+export type { CommunityDeskView, CommunityHolding, CommunityMonth, CommunityOffer, CommunityTeam } from './businesses/community-desk-view';
+export type { ProcessingClient, ProcessingMonth, ProcessingRequest, ProcessingShortage, ProcessingTeam, ProcessingView } from './businesses/processing-view';
+export type { AgencyInsurer, AgencyProduct, AgencyTeam, AgencyView, PremiumFlows } from './businesses/agency-view';
+export type { ClientMonth, Handing } from './businesses/client-months';
+export type { DeliveryView } from './businesses/delivery-view';
+export type { AssetFlows, TrustClients, TrustTeam, TrustView } from './businesses/trust-view';
+export type { BrokerageView, DealerView, WealthTeam, WealthView } from './businesses/wealth-view';
+export type { OfficeWork } from './businesses/office-work';
+export type { BreakEvenRow, NoBreakEven } from './businesses/break-even';
+export type { ChangePart, HealthChange, HealthRow, HealthView } from './businesses/business-health';
+export type { PerformanceBooks, PerformanceCut, PerformanceFigures, PerformanceGap, PerformanceKind, PerformanceRequest, PerformanceRow, PerformanceSpan, PerformanceView, ServicesPart } from './businesses/performance';
+export type { AgreementKind, AgreementRow, OfferRow, OwnAgreement, PartnershipsView, ProgramProposal, ReliedRow, Renewal } from './businesses/partnerships';
+export type { AddonStep, AddonTrees, StepBond, StepKind, StepState, TreeId } from './businesses/addon-trees';
+export { BUSINESS_ACTS, DESK_CONTROLS, type BusinessAct, type ChangedLine, type ChangedTerm, type CommonTerms, type DeskControl, type DeskTerms, type LineResult, type OpenAct, type OrdersOpen, type TermsChange, type TermsPlan } from './businesses/desk-terms';
+export type { LineHeld, RefusedReview, Refusal } from './businesses/line-history';
+export type { Restart, Stand } from './businesses/restart';
+export type { PayIn } from './businesses/pay-in';
+export type { Hold } from './businesses/holds';
+export type { CountyPool } from './businesses/demand';

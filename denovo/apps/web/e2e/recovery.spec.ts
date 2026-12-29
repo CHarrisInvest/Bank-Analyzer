@@ -43,8 +43,8 @@ test('import keeps the file on Policy and the original August game on Manual at 
   // Newest first: imported file, original after applying, original before applying.
   const games = page.getByRole('button', { name: august });
   await expect(games).toHaveCount(3);
-  await expect(games.first()).toHaveAccessibleName(/This game/);
-  await expect(games.nth(1)).not.toHaveAccessibleName(/This game/);
+  await expect(games.first()).toHaveAccessibleName(/, this game/);
+  await expect(games.nth(1)).not.toHaveAccessibleName(/, this game/);
   await games.nth(1).click();
   await checkRate(page);
 });

@@ -82,21 +82,26 @@ it('conserves cents at attachment boundaries including the last remittance',()=>
  }));
 });
 const at=(code:string)=>leafOf(engine.catalog.chart,code);
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: -494012, 100011943, 11474116, 12572036, 603908, 494012, 218703, -100011943, 13408139, -13408139.
 it('posts actual sale, ACL, retained, next secured and overlapping monthly distributions',()=>{
  const s=openDesk(),a=issue(s,ticket(s)),sale=need(a.placed).result;
- expect(sale).toMatchObject({proceeds:11474116,cost:100011943,gain:-494012,basis:12572036});
+ // 2026-12-26, Stage 34, on the owner’s word: a borrower who catches up now pays all the interest missed, to a pool that was sold as to the bank. Was
+ // -493208, 11455428, 602915, 493208, 11455428.
+ expect(sale).toMatchObject({proceeds:11457019,cost:100011924,gain:-491528,basis:12551551});
  const ledger=s.bank.ledger,record=need(ledger.periods.at(-1));
- expect(record.closing[at('1340')]).toBe(603908);
- expect(record.activity[at('7185')]).toBe(494012);
+ expect(record.closing[at('1340')]).toBe(603004);
+ expect(record.activity[at('7185')]).toBe(491528);
  expect(record.closing[at('2235')]).toBe(0);
  const entries=ledger.journal.filter(x=>x.period===17&&x.lines.some(y=>y.dims?.line==='business.1'));
  const sum=(source:string,code:string)=>entries.filter(x=>x.source===source).flatMap(x=>x.lines).reduce((n,l)=>l.account===at(code)?n+l.amount:n,0);
- expect(sum('trust.sale',engine.catalog.roles.cash)).toBe(11474116);
- expect(sum('loans.provision',engine.catalog.roles.allowance)).toBe(218703);
- expect(sum('trust.execution',engine.catalog.roles.cash)).toBe(-100011943);
+ expect(sum('trust.sale',engine.catalog.roles.cash)).toBe(11457019);
+ // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 218336; repair 1 alone moves
+ // it.
+ expect(sum('loans.provision',engine.catalog.roles.allowance)).toBe(221711);
+ expect(sum('trust.execution',engine.catalog.roles.cash)).toBe(-100011924);
  const b=issue(s,{...ticket(s),control:true,fundInstead:true});
- expect(need(b.placed).result).toMatchObject({gain:0,proceeds:13408139});
- expect(need(s.bank.ledger.periods.at(-1)).closing[at('2235')]).toBe(-13408139);
+ expect(need(b.placed).result).toMatchObject({gain:0,proceeds:13391355});
+ expect(need(s.bank.ledger.periods.at(-1)).closing[at('2235')]).toBe(-13391355);
  play(s,3);
  const live=need(need(need(need(s.entityBooks).trusts)[0]).history.at(-1));
  expect(live.receipts.length).toBe(2);
@@ -319,12 +324,18 @@ it('reconstructs annual contribution from gross retained cash, checks adjacent c
  expect(refused.attainable).toBe(0);
  expect(refused.binding).toContain('Rated cash shortfall');
  expect(refused.attempt.proceeds).toBe(0);
- expect(x.points.filter(p=>Math.abs(p.amount-3e10)<2).map(p=>p.net)).toEqual([-806111513,-806111514,-826511514]);
+ // 2026-12-26, Stage 34, on the owner’s word: a borrower who catches up now pays all the interest missed, to a pool that was sold as to the bank. Was
+ // -806111513, -806111514, -826511514.
+ expect(x.points.filter(p=>Math.abs(p.amount-3e10)<2).map(p=>p.net)).toEqual([-788877664,-788877664,-809277665]);
  // Outside the frozen study, an invented higher coupon exercises both reversals.
- const high=economics(q,'mortgage',.0935,1,r);
- expect(high.crossings.map(a=>[a.lo.amount,a.hi.amount,a.lo.net,a.hi.net])).toEqual([
-  [28469059870,28469059871,-1,0],[30000000000,30000000001,11278534,-9121467],[31238141308,31238141309,-1,0]]);
- for(const a of high.crossings){
+ // 2026-12-26, Stage 34, on the owner’s word: a borrower who catches up now pays all the interest missed, so at 9.35% the sale crosses once and reverses
+ // nowhere; 9.30%, a case set beside it, shows both reversals. Was the crossings [28469059870,28469059871,-1,0],
+ // [30000000000,30000000001,11278534,-9121467], [31238141308,31238141309,-1,0].
+ const high=economics(q,'mortgage',.0935,1,r),both=economics(q,'mortgage',.093,1,r);
+ expect(high.crossings.map(a=>[a.lo.amount,a.hi.amount,a.lo.net,a.hi.net])).toEqual([[25946741359,25946741360,-3,2]]);
+ expect(both.crossings.map(a=>[a.lo.amount,a.hi.amount,a.lo.net,a.hi.net])).toEqual([
+  [28562321609,28562321610,-1,1],[30000000000,30000000001,10556880,-9843121],[31340473789,31340473790,-3,0]]);
+ for(const a of [...high.crossings,...both.crossings]){
   expect(a.attainable).toBe(false);
   for(const p of [a.lo,a.hi]){
    const desks=Math.ceil(p.amount/3e10);
@@ -344,10 +355,13 @@ it('reconstructs annual contribution from gross retained cash, checks adjacent c
 });
 
 import {equipmentFunding} from '../bin/securitization';
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 100638972, 130936931, 69702438.
 it('reserves competing cash at 11a and cannot use hoped-for proceeds to pay execution',()=>{
  const blocked=equipmentFunding(false);
  expect(blocked.close.reason).toBe('Pre-funding or capital');
- expect(blocked.close.funding).toEqual({cash:130936931,reserved:100638972,required:100000397,gap:69702438});
+ // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 130762021, 100512354, 69750730;
+ // with repair 1 alone 130772175, 100513591, 69741813.
+ expect(blocked.close.funding).toEqual({cash:130820901,reserved:100512492,required:100000397,gap:69691988});
  expect(blocked.outstanding).toEqual([]);
  expect(blocked.close.placed).toBeUndefined();
 });
@@ -390,6 +404,7 @@ it('reconciles a declined live rated bid and rejects invented proceeds on reload
  expect(copy.bank.trustPositions).toEqual([]);
 });
 
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 101427001, 96723, 100596510, 1194622, 21131, 99771961, 1182469.
 it('retains the host through interruption, verified handoff and delayed advance recovery',()=>{
  const s=retained();
  play(s,5);
@@ -402,22 +417,22 @@ it('retains the host through interruption, verified handoff and delayed advance 
  const posted=(m:number,source:string,code:string)=>s.bank.ledger.journal.filter(x=>x.period===m&&x.source===source)
   .flatMap(x=>x.lines).reduce((n,l)=>n+(l.account===at(code)?l.amount:0),0);
  const cash=engine.catalog.roles.cash;
- expect(close()).toMatchObject({month:39,stock:0,queue:0,seats:2,cost:2300000,trust:{stock:101427001,late:96723,advances:1137}});
+ expect(close()).toMatchObject({month:39,stock:0,queue:0,seats:2,cost:2300000,trust:{stock:101421202,late:96718,advances:1137}});
  expect(host().seats).toBe(2);
- expect(receipt().flow.pool.stock).toBe(100596510);
- expect(receipt().rights).toMatchObject({right:1194622,advances:1127,transferred:false});
+ expect(receipt().flow.pool.stock).toBe(100590759);
+ expect(receipt().rights).toMatchObject({right:1194554,advances:1127,transferred:false});
  expect(posted(39,'servicing.2',cash)).toBe(-2300000);
- expect(posted(39,'trust.service',cash)).toBe(21131);
+ expect(posted(39,'trust.service',cash)).toBe(21129);
  expect(discharges()).toEqual([]);
  expect(engine.submitDecisions(s,{servicing:{month:40,id:2,transfer:true}}).ok).toBe(false);
  sign(s,{business:{month:40,id:3,action:'runoff'}});play(s);
  const successor={name:'buyer',acceptsArrears:true,verified:true} as const;
  expect(engine.submitDecisions(s,{securitization:{month:41,id:3,successor:{...successor,acceptsArrears:false}}}).ok).toBe(false);
  sign(s,{securitization:{month:41,id:3,successor}});play(s);
- expect(close()).toMatchObject({exitCost:12471,cost:2312471,trust:{transferring:99771961}});
+ expect(close()).toMatchObject({exitCost:12471,cost:2312471,trust:{transferring:99766258}});
  expect(receipt().rights).toMatchObject({transferred:true,right:0,escrow:0,paid:533,writeoff:28,advances:557});
  expect(posted(41,'trust.service',cash)).toBe(0);
- expect(posted(41,'trust.servicingRight','7160')).toBe(1182469);
+ expect(posted(41,'trust.servicingRight','7160')).toBe(1182401);
  expect(posted(41,'trust.advance',cash)).toBe(533);
  expect(posted(41,'servicing.2',cash)).toBe(-2312471);
  expect(discharges()).toEqual([]);

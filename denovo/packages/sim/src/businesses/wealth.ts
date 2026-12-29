@@ -1,3 +1,5 @@
+import { asOf } from './agreement';
+import { interrupted } from '../shocks/interrupted';
 import {dealerStanding,dealerRoom} from './dealer';
 import {brokerProgram} from '@denovo/config';
 import { brokerMonth, commissioning, type BrokerInputs, type BrokerLot } from './brokerage';
@@ -49,7 +51,7 @@ export function providerWithdraws(t: WealthContract, paid: number, month: number
 }
 
 export function providerDue(s: GameState, b: BusinessCase) {
-  const t = b.terms.wealth;
+  const t = b.terms.wealth && asOf(b.terms.wealth, b);
   if (!t?.network?.review) return false;
   const d = s.entityBooks?.services?.desks.find((x) => x.id === b.id);
   const h = d?.history.at(-1);
@@ -63,7 +65,7 @@ export function providerDue(s: GameState, b: BusinessCase) {
 }
 
 export function wealthBars(c: Catalog, s: GameState, b: BusinessCase) {
-  const t = b.terms.wealth;
+  const t = b.terms.wealth && asOf(b.terms.wealth, b);
   if (!t) return [];
   const bars: string[] = [];
   if (t.expires <= s.meta.monthIndex) bars.push('Wealth agreement expired');
@@ -86,7 +88,7 @@ function supervision(c: BankConfig, t: WealthContract, prices: number) {
   );
 }
 export function lockWealth(c: Catalog, s: GameState, d: Desk, a: Plan, t: WealthContract, available: number) {
-  const incident = !!s.incidents.tail,
+  const incident = interrupted(s, d.id),
     departure = d.departed === a.month;
   const program=brokerProgram(t);
   const overhead = a.fixed

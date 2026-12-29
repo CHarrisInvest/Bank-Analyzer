@@ -35,12 +35,21 @@
   opacity: 0.5;
 }
 
+/* The box shows whether or not it is ticked: what can be chosen is seen before it is. */
 .check {
   display: grid;
   place-items: center;
-  width: 14px;
-  height: 14px;
-  color: var(--brass);
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+}
+
+.item[data-state='checked'] .check {
+  border-color: var(--brass);
+  background: var(--brass);
+  color: var(--on-brass);
 }
 
 .label {
@@ -59,5 +68,27 @@
 @keyframes appear {
   from {
     opacity: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .menu {
+    border: 1px solid CanvasText;
+  }
+
+  .item[data-highlighted] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .separator {
+    background: CanvasText;
+  }
+
+  .item[data-state='checked'] .check {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
   }
 }

@@ -1,5 +1,13 @@
+import { loanMarket, type LoanMarketConfig } from './loan-market';
 import {syndications} from './syndications';
 import {swaps} from './swaps';
+import {capitalMarkets} from './capital-markets';
+import {investmentBank} from './investment-bank';
+import {insurerConfig} from './insurer';
+import {communityConfig} from './community';
+import {taxCreditsConfig,type TaxCreditsConfig} from './tax-credits';
+import {titleCompanyConfig} from './title-company';
+import {dataServices} from './data-services';
 import {securitization} from './securitization';
 import {merchant} from './merchant';
 import {baas} from './baas';
@@ -52,6 +60,7 @@ import { gameConfig, type GameConfig } from './game';
 import { hedgesConfig, type HedgesConfig } from './hedges';
 import { industryConfig, type IndustryConfig } from './industry';
 import { industryCostsConfig, type IndustryCostsConfig } from './industry-costs';
+import { industryBusinessesConfig, type IndustryBusinessesConfig } from './industry-businesses';
 import { investmentConfig, type InvestmentConfig } from './investment';
 import { rateRiskConfig, type RateRiskConfig } from './rate-risk';
 import { macroModelConfig, type MacroModelConfig } from './macro';
@@ -78,6 +87,7 @@ import { satisfactionConfig, type SatisfactionConfig } from './satisfaction';
 import { marketingConfig, type MarketingConfig } from './marketing';
 import { technologyConfig, type TechnologyConfig } from './technology';
 import { incidentsConfig, type IncidentsConfig } from './incidents';
+import { shocksConfig, type ShocksConfig } from './shocks';
 import { standinConfig, type StandinConfig } from './standin';
 import { wholesaleDepositsConfig, type WholesaleDepositsConfig } from './wholesale-deposits';
 import { statesConfig, workoutsConfig, type StatesConfig, type WorkoutsConfig } from './workouts';
@@ -137,6 +147,20 @@ export interface BankConfig {
   readonly warehouse:typeof warehouse;
   readonly correspondent:typeof correspondent;
   readonly swaps:typeof swaps;
+  /** Catalog 32–33: desks that underwrite clients' securities. */
+  readonly capitalMarkets:typeof capitalMarkets;
+  /** Catalog 32's own figures: all securities, placements and advice. */
+  readonly investmentBank:typeof investmentBank;
+  /** Catalog 31: an insurer of a financial holding company, its license, statutory capital and team. */
+  readonly insurer:typeof insurerConfig;
+  /** Catalog 37: loans to community development funds, deposits at community development banks, and the public welfare limit. */
+  readonly community:typeof communityConfig;
+  /** Federal rules of the credits such funds bring (17 §2). */
+  readonly taxCredits:TaxCreditsConfig;
+  /** Catalog 38: a company that closes the bank's own home loans, and what it charges, pays and gets wrong. */
+  readonly titleCompany:typeof titleCompanyConfig;
+  /** Catalog 40: a subsidiary that keeps other banks' books. */
+  readonly dataServices:typeof dataServices;
   readonly syndications:typeof syndications;
   readonly securitization:typeof securitization;
   readonly equipment:typeof equipmentConfig;
@@ -194,10 +218,14 @@ export interface BankConfig {
   readonly outlook: OutlookConfig;
   /** The regional economy and disaster odds; used when the engine is given regional data. */
   readonly regional: RegionalModelConfig;
+  /** Storms, floods and fires that strike counties: what each does to jobs, deposits, lending and loans there. */
+  readonly shocks: ShocksConfig;
   /** How AI banks' books are carried; used when the engine is given the banks' starting data. */
   readonly industry: IndustryConfig;
+  readonly loanMarket: LoanMarketConfig;
   /** How the other banks' costs are built in a game: what each part moves with, and the spending posture that follows each bank's efficiency. */
   readonly industryCosts: IndustryCostsConfig;
+  readonly industryBusinesses: IndustryBusinessesConfig;
   /** How the county markets are laid out; used when the engine is given the market data. */
   readonly markets: MarketStructureConfig;
   /** How deposits move among a county's holders each month. */
@@ -249,6 +277,13 @@ export const bankConfig: BankConfig = {
   warehouse,
   correspondent,
   swaps,
+  capitalMarkets,
+  investmentBank,
+  insurer:insurerConfig,
+  community:communityConfig,
+  taxCredits:taxCreditsConfig,
+  titleCompany:titleCompanyConfig,
+  dataServices,
   syndications,
   securitization,
   equipment:equipmentConfig,
@@ -289,8 +324,11 @@ export const bankConfig: BankConfig = {
   macro: macroModelConfig,
   outlook: outlookConfig,
   regional: regionalModelConfig,
+  shocks: shocksConfig,
   industry: industryConfig,
+  loanMarket,
   industryCosts: industryCostsConfig,
+  industryBusinesses: industryBusinessesConfig,
   markets: marketStructureConfig,
   marketDynamics: marketDynamicsConfig,
   offices: officesConfig,

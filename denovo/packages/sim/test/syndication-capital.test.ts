@@ -32,7 +32,7 @@ import { purchaseRuleInForce } from '../src/businesses/syndications';
 import { markets, setup as national } from '../bin/treasury';
 import { setup } from '../bin/servicing';
 import { fixtureAssets } from './macro-fixture';
-import { industryFixture } from './industry-fixture';
+import { lockTermPipeline, participantIndustry } from './syndication-funding';
 import { benchOf, engine, mandate, need } from './syndication-fixture';
 
 type Run = typeof engine;
@@ -382,7 +382,7 @@ describe('a forecast whose own projected capital falls below nothing (C10)', () 
 });
 
 describe('an economy made to follow a path, from a report below nothing (I1, C10, C11)', () => {
-  const assets = { ...fixtureAssets(), industry: industryFixture(), markets };
+  const assets = { ...fixtureAssets(), industry: participantIndustry(), markets };
   const partner: BusinessTerms = { line: 'syndications', syndication: mandate, route: { mode: 'partner', counterparty: 'agentPartner', bankShare: 0.6, setupCents: 500_000 } };
   /** A bank in three invented counties with an invented economy, under a rule book: a partner desk that leads one business term loan of four legal limits. */
   function economyOf(config: BankConfig) {
@@ -399,6 +399,7 @@ describe('an economy made to follow a path, from a report below nothing (I1, C10
     submit(live, s, { entityOrders: [{ id: 1, action: 'commit', month: month(s), amount: 500_000 }] });
     go(live, s);
     submit(live, s, { modes: { staffing: 'manual' } });
+    lockTermPipeline(live.catalog, s, TERM);
     s.bank.loans.material.forming[TERM] = 4 * legalOf(s);
     s.bank.loans.material.pending[TERM] = 4 * legalOf(s);
     go(live, s);

@@ -1,16 +1,20 @@
-import type { briefing, review } from './corporate';
+import type { boardOf, briefing, review } from './corporate';
+import type { Waiting } from '../home-words';
 /**
  * The engine as the UI sees it (01_architecture.md §5). The game state lives on the other side
  * of this interface, in a worker; the UI sends decisions and asks for read models. Money crosses
  * in dollars except for the unmodified corporate selectors and commands,
  * which use ledger cents (application estimates explicitly in dollars).
  */
-import type { BusinessModel, Charter, EconomicVolatility, ManagementStyle, Platform, PlatformTier, Tenure } from '@denovo/config';
+import type { BusinessModel, BusinessTerms, Charter, EconomicVolatility, ManagementStyle, Platform, PlatformTier, Tenure } from '@denovo/config';
 import type { MacroInitialState, SaveIdentity } from '@denovo/data-schema';
 import type {
   AdvanceRequest,
   Engine,
+  OrderRef,
   playerFigures,
+  TermsChange,
+  WithdrawResult,
   Alert,
   ApplicationsView,
   BusinessPlanView,
@@ -67,6 +71,10 @@ import type {
   ForecastView,
   ForecastOutcome,
   HomeView,
+  BusinessImpact,
+  CountyPool,
+  LaunchAhead,
+  LineAhead,
   ImpactView,
   MarketRow,
   MonthRef,
@@ -128,9 +136,13 @@ export interface OpeningSetup {
   readonly lenders: readonly { readonly family: string; readonly people: number }[];
 }
 
+/** An alert, and the line of the business it is news of, where the engine kept which one: a family's news is told under the name its page has. */
+export type NamedAlert = Alert & { readonly line?: string };
+export type Shell = Omit<ShellView, 'alerts'> & { readonly alerts: readonly NamedAlert[] };
+
 /** What every screen needs after anything changes. */
 export interface Snapshot {
-  readonly shell: ShellView;
+  readonly shell: Shell;
   /** Counts up with every change to the game, so screens know to ask again. */
   readonly revision: number;
 }
@@ -167,9 +179,11 @@ export interface RecapView {
   /** The month end before the run; null when the run began at opening. */
   readonly start: RecapPoint | null;
   readonly end: RecapPoint;
-  /** Every alert of the run, oldest first, each with the month it was raised in. */
-  readonly alerts: readonly (Alert & { readonly when: MonthRef })[];
+  /** Every alert of the run, oldest first, each with the month it was raised in and what Home says of it. */
+  readonly alerts: readonly (NamedAlert & { readonly when: MonthRef; readonly says: string })[];
   readonly automatedChanges: number;
+  /** What came to need the player's answer in the last month of the run, where that stop was chosen. */
+  readonly answers: readonly Waiting[];
 }
 
 /** One county's deposits and loans by who holds them, for the Markets screens. Dollars and shares. */
@@ -263,6 +277,37 @@ export interface NetworkScreen {
   readonly homeCounty: number;
 }
 
+/** How far ahead a change is projected: a year, and the five a new office or a new business takes to find its feet. */
+export type ImpactYears = 1 | 5;
+/** What a change not yet applied would do, or why the game would not take it. */
+export interface ImpactAnswer {
+  /** Why it would be refused; empty where it would be taken. */
+  readonly issues: ValidationResult['issues'];
+  /** Null where it would be refused, or the bank is closed. */
+  readonly impact: ImpactView | null;
+  /** The same by line of business, and what is taken for granted of those not open yet; null with the impact. */
+  readonly businesses: BusinessImpact | null;
+}
+
+/** A launch as the player has drawn it up: its terms, and what its owner would put into its company, cents. Only the terms are signed. */
+export interface LaunchDraft {
+  readonly terms: BusinessTerms;
+  readonly capital: number;
+}
+/** What a launch would come to, carried to its opening and past it by orders the player has yet to sign. */
+export interface LaunchAnswer extends ImpactAnswer {
+  /** Null where it would be refused, or the bank is closed. */
+  readonly launch: (LaunchAhead & {
+    /** What must go well before it is approved. */
+    readonly approval: LineAhead | null;
+    /** Whether it is a purchase: no way there is ends in one being completed. */
+    readonly purchase: boolean;
+    /** Months the projection covers, and the month of the game it begins with. */
+    readonly months: number;
+    readonly from: number;
+  }) | null;
+}
+
 /** What doing these things with the bank's offices this month would bring: the first twelve months, with against without. */
 export interface OfficeActionPlan {
   readonly issues: ValidationResult['issues'];
@@ -335,12 +380,72 @@ export interface EngineApi {
   organization():ReturnType<Engine['organization']>;
   instruments():ReturnType<Engine['instruments']>;
   distributions():ReturnType<Engine['distributions']>;
-  governance():ReturnType<Engine['governance']>;
+  governance():ReturnType<typeof boardOf>;
   ratings():ReturnType<Engine['ratings']>;
   noteDraft(patch:DecisionPatch,revision:number):Uint8Array|null;
   notes():NonNullable<ReturnType<Engine['bankNote']>>[];
   statements(request:Parameters<Engine['statements']>[1]):ReturnType<Engine['statements']>;
   briefing():ReturnType<typeof briefing>;
+  /** Businesses: the catalog of lines and every business of the bank and its group. Money in cents. Slow, and copied whole to the screen: a screen asks once. */
+  businesses(): ReturnType<Engine['businesses']>;
+  /** The catalog of lines: whether the bank could sign for each now and why not, and each way into it with its cost, its reviews and its months. Money in cents. */
+  businessCatalog(): ReturnType<Engine['businessCatalog']>;
+  /** The trees of add-ons: every step, what it stands on, whether the bank has it or could take it up now, what stops it, its cost and its months. Money in cents. */
+  addonTrees(): ReturnType<Engine['addonTrees']>;
+  /** Every agreement with an outside company, the offers that wait for an answer, and the companies the bank relies on. Money in cents. */
+  partnerships(): ReturnType<Engine['partnerships']>;
+  /** What each way into one line must reach to cover its costs, on the terms the game proposes; with `terms`, the way they name alone, on them, and a company of it formed on `capital`. Money in cents. */
+  businessStudies(line: string, terms?: BusinessTerms, capital?: number): ReturnType<Engine['businessStudies']>;
+  /** The terms a launch opens with, drawn up for the month about to be played, and the capital its company would be formed on; null where the line has no such way. */
+  launchProposal(line: string, mode: BusinessTerms['route']['mode']): ReturnType<Engine['launchProposal']>;
+  /** What a launch on these terms would meet if it were signed now: what stops it, the board's answer, the reviews and their dates. */
+  launchReview(terms: BusinessTerms): ReturnType<Engine['launchReview']>;
+  /** The banks and providers a launch would seek customers against, as they stand: the forecast worker has none and is handed them. */
+  launchRivals(terms: BusinessTerms): ReturnType<Engine['launchRivals']>;
+  /** The money an approved business waits for before it opens; null where it waits for none. */
+  openingMoney(id: number): ReturnType<Engine['openingMoney']>;
+  /** Which orders are open to a business now, and why each of the rest is not; null where the bank has no such business. */
+  ordersOpen(id: number): ReturnType<Engine['ordersOpen']>;
+  /** The terms every business works on, as set and as in force, who decides, and why any of them cannot be changed now. */
+  deskTerms(): ReturnType<Engine['deskTerms']>;
+  /** One change of terms for several businesses as one patch, with what each would have, and what it cannot take and why. Nothing is signed. */
+  changeTerms(ids: readonly number[], change: TermsChange): ReturnType<Engine['changeTerms']>;
+  /** What a company short of money lacks, and what paying it in does, found by playing it forward; null for one that is not short. */
+  payIn(id: number): ReturnType<Engine['payIn']>;
+  /** The companies whose bills wait for their owner, each with what can be done about them, as its page and its order to pay in tell it. Found by playing each forward: slow while there is one, and kept until anything changes. */
+  owing(): ReturnType<Engine['owing']>;
+  /** The terms of one business once a patch is signed, as set and as the coming month would run on them; null where the game would not take it. */
+  termsAfter(id: number, patch: DecisionPatch): ReturnType<Engine['termsAfter']>;
+  /** What a family of businesses shows of its own; null where its line has nothing of the kind, or it is not set up. Money in cents. */
+  familyView(id: number): ReturnType<Engine['familyView']>;
+  /** The safe boxes of each branch that rents some out or may. Money in cents. */
+  boxOffices(): ReturnType<Engine['boxOffices']>;
+  /** What the people of a launch cost and can do, for a line that tells it. Money in cents. */
+  familyTeam(terms: BusinessTerms): ReturnType<Engine['familyTeam']>;
+  /** What the coming month would make of a patch for one business, played on a copy with nothing drawn; or why the game would not take it. */
+  monthAhead(id: number, patch: DecisionPatch): ReturnType<Engine['monthAhead']>;
+  /** What each line of business the bank has, or has had, earned after tax in every month of the last year. Cents. */
+  lineResults(): ReturnType<Engine['lineResults']>;
+  /** What each line, company, product or segment earned over a span of closed months, common costs shared out. Money in cents. */
+  profitability(request?: Parameters<Engine['profitability']>[1]): ReturnType<Engine['profitability']>;
+  /** What each part of the company earned over a span of closed months, in one cut of the books, with what each part is; or why there is nothing to show. Money in cents. */
+  performance(request: Parameters<Engine['performance']>[1]): ReturnType<Engine['performance']>;
+  /** Each line of the company against the months before it, and what it would have earned with overhead shared either way. */
+  businessHealth(span: Parameters<Engine['businessHealth']>[1]): ReturnType<Engine['businessHealth']>;
+  /** How far each business at work is from covering its costs. */
+  breakEvens(): ReturnType<Engine['breakEvens']>;
+  /** One company's own statements, by its number in the group (3 and on; 1 is the bank, 2 its parent), from the month it was formed. Money in cents. */
+  entityStatements(id: number, span?: Parameters<Engine['entityStatements']>[2], to?: number): ReturnType<Engine['entityStatements']>;
+  /** What has struck the bank from outside: a storm, a supplier down, the head office shut. */
+  shocks(): ReturnType<Engine['shocks']>;
+  lineRules(): ReturnType<Engine['lineRules']>;
+  groupMoney(): ReturnType<Engine['groupMoney']>;
+  /** The businesses of the other banks; null in a game without them. */
+  industryBusinesses(): ReturnType<Engine['industryBusinesses']>;
+  /** The market in whole loans among the banks; null in a game without it. */
+  loanMarket(): ReturnType<Engine['loanMarket']>;
+  /** What cover against storms would cost the bank's insurer, by its business's number and the layer asked about. */
+  insurerCover(id: number, layer: Parameters<Engine['insurerCover']>[2]): ReturnType<Engine['insurerCover']>;
 
   newGame(request: NewGameRequest): Snapshot;
   /** The three-year projection of a bank founded with these choices, and the plan the regulator would approve from it; no game is started. */
@@ -360,6 +465,10 @@ export interface EngineApi {
   saveGame(savedAt: string): SavedGame;
   closeGame(): void;
   submitDecisions(patch: DecisionPatch): { readonly result: ValidationResult; readonly snapshot: Snapshot };
+  /** The orders for the businesses signed for the month about to be played, and why any of them cannot be withdrawn. */
+  signedOrders(): ReturnType<Engine['signedOrders']>;
+  /** Takes back one of them, as if it had never been signed, or says why not. */
+  withdraw(order: OrderRef): { readonly result: WithdrawResult; readonly snapshot: Snapshot };
   trading():ReturnType<Engine['trading']>;
   prices(size:number):ReturnType<Engine['prices']>;
   common(size?:number): ReturnType<Engine['common']>;
@@ -488,11 +597,13 @@ export interface ForecastApi {
   forecast(request: ForecastRequest): ForecastView;
   /** The spread of outcomes over many random economies. */
   fan(months: number): FanView;
-  /** The change the patch would make to the next twelve months; null if the patch is not valid or the bank is closed. */
   previewDisclosure(command:Parameters<Engine['previewDisclosure']>[1],request?:Parameters<Engine['previewDisclosure']>[2]):ReturnType<Engine['previewDisclosure']>;
   capitalPlanning(months?:number):ReturnType<Engine['capitalPlanning']>;
   previewCommon(command:Parameters<Engine['previewCommon']>[1],request?:Parameters<Engine['previewCommon']>[2]):ReturnType<Engine['previewCommon']>;
-  previewImpact(patch: DecisionPatch): ImpactView | null;
+  /** The change the patch would make to the next year, or to the next five on demand, for the bank as a whole and for each line of business. */
+  previewImpact(patch: DecisionPatch, years?: ImpactYears): ImpactAnswer;
+  /** The same of a launch, with the orders that open it signed on the forecast's copy as each falls due. `rivals`: `launchRivals` of the game's own worker. */
+  previewLaunch(launch: LaunchDraft, years: ImpactYears, rivals: readonly CountyPool[]): LaunchAnswer;
   /** Interest-rate risk with net interest income as the forecast has the bank grow, on the consensus and on each scenario's economy: a forecast for each, so it is asked for and not shown unasked. */
   rateRiskAhead(): RateRiskView;
 }

@@ -7,6 +7,13 @@ import {corporateSave} from './corporate-fixture';
 import { expect, test, type Page } from '@playwright/test';
 import { marketClosureSave, closedBankSave, removalSave, next, openSave, playMonth, prepare, rail, settle, type Setup } from './support';
 import { existingBank } from './opening';
+import { openBusinesses } from './business-saves';
+import { openOn } from './loan-saves';
+import { still } from './looks';
+import { marketAssets, type BusinessGame } from '../test/business-games';
+import { closingGame } from '../test/closing-game';
+import { buildMarketFixtureData } from '../test/fixture-data';
+import { stormAssets, stormFiles, stormGame, takenOver } from '../test/storm-games';
 
 const THEMES = ['vault', 'ledger'] as const;
 const DENSITIES = ['compact', 'touch'] as const;
@@ -22,7 +29,139 @@ async function visit(page: Page, section: string, tab?: string) {
   await expect(page.getByRole('heading', { name: section, exact: true })).toBeVisible();
 }
 
+/** The screens outside Businesses that tell of the businesses, each in the game that shows most of it: the page, what is brought into view, the image. */
+const AT_WORK: readonly (readonly [BusinessGame, readonly (readonly [string, string | RegExp | null, string])[]])[] = [
+  ['suspended', [['home', null, 'home-with-businesses'], ['plan/forecast', 'The lines of business on this path', 'plan-forecast-lines']]],
+  ['group', [['delegation', 'Each business, under staffing', 'delegation-businesses'], ['corporate/structure', null, 'corporate-group'], ['corporate/structure', 'Money for the businesses', 'corporate-group-money'], ['bank/capital', 'Risk-weighted assets', 'bank-capital-businesses']]],
+  ['ownerOwes', [['corporate/structure', 'What the holding company owes past its date', 'corporate-group-owes']]],
+  ['clientBanks', [['risk/limits', 'The businesses', 'risk-limits-businesses'], ['risk/concentrations', 'What the businesses have at risk', 'risk-concentrations-businesses']]],
+  ['answering', [['risk/applications', 'Reviews of the businesses', 'risk-applications-businesses']]],
+  ['lenders', [['lending/products', null, 'lending-products-businesses']]],
+  ['served', [['industry/businesses', null, 'industry-businesses'], ['network/boxes', null, 'network-boxes'], ['customers/segments', 'What they hold', 'customers-segments-businesses']]],
+];
+/** Where a family's own part of a business's page begins. */
+const OWN = /^(Its order for|Terms it works on|Who decides on it)/;
+/** The tabs of Businesses, businesses in each state, and one of every family. */
+const BUSINESSES: typeof AT_WORK = [
+  ['partnered', [
+    ['businesses/catalog', null, 'businesses-catalog'], ['businesses/catalog?line=trust', null, 'businesses-catalog-line'], ['businesses/active', null, 'businesses-active'], ['businesses/add-ons', null, 'businesses-add-ons'],
+    ['businesses/partnerships', null, 'businesses-partnerships'], ['businesses/performance', null, 'businesses-performance'], ['businesses/health', null, 'businesses-health'], ['businesses/health', 'How far each business is from covering its costs', 'businesses-health-distance'],
+    ['businesses/line/2', OWN, 'business-merchant'], ['businesses/line/4', OWN, 'business-syndications'], ['businesses/line/6', 'Its programs', 'business-sponsor'],
+  ]],
+  ['suspended', [['businesses/line/2', 'Where it stands', 'business-stopped'], ['businesses/line/2', OWN, 'business-settlement'], ['businesses/line/3', 'Where it stands', 'business-to-be-paid']]],
+  ['refused', [['businesses/line/2', 'Where it stands', 'business-refused']]],
+  ['expired', [['businesses/line/1', 'Where it stands', 'business-approval-ran-out']]],
+  ['mandates', [['businesses/line/1', OWN, 'business-dealer']]],
+  ['issuing', [['businesses/line/2', 'Its agreement', 'business-own-cards']]],
+  ['fiduciary', [['businesses/line/1', OWN, 'business-trust'], ['businesses/line/2', OWN, 'business-wealth']]],
+  ['lenders', [['businesses/line/1', OWN, 'business-mortgage'], ['businesses/line/2', OWN, 'business-servicing']]],
+  ['collateral', [['businesses/line/2', 'Its borrowers', 'business-asset-based']]],
+  ['development', [['businesses/line/1', OWN, 'business-community']]],
+  ['lessor', [['businesses/line/1', OWN, 'business-leasing'], ['businesses/line/2', OWN, 'business-securitization']]],
+  ['swapping', [['businesses/line/1', OWN, 'business-swaps']]],
+  ['clientBanks', [['businesses/line/1', 'Its client banks', 'business-client-banks']]],
+  ['processing', [['businesses/line/1', OWN, 'business-processing']]],
+  ['payments', [['businesses/line/1', 'Services and prices', 'business-treasury']]],
+  ['insured', [['businesses/line/1', OWN, 'business-insurer'], ['businesses/line/2', OWN, 'business-title'], ['businesses/line/3', OWN, 'business-agency']]],
+];
+/** Those with the densest tables, again in compact and touch. */
+const DENSE: readonly (readonly [BusinessGame, string, string])[] = [['suspended', 'home', 'home-with-businesses'], ['group', 'corporate/structure', 'corporate-group'], ['served', 'industry/businesses', 'industry-businesses'], ['partnered', 'businesses/catalog', 'businesses-catalog'], ['partnered', 'businesses/active', 'businesses-active'], ['partnered', 'businesses/performance', 'businesses-performance'], ['partnered', 'businesses/health', 'businesses-health']];
+async function showAtWork(page: Page, path: string, title: string | RegExp | null) {
+  await page.evaluate((to) => { location.hash = to; }, `#/play/${path}`);
+  await still(page);
+  await page.getByRole('main').evaluate((main) => { main.querySelector(':scope > div:last-child')?.scrollTo(0, 0); });
+  // The panel wanted at the top, whole or as much as the window holds.
+  if (title) await page.getByRole('main').getByRole('heading', typeof title === 'string' ? { name: title, exact: true } : { name: title }).first().evaluate((el) => (el.closest('section') ?? el).scrollIntoView({ block: 'start', behavior: 'instant' }));
+}
+
 for (const theme of THEMES) {
+  for (const [game, views] of [...AT_WORK, ...BUSINESSES])
+    test(`businesses at work, ${game}, ${views[0]?.[2] ?? ''}, ${theme}`, async ({ page }) => {
+      test.setTimeout(120_000);
+      const setup = { theme, density: 'comfortable' } as const;
+      await openBusinesses(page, game, setup);
+      for (const [path, title, name] of views) {
+        await showAtWork(page, path, title);
+        await shot(page, name, setup);
+      }
+    });
+  for (const density of DENSITIES)
+    test(`businesses at work, dense, ${theme}, ${density}`, async ({ page }) => {
+      test.setTimeout(120_000);
+      const setup = { theme, density } as const;
+      for (const [game, path, name] of DENSE) {
+        await openBusinesses(page, game, setup);
+        await showAtWork(page, path, null);
+        await shot(page, name, setup);
+      }
+    });
+  test(`orders signed, the stop and what it stopped for, ${theme}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const setup = { theme, density: 'comfortable' } as const;
+    await openBusinesses(page, 'proposing', setup);
+    await page.getByRole('button', { name: /^Changes/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /^Withdraw the order/ }).first().click();
+    await expect(page.getByRole('dialog', { name: 'Withdraw this order?' })).toBeVisible();
+    await shot(page, 'withdraw-order', setup);
+    await openBusinesses(page, 'payments', setup);
+    const more = page.getByRole('button', { name: 'More ways to continue' });
+    await more.click();
+    await page.getByRole('menuitemcheckbox').click();
+    await shot(page, 'continue-menu', setup);
+    await page.keyboard.press('Escape');
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Play 12 months' }).click();
+    await expect(page.getByRole('dialog', { name: '3 months played' })).toBeVisible({ timeout: 60_000 });
+    await shot(page, 'recap-answer', setup);
+  });
+  test(`schedules of the businesses, ${theme}`, async ({ page }) => {
+    const setup = { theme, density: 'comfortable' } as const;
+    await openBusinesses(page, 'fiduciary', setup);
+    await showAtWork(page, 'reports/statements', null);
+    await page.getByLabel('Statement', { exact: true }).selectOption('businesses');
+    await expect(page.getByRole('grid', { name: 'Schedules of the businesses' })).toBeVisible();
+    await shot(page, 'reports-businesses', setup);
+  });
+  test(`a closing in debt, a company taken over, a launch and what is asked before it is left, ${theme}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    const setup = { theme, density: 'comfortable' } as const;
+    for (const what of ['queued', 'short', 'later'] as const) {
+      const { engine, game, id } = closingGame(await marketAssets(true), what);
+      await openOn(page, buildMarketFixtureData(true), engine, game, setup);
+      await showAtWork(page, `businesses/line/${String(id)}`, 'Can it do business');
+      await shot(page, `business-closing-${what}`, setup);
+    }
+    const { engine, game, id } = takenOver(await stormAssets());
+    engine.advanceMonth(game);
+    await openOn(page, stormFiles(), engine, game, setup);
+    await showAtWork(page, `businesses/line/${String(id)}`, 'Where it stands');
+    await shot(page, 'business-taken-over', setup);
+    await openBusinesses(page, 'atWork', setup);
+    await showAtWork(page, 'businesses/line/1', null);
+    await page.getByRole('button', { name: 'Close it', exact: true }).click();
+    await still(page);
+    await page.getByRole('heading', { name: 'Orders for this business' }).evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    await shot(page, 'business-close-it', setup);
+    await showAtWork(page, 'businesses/start/syndications', null);
+    for (const name of ['way', 'terms', 'approvals', 'projection', 'signing']) {
+      await still(page);
+      await page.getByRole('main').getByRole('heading', { level: 2 }).last().evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+      await shot(page, `launch-${name}`, setup);
+      if (name !== 'signing') await page.getByRole('button', { name: /^Next: / }).click();
+    }
+    await rail(page, 'Economy').click();
+    await expect(page.getByRole('dialog', { name: 'Leave without signing?' })).toBeVisible();
+    await shot(page, 'launch-leave', setup);
+  });
+  test(`disasters, struck, ${theme}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const setup = { theme, density: 'comfortable' } as const;
+    const made = stormGame(await stormAssets(), 'STORM-28', (engine, s) => engine.shocks(s).shut.length > 0);
+    if (!made) throw new Error('no storm');
+    await openOn(page, stormFiles(), made.engine, made.game, setup);
+    await showAtWork(page, 'economy/disasters', null);
+    await shot(page, 'economy-disasters-struck', setup);
+  });
   test(`corporate workspace, ${theme}`, async ({page})=>{
     test.setTimeout(120_000);
     const setup={theme,density:'comfortable'} as const;
@@ -37,7 +176,7 @@ for (const theme of THEMES) {
     await visit(page,'Corporate','Board');
     await page.getByText('Change credit ceiling').click();
     await page.getByLabel('Nonperforming loans (%)').fill('25');
-    await page.getByText(/Excessive delinquency/).scrollIntoViewIfNeeded();
+    await page.getByText(/It would let too many loans fall behind/).scrollIntoViewIfNeeded();
     await shot(page,'corporate-counter',setup);
     await visit(page,'Corporate','Ratings');
     await page.getByText('Request coverage').click();
@@ -51,7 +190,7 @@ for (const theme of THEMES) {
     await page.getByRole('grid',{name:'Capital constraints'}).scrollIntoViewIfNeeded();
     await shot(page,'capital-stress',setup);
     await rail(page,'Reports').click();
-    for(const id of ['balance','income','equity','flows','returns','common','forms','metrics']){
+    for(const id of ['balance','income','equity','flows','returns','lines','common','forms','metrics']){
       await page.getByLabel('Statement',{exact:true}).selectOption(id);
       await expect(page.getByText('Closing cash',{exact:true})).toBeVisible();
       await shot(page,'reports-'+id,setup);
@@ -132,7 +271,7 @@ for (const theme of THEMES) {
 
     await visit(page, 'Bank');
     await shot(page, 'balance-sheet', setup);
-    await page.getByRole('button', { name: /^Interest-bearing balances at the Federal Reserve, Oct 2026/ }).click();
+    await page.getByRole('button', { name: /^Interest-bearing balances at the Federal Reserve, October 2026/ }).click();
     await expect(page.getByRole('dialog').getByRole('table')).toBeVisible();
     await shot(page, 'ledger-entries', setup);
     await page.keyboard.press('Escape');

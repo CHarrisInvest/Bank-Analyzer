@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import type { ApprovalView, DecisionPatch, GuaranteedProductView, PartnerOfferView, PartnerProgramView, ProgramsView } from '@denovo/sim';
 import { Checkbox, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
 import { useMemo } from 'react';
@@ -107,7 +108,7 @@ function Editor({ view }: { readonly view: ProgramsView }) {
     // Taking on more partners than there is room for is shown with what it would do, and cannot be applied.
     <DecisionPage {...guide} {...decision} problem={problem} applyLabel="Set programs">
       <Panel title="Lending under a government guarantee" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -140,7 +141,7 @@ function Editor({ view }: { readonly view: ProgramsView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           {view.approvalsAllowed
             ? 'An agency decides on the bank’s capital when the application’s months are up: a bank that is no longer at least adequately capitalized then is refused, and the fee is not returned. An approval, once given, is kept.'
@@ -149,7 +150,7 @@ function Editor({ view }: { readonly view: ProgramsView }) {
       </Panel>
 
       <Panel title="What each guarantee gives" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -199,7 +200,7 @@ function Editor({ view }: { readonly view: ProgramsView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           The guaranteed part of a loan is weighted at 20% in the bank’s risk-weighted assets, and when a loan defaults the agency makes good its part of the loss. Fees are shares of the whole loan. A guaranteed loan is for the borrowers who want one: it brings its own
           share of its market’s lending, and does not stand in for the market’s other loans.
@@ -233,7 +234,7 @@ function Editor({ view }: { readonly view: ProgramsView }) {
         {view.offers.length === 0 ? (
           <p className={table.note}>{view.development.level === 'none' && level === 'none' ? 'No partner has made an offer. Spend on finding partners, above, and offers arrive at the end of each quarter.' : 'No offer stands at present. The next arrive at the end of the quarter.'}</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -263,7 +264,7 @@ function Editor({ view }: { readonly view: ProgramsView }) {
                         {formatMoney(offer.volume)}
                         <span className={table.under}>{`${share(taken(offer.mix, 3))} in the top 3 tiers`}</span>
                       </td>
-                      <td className={cx(table.num, table.figure)} title={`For a borrower of middling credit: ${formatPercent(Math.abs(offer.premium))} ${offer.premium >= 0 ? 'over' : 'under'} what the bank would charge the same borrower.`}>
+                      <td className={cx(table.num, table.figure)} title={`For a borrower of middling credit: ${Math.abs(offer.premium) < 0.00005 ? '' : `${formatPercent(Math.abs(offer.premium))} ${offer.premium > 0 ? 'over' : 'under'} `}what the bank would charge the same borrower.`}>
                         {formatPercent(offer.rate)}
                         <span className={table.under}>{`its fee ${share(offer.fee, 2)}`}</span>
                       </td>
@@ -292,7 +293,7 @@ function Editor({ view }: { readonly view: ProgramsView }) {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>
           What a partner says of its early defaults is its own account. Where its figures are good the account is near the truth; where they are poor it may be far off, and leans the partner’s way. Only the loans it sends show what it is worth. The bank may run{' '}
@@ -304,7 +305,7 @@ function Editor({ view }: { readonly view: ProgramsView }) {
         {view.programs.length === 0 ? (
           <p className={table.note}>The bank has taken on no partner.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -361,13 +362,13 @@ function Editor({ view }: { readonly view: ProgramsView }) {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>A program ended sends no more loans from the coming month. The loans it has sent stay on the books and are repaid on their terms; they are with the bank’s other loans of their type on Credit quality and Portfolio and vintages.</p>
       </Panel>
 
       <Panel title="The kinds of partner" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={table.table}>
             <thead>
               <tr>
@@ -388,7 +389,7 @@ function Editor({ view }: { readonly view: ProgramsView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       <p className={table.muted}>Approvals and partners stay where you set them in every control mode.</p>
     </DecisionPage>

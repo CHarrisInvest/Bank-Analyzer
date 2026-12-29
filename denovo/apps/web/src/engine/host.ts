@@ -1,4 +1,5 @@
-import {review,briefing} from './corporate';
+import {review,briefing,boardOf} from './corporate';
+import { answerKey, billsWait, saidOf, waitingOf } from '../home-words';
 /**
  * The engine behind `EngineApi`: holds the game and answers the UI. It runs in a worker in the
  * app and directly in tests.
@@ -39,6 +40,7 @@ import {
   forecastView,
   homeView,
   impactBetween,
+  businessImpact,
   outcomeThrough,
   type Forecast,
   type ForecastOutcome,
@@ -55,6 +57,7 @@ import {
   type Engine,
   type EngineAssets,
   type GameState,
+  type Alert,
   type HedgeOrder,
   type ImpactView,
   type OfficeOrder,
@@ -63,12 +66,12 @@ import {
   type MonthSummary,
   type NewGameSetup,
 } from '@denovo/sim';
-import type { CharterComparison, EngineApi, ForecastApi, OfficePlan, NewGameRequest, RecapPoint, RecapView, Snapshot } from './api';
+import type { CharterComparison, EngineApi, ForecastApi, ImpactYears, OfficePlan, NewGameRequest, RecapPoint, RecapView, Snapshot } from './api';
 import { splitCapital } from './split-capital';
 
 const IMPACT_MONTHS = bankConfig.game.budgets.previewMonths;
 /** Years ahead the Network screen shows the bank with and without the offices being considered: long enough for a branch to open and find its feet. */
-const OFFICE_PLAN_YEARS = 5;
+const OFFICE_PLAN_YEARS = 5 satisfies ImpactYears;
 
 export interface HostOptions {
   /** Check the accounting invariants every month: on in development and tests. */
@@ -126,6 +129,10 @@ export function createHost(options: HostOptions): EngineApi & {
    * the month after, so it is not played on or saved; opening a save or a new game clears it.
    */
   let halted = false;
+  /** The view of the businesses, which studies every line of the catalog, kept until anything changes: several screens ask for it. */
+  let businesses: { readonly revision: number; readonly view: ReturnType<EngineApi['businesses']> } | null = null;
+  /** The same of what can be done about the bills that wait. */
+  let owing: { readonly revision: number; readonly list: ReturnType<EngineApi['owing']> } | null = null;
 
   const game = (): GameState => {
     if (!state) throw new Error('no game is open');
@@ -135,11 +142,31 @@ export function createHost(options: HostOptions): EngineApi & {
     if (halted) throw new Error('The last month stopped part-way through. Load a save to go on.');
     return game();
   };
+  const businessesNow = (): ReturnType<EngineApi['businesses']> => {
+    const current = whole();
+    if (businesses?.revision !== revision) businesses = { revision, view: engine.businesses(current) };
+    return businesses.view;
+  };
   function saved(bytes: Uint8Array, revision: number, identity: ReturnType<EngineApi['identity']>) {
     const header = readSaveHeader(bytes);
     return { revision, identity, saveVersion: header.saveVersion, bytes, bankName: header.bankName, monthIndex: header.monthIndex, month: monthOf(header.monthIndex), status: header.status, stateHash: header.stateHash };
   }
-  const snapshot = (): Snapshot => ({ shell: shellView(catalog, calendar, game()), revision });
+  /** News of a business with the line it is of: the engine writes the same sentence among what happened to that business. */
+  const named = <A extends Alert>(alerts: readonly A[]): (A & { readonly line?: string })[] => {
+    const { events, cases } = game().businesses, told = new Map<string, number>();
+    return alerts.map((alert) => {
+      const says = alert.kind === 'organization' ? alert.policy : undefined, key = `${String(alert.month)} ${says ?? ''}`, nth = told.get(key) ?? 0;
+      told.set(key, nth + 1);
+      // Two businesses may have the same news in a month: it comes in the same order in both lists.
+      const id = says === undefined ? undefined : events.filter((event) => event.month === alert.month && event.message === says)[nth]?.id;
+      const line = cases.find((one) => one.id === id)?.terms.line;
+      return line === undefined ? alert : { ...alert, line };
+    });
+  };
+  const snapshot = (): Snapshot => {
+    const shell = shellView(catalog, calendar, game());
+    return { shell: { ...shell, alerts: named(shell.alerts) }, revision };
+  };
   const changed = (): Snapshot => {
     revision += 1;
     return snapshot();
@@ -242,11 +269,50 @@ export function createHost(options: HostOptions): EngineApi & {
       const result = engine.submitDecisions(state, patch);
       return { result, snapshot: result.ok || prior !== state.governance ? changed() : snapshot() };
     },
+    signedOrders: () => engine.signedOrders(whole()),
+    withdraw(order) {
+      const result = engine.withdraw(whole(), order);
+      return { result, snapshot: result.ok ? changed() : snapshot() };
+    },
     briefing:()=>briefing(whole()),
+    businesses: businessesNow,
+    owing() {
+      if (owing?.revision !== revision) owing = { revision, list: engine.owing(whole(), billsWait(businessesNow())) };
+      return owing.list;
+    },
+    businessCatalog: () => engine.businessCatalog(whole()),
+    addonTrees: () => engine.addonTrees(whole()),
+    partnerships: () => engine.partnerships(whole()),
+    businessStudies: (line, terms, capital) => engine.businessStudies(whole(), line, terms, capital),
+    launchProposal: (line, mode) => engine.launchProposal(whole(), line, mode),
+    launchReview: (terms) => engine.launchReview(whole(), terms),
+    launchRivals: (terms) => engine.launchRivals(whole(), terms),
+    openingMoney: (id) => engine.openingMoney(whole(), id),
+    ordersOpen: (id) => engine.ordersOpen(whole(), id),
+    deskTerms: () => engine.deskTerms(whole()),
+    changeTerms: (ids, change) => engine.changeTerms(whole(), ids, change),
+    payIn: (id) => engine.payIn(whole(), id),
+    termsAfter: (id, patch) => engine.termsAfter(whole(), id, patch),
+    familyView: (id) => engine.familyView(whole(), id),
+    boxOffices: () => engine.boxOffices(whole()),
+    familyTeam: (terms) => engine.familyTeam(whole(), terms),
+    monthAhead: (id, patch) => engine.monthAhead(whole(), id, patch),
+    lineResults: () => engine.lineResults(whole()),
+    profitability: (request) => engine.profitability(whole(), request),
+    performance: (request) => engine.performance(whole(), request),
+    businessHealth: (span) => engine.businessHealth(whole(), span),
+    breakEvens: () => engine.breakEvens(whole()),
+    entityStatements: (id, span, to) => engine.entityStatements(whole(), id, span, to),
+    shocks: () => engine.shocks(whole()),
+    lineRules: () => engine.lineRules(whole()),
+    groupMoney: () => engine.groupMoney(whole()),
+    industryBusinesses: () => engine.industryBusinesses(whole()),
+    loanMarket: () => engine.loanMarket(whole()),
+    insurerCover: (id, layer) => engine.insurerCover(whole(), id, layer),
     organization:()=>engine.organization(whole()),
     instruments:()=>engine.instruments(whole()),
     distributions:()=>engine.distributions(whole()),
-    governance:()=>engine.governance(whole()),
+    governance:()=>boardOf(engine,whole()),
     ratings:()=>engine.ratings(whole()),
     statements:r=>engine.statements(whole(),r),
     noteDraft(patch,expected){
@@ -270,10 +336,12 @@ export function createHost(options: HostOptions): EngineApi & {
     },
     advance(request) {
       const current = whole();
+      const waiting = (at: GameState, brief = false) => { const view = engine.businesses(at); return waitingOf(view, engine.owing(at, billsWait(view), brief)).answers; };
       const first = current.meta.monthIndex;
       let recap: ReturnType<typeof engine.advance>;
       try {
-        recap = engine.advance(current, request);
+        // The rule is Home's own: what it lists under "Waits for you", and nothing else.
+        recap = engine.advance(current, request, (state) => (state.businesses.cases.length > 0 ? waiting(state, true).map(answerKey) : []));
       } catch (error) {
         // The engine changes the state in place, so a month that throws leaves it half played.
         halted = true;
@@ -282,6 +350,9 @@ export function createHost(options: HostOptions): EngineApi & {
       }
       const cents = 100;
       const point = (s: MonthSummary): RecapPoint => ({ totalAssets: s.totalAssets / cents, loans: s.loans / cents, deposits: s.deposits / cents, equity: s.equity / cents, leverageRatio: s.leverageRatio });
+      const come = recap.turns.at(-1)?.answers ?? [];
+      let seen: ReturnType<typeof engine.businesses> | null = null;
+      const view = () => (seen ??= engine.businesses(current));
       const result: RecapView = {
         months: recap.turns.length,
         from: monthOf(first),
@@ -290,8 +361,9 @@ export function createHost(options: HostOptions): EngineApi & {
         netIncome: recap.turns.reduce((total, turn) => total + turn.summary.netIncome, 0) / cents,
         start: recap.start ? point(recap.start) : null,
         end: point(recap.end),
-        alerts: recap.turns.flatMap((turn) => turn.alerts.map((a) => ({ ...a, ...(a.amount === undefined ? {} : { amount: a.amount / cents }), when: monthOf(a.month) }))),
+        alerts: recap.turns.flatMap((turn) => named(turn.alerts).map((a) => { const told = { ...a, ...(a.amount === undefined ? {} : { amount: a.amount / cents }) }; return { ...told, when: monthOf(a.month), says: saidOf(told, view) }; })),
         automatedChanges: recap.automatedChanges,
+        answers: come.length > 0 ? waiting(current).filter((one) => come.includes(answerKey(one))) : [],
       };
       return { recap: result, snapshot: changed() };
     },
@@ -524,8 +596,13 @@ export function createForecastHost(): ForecastApi {
   let engine = buildEngine({ checkInvariants: false });
   const { catalog, calendar } = engine;
   let held: { state: GameState; revision: number } | null = null;
-  /** The next twelve months as things stand, kept until the game changes. */
-  let baseline: Forecast | null = null;
+  /** The months ahead as things stand, by how many: kept until the game changes. */
+  const baselines = new Map<number, Forecast>();
+  const asItStands = (months: number): Forecast => {
+    const kept = baselines.get(months) ?? engine.forecast(game(), { months });
+    baselines.set(months, kept);
+    return kept;
+  };
   const game = (): GameState => {
     if (!held) throw new Error('the forecast worker has no game');
     return held.state;
@@ -534,15 +611,15 @@ export function createForecastHost(): ForecastApi {
     setStartingData(macro, industry, markets) {
       engine = buildEngine({ checkInvariants: false, assets: { macro, industry, markets } });
       held = null;
-      baseline = null;
+      baselines.clear();
     },
     setGame(bytes, revision) {
       held = { state: engine.loadForecast(bytes), revision };
-      baseline = null;
+      baselines.clear();
     },
     clearGame() {
       held = null;
-      baseline = null;
+      baselines.clear();
     },
     revision: () => held?.revision ?? null,
     forecast: (request) => forecastView(catalog, calendar, game(), engine.forecast(game(), { months: request.months, scenario: request.scenario })),
@@ -551,13 +628,31 @@ export function createForecastHost(): ForecastApi {
     previewDisclosure:(command,request)=>engine.previewDisclosure(game(),command,request),
     capitalPlanning:months=>engine.capitalPlanning(game(),months),
     previewCommon:(command,request)=>engine.previewCommon(game(),command,request),
-    previewImpact(patch) {
+    previewImpact(patch, years: ImpactYears = 1) {
       const current = game();
-      if (current.status !== 'active') return null;
+      if (current.status !== 'active') return { issues: [], impact: null, businesses: null };
       const copy = structuredClone(current);
-      if (!engine.submitDecisions(copy, patch).ok) return null;
-      baseline ??= engine.forecast(current, { months: IMPACT_MONTHS });
-      return impactBetween(baseline, engine.forecast(copy, { months: IMPACT_MONTHS }));
+      const { issues } = engine.submitDecisions(copy, patch);
+      if (issues.length > 0) return { issues, impact: null, businesses: null };
+      const months = years * IMPACT_MONTHS;
+      const before = asItStands(months);
+      const after = engine.forecast(copy, { months });
+      const impact = impactBetween(before, after);
+      return { issues, impact, businesses: businessImpact(catalog, current, copy, before, after, impact.months) };
+    },
+    previewLaunch(launch, years, rivals) {
+      const current = game(), none = { impact: null, businesses: null, launch: null };
+      if (current.status !== 'active') return { issues: [], ...none };
+      const months = years * IMPACT_MONTHS;
+      const { result, id, draft, forecast: after, ahead } = engine.previewLaunch(current, launch, { months }, rivals);
+      if (!after || !ahead) return { issues: result.issues, ...none };
+      const before = asItStands(months);
+      const impact = impactBetween(before, after);
+      const businesses = businessImpact(catalog, current, draft, before, after, impact.months);
+      return {
+        issues: [], impact, businesses: { ...businesses, ahead: businesses.ahead.filter((one) => one.id !== id) },
+        launch: { ...ahead, approval: businesses.ahead.find((one) => one.id === id) ?? null, purchase: launch.terms.route.mode === 'buy', months: impact.months, from: current.meta.monthIndex },
+      };
     },
     rateRiskAhead: () => engine.rateRisk(game(), { dynamic: true }),
   };

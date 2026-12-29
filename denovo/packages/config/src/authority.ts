@@ -1,3 +1,8 @@
+import {servicesMandate,servicesTerms} from './data-services';
+import {bankerMandate,bankingLine,underwriterMandate,underwriterLines} from './capital-markets';
+import {insurerMandate,insurerLine} from './insurer';
+import {communityMandate,communityLines} from './community';
+import {permitsTitleCompany,titleCompanyMandate,titleLine} from './title-company';
 import {syndicationMandate,syndicationLines} from './syndications';
 import {swapMandate,swapLines} from './swaps';
 import {arranger,absLines} from './securitization';
@@ -27,7 +32,7 @@ const modes = ['partner','build','liftout','buy'] as const satisfies readonly La
 const entities = ['bank','bank_sub','financial_sub','bhc_sub','fhc_sub'] as const satisfies readonly BusinessLine['entity'][];
 const profile = z.strictObject({
   id, entity: z.enum(entities), addonOf: id.optional(), note: z.string().trim().min(1),
-  power: z.enum(['ordinary','registered','agency','smallPlace','advisory','fiduciary']),
+  power: z.enum(['ordinary','registered','agency','smallPlace','advisory','fiduciary','insurance']),
   modes: z.array(z.enum(modes)).nonempty().refine(xs => new Set(xs).size === xs.length),
 });
 export const authoritySchema = versioned(1, {
@@ -43,7 +48,12 @@ export const authoritySchema = versioned(1, {
   ((p.entity === 'financial_sub') === (p.power === 'advisory')) &&
   (p.power !== 'smallPlace' || p.entity === 'bank') &&
   (p.power !== 'agency' || p.entity === 'fhc_sub') &&
-  (p.entity !== 'fhc_sub' || p.power === 'agency')
+  // 12 §3, row 31: only a financial holding company's subsidiary underwrites insurance, and it does nothing else.
+  ((p.power === 'insurance') === (p.id === insurerLine)) &&
+  (p.power !== 'insurance' || p.entity === 'fhc_sub') &&
+  // 12 §3, row 38, and the owner, 24 December 2026: selling title insurance needs a financial holding company.
+  (p.id !== titleLine || p.entity === 'fhc_sub') &&
+  (p.entity !== 'fhc_sub' || p.power === 'agency' || p.power === 'registered' || p.power === 'insurance')
 ), 'Invalid business power, duplicate or unregistered prerequisite');
 export const authority = parseConfig('businesses/authority', authoritySchema, raw);
 export type AuthorityProfile = z.infer<typeof profile>;
@@ -59,7 +69,16 @@ const route = z.discriminatedUnion('mode', [
     integrationCents: natural, integrationRisk: fraction }),
 ]);
 import {cardContract} from './cards';
-const terms = z.strictObject({ line: id, route, syndication:syndicationMandate.optional(), swap:swapMandate.optional(), arranger:arranger.optional(), merchant:acquiring.optional(), platform:platform.optional(), ndfi:ndfiContract.optional(), abl:ablContract.optional(), warehouse:warehouseContract.optional(), correspondent:agreement.optional(), lease:leaseContract.optional(), agency:agencyContract.optional(), wealth:wealthContract.optional(), trust:trustContract.optional(), issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
+const terms = z.strictObject({ line: id, route, underwriter:z.union([underwriterMandate,bankerMandate]).optional(), syndication:syndicationMandate.optional(), swap:swapMandate.optional(), arranger:arranger.optional(), merchant:acquiring.optional(), platform:platform.optional(), ndfi:ndfiContract.optional(), abl:ablContract.optional(), warehouse:warehouseContract.optional(), correspondent:agreement.optional(), lease:leaseContract.optional(), agency:agencyContract.optional(), wealth:wealthContract.optional(), trust:trustContract.optional(), issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional(),
+  insurer:insurerMandate.optional(),
+  community:communityMandate.optional(),
+  titleCompany:titleCompanyMandate.optional(),
+  dataServices:servicesMandate.optional() }).refine(t=>
+  (t.line===insurerLine)===!!t.insurer && (!t.insurer||!("producers" in t.route)||t.route.producers<=500) &&
+  communityLines.includes(t.line)===!!t.community && (!t.community||!("producers" in t.route)||t.route.producers<=500) &&
+  permitsTitleCompany(t.line,t.titleCompany,t.route) &&
+  servicesTerms(t) &&
+  underwriterLines.includes(t.line)===!!t.underwriter && (!t.underwriter||'sec' in t.underwriter===(t.line===bankingLine)) && (!t.underwriter||!("producers" in t.route)||t.route.producers<=500) &&
   syndicationLines.includes(t.line)===!!t.syndication && (!t.syndication||!("producers" in t.route)||t.route.producers<=500) &&
   swapLines.includes(t.line)===!!t.swap && (!t.swap||!("producers" in t.route)||t.route.producers<=500) &&
   absLines.includes(t.line)===!!t.arranger && (!t.arranger||!("producers" in t.route)||t.route.producers<=500) &&
@@ -92,6 +111,8 @@ export const businessCommandSchema = z.discriminatedUnion('action', [
   z.strictObject({ ...signature, action: z.literal('launch'), terms }),
   z.strictObject({ ...signature, action: z.literal('relicense'), evidence: licenseEvidence }),
   z.strictObject({ ...signature, action: z.literal('offer'), ...offer }),
+  // The same agreement to a later month of the game, with the company as it names it, or with none.
+  z.strictObject({ ...signature, action: z.literal('extend'), company: z.string().trim().min(1).max(80).nullable(), expires: positive, accepted: z.literal(true) }),
   z.strictObject({ ...signature, action:z.literal('convert'), merchant:acquiring.optional(), vendor:leaseContract.shape.vendor, wealth:wealthContract.optional(), counterparty:id,bankShare:fraction.gt(0).lt(1),setupCents:natural }),
   z.strictObject({ ...signature, action: z.enum(['renew','restart','cancel','runoff']) }),
 ]);
@@ -108,6 +129,8 @@ const record = z.strictObject({
     evidence: licenseEvidence, filed: positive, id: positive.nullable(), extended: z.boolean(),
     due: positive, cost: positive, restarted: month, odds: fraction.nullable(), granted: z.boolean().nullable(),
   })).nonempty().optional(),
+  // Each time its agreement was made longer: the month it was signed for, and the month the agreement then runs to.
+  renewals: z.array(z.strictObject({ month: positive, expires: positive })).nonempty().optional(),
   reviews: z.array(review), earliest: month, effective: month, status,
   pending: z.enum(['restart','cancel','runoff','renew']).nullable(),
   extended: z.boolean(), converts: positive.optional(),

@@ -1,21 +1,30 @@
+import { asOf, invalidRenewals } from './agreement';
 import {invalidSwaps} from './swaps';
+import {bankerBars,invalidUnderwriting} from './capital-markets';
+import {invalidInsurers} from './insurer';
+import {invalidCommunity,invalidCredits} from './community-validation';
+import {invalidTitleCompanies} from './title-company';
+import {standingOf} from './insurer-capital';
+import {invalidDataServices,offMarket} from './data-services';
 import {invalidSyndications} from './syndications';
 import {invalidTrusts} from './securitization';
 import {dealerStanding} from './dealer';
 import {brokerProgram} from '@denovo/config';
 import {supervisedPrograms} from '../game/compliance';
 import {invalidEquipment} from './lease-validation';
-import {invalidLicenses,discharged} from './agency-license';
+import {invalidLicenses} from './agency-license';
+import {discharged} from './companies';
 import {matchesCarriers} from './agency';
 import {invalidSba} from './sba-validation';
 import {mortgageProblem} from './mortgage';
 import {managementProblem} from './profit';
 import { entityProblem } from './entity-validation';
-import { businessBookSchema } from '@denovo/config';
+import { businessBookSchema, type BusinessCase } from '@denovo/config';
 import { openPeriod } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
-import { available, mandate, proposal } from './lifecycle';
+import { AGREEMENTS, agreedUntil, available, mandate, proposal } from './lifecycle';
+import { servicesOpen } from './line-history';
 import { schedule } from './powers';
 
 /** Keep the active contract and its review evidence, plus outstanding
@@ -35,6 +44,12 @@ export function compactBusinesses(catalog: Catalog, state: GameState) {
 
 export function businessProblem(catalog: Catalog, state: GameState, projection = false, tick = false) {
   if(invalidSyndications(catalog,state,projection,tick))return 'Invalid syndication close';
+  if(invalidUnderwriting(catalog,state,projection,tick))return 'Invalid underwriting close';
+  if(invalidInsurers(catalog,state,projection,tick))return 'Invalid insurer close';
+  if(invalidCommunity(catalog,state,projection,tick))return 'Invalid community development close';
+  if(invalidCredits(catalog,state,projection,tick))return 'Invalid tax credits';
+  if(invalidTitleCompanies(catalog,state,projection,tick))return 'Invalid title company close';
+  if(invalidDataServices(catalog,state,projection,tick))return 'Invalid processing close';
   if(invalidSwaps(catalog,state,projection,tick))return 'Invalid customer swap close';
   if(invalidTrusts(catalog,state,projection,tick))return 'Invalid trust assignment, placement or distribution';
   if(invalidEquipment(catalog,state,projection,tick))return 'Invalid lease schedules, settlement or mandate';
@@ -54,6 +69,8 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
   for (const r of state.applications.decided) ids.add(r.id);
   for (const r of state.organization.cases) ids.add(r.id);
   const lines = new Set<string>();
+  /** Whether nothing was left, as this one was signed, of any the bank had in its line before. */
+  const clear = (c: BusinessCase) => !b.cases.some(x => x.id < c.id && x.terms.line === c.terms.line && !['cancelled','refused'].includes(x.status) && (!discharged(state, x, projection ? next : c.signed) || servicesOpen(catalog, state, x).length > 0));
   let last = 0;
   for (const c of b.cases) {
     const p = catalog.config.authority.profiles.find(p => p.id === c.terms.line);
@@ -61,8 +78,13 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
       || c.jurisdiction !== state.setup.homeState || c.signed < 1 || c.consent < c.signed || c.consent > next
       || (c.pending && !available(c, c.pending, next))) return invalid;
     if(c.terms.agency&&c.terms.agency.state!==c.jurisdiction)return invalid;
+    if(offMarket(catalog,state,c))return invalid;
+    if(c.terms.insurer&&c.terms.insurer.state!==c.jurisdiction)return invalid;
     if(c.relicensing&&invalidLicenses(catalog,state,c,next,ids))return invalid;
+    if(invalidRenewals(state,c,next,projection||tick))return invalid;
     if(c.terms.wealth?.dealer&&c.status==='effective'&&(dealerStanding(catalog,state,c.id)?.excess??0)<0)return invalid;
+    if(c.status==='effective'&&bankerBars(catalog,state,c).length)return invalid;
+    if(c.status==='effective'&&(standingOf(catalog,state.entityBooks,c.id)?.excess??0)<0)return invalid;
     const election=brokerProgram(c.terms.wealth)?.annuity;
     const direct=election?.agencyId;
     if(direct&&!b.cases.some(x=>x.id===direct&&x.id<c.id&&x.terms.agency&&matchesCarriers(x.terms.agency,election)&&x.effective!==null))return invalid;
@@ -70,9 +92,12 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
     if(c.terms.trust&&c.reviews.some(r=>r.kind==='powers'&&r.granted&&(c.officer===undefined||c.officer>r.due)))return invalid;
     last = c.id;
     if (c.offer) {
-      const desk = state.entityBooks?.services?.desks.find(d => d.id === c.id)??state.entityBooks?.syndications?.find(d=>d.id===c.id)??state.entityBooks?.swaps?.find(d=>d.id===c.id)??state.entityBooks?.trusts?.find(d=>d.id===c.id)??state.entityBooks?.leases?.find(d=>d.id===c.id)??state.entityBooks?.sba?.find(d=>d.id===c.id)??state.mortgages?.find(d=>d.id===c.id)??state.entityBooks?.servicing?.find(d=>d.id===c.id);
+      const desk = state.entityBooks?.communities?.find(d=>d.id===c.id)??
+        state.entityBooks?.titleCompanies?.find(d=>d.id===c.id)??
+        state.entityBooks?.dataServices?.find(d=>d.id===c.id)??
+        state.entityBooks?.services?.desks.find(d => d.id === c.id)??state.entityBooks?.syndications?.find(d=>d.id===c.id)??state.entityBooks?.underwriters?.find(d=>d.id===c.id)??state.entityBooks?.insurers?.find(d=>d.id===c.id)??state.entityBooks?.swaps?.find(d=>d.id===c.id)??state.entityBooks?.trusts?.find(d=>d.id===c.id)??state.entityBooks?.leases?.find(d=>d.id===c.id)??state.entityBooks?.sba?.find(d=>d.id===c.id)??state.mortgages?.find(d=>d.id===c.id)??state.entityBooks?.servicing?.find(d=>d.id===c.id);
       const o = c.offer;
-      if (!desk || o.month <= desk.paid + 1 || o.month > next) return invalid;
+      if (!desk || desk.paid === undefined || o.month <= desk.paid + 1 || o.month > next) return invalid;
       if ((!projection && !tick) || o.month === next) {
         const h = desk.history.find(row => row.month === o.month - 1);
         if (!h || h.stock !== o.stock || h.queue !== o.queue || h.unpaid !== o.unpaid) return invalid;
@@ -84,11 +109,18 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
       const upgrade=c.terms.merchant?.upgradeFrom;
       if(upgrade&&(upgrade!==source?.id||c.terms.route.mode==='buy'||
         source.terms.merchant?.model!==(c.terms.merchant?.model==='iso'?'referral':'iso')))return invalid;
-      if(!source||source.id>=c.id||(source.terms.line!==p.id&&!(source.terms.line==='privateBanking'&&p.id==='networking'&&!lines.has(p.id)))||(!upgrade&&(source.terms.route.mode==='partner'||c.terms.route.mode!=='partner'||(source.terms.merchant&&c.terms.merchant?.model!=='referral')))||
-        ![...(state.entityBooks?.services?.desks.filter(d=>d.bank||source.terms.merchant||source.terms.agency)??[]),...(state.entityBooks?.syndications??[]),...(state.entityBooks?.swaps??[]),...(state.entityBooks?.trusts??[]),...(state.entityBooks?.leases??[]),...(state.entityBooks?.sba??[]),...(state.mortgages??[]),...(state.entityBooks?.servicing??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
+      if(!source||source.id>=c.id||(source.terms.line!==p.id&&!(source.terms.line==='privateBanking'&&p.id==='networking'&&clear(c)))||(!upgrade&&(source.terms.route.mode==='partner'||c.terms.route.mode!=='partner'||(source.terms.merchant&&c.terms.merchant?.model!=='referral')))||
+        ![...(state.entityBooks?.communities??[]),
+          ...(state.entityBooks?.titleCompanies??[]),
+          ...(state.entityBooks?.services?.desks.filter(d=>d.bank||source.terms.merchant||source.terms.agency)??[]),...(state.entityBooks?.syndications??[]),...(state.entityBooks?.underwriters??[]),...(state.entityBooks?.insurers??[]),...(state.entityBooks?.swaps??[]),...(state.entityBooks?.trusts??[]),...(state.entityBooks?.leases??[]),...(state.entityBooks?.sba??[]),...(state.mortgages??[]),...(state.entityBooks?.servicing??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
         b.cases.some(other=>other.id<c.id&&other.converts===source.id))return invalid;
-    }else if (lines.has(p.id)&&(!(c.terms.syndication||c.terms.swap||c.terms.arranger||c.terms.merchant||c.terms.platform||c.terms.agency||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.lease||c.terms.correspondent)||b.cases.some(x=>x.id<c.id&&x.terms.line===p.id&&
-      !['cancelled','refused'].includes(x.status)&&!discharged(state,x,c.signed)))) return invalid;
+      if(source.terms.trust&&JSON.stringify(c.terms.trust)!==JSON.stringify(asOf(source.terms.trust,source,c.signed)))return invalid;
+      // The partner's application carries the desk's agreement as it stood: a renewal given in the month of the conversion is seen only until that month is played.
+      const kind=AGREEMENTS.find(k=>source.terms[k]),from=kind&&source.terms[kind],held=kind&&c.terms[kind],until=agreedUntil(state,source);
+      if(from&&(!held||JSON.stringify({...held,expires:0})!==JSON.stringify({...from,expires:0})||
+        held.expires<until||c.signed===next&&held.expires!==until))return invalid;
+    // A business of a line comes after another only once nothing was left of that one, nor of a service of it (`heldBy`).
+    }else if (lines.has(p.id)&&!clear(c)) return invalid;
     if (!['cancelled','refused'].includes(c.status)) lines.add(p.id);
     if (c.filed === null) {
       if (c.status !== 'queued' && c.status !== 'cancelled') return invalid;
@@ -104,7 +136,9 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
         ids.add(r.id);
       }
       const failed = c.reviews.some(r => r.granted === false) ||
-        (((!!c.terms.syndication&&(!c.terms.syndication.accepted||!c.terms.syndication.approved||c.effective===null&&c.terms.syndication.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||(!!c.terms.swap&&(!c.terms.swap.accepted||!c.terms.swap.approved||c.effective===null&&c.terms.swap.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||(!!c.terms.arranger&&(!c.terms.arranger.accepted||!c.terms.arranger.approved||c.terms.arranger.expires<=expected.earliest))||(!!c.terms.merchant&&!c.terms.merchant.accepted)||(!!c.terms.platform&&!c.terms.platform.accepted)||(!!c.terms.ndfi&&!c.terms.ndfi.accepted)||(!!c.terms.abl&&!c.terms.abl.accepted)||(!!c.terms.warehouse&&!c.terms.warehouse.accepted)||(!!c.terms.correspondent&&!c.terms.correspondent.accepted)||(!!c.terms.lease?.vendor&&(!c.terms.lease.vendor.accepted||c.effective===null&&c.terms.lease.vendor.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.dealer&&!c.terms.wealth.dealer.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(!!c.terms.issuing&&!c.terms.issuing.accepted)||(!!c.terms.cards && !c.terms.cards.accepted)) && expected.earliest<next && c.status!=='cancelled');
+        (((!!c.terms.community&&(!c.terms.community.accepted||!c.terms.community.approved||c.effective===null&&c.terms.community.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||
+          (!!c.terms.titleCompany&&!c.terms.titleCompany.accepted)||
+          (!!c.terms.syndication&&(!c.terms.syndication.accepted||!c.terms.syndication.approved||c.effective===null&&c.terms.syndication.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||(!!c.terms.underwriter&&(!c.terms.underwriter.accepted||!c.terms.underwriter.approved||c.effective===null&&c.terms.underwriter.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||(!!c.terms.swap&&(!c.terms.swap.accepted||!c.terms.swap.approved||c.effective===null&&c.terms.swap.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||(!!c.terms.arranger&&(!c.terms.arranger.accepted||!c.terms.arranger.approved||c.effective===null&&c.terms.arranger.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||(!!c.terms.merchant&&!c.terms.merchant.accepted)||(!!c.terms.platform&&!c.terms.platform.accepted)||(!!c.terms.ndfi&&!c.terms.ndfi.accepted)||(!!c.terms.abl&&!c.terms.abl.accepted)||(!!c.terms.warehouse&&!c.terms.warehouse.accepted)||(!!c.terms.correspondent&&!c.terms.correspondent.accepted)||(!!c.terms.lease?.vendor&&(!c.terms.lease.vendor.accepted||c.effective===null&&c.terms.lease.vendor.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.insurer&&!c.terms.insurer.accepted)||(!!c.terms.wealth?.dealer&&!c.terms.wealth.dealer.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(!!c.terms.issuing&&!c.terms.issuing.accepted)||(!!c.terms.cards && !c.terms.cards.accepted)) && expected.earliest<next && c.status!=='cancelled');
       if (failed !== (c.status === 'refused')) return invalid;
       if (!failed && c.status !== 'cancelled') {
         if (c.reviews.some(r => r.granted === null && r.due < next) ||
@@ -115,7 +149,11 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
     }
     const live = ['effective','suspended','runoff'].includes(c.status);
     if(c.terms.syndication&&c.effective!==null&&c.terms.syndication.expires<=c.effective)return invalid;
+    if(c.terms.underwriter&&c.effective!==null&&c.terms.underwriter.expires<=c.effective)return invalid;
+    if(c.terms.insurer&&c.effective!==null&&c.terms.insurer.expires<=c.effective)return invalid;
+    if(c.terms.community&&c.effective!==null&&c.terms.community.expires<=c.effective)return invalid;
     if(c.terms.swap&&c.effective!==null&&c.terms.swap.expires<=c.effective)return invalid;
+    if(c.terms.arranger&&c.effective!==null&&c.terms.arranger.expires<=c.effective)return invalid;
     if(c.terms.lease?.vendor&&c.effective!==null&&c.terms.lease.vendor.expires<=c.effective)return invalid;
     if (live !== (c.effective !== null) || (live && c.terms.route.mode === 'buy') ||
       (c.status === 'marketplace' && c.terms.route.mode !== 'buy') ||

@@ -87,6 +87,7 @@ it.each(['partner', 'liftout'] as const)('uses the %s agreement once and retains
     expect(x.partner).toBeGreaterThan(0);
   } else expect(desk(s)?.history.reduce((v, h) => v + h.moved, 0)).toBe(6);
 });
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: -13561010.
 it('rebuilds day weights and matches actual principal, deferred fees, FTP, RWA and both reserve legs', () => {
   const s = active(), x = statement(s), h = need(row(s)), prior = need(desk(s)?.history.at(-2));
   const r = periodRecord(s.bank.ledger, 21);
@@ -117,8 +118,12 @@ it('rebuilds day weights and matches actual principal, deferred fees, FTP, RWA a
   expect(s.bank.loans.flows.originated[i]).toBe(0);
   expect(s.bank.loans.sales.cost[i]).toBe(0);
   expect(s.bank.loans.grid.interbank).toBeUndefined();
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was -13513732.
   expect(engine.profitability(s, { span: 'month', method: 'revenue' }).health.find(f => f.name === line)).toMatchObject({
-    ftp: -3284825, interestIncome: 6289244, fees: 0, rwa: 797565838, provision: -16483, pretax: -13561010, operational: 11320639
+    // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): pretax was -13514292; with repair 1
+    // alone -13514195.
+    ftp: -3284825, interestIncome: 6289244, fees: 0, rwa: 797565838, provision: -16483, pretax: -13513850, operational: 11320639
   });
 });
 it('conserves rival demand, unique pledged pools and simultaneous opening and takeout capacity', () => {

@@ -23,6 +23,14 @@ import { LiquidityScreen } from './screens/Liquidity';
 import { RateRiskScreen } from './screens/RateRisk';
 import { TradeTicketScreen } from './screens/TradeTicket';
 import { DisplayScreen } from './screens/Display';
+import { ActiveBusinessesScreen } from './screens/businesses/ActiveBusinesses';
+import { AddOnsScreen } from './screens/businesses/AddOns';
+import { BusinessPage } from './screens/businesses/BusinessPage';
+import { CatalogScreen } from './screens/businesses/Catalog';
+import { HealthScreen } from './screens/businesses/Health';
+import { PartnershipsScreen } from './screens/businesses/Partnerships';
+import { PerformanceScreen } from './screens/businesses/Performance';
+import { StartBusinessScreen } from './screens/businesses/StartBusiness';
 import { ConsensusScreen } from './screens/economy/Consensus';
 import { DisastersScreen } from './screens/economy/Disasters';
 import { FedScreen } from './screens/economy/Fed';
@@ -44,6 +52,7 @@ import { PortfolioScreen } from './screens/Portfolio';
 import { LoanPricingScreen } from './screens/LoanPricing';
 import { LoanProductsScreen } from './screens/LoanProducts';
 import { BankRunsScreen, CompetitorsScreen, PeersScreen } from './screens/Industry';
+import { IndustryBusinessesScreen } from './screens/IndustryBusinesses';
 import { MarketsScreen } from './screens/Markets';
 import { MarketsMapScreen } from './screens/MarketsMap';
 import { CrossSellScreen, SatisfactionScreen, SegmentsScreen } from './screens/customers/CustomerViews';
@@ -54,6 +63,7 @@ import { MarketingOverviewScreen } from './screens/marketing/Overview';
 import { BudgetPlannerScreen, CampaignsScreen } from './screens/marketing/Planner';
 import { AtmsScreen, FacilitiesScreen } from './screens/network/Facilities';
 import { OfficesScreen } from './screens/network/Offices';
+import { BoxesScreen } from './screens/network/Boxes';
 import { PlannerScreen } from './screens/network/Planner';
 import { IncidentsScreen, VendorsScreen } from './screens/operations/OperationsViews';
 import { StaffingScreen } from './screens/operations/Staffing';
@@ -132,6 +142,14 @@ const routeTree = root.addChildren([
     under('treasury/funding', FundingScreen),
     under('treasury/contingency', ContingencyScreen),
     under('treasury/alco', AlcoScreen),
+    under('businesses/catalog', CatalogScreen),
+    under('businesses/active', ActiveBusinessesScreen),
+    under('businesses/add-ons', AddOnsScreen),
+    under('businesses/partnerships', PartnershipsScreen),
+    under('businesses/performance', PerformanceScreen),
+    under('businesses/health', HealthScreen),
+    under('businesses/line/$id', BusinessPage),
+    under('businesses/start/$line', StartBusinessScreen),
     under('economy/national', NationalScreen),
     under('economy/rates', RatesScreen),
     under('economy/consensus', ConsensusScreen),
@@ -142,6 +160,7 @@ const routeTree = root.addChildren([
     under('network/planner', PlannerScreen),
     under('network/facilities', FacilitiesScreen),
     under('network/atms', AtmsScreen),
+    under('network/boxes', BoxesScreen),
     under('marketing/overview', MarketingOverviewScreen),
     under('marketing/planner', BudgetPlannerScreen),
     under('marketing/campaigns', CampaignsScreen),
@@ -167,6 +186,7 @@ const routeTree = root.addChildren([
     under('markets/list', MarketsScreen),
     under('industry/competitors', CompetitorsScreen),
     under('industry/peers', PeersScreen),
+    under('industry/businesses', IndustryBusinessesScreen),
     under('industry/runs', BankRunsScreen),
     under('industry/failures', FailuresScreen),
     under('industry/supervision', SupervisionScreen),

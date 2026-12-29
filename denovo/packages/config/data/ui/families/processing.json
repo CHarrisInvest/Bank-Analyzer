@@ -1,0 +1,360 @@
+{
+  "schemaVersion": 1,
+  "source": "Words of processing for other banks (12 §3, ID 40; Stage 35, E12). Every figure the rules hold is named by its place in data-services.json, staffing.json or service.json; none is typed.",
+  "how": [
+    {
+      "title": "The work",
+      "says": "The company keeps the accounts of other banks on its own platform. They are outside banks: none of their customers or money is the bank’s."
+    },
+    {
+      "title": "How clients come",
+      "says": "A bank asks every month or two. A request stands for one month and then goes elsewhere. You sign each contract yourself, whoever decides on the rest."
+    },
+    {
+      "title": "What a contract says",
+      "says": "The price of an account a month, a least bill, how long it runs, and the notice either side gives: {months:dataServices.notice}. Prices rise by {percent:dataServices.price.raise} a year."
+    },
+    {
+      "title": "Bringing a client over",
+      "says": "It takes {months:dataServices.convert.months} or more, and about {percent:dataServices.convert.slip} of the months are lost and done again. The company pays for it before the first bill comes, {cents:dataServices.convert.fixed} and {cents:dataServices.convert.each} an account at the prices of the start, and has to have all of it in cash as you sign."
+    },
+    {
+      "title": "Room on the platform",
+      "says": "Each step holds {count:dataServices.platform.accounts} accounts, costs {cents:dataServices.platform.setup} once and {cents:dataServices.platform.step} a month at the prices of the start, and is ready after {months:dataServices.platform.lag}. A contract that does not fit is refused."
+    },
+    {
+      "title": "Its people",
+      "says": "One serves {count:dataServices.people.accounts} accounts, and a client being brought over takes {count:dataServices.convert.people}. New ones start after {months:staffing.hiring.staffMonths}. What too few of them leave undone is not billed, and gives clients a reason to go."
+    },
+    {
+      "title": "Outages",
+      "says": "A bad failure lasts {count:dataServices.outage.least} to {count:dataServices.outage.most} hours. Clients get {percent:dataServices.outage.hour} of the month’s bill back for each hour after the first {count:dataServices.outage.free}, {percent:dataServices.outage.cap} at most, and the repair costs {cents:dataServices.outage.fixed} or more."
+    },
+    {
+      "title": "When clients leave",
+      "says": "{percent:dataServices.leave.term} do not go on when their contract ends, and some leave after an outage or poor service. One that leaves in a slump pays {percent:dataServices.leave.fee} of its least bill for the months left, {count:dataServices.leave.months} at most."
+    },
+    {
+      "title": "What the bank charges it",
+      "says": "It shares some of the bank’s people and its platform, and pays the bank what they cost the bank, and no more. The charge is on both books and in none of the group’s."
+    },
+    {
+      "title": "When it cannot pay",
+      "says": "It pays its other bills first. While it owes anybody it takes nothing new, and it is stopped."
+    },
+    {
+      "title": "Closing it",
+      "says": "Closing gives up what is being brought over and pays those deposits back. Clients served get their notice, and the team and contracts are paid off at the end."
+    }
+  ],
+  "requests": {
+    "title": "Banks that ask",
+    "client": "Client bank {number}",
+    "size": "A bank of {assets}, {accounts} accounts",
+    "follows": "Follows the people hired",
+    "price": "{price} an account a month",
+    "least": "{minimum} a month at least",
+    "term": "{term}, with {notice} notice",
+    "deposit": "Pays in {deposit} until its first bills",
+    "convert": "{conversion} over {months}",
+    "fits": "There is room for it on the platform",
+    "full": "There is no room for it on the platform",
+    "none": "No bank asks for {month}. Others may ask for the month after."
+  },
+  "clients": {
+    "title": "Banks it serves",
+    "none": "It serves nobody yet.",
+    "over": "It serves nobody any more.",
+    "nobody": "Nobody",
+    "converting": "Not served yet: bringing it over takes {left} of work more{slips}",
+    "slips": ". {slips} of it had to be done again",
+    "live": "Served since {month}. Its contract runs until {term}",
+    "leaving": "Leaves in {month}: {cause}",
+    "gone": "Gone since {month}"
+  },
+  "causes": {
+    "outage": "after an outage",
+    "service": "for work left undone",
+    "term": "its contract ends",
+    "recession": "it cuts its costs in the slump",
+    "failure": "it failed",
+    "stopped": "you gave notice",
+    "exit": "the business closes",
+    "cancelled": "you gave it up"
+  },
+  "platform": {
+    "room": {
+      "name": "Accounts it has room for",
+      "how": "With what is on its way."
+    },
+    "building": "{count} more steps are ready in {month}.",
+    "step": "One more step is ready in {month}.",
+    "spoken": {
+      "name": "Spoken for",
+      "how": "Accounts served, and those signed for."
+    },
+    "carry": {
+      "name": "Accounts its people could serve",
+      "how": "In the last month, beside bringing clients over."
+    },
+    "people": {
+      "name": "People",
+      "how": "The work in hand calls for {needs}."
+    },
+    "joining": "{people} more start in {month}.",
+    "largest": {
+      "name": "Largest client",
+      "how": "Its part of what clients were billed in the last month."
+    },
+    "outage": {
+      "name": "Last outage",
+      "how": "{hours} hours. Clients got {credit} back, and the repair cost {repair}."
+    },
+    "calm": "None in the last two years.",
+    "held": {
+      "name": "Clients’ deposits held",
+      "how": "Theirs until their first bills. The company never spends them."
+    },
+    "owes": {
+      "name": "Owed and overdue",
+      "how": "To its suppliers and the bank. It takes nothing new until it is paid."
+    }
+  },
+  "charge": {
+    "title": "What the bank charges it",
+    "says": "A person’s month is billed at the highest of the first three prices, and never over the fourth.",
+    "market": {
+      "name": "The market’s price today",
+      "how": "Opening prices, risen with all others."
+    },
+    "raised": {
+      "name": "The market’s price at the start, raised",
+      "how": "By {percent:dataServices.price.raise} for each full year since the agreement was signed."
+    },
+    "cost": {
+      "name": "What a person costs the bank",
+      "how": "The average pay in operations and technology."
+    },
+    "most": {
+      "name": "The most the agreement allows",
+      "how": "The price signed, raised the same way."
+    },
+    "billed": {
+      "name": "Billed for a person’s month",
+      "how": "What the four come to."
+    },
+    "platform": {
+      "name": "Platform",
+      "how": "What the bank pays for the platforms they share, up to the price signed."
+    },
+    "total": {
+      "name": "The bank’s charge for a month",
+      "how": "For {lent} of the {agreed} people agreed, and the platform."
+    },
+    "owed": "{amount} of the charge is not paid yet.",
+    "taken": "The bank took back {amount} of last month’s charge, which the company could neither pay nor cover.",
+    "lends": "The bank lends it nobody while it owes anything."
+  },
+  "figures": {
+    "clients": {
+      "name": "Paid by clients",
+      "how": "What outside banks were billed, with fees from those who left, less what they got back for outages."
+    },
+    "each": {
+      "name": "For each account",
+      "how": "What clients paid for an account in a month. The bank’s charge is no part of it."
+    },
+    "pay": {
+      "name": "Pay",
+      "how": "Salaries, and pay for those let go."
+    },
+    "platform": {
+      "name": "Platform",
+      "how": "Its fixed cost, and that of each step of room."
+    },
+    "service": {
+      "name": "For each account and transaction",
+      "how": "Licences, networks and statements."
+    },
+    "convert": {
+      "name": "Bringing clients over",
+      "how": "Paid as the work is done."
+    },
+    "once": {
+      "name": "Outages, new room and closing",
+      "how": "Repairs, steps ordered and contracts ended."
+    },
+    "lost": {
+      "name": "Bills never paid",
+      "how": "By clients who failed or never paid."
+    },
+    "charge": {
+      "name": "The bank’s charge",
+      "how": "For shared people and platform. The bank earns it, so that the group is no worse off. The revenue at the head of this page and on Performance has it in, beside what clients pay."
+    },
+    "result": {
+      "name": "Left before tax",
+      "how": "The sum of the lines over it, but for the one for each account. The bank’s common costs are on Performance: its people bear a part of them, and the accounts of other banks none."
+    }
+  },
+  "volume": {
+    "opening": {
+      "name": "Accounts at the start",
+      "how": "Served as the span began."
+    },
+    "arrived": {
+      "name": "New clients’ accounts",
+      "how": "Served for the first time."
+    },
+    "grown": {
+      "name": "Growth",
+      "how": "Of clients’ own customers."
+    },
+    "departed": {
+      "name": "Gone with clients who left",
+      "how": "Or who failed."
+    },
+    "ending": {
+      "name": "Accounts at the end",
+      "how": "The sum of the lines over it."
+    },
+    "waited": {
+      "name": "Left waiting",
+      "how": "For want of people or room. They are not billed."
+    }
+  },
+  "modes": {
+    "manual": "It keeps the people you set, and adds no room by itself.",
+    "policy": "It hires for the work in hand and adds room before the platform is full, inside your bounds. It signs no contract.",
+    "delegated": "Its head hires and adds room inside your bounds, sooner than a rule would, and keeps some people to spare. It signs no contract."
+  },
+  "orders": {
+    "sign": {
+      "name": "Sign contracts",
+      "sign": "Sign the order",
+      "says": "Choose whose contracts are signed, as they stand. All of them are signed, or none."
+    },
+    "room": {
+      "name": "Add room",
+      "sign": "Sign the order",
+      "says": "One more step of the platform, {accounts} accounts. It costs {setup} now and {monthly} a month, and is ready in {month}."
+    },
+    "stop": {
+      "name": "Stop serving a client",
+      "sign": "Sign the order",
+      "says": "One being brought over is given up at once and has its deposit back. One that is served gets its notice."
+    },
+    "terms": {
+      "name": "Set its terms",
+      "sign": "Sign the order",
+      "says": "These stand from this month until you change them."
+    }
+  },
+  "together": "One order may hold all of these at once: what you choose under each is signed together.",
+  "holds": {
+    "signs": "{count} contracts",
+    "sign": "One contract",
+    "step": "One more step of the platform",
+    "stops": "{count} clients stopped",
+    "stop": "One client stopped",
+    "terms": "New terms"
+  },
+  "terms": {
+    "people": "At work now: {now}. The work in hand calls for {needs}.",
+    "most": "Its rule or its head hires no more.",
+    "steps": "With those it has. Its rule or its head orders no more."
+  },
+  "notes": {
+    "dropped": "The closing signed for this month drops what you signed, {count}: it comes to nothing.",
+    "stopped": "It is stopped, and takes nothing new until it is started again.",
+    "fewer": "The work in hand calls for more people: some of it would wait.",
+    "signing": "With what is chosen the work calls for {needs}, and by its terms it has {people} at most: some of it would wait, or never be brought over.",
+    "idle": "With these bounds it hires nobody and adds no room by itself.",
+    "stuck": "With {people} at most it never brings over {clients} it has signed for: they are not served and pay nothing.",
+    "waits": "With {people} at most, {accounts} accounts wait from {month}: they are not billed, and it gives their banks a reason to leave.",
+    "enough": "With {needs} people all it has signed for would be served from {month}."
+  },
+  "ahead": {
+    "signs": "In {month} it would sign {accounts} accounts. Bringing them over costs {cost} in all.",
+    "step": "In {month} the step would be ordered.",
+    "terms": "In {month} it would aim for {people}."
+  },
+  "topics": {
+    "sign": {
+      "label": "Sign contracts",
+      "what": "Contracts that outside banks ask for, each word for word.",
+      "affects": [
+        "Income once a client is served",
+        "Cash spent before that",
+        "Room on the platform"
+      ],
+      "risks": "Bringing a client over is paid for before the first bill comes. A contract binds the company for years.",
+      "peers": "Processors do not publish their contracts, so no figure of theirs is shown beside this."
+    },
+    "room": {
+      "label": "Add room",
+      "what": "One more step of the platform.",
+      "affects": [
+        "How many accounts it can take",
+        "What the platform costs each month"
+      ],
+      "risks": "It is paid for from the day it is ready, whether clients come or not.",
+      "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+    },
+    "stop": {
+      "label": "Stop serving a client",
+      "what": "Ends a contract, or gives up bringing a client over.",
+      "affects": [
+        "Income",
+        "Work for its people"
+      ],
+      "risks": "A client that gets its notice is served until it has run. No fee is due from it.",
+      "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+    },
+    "mode": {
+      "label": "Who decides",
+      "what": "Who hires and adds room: you, a rule inside your bounds, or its head.",
+      "affects": [
+        "How many people it has",
+        "When room is added"
+      ],
+      "risks": "Contracts are yours to sign in every mode.",
+      "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+    },
+    "people": {
+      "label": "People",
+      "what": "How many it keeps when you decide.",
+      "affects": [
+        "How many accounts it serves",
+        "How fast clients are brought over"
+      ],
+      "risks": "New ones start some months later, and those let go are paid for some months more.",
+      "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+    },
+    "most": {
+      "label": "Most people",
+      "what": "The most a rule or its head may hire.",
+      "affects": [
+        "How many accounts it serves"
+      ],
+      "risks": "Too few leave work waiting, which is not billed.",
+      "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+    },
+    "steps": {
+      "label": "Most room, in steps",
+      "what": "The most steps of the platform a rule or its head may have.",
+      "affects": [
+        "How many accounts it can take"
+      ],
+      "risks": "Room that nobody fills is paid for all the same.",
+      "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+    }
+  },
+  "launch": {
+    "people": "It opens with {people}, paid {payroll} a month whether clients come or not.",
+    "platform": "The platform costs {platform} a month, and {step} more for each step of {room} accounts.",
+    "capacity": "One person serves {each} accounts.",
+    "charge": "The bank may charge it up to {charge} a month for people and platform. The bank earns that, so the group is no worse off.",
+    "wait": "The first client is served about a year after the opening at the soonest: the first step of room and the bringing over take their months."
+  }
+}

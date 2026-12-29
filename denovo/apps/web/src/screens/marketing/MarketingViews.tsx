@@ -3,6 +3,7 @@
  * nation, and what marketing brought, as the bank measures it by last touch and, once its data warehouse
  * is live, as it truly was; with the compliance overlay and what is spent on the bank's own customers.
  */
+import { TableScroll } from '../../components/TableScroll';
 import { MARKETING_TARGETS, marketingConfig } from '@denovo/config';
 import type { MarketingView } from '@denovo/sim';
 import { Figure, Figures, Panel, cx, formatMoney } from '@denovo/ui';
@@ -40,7 +41,7 @@ function Brand({ view }: { readonly view: MarketingView }) {
       </Panel>
       <Panel title="By county" flush>
         {brand.counties.length > 0 ? (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -71,7 +72,7 @@ function Brand({ view }: { readonly view: MarketingView }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : (
           <p className={table.note}>The bank is in no county market, so no brand is measured for it.</p>
         )}
@@ -95,7 +96,7 @@ function Results({ view }: { readonly view: MarketingView }) {
   return (
     <div className={styles.page}>
       <Panel title="What marketing brought, as measured" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -134,7 +135,7 @@ function Results({ view }: { readonly view: MarketingView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           Each customer who comes is credited to the last campaign that touched it, as the bank’s own systems count, and within about {share(marketingConfig.measurement.noise)} of the count: performance channels are credited more than their share, brand less, and some who would have come anyway are
           claimed. A customer’s worth is its margin over the years a customer of its kind stays; the months to pay back are what it cost, as measured, over its margin a month.
@@ -142,7 +143,7 @@ function Results({ view }: { readonly view: MarketingView }) {
       </Panel>
       {incremental ? (
         <Panel title="What it truly brought" flush>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -179,7 +180,7 @@ function Results({ view }: { readonly view: MarketingView }) {
                   ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           <p className={table.note}>The data warehouse matches every account opened to every campaign and to those who came without one: what marketing won beyond those who would have come anyway.</p>
         </Panel>
       ) : (
@@ -191,7 +192,7 @@ function Results({ view }: { readonly view: MarketingView }) {
       )}
       {spentChannels.length > 0 ? (
         <Panel title="Last month by channel" flush>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -223,7 +224,7 @@ function Results({ view }: { readonly view: MarketingView }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           <p className={table.note}>Customers credited to each channel last month, by what it was aimed at.</p>
         </Panel>
       ) : null}

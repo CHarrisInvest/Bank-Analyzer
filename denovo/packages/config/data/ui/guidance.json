@@ -402,7 +402,7 @@
         "Gains and losses on sales of loans",
         "Allowance for credit losses"
       ],
-      "risks": "Loans made at rates below today’s sell at a loss, and in a downturn buyers take off more than the losses the bank itself expects. Loans kept one by one are sold from Material loans."
+      "risks": "Loans made at rates below today’s sell at a loss, and in a downturn buyers take off more than the losses the bank itself expects. Loans kept one by one are sold from Material loans. Other banks bid for the pool, and what none of them takes may stay with the bank. A forecast has no other banks in it and sells the pool at an estimated price."
     },
     "noteSales": {
       "what": "Sells this product’s loans in default when the month is played: those 90 days late, and those written down and waiting for their collateral.",
@@ -480,7 +480,17 @@
         "Charge-offs",
         "Legal, audit and consulting fees"
       ],
-      "risks": "The selling bank manages the loan: the bank can sell its part and nothing else. A purchase counts against the limit on one borrower. Each purchase from the same bank makes what it offers next a little more trustworthy."
+      "risks": "The selling bank manages the loan: the bank can sell its part and nothing else. A purchase counts against the limit on one borrower. Each purchase from the same bank makes what it offers next a little more trustworthy. Other banks may bid more and take it first. A forecast has no other banks in it: it buys no part of their loans, and has those already held pay on their terms."
+    },
+    "loanResale": {
+      "what": "Sells all the bank holds of a loan it bought from another bank when the month is played. Investors take it at a price set by its grade, and another bank may bid more.",
+      "affects": [
+        "Loans",
+        "Cash",
+        "Room under the lending limit",
+        "Gains and losses on sales of loans"
+      ],
+      "risks": "It is sold whole or not at all. A loan that is behind fetches much less. If its borrower pays it off first, nothing is sold."
     },
     "riskAppetite": {
       "what": "How readily the bank tightens credit standards when lenders everywhere tighten or its own loans fall behind, and how much it takes of the weaker credit tiers.",
@@ -1193,6 +1203,245 @@
         "Room for the bank's people"
       ],
       "risks": "A building bought or built ties up cash for years and takes six to twelve months; leased space comes in four."
+    },
+    "businessLaunch": {
+      "what": "The signed terms on which a new line of business is put to the board, and then filed with whoever must approve it.",
+      "affects": [
+        "Cash spent on filings and on setting it up",
+        "What the bank’s supervisors look at",
+        "Income, once it is open and has customers"
+      ],
+      "risks": "Reviews run side by side, usually {months:authority.planMonths} for the plan and {months:authority.noticeMonths} for the notice. Setting up then takes {months:authority.newMonths}, or {months:authority.shortMonths} for a partner’s service or an add-on. The board’s approval lasts {months:governance.expires}. What is spent on filing does not come back if it is refused.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessRoute": {
+      "what": "How the bank gets into a line of business: through an outside company, by building it, by hiring away a team, or by buying a company.",
+      "affects": [
+        "What it costs to start",
+        "How soon it opens",
+        "The share of the income the bank keeps",
+        "Whose people do the work"
+      ],
+      "risks": "An outside company opens it in {months:authority.shortMonths} and takes a share of the income; it may also leave. Built from nothing takes {months:authority.newMonths} and its people are paid before it has customers. A team hired away brings clients, and some of them stay behind or are disputed. A purchase can be proposed and priced, and does not close in this game.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessPrice": {
+      "what": "What the business charges: under the usual price, at it, or over it.",
+      "affects": [
+        "How many of those who ask become customers",
+        "Income from each customer",
+        "The month’s result"
+      ],
+      "risks": "The discount charges {percent:service.pricing.discount} of the usual price and wins more customers; the premium charges {percent:service.pricing.premium} and loses some. More customers need more people, who are hired months later than they are needed. It changes nothing for contracts already signed.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessGrowth": {
+      "what": "The most new customers the business may take in a month.",
+      "affects": [
+        "Customers won",
+        "People and cash the business needs",
+        "Work waiting"
+      ],
+      "risks": "A ceiling, not a target: it takes fewer where fewer ask, or where its people or its cash carry fewer. Set at zero, it goes on serving the customers it has and slowly loses some of them.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessPosture": {
+      "what": "How many people the business keeps against what its work calls for: lean, standard or generous.",
+      "affects": [
+        "Pay and the other costs of its people",
+        "How fast work is done",
+        "Room for new customers"
+      ],
+      "risks": "Lean keeps {percent:staffing.postures.lean} of what the work calls for, and generous {percent:staffing.postures.generous}. Those who bring in customers take {months:staffing.hiring.producerMonths} to hire and the rest {months:staffing.hiring.staffMonths}; those let go are paid for {months:staffing.hiring.severanceMonths}.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessMode": {
+      "what": "Who decides on this business month by month: you, a policy inside your terms, or a department head.",
+      "affects": [
+        "How many people it hires",
+        "Whether it takes new customers",
+        "The month change list"
+      ],
+      "risks": "Each business has a mode of its own beside the one for staffing, and takes the mode of staffing whenever that is changed. A rule works inside your terms and never past them. A department head stops new customers under stress, which costs income until it clears.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessPeople": {
+      "what": "The exact number of people who bring in customers, or as many as the work calls for.",
+      "affects": [
+        "Pay and the other costs of its people",
+        "Room for new customers"
+      ],
+      "risks": "An exact number is yours to keep right: too few leave work waiting, and too many are paid with nothing to do. Hiring takes {months:staffing.hiring.producerMonths}, and those let go are paid for {months:staffing.hiring.severanceMonths}. Only a business you decide on yourself can hold one.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessMost": {
+      "what": "The most people who bring in customers that the business may ever have.",
+      "affects": [
+        "How far its team may grow",
+        "Pay in a good year"
+      ],
+      "risks": "A ceiling, not a target: it hires up to it only as the work calls for more. Set under the team it has, it lets people go, who are paid for {months:staffing.hiring.severanceMonths}.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessUtilization": {
+      "what": "How much of its people’s time customers may fill before it takes no more.",
+      "affects": [
+        "Room for new customers",
+        "Work waiting"
+      ],
+      "risks": "A high share earns more from each person and leaves nothing spare for a busy month, when work then waits and customers leave.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessRenew": {
+      "what": "A fresh approval of the same terms, for a business whose approval ran out before it opened.",
+      "affects": [
+        "The board’s confidence",
+        "When it may open"
+      ],
+      "risks": "The terms cannot be changed on the way: to change them, withdraw the proposal and start again. The board weighs it as it stands now, and may refuse what it approved before.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessRestart": {
+      "what": "An order to start again a business that was stopped, once what stopped it is cleared.",
+      "affects": [
+        "New customers",
+        "The work of its people"
+      ],
+      "risks": "It is refused while anything that would stop it again still stands. What stopped it is on its page. Restarting pays for nothing and brings back no customer who left.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessCancel": {
+      "what": "An order to withdraw a proposal before the business has opened.",
+      "affects": [
+        "The filings under way",
+        "What is kept from being spent on it"
+      ],
+      "risks": "What was already spent on filing is not given back. Whether the line can be proposed again now is told by its line in the catalog.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessClose": {
+      "what": "An order to stop taking customers and serve those the business has until none is left.",
+      "affects": [
+        "Income from the line",
+        "Severance",
+        "Cash that comes home at the end"
+      ],
+      "risks": "It cannot be undone after the month is played. Contracts, loans and claims are served to the end, which may take years, and its people are paid until then and for {months:staffing.hiring.severanceMonths} after. Nothing is received for it. A company’s cash goes home once it owes nobody.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessConvert": {
+      "what": "An order to wind down the bank’s own desk and file for an outside company to serve new customers in its place.",
+      "affects": [
+        "The share of the income the bank keeps",
+        "People and systems paid for",
+        "New customers while the filing waits"
+      ],
+      "risks": "New customers stop at once, whether or not the filing is approved, and the partner’s service opens {months:authority.shortMonths} after its reviews. The customers the desk has stay with it until they leave.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessOffer": {
+      "what": "A question to the market: what the business might fetch at the price you ask.",
+      "affects": [
+        "Nothing in the accounts",
+        "What you know of its worth"
+      ],
+      "risks": "Nobody buys on it: no cash comes, no customer is handed over, and the business goes on as before. For most lines the indication lies midway between {count:profit.salesMultiple} years’ income and {count:profit.earningsMultiple} years’ profit, less in a downturn or where its book is weak. It may be asked once a month.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "groupMoney": {
+      "what": "Orders that move money between the bank, its holding company and their companies: capital in, the cost of setting a business up, a loan for {months:authority.books.advanceMonths} and money home.",
+      "affects": [
+        "The cash and capital of whoever pays",
+        "What each company can pay for and take on",
+        "The bank’s loans to its own affiliates, which the law limits"
+      ],
+      "risks": "Capital comes home only out of what a company earns, or once it has wound down. A loan is paid back the month after, whether the company can spare it or not. All orders of a month stand or fall together.",
+      "peers": "Banks do not publish the money they move within their groups, so no figure of theirs is shown beside this."
+    },
+    "businessCapital": {
+      "what": "Money its owner puts into a company of the group for good, as its capital.",
+      "affects": [
+        "The owner’s cash",
+        "What the company can pay for and take on",
+        "The capital of the owner"
+      ],
+      "risks": "The board turns down a single payment over {percent:governance.costLimit} of the owner’s equity. The money can only come home later out of what the company earns, or once it has wound down.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessCommit": {
+      "what": "The first payment that sets the business up: the whole cost of starting it, as signed.",
+      "affects": [
+        "The owner’s cash",
+        "Expense of the month",
+        "The day its people start"
+      ],
+      "risks": "It is paid once and does not come back. Until it is paid nobody is hired and nothing is earned. The approval to open does not run out, but an agreement with an outside company or a license runs from the day it was signed for, and a late payment leaves less of it.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessAdvance": {
+      "what": "A loan of {months:authority.books.advanceMonths} from the bank to a company of the group.",
+      "affects": [
+        "The bank’s cash",
+        "The company’s cash",
+        "What the bank may still lend to its affiliates"
+      ],
+      "risks": "It costs the prime rate for the month, and only cash the company already holds secures it. It is repaid the next month whether or not business came, so it bridges a gap and does not cure a loss.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessDistribute": {
+      "what": "Cash a company of the group sends home to its owner.",
+      "affects": [
+        "The owner’s cash",
+        "What is left in the company for the month ahead"
+      ],
+      "risks": "A company at work sends home only what it has earned and does not need. Its bills, its tax and money held for others come first, and the money waits in it while the bank or the group is short of capital. What is left in one that has wound down goes home all the same.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessAllocation": {
+      "what": "How the bank’s overhead, the common costs that no use measures, is divided among the lines: by what each earns, or by the risk each carries.",
+      "affects": [
+        "The result shown for each business",
+        "Which of them seem to pay their way",
+        "How far each seems from covering its costs, and what it is thought to be worth"
+      ],
+      "risks": "It changes no cost, no cash and no result of the bank: only how the bill is divided. It takes effect with the next month.",
+      "peers": "Each bank divides its common costs in its own way, so no figure of theirs is shown beside this."
+    },
+    "partnerRenew": {
+      "what": "An order to make the agreement a business works under run longer, on the terms it has.",
+      "affects": [
+        "How long the business may take new customers",
+        "Whether it stops when the agreement would have ended"
+      ],
+      "risks": "It can be given in any month, and costs nothing by itself. It neither lowers the risk that an outside company fails nor changes what one is paid. A business that has stopped because its agreement ran out must also be started again.",
+      "peers": "Banks do not publish the agreements they sign with outside companies, so no figure of theirs is shown beside this."
+    },
+    "programBid": {
+      "what": "Your answer to an outside company that asks the bank to carry its program: the fee you charge and the part of it you leave to the company.",
+      "affects": [
+        "Deposits, and how many of them leave together",
+        "Fee income",
+        "The work of the bank’s compliance programs"
+      ],
+      "risks": "Reading a bid costs {cents:baas.review} at opening prices, whether or not it is taken. Accounts come from the month after, and a higher fee wins fewer of them. The program runs {months:baas.term}. The company may fail or its records may differ from the bank’s, and its money is then held until they are checked.",
+      "peers": "Banks do not publish the agreements they sign with outside companies, so no figure of theirs is shown beside this."
+    },
+    "programDecline": {
+      "what": "Your answer that the bank does not carry the program.",
+      "affects": [
+        "The offer, which goes"
+      ],
+      "risks": "It costs nothing. An offer left without an answer lapses by itself after its last month. The next one may come in another quarter, from another company.",
+      "peers": "Banks do not publish the agreements they sign with outside companies, so no figure of theirs is shown beside this."
+    },
+    "programRenew": {
+      "what": "An order to carry a program for {months:baas.term} more, on the fee and the part of it you name.",
+      "affects": [
+        "Whether its accounts and deposits stay",
+        "Fee income"
+      ],
+      "risks": "It can be given only in the month the program ends. The partner turns down a fee over its limit or a part under what it asks. Without a renewal the accounts leave, {percent:baas.withdraw} of those left each month, and the deposits go with them.",
+      "peers": "Banks do not publish the agreements they sign with outside companies, so no figure of theirs is shown beside this."
     }
   }
 }

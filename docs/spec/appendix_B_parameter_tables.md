@@ -265,6 +265,7 @@ New state: one-time $150–400K; ongoing $75–200K/yr (national banks ×0.7 ong
 | Lawsuit (material) | 2% |
 | Social-media rumor (run trigger, conditional on uninsured share) | 0.5–3% |
 | Key-person departure (producer team) | 5% per business line |
+| Failure of an outside company the bank or a line relies on (9.33.20) | 1% each, not scaled |
 
 ## Phase 8 parent operations (8.3.1, 16 December 2026)
 

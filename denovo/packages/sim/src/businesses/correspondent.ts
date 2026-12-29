@@ -1,3 +1,4 @@
+import { interrupted } from '../shocks/interrupted';
 import { cashBalance } from '../bank/bank';
 import { fundingRoom } from '../bank/funding';
 import { fundingStandingOf } from '../game/sales';
@@ -13,6 +14,7 @@ import { cents, roundHalfAway as round } from '../core/money';
 import { decisionsOf, type MonthWork } from '../game/month/parts';
 import type { GameState } from '../game/state';
 import type { Desk, Plan, ServiceClose } from './service';
+import { ruleHolds } from './who-decides';
 
 export const line = 'correspondent_banking';
 export const product = 'loans_to_depositories';
@@ -44,23 +46,28 @@ export interface Respondent {
   pending: number;
   accrued: number;
   loanDue: number;
+  /** Interest on the loan missed since it stopped accruing, in cents: income when the bank catches up, and never if it fails. */
+  missed?: number;
   placementDue: number;
   claim: number;
 }
-export function invalidNotice(r: Respondent | undefined, n: Inputs['orders']['notices'][number], month: number, recall: boolean) {
-  if (!r) return true;
+/** Why what is reported of a client bank would not be taken; null where it would. */
+export function noticeBar(r: Respondent | undefined, n: Inputs['orders']['notices'][number], month: number, recall: boolean): string | null {
+  const FAILED = 'That bank has failed already.', NOT_FAILED = 'That bank has not failed.', OTHER_MONTH = 'The bank did not fail in that month.';
+  if (!r) return 'The business does not serve that bank.';
   switch (n.status) {
-    case 'released': return !r.hold;
-    case 'discharge': return !r.failed || !r.pending || !n.verified || n.chargedMonth !== r.failedAt;
-    case 'placementReceipt': return !r.failed || r.placementCollected || n.chargedMonth !== r.failedAt || Number(n.receipt) > r.placementClaim;
-    case 'receipt': return !r.failed || r.receipted || n.chargedMonth !== r.failedAt || Number(n.receipt) > r.claim;
-    case 'returned': return r.failed || r.hold || !(r.recall || recall) || Number(n.returned) > r.dueFrom;
-    case 'draw': return r.failed || month >= r.expires || !!r.pending || r.drawn >= r.limit || !!r.late || r.nonaccrual;
+    case 'released': return r.hold ? null : 'Nothing holds that bank’s accounts.';
+    case 'discharge': return !r.failed ? NOT_FAILED : !r.pending ? 'No draw of that bank’s waits to be paid.' : !n.verified || n.chargedMonth !== r.failedAt ? OTHER_MONTH : null;
+    case 'placementReceipt': return !r.failed ? NOT_FAILED : r.placementCollected ? 'What was placed there has been settled already.' : n.chargedMonth !== r.failedAt ? OTHER_MONTH : Number(n.receipt) > r.placementClaim ? 'It is more than the bank claims there.' : null;
+    case 'receipt': return !r.failed ? NOT_FAILED : r.receipted ? 'The credit has been settled already.' : n.chargedMonth !== r.failedAt ? OTHER_MONTH : Number(n.receipt) > r.claim ? 'It is more than the bank claims there.' : null;
+    case 'returned': return r.failed ? FAILED : r.hold ? 'That bank’s accounts are held.' : !(r.recall || recall) ? 'Nothing placed there was called back.' : Number(n.returned) > r.dueFrom ? 'It is more than is placed there.' : null;
+    case 'draw': return r.failed ? FAILED : month >= r.expires || !!r.pending || r.drawn >= r.limit || !!r.late || r.nonaccrual ? 'That bank’s credit line is not open to a draw.' : null;
     case 'missed':
-    case 'nonaccrual': return r.failed || !r.drawn;
-    default: return r.failed;
+    case 'nonaccrual': return r.failed ? FAILED : !r.drawn ? 'That bank owes nothing on its line.' : null;
+    default: return r.failed ? FAILED : null;
   }
 }
+export const invalidNotice = (r: Respondent | undefined, n: Inputs['orders']['notices'][number], month: number, recall: boolean) => noticeBar(r, n, month, recall) !== null;
 export function lockBanks(c: Catalog, s: GameState, d: Desk, b: BusinessCase, a: Plan, available: number, seniorRisk = 0) {
   const q = c.config.correspondent,
     t = b.terms.correspondent;
@@ -74,7 +81,7 @@ export function lockBanks(c: Catalog, s: GameState, d: Desk, b: BusinessCase, a:
     Math.min(q.house, c.config.material.lendingLimit.shareOfCapital * chosen.material.houseLimitShare),
   );
   const prior = d.history.at(-1)?.interbank;
-  const disrupted = !!s.incidents.tail;
+  const disrupted = interrupted(s, d.id);
   const renew = !!(
     a.authority &&
     a.operational &&
@@ -94,7 +101,7 @@ export function lockBanks(c: Catalog, s: GameState, d: Desk, b: BusinessCase, a:
       (group.restricted || group.plan.deficient || (!group.size.small && !group.capital.minimumMet))
     ) &&
     t.limit + t.placement <= single &&
-    !(a.policy.mode !== 'manual' && (prior?.impaired || prior?.blocked))
+    !(a.policy.mode !== 'manual' && ruleHolds(d.history.at(-1)))
   );
   if (!renew) a.room = 0;
   if (disrupted) {
@@ -350,11 +357,15 @@ export function clearBanks(c: Catalog, b: BusinessCase, a: Plan, old: Respondent
     if (x.blocked) blocked += x.drawn + x.dueFrom;
     // Accrue on funded balances only. Carry unremitted coupons gross.
     // Reverse unpaid income on failure or a supported nonaccrual.
-    const loanIncome = x.failed || x.nonaccrual ? -r.loanDue : round(x.drawn * lending / 12);
+    const coming = round(x.drawn * lending / 12), pays = !x.blocked && !x.late && !x.nonaccrual;
+    const caught = pays ? x.missed ?? 0 : 0;
+    const loanIncome = x.failed || x.nonaccrual ? -r.loanDue : coming + caught;
+    if (x.failed || pays) delete x.missed;
+    else if (x.nonaccrual) x.missed = (x.missed ?? 0) + r.loanDue + coming;
     const placementIncome = x.failed ? -r.placementDue : round(x.dueFrom * placement / 12);
     x.loanDue += loanIncome;
     x.placementDue += placementIncome;
-    const collected = !x.blocked && !x.late && !x.nonaccrual ? x.loanDue : 0;
+    const collected = pays ? x.loanDue : 0;
     const receivedInterest = !x.blocked && !review ? x.placementDue : 0;
     x.loanDue -= collected;
     x.placementDue -= receivedInterest;
@@ -603,12 +614,14 @@ export function settleBanks(c: Catalog, s: GameState) {
   for (const d of s.entityBooks?.services?.desks ?? []) {
     const h = d.history.at(-1),
       x = h?.interbank;
-    if (!h || !x || d.completed) continue;
+    if (!h || !x) continue;
     const { bank } = s,
       q = c.config.correspondent,
       p = c.loans[loanIndex(c)];
     if (!p) throw Error('Missing institutional credit');
     bank.loans.grid.interbank = position(c, x);
+    // A discharged desk has nothing left to post, but its quoted rates still follow the market.
+    if (d.completed !== undefined) continue;
     const entry = (dr: string, cr: string, n: number, source: string) => {
       if (!n) return;
       const dims = { line: 'business.' + d.id };

@@ -1,4 +1,5 @@
 import { closingMatch } from '../src/businesses/transfer';
+import { purseOf } from '../src/businesses/settle';
 import { study } from './abl-study';
 import { entriesBetween, periodRecord } from '../src/accounting/ledger';
 import { leafOf } from '../src/accounting/coa';
@@ -14,7 +15,9 @@ const commercial = markets.loanTam.meta.loans.find(x => x.id === 'ci');
 if (!commercial) throw Error('Missing commercial market');
 commercial.flow.turnover = 1;
 commercial.products = ['ci_term', 'ci_line', 'abl', 'sba_7a', 'credit_card_business'];
-export const engine = createEngine(bankConfig, { assets: { ...fixtureAssets(), industry: industryFixture(), markets }, checkInvariants: true });
+// No outside company fails here (2026-12-25, Stage 33): one that failed in the first month of this seed took $10,000 from a bank that has only just the cash to launch the line.
+const config = { ...bankConfig, shocks: { ...bankConfig.shocks, suppliers: { ...bankConfig.shocks.suppliers, drawn: false } } };
+export const engine = createEngine(config, { assets: { ...fixtureAssets(), industry: industryFixture(), markets }, checkInvariants: true });
 export const line = 'abl';
 export const contract = { owned: true, firstLien: true, perfected: true, reviewed: true, accepted: true, limit: 200000000, receivable: 0.8, inventory: 0.5, expires: 180 } as const;
 export const terms: BusinessTerms = { line, route: { mode: 'build', platformCents: 1000000, rampMonths: 3, producers: 1 }, abl: contract };
@@ -88,11 +91,14 @@ function signs(values: number[], start: number) {
 }
 
 
-export function installed(competing: boolean, retain = true) {
+/** `eased`: the month the board lets the bank run with fewer liquid assets. Until then it has hardly ever had room to open the second line. */
+export function installed(competing: boolean, retain = true, eased = 33) {
   const s = opening(terms, retain), id = 1;
   const start = s.meta.monthIndex, setup = entries(s, id, start - 1).expense;
   if (setup !== 1000000) throw Error('Unfunded installation');
   let balance = 0, unused = 0, allowance = 0, external = -setup, peak = setup;
+  /** Each month's order to open the second line: refused as it is signed, with its reason, or signed. */
+  const asked: { month: number; free: number; refused: string | null }[] = [];
   const months = Array.from({ length: 36 }, () => {
     const month = s.meta.monthIndex;
     if (competing && (month === 12 || month === 23)) sign(s, {
@@ -104,7 +110,12 @@ export function installed(competing: boolean, retain = true) {
       }
     });
     if (competing && month === 32) sign(s, { service: { month, lines: [{ id: 1, policy: { ...bankConfig.service.defaults, growth: 1 } }] } });
-    if (competing && month >= 31 && !s.entityBooks?.services?.desks.some(d => d.id === 3)) sign(s, { entityOrders: [{ month, id: 3, action: 'commit', amount: 10000 }] });
+    if (competing && month >= 31 && !s.entityBooks?.services?.desks.some(d => d.id === 3)) {
+      if (month === eased) sign(s, { modes: { funding: 'manual' }, liquidityLimits: { liquidity: 0.05 } });
+      const { cash, liquid, tax } = purseOf(engine.catalog, s);
+      const r = engine.submitDecisions(s, { entityOrders: [{ month, id: 3, action: 'commit', amount: 10000 }] });
+      asked.push({ month, free: Math.min(cash - tax, liquid), refused: r.ok ? null : r.issues[0]?.reason ?? '' });
+    }
     play(s);
     const desks = s.entityBooks?.services?.desks;
     const h = desks?.find(d => d.id === id)?.history.at(-1), x = h?.abl;
@@ -165,7 +176,7 @@ export function installed(competing: boolean, retain = true) {
       fundedRecovery: blocked === null && lastLoss + 1 < months.length ? start + lastLoss + 1 : null
     };
   });
-  return { events: s.businesses.events.filter(e => e.id === 3), reviews: s.businesses.cases.map(b => ({ id: b.id, status: b.status, reviews: b.reviews })), competing, retain, start, setup, blocked, peak, results, months };
+  return { asked, events: s.businesses.events.filter(e => e.id === 3), reviews: s.businesses.cases.map(b => ({ id: b.id, status: b.status, reviews: b.reviews })), competing, retain, start, setup, blocked, peak, results, months };
 }
 export function example() {
   const s = opening();

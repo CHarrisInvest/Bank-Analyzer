@@ -1,4 +1,7 @@
 import type {SwapPositions} from '../businesses/swaps';
+import type {BankInventory} from '../businesses/capital-markets';
+import type {BankCommunity} from '../businesses/community';
+import {held} from '../businesses/capital-markets-book';
 import type {position} from '../businesses/securitization';
 import {openingFinance,type Finance} from '../corporate/terms';
 /**
@@ -17,17 +20,23 @@ import type { Catalog } from './catalog';
 import { createDepositBook, type DepositBook } from './deposit-book';
 import { createFeeState, type FeeState } from './fees';
 import { createLoanBook, type LoanBook } from './loan-book';
+import { arrearsProblem } from './arrears';
 import { materialProblem } from './material';
 import { propertyCarried, workoutProblem } from './workouts';
 import { heldForSale } from './sales';
 import { createSecuritiesBook, securitiesCost, securitiesProblems, type SecuritiesBook } from './securities-book';
 import { checkCapital, type CapitalBasis, type CapitalPosition } from './capital';
+import { carriedCredits } from './tax-credits';
 import { accrueIncomeTax, createTaxState, openTaxYear, type TaxState } from './tax';
 import { createRateRiskBook, type RateRiskBook } from './rate-risk';
 import { createHedgeBook, hedgeProblems, hedgeTotals, type HedgeBook } from './hedges';
 
 export interface PlayerBank {
   clientSwaps?:SwapPositions;
+  /** What a dealer department of the bank's own holds of clients' issues, at market, and its month's coupons. */
+  underwriting?:BankInventory;
+  /** Loans to community development funds and deposits at community development banks, and what its corporations hold of them. */
+  community?:BankCommunity;
   trustPositions?:ReturnType<typeof position>[];
   merchantPayable?:number;
   rewardPayable?:number;
@@ -35,6 +44,8 @@ export interface PlayerBank {
   msrReserve?: number;
   financialInvestment?: number;
   operatingCash?: number;
+  /** What the companies the bank owns owe others, cents: at the close of `through` and of the two months before it, the latest first (`businesses/books.ts`, `companyDebts`). `allowance` is the allowance on their loans at the close of `through`, which joins Tier 2 (10 §2); absent where there is none. All of it is absent where they owe nothing and have none. */
+  companyDebts?: { through: number; owed: number[]; allowance?: number };
   finance: Finance;
   name: string;
   ledger: Ledger;
@@ -141,10 +152,8 @@ export function accrueCashInterest(catalog: Catalog, bank: PlayerBank, period: n
   });
 }
 
-/** Messages for every way a bank's books disagree with its ledger; empty when they tie. */
-export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false): string[] {
-  const failures = checkLedger(catalog.chart, bank.name, bank.ledger,projection);
-  const { ledger, loans, deposits, securities } = bank;
+function ledgerChecks(catalog: Catalog, bank: PlayerBank, failures: string[]) {
+  const { ledger } = bank;
   const tie = (what: string, books: number, accountCode: string, sign: 1 | -1) => {
     const inLedger = sign * ledgerBalance(catalog, ledger, accountCode);
     if (books !== inLedger) failures.push(`${bank.name}: ${what} is ${books} cents in the books but ${inLedger} in account ${accountCode}`);
@@ -154,6 +163,20 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
     for (let i = 0; i < values.length; i++) t += values[i] as number;
     return t;
   };
+
+  return { tie, total };
+}
+
+/** Also checked at 11a, while income accounts and the other books are still open. */
+export function checkLoanLedger(catalog: Catalog, bank: PlayerBank): string[] {
+  const failures: string[] = [];
+  const { loans } = bank;
+  const { tie, total } = ledgerChecks(catalog, bank, failures);
+  const matched = loans.matched;
+  let discounts = 0, premiums = 0;
+  if (matched && (!Number.isSafeInteger(matched.month) || matched.month < 0 ||
+    !Number.isSafeInteger(matched.rights) || matched.rights < 0 || matched.products.length !== catalog.loans.length))
+    failures.push(`${bank.name}: invalid matched loan summary`);
 
   // Loan cohorts by ledger account; allowance by product.
   const { grid } = loans;
@@ -172,13 +195,34 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
     if(grid.warehouse?.product===product)balance+=grid.warehouse.balance;
     if(grid.interbank?.product===product)balance+=grid.interbank.balance;
     if(p.id==="equipment_lease")balance+=loans.equipment?.investment??0;
+    if (matched) {
+      const m = matched.products[product];
+      if (!m || ![m.face, m.premium, m.discount, m.pastDue, m.acl, m.loss].every(n => Number.isSafeInteger(n) && n >= 0)
+        || !Number.isSafeInteger(m.lateBasis) || m.lateBasis > m.premium || -m.lateBasis > m.discount
+        || !Number.isSafeInteger(m.face + m.premium) || m.pastDue > m.face || m.discount > m.face
+        || m.pastDue + m.lateBasis < 0
+        || m.face - m.pastDue + m.premium - m.discount - m.lateBasis < 0
+        || (!m.pastDue && m.lateBasis) || (m.pastDue === m.face && m.lateBasis !== m.premium - m.discount)
+        || (!m.face && (m.premium || m.acl)) || (!matched.rights && m.face)
+        || m.acl > Number(loans.allowance[product]) || m.loss > Number(loans.chargedOff[product]))
+        failures.push(`${bank.name}: invalid matched holding for ${p.id}`);
+      if (m) {
+        balance += m.face;
+        discounts += m.discount;
+        premiums += m.premium;
+      }
+    }
     loanAccounts.set(p.ledger.balance, (loanAccounts.get(p.ledger.balance) ?? 0) + balance);
     if ((loans.allowance[product] as number) < 0) failures.push(`${bank.name}: allowance for ${p.id} is negative (${loans.allowance[product]} cents)`);
   });
   for (const [account, balance] of loanAccounts) tie('loans', balance, account, 1);
   tie('trust securities',bank.trustPositions?.reduce((n,x)=>n+x.value,0)??0,'1340',1);
+  tie('underwriting inventory',held(bank.underwriting?.positions??[]),'1350',1);
+  tie('loans to community development funds',bank.community?.loans??0,catalog.config.community.accounts.loans,1);
+  tie('deposits at community development banks',bank.community?.deposits??0,catalog.config.community.accounts.deposits,1);
+  tie('shares of tax credit funds',bank.community?.funds??0,catalog.config.community.accounts.funds,1);
   tie('trust debt',bank.trustPositions?.reduce((n,x)=>n+x.debt,0)??0,'2235',-1);
-  tie('allowance for credit losses', (bank.trustPositions?.reduce((n,x)=>n+x.acl,0)??0)+total(loans.allowance)+(loans.equipment?.acl??0), catalog.roles.allowance, -1);
+  tie('allowance for credit losses', (bank.trustPositions?.reduce((n,x)=>n+x.acl,0)??0)+total(loans.allowance)+(loans.equipment?.acl??0)+(bank.community?.allowance??0), catalog.roles.allowance, -1);
   tie('reserve for unfunded commitments', total(loans.unfunded), catalog.roles.unfundedReserve, -1);
   // Loans that are behind are part of their cohort, and the allowance rolls forward: what it was, with the month's provision for loans and recoveries, less what was charged off.
   const { late } = grid;
@@ -217,11 +261,21 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
   catalog.loans.forEach((p, product) => {
     if ((loans.deferredFees[product] as number) < 0) failures.push(`${bank.name}: fees not yet earned on ${p.id} are negative (${loans.deferredFees[product]} cents)`);
   });
-  tie('loan fees not yet earned', total(loans.deferredFees), catalog.roles.deferredLoanFees, -1);
+  tie('loan fees not yet earned', total(loans.deferredFees) + discounts, catalog.roles.deferredLoanFees, -1);
   // Loans held for sale are carried at no more than they cost, and only where the product is one made for sale; fees paid to partners are carried until they are expensed.
   const { sales } = loans;
   tie('loans held for sale', heldForSale(sales), catalog.roles.loansHeldForSale, 1);
-  tie('fees paid to partners and not yet expensed', total(sales.deferredCosts), catalog.roles.deferredLoanCosts, 1);
+  tie('fees paid to partners and not yet expensed', total(sales.deferredCosts) + premiums, catalog.roles.deferredLoanCosts, 1);
+  return failures;
+}
+
+/** Messages for every way a bank's books disagree with its ledger; empty when they tie. */
+export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false): string[] {
+  const failures = checkLedger(catalog.chart, bank.name, bank.ledger,projection);
+  const { loans, deposits, securities } = bank;
+  const { grid, sales } = loans;
+  const { tie, total } = ledgerChecks(catalog, bank, failures);
+  failures.push(...checkLoanLedger(catalog, bank));
   catalog.loans.forEach((p, product) => {
     const par = sales.par[product] as number;
     const cost = sales.cost[product] as number;
@@ -240,6 +294,8 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
   // Each loan kept one by one is a part of its cohort.
   const apart = materialProblem(catalog, grid, loans.material, failures.length===0);
   if (apart) failures.push(`${bank.name}: ${apart}`);
+  const missed = arrearsProblem(grid, loans.arrears);
+  if (missed) failures.push(`${bank.name}: ${missed}`);
   // Property taken in foreclosure is carried in its own account; what is in foreclosure and on modified terms is a part of its cohort.
   tie('other real estate owned', propertyCarried(loans.workouts), catalog.roles.otherRealEstateOwned, 1);
   const worked = workoutProblem(catalog, grid, loans.workouts);
@@ -330,10 +386,13 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
     || tax.receivable !== tax.refundDue - Math.min(0, tax.federalUnpaid) - Math.min(0, tax.stateUnpaid)
     || tax.ytdCurrentTax !== tax.federalCurrent + tax.stateCurrent) failures.push('inconsistent income tax settlement balances');
   tie('income taxes payable', tax.payable, catalog.roles.taxesPayable, -1);
-  tie('deferred tax assets', tax.dtaLossCarryforward + tax.dtaTimingDifferences + tax.dtaUnrealizedLosses, catalog.roles.deferredTaxAsset, 1);
+  // Credits carried forward stand beside losses, their supported part recognized.
+  const { rows = [], support = 0 } = tax.credits ?? {}, credits = carriedCredits(rows);
+  tie('deferred tax assets', tax.dtaLossCarryforward + tax.dtaTimingDifferences + credits + tax.dtaUnrealizedLosses, catalog.roles.deferredTaxAsset, 1);
   if (tax.valuationAllowance < 0 || tax.recognizedLoss < 0 || tax.recognizedTiming < 0
     || tax.recognizedLoss > tax.dtaLossCarryforward || tax.recognizedTiming > tax.dtaTimingDifferences
-    || tax.valuationAllowance + tax.recognizedLoss + tax.recognizedTiming !== tax.dtaLossCarryforward + tax.dtaTimingDifferences)
+    || support < 0 || support > credits || rows.some((r) => r.used < r.back || r.earned - r.used - r.lost - r.expired < r.now || Object.values(r).some((n) => !Number.isSafeInteger(n) || n < 0))
+    || tax.valuationAllowance + tax.recognizedLoss + tax.recognizedTiming + support !== tax.dtaLossCarryforward + tax.dtaTimingDifferences + credits)
     failures.push('inconsistent operating deferred tax recognition');
   tie('valuation allowance on deferred tax assets', tax.valuationAllowance, catalog.roles.deferredTaxValuationAllowance, -1);
   tie('deferred tax liabilities', tax.dtlUnrealizedGains, catalog.roles.deferredTaxLiability, -1);

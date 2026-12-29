@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import { securitiesConfig } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, SecuritiesView, SecurityOrder } from '@denovo/sim';
 import { Button, Field, Figure, Figures, Panel, SegmentedControl, Select, cx, formatMoney, formatPercent } from '@denovo/ui';
@@ -187,7 +188,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
 
       <Panel title="Trade ticket">
         <div className={table.stack} onFocus={() => setTopic(TOPIC_OF[ticket.kind])}>
-          <SegmentedControl label="Kind of trade" value={ticket.kind} onValueChange={(kind) => (setTopic(TOPIC_OF[kind]), setTicket((t) => ({ ...t, kind, from: null, to: null })))} options={KINDS} />
+          <SegmentedControl label="Kind of trade" value={ticket.kind} onValueChange={(kind) => (setTopic(TOPIC_OF[kind]), setTicket((t) => ({ ...t, kind, from: null, to: null })))} options={KINDS} wraps />
           {ticket.kind === 'release' ? (
             <p className={table.muted}>
               Makes everything the bank holds to maturity available for sale, {formatMoney(view.totals.heldToMaturity.carried)} today, marked to market from then on: the {gainOrLoss(view.totals.heldToMaturity.unrealized)} not yet in any account comes into equity. The bank may
@@ -259,7 +260,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
         {orders.length === 0 ? (
           <p className={table.note}>No trades are waiting.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.table}>
               <thead>
                 <tr>
@@ -284,7 +285,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>
           Orders are filled once, in the order listed, when the month is played, at that month’s prices: a purchase at par at the yield of the day, a sale at what the holding is then worth. They are yours to place whoever decides investments, and a rule goes on investing
@@ -294,7 +295,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
 
       {chosen && buying ? (
         <Panel title={`What a new issue of ${chosen.name.toLowerCase()} yields today`} flush>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.table}>
               <thead>
                 <tr>
@@ -317,7 +318,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </Panel>
       ) : null}
     </DecisionPage>

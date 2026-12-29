@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   Button,
@@ -15,14 +15,17 @@ import {
   Figures,
   formatMoney,
   ModeBadge,
+  Panel,
   Seal,
   SegmentedControl,
   Sparkline,
+  SubHeading,
   Tab,
   TabList,
   TabPanel,
   Tabs,
   TextField,
+  Under,
   UiProvider,
   type DataColumn,
   type TableView,
@@ -185,9 +188,68 @@ describe('DataTable', () => {
     expect(screen.getAllByRole('row').length).toBeLessThan(60);
   });
 
+  it('chooses several rows by click, Space, Ctrl+A and its buttons, and leaves Enter and links to open one', async () => {
+    const user = userEvent.setup();
+    const opened: string[] = [];
+    let last: ReadonlySet<string> = new Set();
+    const columns: readonly DataColumn<Row>[] = [{ id: 'name', header: 'Bank', value: (r) => r.name, render: (r) => <a href={`#${r.id}`}>{r.name}</a> }, ...COLUMNS.slice(1)];
+    function Choosing() {
+      const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+      last = chosen;
+      return <DataTable rows={ROWS} columns={columns} rowId={(r) => r.id} label="Banks" chosen={chosen} onChoose={setChosen} onSelect={(id) => opened.push(id)} />;
+    }
+    render(<Choosing />);
+    const grid = screen.getByRole('grid', { name: 'Banks' }), rows = () => screen.getAllByRole('row').slice(1, 1 + ROWS.length);
+    expect(grid.getAttribute('aria-multiselectable')).toBe('true');
+    expect(rows().map((row) => row.getAttribute('aria-selected'))).toEqual(ROWS.map(() => 'false'));
+    await user.click(within(rows()[1] as HTMLElement).getAllByRole('gridcell')[0] as HTMLElement);
+    expect([...last]).toEqual([ROWS[1]?.id]);
+    expect(rows()[1]?.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('status').textContent).toBe(`${ROWS.length} rows, 1 chosen`);
+    // A link leads where it leads, and Enter opens the row: neither changes what is chosen.
+    await user.click(within(rows()[0] as HTMLElement).getByRole('link'));
+    expect(last.size).toBe(1);
+    act(() => (within(rows()[2] as HTMLElement).getAllByRole('gridcell')[0] as HTMLElement).focus());
+    await user.keyboard('{Enter}');
+    expect(opened).toEqual([ROWS[2]?.id]);
+    await user.keyboard(' ');
+    expect(last.size).toBe(2);
+    await user.keyboard(' ');
+    expect(last.size).toBe(1);
+    await user.keyboard('{Control>}a{/Control}');
+    expect(last.size).toBe(ROWS.length);
+    await user.click(screen.getByRole('button', { name: 'Choose none' }));
+    expect(last.size).toBe(0);
+    // Only what the filter shows is chosen, beside what was chosen before.
+    await user.type(screen.getByRole('searchbox'), 'juniper');
+    await user.click(screen.getByRole('button', { name: 'Choose all shown' }));
+    expect(last.size).toBe(1);
+  });
+
   it('says so when there is nothing to show', () => {
     render(<DataTable rows={[]} columns={COLUMNS} rowId={(r: Row) => r.id} label="Empty" />);
     expect(screen.getByText('Nothing to show yet.')).toBeTruthy();
+  });
+});
+
+describe('headings', () => {
+  const levels = () => [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((one) => `${one.tagName} ${one.textContent ?? ''}`);
+  it('of a panel stand under the page’s own, and what is in it one deeper', () => {
+    render(
+      <>
+        <h1>Lending</h1>
+        <Panel title="Products"><SubHeading>What it affects</SubHeading><Panel title="Within it"><SubHeading>Deeper</SubHeading></Panel></Panel>
+        <Panel><SubHeading>In one without a title</SubHeading></Panel>
+        <h2>A business</h2>
+        <Under><Panel title="Where it stands"><SubHeading>When it ends</SubHeading></Panel></Under>
+      </>,
+    );
+    expect(levels()).toEqual(['H1 Lending', 'H2 Products', 'H3 What it affects', 'H3 Within it', 'H4 Deeper', 'H2 In one without a title', 'H2 A business', 'H3 Where it stands', 'H4 When it ends']);
+    expect(screen.getByRole('region', { name: 'Where it stands' })).toBeTruthy();
+  });
+  it('of a panel in a window stand under the window’s title, wherever it was opened from', () => {
+    render(<Under><Under><Dialog open onOpenChange={() => undefined} title="Changes"><Panel title="Orders">None</Panel></Dialog></Under></Under>);
+    expect(levels()).toEqual(['H2 Changes', 'H3 Orders']);
   });
 });
 
@@ -314,6 +376,69 @@ describe('controls', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Raise capital' })));
+  });
+
+  it('leaves the focus with whoever moved it on before it came to hand it back', async () => {
+    const user = userEvent.setup();
+    function Screen() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          {['First', 'Second'].map((name) => (
+            <button key={name} type="button" onClick={() => setOpen(true)}>
+              {name}
+            </button>
+          ))}
+          <Dialog open={open} onOpenChange={setOpen} title="Withdraw this order?" />
+        </>
+      );
+    }
+    render(<Screen />);
+    screen.getByRole('button', { name: 'First' }).focus();
+    await user.keyboard('{Enter}');
+    const close = within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' });
+    // The dialog is gone, and the moment in which it gives the focus back is still to come: the player is on the next button already.
+    vi.useFakeTimers();
+    try {
+      act(() => { fireEvent.click(close); });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      const second = screen.getByRole('button', { name: 'Second' });
+      act(() => { second.focus(); });
+      act(() => { vi.runAllTimers(); });
+      expect(document.activeElement).toBe(second);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('gives it back past a dialog under it that took it for want of anything else', async () => {
+    function Screen() {
+      const [open, setOpen] = useState(true), [asks, setAsks] = useState(false), [row, setRow] = useState(true), said = useRef<HTMLParagraphElement>(null);
+      return (
+        <Dialog open={open} onOpenChange={setOpen} title="Changes">
+          <p ref={said} tabIndex={-1}>
+            {row ? 'Signed.' : 'Withdrawn.'}
+          </p>
+          {row ? (
+            <button type="button" onClick={() => setAsks(true)}>
+              Withdraw
+            </button>
+          ) : null}
+          <Dialog open={asks} onOpenChange={setAsks} returnTo={row ? undefined : said} title="Withdraw this order?" footer={<Button onClick={() => { setAsks(false); setRow(false); }}>Withdraw the order</Button>} />
+        </Dialog>
+      );
+    }
+    render(<Screen />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Withdraw' }));
+    const sure = await screen.findByRole('button', { name: 'Withdraw the order' });
+    vi.useFakeTimers();
+    try {
+      act(() => { fireEvent.click(sure); });
+      act(() => { screen.getByRole('dialog', { name: 'Changes' }).focus(); });
+      act(() => { vi.runAllTimers(); });
+      expect(document.activeElement).toBe(screen.getByText('Withdrawn.'));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('toggles a checkbox by its label and a segmented control by its options', async () => {

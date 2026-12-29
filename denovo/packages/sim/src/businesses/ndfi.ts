@@ -1,3 +1,4 @@
+import { interrupted } from '../shocks/interrupted';
 import { type BusinessCase, type NdfiInput, type NdfiOrders } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { basis, afterHaircut } from './abl';
@@ -13,6 +14,7 @@ import type { GameState } from '../game/state';
 
 import { demandInputs } from '../game/credit';
 import type { Desk, Plan } from './service';
+import { ruleHolds } from './who-decides';
 
 export const ndfiProduct = 'ndfi_fund_finance';
 const product = (c: Catalog) => c.loans.findIndex(p => p.id === ndfiProduct);
@@ -26,28 +28,44 @@ interface Facility {
   spread: number; specialty: boolean; investors: Investor[]; enforceable: boolean;
   funded: number; pending: number; late: number; arrears: number; deferred: number;
   deficiency: number; material: boolean; audited: number; estate: number;
+  /** Interest missed since the file stopped accruing, in cents: income when the borrower catches up, and never if it fails. */
+  missed?: number;
   callOrder?: { month: number; amount: number }; failedAt?: number; releaseAt?: number; cureAt?: number; proceeds?: number; proceedsAt?: number;
 }
 export interface Book { next: number; lines: Facility[]; successor?: string; commonDefault?: true; commonExcluded?: true; failedSponsors?: number[] }
-export function invalidNdfiOrders(o: NdfiOrders, old: Book | undefined, month: number, exit: boolean) {
-  const live = old?.lines ?? [];
-  const known = live.flatMap(f => f.investors);
-  return (!!o.successor && (!exit || !!old?.successor || !live.length)) ||
-    o.sponsors?.some(id => !live.some(f => f.sponsor === id && f.failedAt === undefined)) ||
-    [...o.defaults ?? [], ...o.delayed ?? [], ...o.excluded ?? []].some(id => !known.some(i => i.id === id && !i.failed)) ||
-    o.notices.some(n => {
-      const f = live.find(x => x.id === n.id);
-      if (!f || (f.specialty && (n.call || n.enforceable !== undefined))) return true;
-      if (n.status === 'discharge' || n.status === 'liquidate')
-        return f.failedAt !== n.failedAt || n.call !== undefined || n.amount !== undefined ||
-          (n.status === 'discharge' ? !f.pending || f.releaseAt !== undefined : !f.estate || f.proceeds !== undefined || Number(n.proceeds) > f.estate);
-      return f.failedAt !== undefined || (n.status === 'renew' && (exit || f.expires !== month)) ||
-        (n.status === 'withdraw' && (!f.pending || f.releaseAt !== undefined)) ||
-        (n.status === 'missed' && !f.funded) || (n.status === 'cure' && (f.cureAt !== undefined || (!f.late && !f.deficiency))) ||
-        (n.amount !== undefined && (f.pending > 0 || n.amount + f.funded > f.limit || month >= f.expires || n.status !== 'normal')) ||
-        (n.call !== undefined && (n.status!=='normal' || month>=f.expires || !!f.callOrder || n.call > f.funded-f.investors.reduce((v,i)=>v+i.called,0)));
-    });
+const NO_FILE = 'The business has no such borrower.', FAILED = 'That borrower has failed. What it owes is settled by a sale or a release alone.';
+/** Why an order for one borrower would not be taken; null where it would. */
+export function ndfiNoticeBar(n: NdfiOrders['notices'][number], old: Book | undefined, month: number, exit: boolean): string | null {
+  const f = old?.lines.find(x => x.id === n.id);
+  if (!f) return NO_FILE;
+  if (f.specialty && (n.call || n.enforceable !== undefined)) return 'A finance company has no investors to call on.';
+  if (n.status === 'discharge' || n.status === 'liquidate')
+    return f.failedAt === undefined ? 'That borrower has not failed.' : f.failedAt !== n.failedAt ? 'It did not fail in that month.' : n.call !== undefined || n.amount !== undefined ? 'A failed borrower’s investors cannot be called on again, and it draws no more.' :
+      n.status === 'discharge' ? (!f.pending ? 'No draw of that borrower’s waits to be paid.' : f.releaseAt !== undefined ? 'Its draw is being released already.' : null) :
+      !f.estate ? 'Nothing is left to be claimed from that borrower.' : f.proceeds !== undefined ? 'What it left is being sold already.' : Number(n.proceeds) > f.estate ? 'It is more than that borrower owes.' : null;
+  if (f.failedAt !== undefined) return FAILED;
+  if (n.status === 'renew' && exit) return 'The business is winding down and renews no line.';
+  if (n.status === 'renew' && f.expires !== month) return 'A line can be renewed only in the month it ends.';
+  if (n.status === 'withdraw' && (!f.pending || f.releaseAt !== undefined)) return 'No draw of that borrower’s waits to be paid.';
+  if (n.status === 'missed' && !f.funded) return 'That borrower owes nothing.';
+  if (n.status === 'cure' && (f.cureAt !== undefined || (!f.late && !f.deficiency))) return 'That borrower is neither behind nor short of collateral.';
+  if (n.amount !== undefined && (f.pending > 0 || n.amount + f.funded > f.limit || month >= f.expires || n.status !== 'normal')) return 'That borrower’s line is not open to such a draw.';
+  if (n.call !== undefined && (n.status !== 'normal' || month >= f.expires || !!f.callOrder || n.call > f.funded - f.investors.reduce((v, i) => v + i.called, 0)))
+    return 'Its investors are called on already for all that is drawn, or the line has ended.';
+  return null;
 }
+export function ndfiBar(o: NdfiOrders, old: Book | undefined, month: number, exit: boolean): string | null {
+  const live = old?.lines ?? [], known = live.flatMap(f => f.investors);
+  if (o.successor) {
+    if (!exit) return 'Its service is handed over only while the business winds down. Close it first.';
+    if (old?.successor) return 'Its service is handed over already.';
+    if (!live.length) return 'It has no borrowers left to hand over.';
+  }
+  if (o.sponsors?.some(id => !live.some(f => f.sponsor === id && f.failedAt === undefined))) return NO_FILE;
+  if ([...o.defaults ?? [], ...o.delayed ?? [], ...o.excluded ?? []].some(id => !known.some(i => i.id === id && !i.failed))) return 'The business has no such investor.';
+  return o.notices.map(n => ndfiNoticeBar(n, old, month, exit)).find(why => why !== null) ?? null;
+}
+export const invalidNdfiOrders = (o: NdfiOrders, old: Book | undefined, month: number, exit: boolean) => ndfiBar(o, old, month, exit) !== null;
 // Underwrite the entire commitment on the prior close. Existing tenders
 // rank ahead of discretionary growth, including after suspension or runoff.
 export function lockNdfi(parts: EngineParts, s: GameState, d: Desk, b: BusinessCase, a: Plan, netCash: number, seniorCash: number, priorRisk: number) {
@@ -56,13 +74,14 @@ export function lockNdfi(parts: EngineParts, s: GameState, d: Desk, b: BusinessC
   if (!t) throw Error('Missing ndfi mandate');
   const cap = s.bank.capital, group = s.organization.parent?.review, chosen = decisionsOf(s);
   const value = cap?.totalCapital ?? 0;
-  const single = Math.floor(value * Math.min(q.house, c.config.material.lendingLimit.shareOfCapital * chosen.material.houseLimitShare));
+  // Capital may stand under nothing in a bank not closed yet (10 §10): the limits are then nothing.
+  const single = Math.max(0, Math.floor(value * Math.min(q.house, c.config.material.lendingLimit.shareOfCapital * chosen.material.houseLimitShare)));
   const prior = d.history.at(-1)?.ndfi;
-  const disrupted = !!s.incidents.tail;
+  const disrupted = interrupted(s, d.id);
   const authorized = !!(a.authority && a.operational && a.staffing && a.funding && t.reviewed && t.accepted &&
     a.month < t.expires && !disrupted && !s.runs.player.months && cap?.wellCapitalized && !cap.deNovoLeverageShortfall &&
     !s.enforcement.held && s.compliance.strength.length && !(group && (group.restricted || group.plan.deficient || (!group.size.small && !group.capital.minimumMet))) &&
-    t.limit <= single && !(a.policy.mode !== 'manual' && (prior?.deficiency || prior?.charged || prior?.blocked || prior?.late)));
+    t.limit <= single && !(a.policy.mode !== 'manual' && ruleHolds(d.history.at(-1))));
   const deposits = totalDeposits(c, s.bank.ledger.balances);
   const floor = deposits * chosen.minimumCashShareOfDeposits;
   const available = netCash - seniorCash;
@@ -85,7 +104,7 @@ export function lockNdfi(parts: EngineParts, s: GameState, d: Desk, b: BusinessC
   const headroom = Math.min(cet1, total);
   const capital = Math.max(0, headroom);
   const eligible = authorized && cashRoom >= 0 && headroom >= 0 && leverage >= 0;
-  const aggregate = Math.floor(value * q.aggregate);
+  const aggregate = Math.max(0, Math.floor(value * q.aggregate));
   a.room = eligible ? Math.max(0, Math.floor(Math.min(a.room, cash / t.limit, capital / t.limit, aggregate / t.limit - a.opening))) : 0;
   if (disrupted) { a.limit = 0; a.operational = false; }
   if (!a.room) { a.portable = 0; a.transferred = !!d.history.at(-1)?.transferred; }
@@ -120,6 +139,12 @@ function investors(q: Rules, id: number, fund: string, face: number): Investor[]
   });
 }
 
+/** What is promised to each house, its funds and its finance companies together and a line that failed until it is settled, cents: what one house is held to as a line is opened or renewed. */
+export function promisedByHouse(lines: readonly Pick<Facility, 'sponsor' | 'limit'>[]): Map<number, number> {
+  const houses = new Map<number, number>();
+  for (const f of lines) houses.set(f.sponsor, (houses.get(f.sponsor) ?? 0) + f.limit);
+  return houses;
+}
 export function clearNdfi(c: Catalog, b: BusinessCase, a: Plan, old: Book, input: NdfiInput) {
   const t = b.terms.ndfi, q = c.config.ndfi, p = c.loans[product(c)];
   if (!t || !p) throw Error('Missing NDFI terms');
@@ -135,11 +160,8 @@ export function clearNdfi(c: Catalog, b: BusinessCase, a: Plan, old: Book, input
   const failedSponsors = [...new Set([...(old.failedSponsors??[]), ...(orders.sponsors??[])])];
   const commonDefault = old.commonDefault || orders.defaults?.includes(1);
   const commonExcluded = old.commonExcluded || orders.excluded?.includes(1);
-  const groups = new Map<number,number>();
-  for (const f of old.lines) {
-    remaining[f.specialty ? 'specialty' : 'fund'] -= f.limit;
-    groups.set(f.sponsor, (groups.get(f.sponsor) ?? 0) + f.limit);
-  }
+  const groups = promisedByHouse(old.lines);
+  for (const f of old.lines) remaining[f.specialty ? 'specialty' : 'fund'] -= f.limit;
   const pace = Math.floor(q.contacts * input.demand / (1 + c.config.service.outsideWeight * factor));
   const asked = input.eligible && input.flow ? Math.min(Math.max(0,q.maximum-old.lines.length), pace + Math.floor(a.portable)) : 0;
   const additions: Facility[] = [];
@@ -196,7 +218,7 @@ export function clearNdfi(c: Catalog, b: BusinessCase, a: Plan, old: Book, input
     const releasing=f.releaseAt!==undefined;
     if (releasing && !held) { discharged+=f.pending; f.pending=0; delete f.releaseAt; }
     if (failure) {
-      delete f.callOrder; delete f.cureAt; f.failedAt=month; f.estate=f.funded; charged+=f.funded; f.funded=0; f.arrears=0;
+      delete f.callOrder; delete f.cureAt; f.failedAt=month; f.estate=f.funded; charged+=f.funded; f.funded=0; f.arrears=0; delete f.missed;
       yieldFee=f.deferred; f.deferred=0;
     }
     let available=0;
@@ -229,15 +251,19 @@ export function clearNdfi(c: Catalog, b: BusinessCase, a: Plan, old: Book, input
       if (!held && !f.late && f.pending && f.pending+f.funded<=available) {
         advance=f.pending; draw+=advance; f.funded+=advance; f.pending=0;
       } else blocked+=f.pending;
+      const coming=round(f.funded*Math.max(0,input.sofr+f.spread)/12);
       if (f.late<q.stopAfter) {
         performing+=f.funded;
-        f.arrears+=round(f.funded*Math.max(0,input.sofr+f.spread)/12);
+        f.arrears+=coming;
         yieldFee=Math.min(f.deferred,round(f.deferred/Math.max(1,f.expires-month)));
-      } else f.arrears=0;
+      } else {
+        // Off income, and owed by the borrower until it catches up.
+        f.missed=(f.missed??0)+f.arrears+coming; f.arrears=0;
+      }
       // Sweep collected LP cash once. The fund itself owes the balloon.
       receipt=Math.min(collected,f.funded);
       if (!held && !f.late) {
-        coupon=f.arrears; f.arrears=0;
+        coupon=f.arrears+(f.missed??0); f.arrears=0; delete f.missed;
         if (!live) {
           if (!f.specialty) refinanced+=round((f.funded-receipt)*(p.term.refinancedShare??0));
           receipt=f.funded;
@@ -274,7 +300,8 @@ export function clearNdfi(c: Catalog, b: BusinessCase, a: Plan, old: Book, input
     received+=coupon; receivable+=f.arrears; interest+=coupon+f.arrears-prior.arrears;
     earned+=yieldFee; pending+=f.pending; estate+=f.estate;
     calls+=called; collections+=collected; failedCalls+=failed;
-    if ((f.failedAt===undefined && month<f.expires)||f.funded||f.pending||f.estate) lines.push(f);
+    // Capital calls may repay a late fund's principal. Its file stays open for the interest it still owes.
+    if ((f.failedAt===undefined && month<f.expires)||f.funded||f.pending||f.estate||f.arrears||f.missed) lines.push(f);
     tape.push({id:f.id, specialty:f.specialty, sponsor:f.sponsor, audit, held, stale, available, called, collected, failed,
       advance, receipt, coupon, fee, yieldFee, liquidated, renew:status==='renew' && f.expires>month});
   }

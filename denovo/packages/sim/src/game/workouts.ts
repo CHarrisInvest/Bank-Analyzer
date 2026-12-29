@@ -5,6 +5,8 @@
  */
 import type { ForeclosureProcess, LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
+import { titledLoans } from '../bank/loan-book';
+import { heldApart } from '../businesses/held-apart';
 import { completionRate, foreclosurePace, inForeclosure, modifiedLoans, propertyCarried, type ForeclosurePace } from '../bank/workouts';
 import { monthIndex } from '../core/ids';
 import type { Calendar } from '../core/time';
@@ -189,9 +191,11 @@ export function workoutsView(catalog: Catalog, calendar: Calendar, markets: Mark
   let worth = 0;
   const rows: WorkoutProductView[] = [];
   catalog.loans.forEach((product, p) => {
-    let balance = 0;
-    let late = 0;
-    let past90 = 0;
+    // What is held by title is the other bank's to work out, and the bank's own nonperforming loan where it is behind.
+    const titled = titledLoans(state.bank.loans, p);
+    let balance = titled.owed;
+    let late = titled.late;
+    let past90 = titled.late;
     for (let cell = p * perProduct, end = cell + perProduct; cell < end; cell++) {
       balance += grid.balance[cell] as number;
       if (!grid.late) continue;
@@ -268,6 +272,18 @@ export function workoutsView(catalog: Catalog, calendar: Calendar, markets: Mark
     return total;
   };
   const carrying = propertyCarried(book);
+  // Loans kept outside the cohorts are no product's row here, and count among all loans: the desks' of earlier lines, and those to community development funds.
+  for (const desk of [grid.ndfi, grid.abl, grid.warehouse, grid.interbank]) if (desk) {
+    loans += desk.balance;
+    for (const position of desk.positions) if (!position.performing) bad += position.amount;
+  }
+  // Leases, and loans behind a securitization kept on the books.
+  for (const row of heldApart(catalog, state, state.meta.monthIndex - 1)) {
+    loans += row.balance;
+    bad += row.nonaccrual;
+  }
+  loans += state.bank.community?.loans ?? 0;
+  bad += state.bank.community?.late ?? 0;
   const inForeclosureAll = sum(stock);
   const process = catalog.config.states.foreclosure[state.setup.homeState] ?? 'nonJudicial';
   return {

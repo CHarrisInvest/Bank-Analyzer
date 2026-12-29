@@ -1,3 +1,6 @@
+import { asOf } from './agreement';
+import { struckOf } from '../shocks/effects';
+import { interrupted } from '../shocks/interrupted';
 import {lockMerchant,closeMerchant,riskInput,heldByBank} from './merchant';
 import {lockProgram,placeProgram} from './baas';
 import type {Rng} from '../core/rng';
@@ -12,9 +15,11 @@ import {brokerInputs,placeSweep} from './brokerage-books';
 import {wealthEvidence} from './wealth-validation';
 import {lockWealth,closeWealth,householdsPerUnit} from './wealth';
 import {lockTrust,closeTrust} from './trust';
-import {lockIssue,openIssue,underwriting} from './issuing';
+import {issueSays,lockIssue,openIssue,underwriting} from './issuing';
 import {cardContest,closeCards,newFunnel} from './cards';
+import { cardDesk, replacedByOwn } from './card-desks';
 import {lockTreasury,lockHandoff} from './treasury';
+import {asKnown,companyFor} from './insurer-policies';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { CUSTOMER_KINDS, type ServicePool } from '@denovo/config';
 import { credit, debit, openPeriod, post } from '../accounting/ledger';
@@ -25,7 +30,7 @@ import { technologyEffects } from '../game/technology';
 import type { GameState } from '../game/state';
 import { GROWTH_AT } from '../regional/state';
 import { countyCustomers } from '../game/customers';
-import { distribute, clearPool, countyPools, nationalAdvisers, replacements } from './demand';
+import { distribute, clearPool, countyPools, nationalAdvisers, noWins, recordWins, replacements } from './demand';
 import { deskCash, plan, serviceCosts, type ServiceClose, type Services } from './service';
 import type { Catalog } from '../bank/catalog';
 
@@ -62,7 +67,7 @@ export function refresh(parts: EngineParts, s: GameState, services: Services) {
           }
           prior.providers = distribute(prior.providers, p.providers, prior.ai, 0);
         }
-      } else services.markets.push(p);
+      } else services.markets.push(asKnown(parts.catalog,s,p));
     }
   }
 }
@@ -120,7 +125,7 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
       reservedRisk+=room;
     }
     const banks=b.terms.correspondent?lockBanks(c,s,d,b,a,available-later,hasSecuredDesk?reservedRisk+later:0):null;
-    const release=d.release,incident=!!s.incidents.tail;
+    const release=d.release,incident=interrupted(s, d.id);
     const files=b.terms.agency?creditFiles(s,b.terms.agency):[];
     if(d.pool==='insurance'){
       const cost=lockAgency(c.config,s,d,a,b,available);
@@ -128,21 +133,21 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
       if(d.bank)reserved+=cost+transfer;
     }
     const trust=d.fiduciary?lockTrust(c,s,d,a,available):null;
-    const wealth=b.terms.wealth?lockWealth(c,s,d,a,b.terms.wealth,available):null;
+    const wealth=b.terms.wealth?lockWealth(c,s,d,a,asOf(b.terms.wealth,b),available):null;
     if(wealth&&d.bank)reserved+=wealth.reserve;
     if(trust)reserved+=trust.reserve;
-    const disrupted=d.pool==='cards' && s.incidents.tail>0;
+    const disrupted=d.pool==='cards' && interrupted(s, d.id);
     const policy=d.issuing&&lockIssue(c,d.issuing,a.policy.mode,a.price,last);
     if(policy){
       const q=c.config.issuing;
       a.room=Math.min(a.room,Math.max(0,available-a.fixed-a.payroll-a.severance)/(q.issue+q.conversion+c.config.cards.review)/a.prices);
       if(JSON.stringify(policy)!==JSON.stringify(last?.issuing?.policy)){
-        const message='Issue up to tier '+policy.tier+', prime + '+(100*policy.spread).toFixed(2)+'%, '+policy.review+' lines, '+policy.reward.kind+' rewards';
+        const message=issueSays(policy);
         s.changes.push({month,area:'loanPricing',mode:a.policy.mode,kind:'action',control:'business.ownCards.terms',to:message,unit:'text'});
         s.businesses.events.push({month,id:d.id,message});
       }
     }
-    if(b.terms.cards&&book.desks.some(d=>d.issuing))a.room=0;
+    if(replacedByOwn(book.desks,b))a.room=0;
     if(d.pool==='cards'){
       if(disrupted){
         a.limit*=c.config.cards.incidentCapacity;
@@ -228,7 +233,8 @@ export function compete(
 ) {
   const { config, catalog: c, industry } = parts,
     cfg = config.service;
-  const own=locked.find(l=>l.policy);
+  // The bank's own cards, where they are its last card business: a program of another company's that came after them is not theirs to replace.
+  const newest=cardDesk(book.desks),own=locked.find(l=>l.d===newest&&l.policy);
   const funnel = newFunnel(!!own);
   const credit=own?.policy&&underwriting(c,own.policy);
   let converted=0;
@@ -254,6 +260,7 @@ export function compete(
     return [[d.id,x] as const];
   }));
   const media=new Map<number,number>();
+  const taken = work.taken = noWins();
   for (const p of book.markets) {
     const local = offices(p.county),
       share = network ? local / network : 0;
@@ -277,6 +284,8 @@ export function compete(
       const stock=p.awards.find(w=>w.id===l.d.id)?.stock??0;
       return n+(l.last?.stock?stock*l.last.attached/l.last.stock:0);
     },0)):eligible;
+    // In a forecast the card market of a program paid for this month is there from the start, and its desk a month later: it waits, as in the game it is not there yet.
+    if (p.pool === 'cards' && !relevant.length) continue;
     const active = relevant.filter((l) => l.a.room > 0).length;
     const bankScore = Number(s.satisfaction.score[p.pool === 'insurance' || p.pool==='cards' ? 0 : 1]);
 
@@ -285,6 +294,11 @@ export function compete(
       const stock = p.awards.find((r) => r.id === d.id)?.stock ?? 0;
       const t=b.terms.agency;
       const previous=last?.agency;
+      // The month's report may have taken its standing away since the month was locked: that is settled before its policies are asked who stays.
+      if (b.status !== 'effective' || b.pending) {
+        a.authority = false;
+        a.room = 0;
+      }
       const insured=t?survival(config,t,a,previous,files,p.county):null;
       const geography=parts.markets?.assets;
       const home=geography?.states?.states[geography.geo.counties[p.county]?.state??-1]?.abbr;
@@ -293,10 +307,6 @@ export function compete(
       const score=t?previous?.score??config.satisfaction.start:b.terms.wealth?last?.wealth?.score??config.satisfaction.start:bankScore;
       const pull=attractionEffect(config.satisfaction,score);
       const service = b.terms.wealth?1:last?.trust&&!last.operational?0:last?.workload ? last.done / last.workload : 1;
-      if (b.status !== 'effective' || b.pending) {
-        a.authority = false;
-        a.room = 0;
-      }
       const appeal=b.terms.issuing&&own?.policy?
         config.issuing.lift*(Number(!!b.terms.issuing.coBrand)+Number(own.policy.reward.kind!=='none')-own.policy.annual/config.issuing.income[0]-(own.policy.spread/config.issuing.premiumPrice-1)*config.issuing.step):0;
       const value=last?.treasury?.value??0;
@@ -368,6 +378,7 @@ export function compete(
     Object.assign(p,p.pool==='cards'
       ?cardContest(c,market,bids,change,work.marketing.cardLeads?.get(p.county)??[],funnel,credit?.approval)
       :clearPool(market,bids,change));
+    recordWins(taken, cfg, p, change);
     if(p.pool==='merchant')for(const w of p.awards){
       const bid=relevant.find(l=>l.d.id===w.id);
       if(!bid?.b.terms.merchant)continue;
@@ -498,23 +509,26 @@ export function compete(
         inputs.placing=host?.b.terms.agency && host.b.status==='effective' && !host.b.pending && activeInsurance(host.a)
           ?annuityRoute(host.b.terms.agency,election,h.month):null;
       }
-      closeWealth(c,s,d,h,b.terms.wealth,share,wealth.inputs,campaign?campaign.media+campaign.disclosure:0,media.get(d.id)??0,inputs);
+      closeWealth(c,s,d,h,asOf(b.terms.wealth,b),share,wealth.inputs,campaign?campaign.media+campaign.disclosure:0,media.get(d.id)??0,inputs);
       if(h.wealth&&b.terms.wealth.dealer){
         h.dealer=dealerFlows(h.wealth);
         if(h.dealer.charged||h.dealer.recovered)s.businesses.events.push({month:h.month,id:d.id,message:'Margin charged '+h.dealer.charged+', recovered '+h.dealer.recovered+' cents'});
       }
       if(h.wealth?.broker)placeSweep(c,s,d,h,work);
     }
+    // The month's applications and campaigns are the last card business's: any other has a month with none.
+    const idle=()=>({...work.marketing,won:work.marketing.won.slice(),more:work.marketing.more.slice(),cardCosts:{id:d.id,level:work.marketing.cardCosts?.level??1,media:0,disclosure:0}});
     if(policy&&b.terms.issuing){
-      h.issuing=openIssue(c,h,last,b.terms.issuing,policy,funnel,work.marketing,converted,disrupted,share,!!invite);
-      if(converted||!last||disrupted!==last.issuing?.disrupted||!!last.stock!==!!h.stock){
-        const message=disrupted?'Processor unavailable. Spending paused.':'Issued '+h.won.toFixed(2)+', converted '+converted.toFixed(2)+'. Partner keeps all prior receivables.';
+      const mine=d===newest;
+      h.issuing=openIssue(c,h,last,b.terms.issuing,policy,mine?funnel:newFunnel(true),mine?work.marketing:idle(),mine?converted:0,disrupted,share,mine&&!!invite);
+      if(mine&&converted||!last||disrupted!==last.issuing?.disrupted||!!last.stock!==!!h.stock){
+        const message=disrupted?'Processor unavailable. Spending paused.':'Issued '+h.won.toFixed(2)+', converted '+(mine?converted:0).toFixed(2)+'. Partner keeps all prior receivables.';
         s.businesses.events.push({month:h.month,id:d.id,message});
         s.alerts.push({month:h.month,kind:'organization',severity:disrupted?'red':'amber',policy:message});
       }
     }
     if(b.terms.cards){
-      h.cards=closeCards(c,h,last,b.terms.cards,own?newFunnel():funnel,own?{...work.marketing,won:work.marketing.won.slice(),more:work.marketing.more.slice(),cardCosts:{id:d.id,level:work.marketing.cardCosts?.level??1,media:0,disclosure:0}}:work.marketing,disrupted);
+      h.cards=closeCards(c,h,last,b.terms.cards,d===newest?funnel:newFunnel(),d===newest?work.marketing:idle(),disrupted);
       if(disrupted!==!!last?.cards?.disrupted || !!h.cards.activated!==!!last?.cards?.activated){
         const message=disrupted?'Issuer disrupted. Intake and settlement paused.':
           'Agent cards activated '+h.cards.activated.toFixed(2)+', compensation '+h.revenue+' cents';
@@ -545,14 +559,16 @@ export function compete(
   for(const {d,b,last,files,release,incident} of locked){
     const t=b.terms.agency,h=d.history.at(-1);
     if(!t||!h)continue;
-    const source=locked.find(l=>brokerProgram(l.b.terms.wealth)?.annuity?.agencyId===d.id);
+    const source=locked.findLast(l=>brokerProgram(l.b.terms.wealth)?.annuity?.agencyId===d.id);
     const network=source?.d.history.at(-1)?.wealth;
     const broker=network?.broker, placing=network?.inputs.broker?.placing;
     const election=brokerProgram(source?.b.terms.wealth)?.annuity;
     const campaign=work.marketing.agency?.find(x=>x.id===d.id);
     const route=b.terms.route;
     const counties=book.markets.flatMap(p=>p.awards.filter(w=>w.id===d.id).map(w=>({county:p.county,won:w.won,stock:w.stock})));
-    const x=insuranceClose(config,t,h,last?.agency,{files,counties,...(h.handoff?{release}:{}),interrupted:incident,
+    const company=companyFor(s,d.id);
+    const struck=struckOf(s,h.month,counties);
+    const x=insuranceClose(config,t,h,last?.agency,{files,counties,...(h.handoff?{release}:{}),...(company?{company}:{}),...(struck.length?{struck}:{}),interrupted:incident,
       leads:media.get(d.id)??0,media:campaign?campaign.media+campaign.disclosure:0,
       annuity:source&&broker?{source:source.d.id,premium:broker.premium,principal:broker.annuity,gross:broker.direct,
         carrier:t.carrier,replacement:election?.replacement??null,

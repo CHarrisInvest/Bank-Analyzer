@@ -1,3 +1,4 @@
+import { TableScroll } from './TableScroll';
 import type { IndustryCostsView } from '@denovo/sim';
 import { Panel, cx, formatMoney, formatNumber } from '@denovo/ui';
 import { share } from '../figures';
@@ -9,7 +10,7 @@ const ratio = (value: number | null, decimals = 1) => (value === null ? '' : sha
 export function IndustryCostsPanel({ view, mark }: { readonly view: IndustryCostsView; readonly mark?: number }) {
   return (
     <Panel title="The other banks’ costs by size" flush>
-      <div className={table.scroll}>
+      <TableScroll>
         <table className={cx(table.table, table.wrapHead)}>
           <thead>
             <tr>
@@ -52,7 +53,7 @@ export function IndustryCostsPanel({ view, mark }: { readonly view: IndustryCost
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p className={table.note}>
         {`Medians cover banks with filings. Current figures use the latest twelve months and current size. Filed figures use starting size and a year of filings. Efficiency uses book interest income net of interest expense, plus noninterest income. Every open bank together spends ${formatMoney(view.salaries)} a year on its ${formatNumber(Math.round(view.employees))} people, ${formatMoney(view.premises)} on premises, ${formatMoney(view.marketing)} on marketing and ${formatMoney(view.other)} on the rest; pay has risen ${share(view.pay - 1, 1)} and prices ${share(view.prices - 1, 1)} since the start.`}
       </p>

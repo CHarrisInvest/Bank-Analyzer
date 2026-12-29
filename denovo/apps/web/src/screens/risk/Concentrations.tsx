@@ -1,13 +1,14 @@
-import { LOAN_FAMILIES, type LoanFamily } from '@denovo/config';
-import type { CapitalView, ComplianceView, CreditQualityView, DecisionsView, FundingView } from '@denovo/sim';
-import { Figure, Figures, Panel, cx, formatMoney } from '@denovo/ui';
+import type { CapitalView, ComplianceView, CreditQualityView, DecisionsView, FundingView, LineRules } from '@denovo/sim';
+import { Figure, Figures, Panel, cx, formatMoney, formatShareSet } from '@denovo/ui';
 import { NOTED } from '../../components/noted';
 import { dollarsOf, share, shareOrNone } from '../../figures';
-import { LOAN_FAMILY_NAMES } from '../../labels';
+import { LOAN_KIND_NAMES } from '../../labels';
 import { TARGET_NAMES } from '../../regulation';
 import { useView } from '../../state/use-view';
+import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 import styles from '../Markets.module.css';
+import { LineConcentrationsPanel } from './LineRules';
 
 interface Views {
   readonly compliance: ComplianceView;
@@ -15,20 +16,20 @@ interface Views {
   readonly credit: CreditQualityView;
   readonly capital: CapitalView;
   readonly funding: FundingView;
+  readonly rules: LineRules;
 }
 
-function Concentrations({ compliance, decisions, credit, capital, funding }: Views) {
+function Concentrations({ compliance, decisions, credit, capital, funding, rules }: Views) {
   const { concentration, partners, property, allowance, capitalAllIn } = compliance;
   const lending = decisions.policies.lending;
   const gate = lending.gate;
   const totalCapital = capital.components.totalCapital;
-  const loans = credit.products.reduce((total, product) => total + product.balance, 0);
-  const byFamily = LOAN_FAMILIES.map((family: LoanFamily) => ({ family, balance: credit.products.filter((product) => product.family === family).reduce((total, product) => total + product.balance, 0) })).filter((row) => row.balance > 0.5);
-  const largest = byFamily.reduce((top, row) => (row.balance > top ? row.balance : top), 0);
+  const { loans, byKind } = credit;
+  const largest = byKind.reduce((top, row) => (row.balance > top ? row.balance : top), 0);
   return (
     <div className={styles.page}>
       <Panel title="Commercial real estate against the supervisors’ guidance" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="Commercial real estate against the supervisors’ guidance, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -69,7 +70,7 @@ function Concentrations({ compliance, decisions, credit, capital, funding }: Vie
               </tr>
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           {concentration.past
             ? `The bank stands past the guidance: examiners expect heightened risk management of it, which costs ${formatMoney(concentration.stepUpCost)} a year while it does, and its property loans answer more sharply to the economy. A finding on it comes with the next report.`
@@ -80,7 +81,7 @@ function Concentrations({ compliance, decisions, credit, capital, funding }: Vie
       <Panel title="The lending policy’s cap">
         <div className={table.stack}>
           <Figures className={NOTED}>
-            <Figure label="Cap on commercial real estate and construction, of the guidance" value={gate.inForce ? share(gate.inForce.concentrationCap) : 'Not in force'}>
+            <Figure label="Cap on commercial real estate and construction, of the guidance" value={gate.inForce ? formatShareSet(gate.inForce.concentrationCap) : 'Not in force'}>
               <span>{gate.inForce ? 'New loans of these kinds stop once the bank reaches it' : 'Lending is run by hand: nothing holds it to a cap'}</span>
             </Figure>
             <Figure label="Where the bank stands, of the guidance" value={share(Math.max(gate.commercialRealEstate, gate.construction))}>
@@ -101,8 +102,8 @@ function Concentrations({ compliance, decisions, credit, capital, funding }: Vie
       </Panel>
 
       <Panel title="Loans by kind" flush>
-        {byFamily.length > 0 ? (
-          <div className={table.scroll}>
+        {byKind.length > 0 ? (
+          <TableScroll plain label="Loans by kind, sideways">
             <table className={table.table}>
               <thead>
                 <tr>
@@ -119,9 +120,9 @@ function Concentrations({ compliance, decisions, credit, capital, funding }: Vie
                 </tr>
               </thead>
               <tbody>
-                {byFamily.map((row) => (
-                  <tr key={row.family}>
-                    <th scope="row">{LOAN_FAMILY_NAMES[row.family]}</th>
+                {byKind.map((row) => (
+                  <tr key={row.kind}>
+                    <th scope="row">{LOAN_KIND_NAMES[row.kind]}</th>
                     <td className={table.num}>{formatMoney(row.balance)}</td>
                     <td className={table.num}>{share(loans > 0 ? row.balance / loans : 0)}</td>
                     <td className={table.num}>{totalCapital > 0 ? share(row.balance / totalCapital) : ''}</td>
@@ -129,10 +130,12 @@ function Concentrations({ compliance, decisions, credit, capital, funding }: Vie
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
-        <p className={table.note}>{byFamily.length > 0 ? `The largest kind is ${share(loans > 0 ? largest / loans : 0)} of the bank’s loans.` : 'The bank has made no loans yet.'}</p>
+        <p className={table.note}>{byKind.length > 0 ? `The largest kind is ${share(loans > 0 ? largest / loans : 0)} of the bank’s loans.` : 'The bank has made no loans yet.'}</p>
       </Panel>
+
+      <LineConcentrationsPanel rules={rules} totalCapital={totalCapital} />
 
       <div className={table.pair}>
         <Panel title="Lending through partners">
@@ -189,5 +192,6 @@ export function ConcentrationsScreen() {
   const credit = useView((engine) => engine.creditQuality(), []);
   const capital = useView((engine) => engine.capital(), []);
   const funding = useView((engine) => engine.funding(), []);
-  return compliance && decisions && credit && capital && funding ? <Concentrations compliance={compliance} decisions={decisions} credit={credit} capital={capital} funding={funding} /> : null;
+  const rules = useView((engine) => engine.lineRules(), []);
+  return compliance && decisions && credit && capital && funding && rules ? <Concentrations rules={rules} compliance={compliance} decisions={decisions} credit={credit} capital={capital} funding={funding} /> : null;
 }

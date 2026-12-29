@@ -1,3 +1,4 @@
+import { interrupted } from '../shocks/interrupted';
 import { technologyEffects } from '../game/technology';
 import { leaseOrder, type LeaseOrder, type BusinessCase } from '@denovo/config';
 import { debit, credit, post } from '../accounting/ledger';
@@ -11,9 +12,11 @@ import { probabilityAt } from '../credit/model';
 import { decisionsOf } from '../game/month/parts';
 import type { GameState } from '../game/state';
 import type { ValidationResult } from '../game/decisions';
+import { ANOTHER_MONTH, firstOf, NOT_FILLED_IN, refused } from './refusals';
 import { deskCash } from './service';
 import { collectLease, flows, performing, sellEquipment, vintage, type Vintage } from './lease-book';
 
+const NO_LEASING = 'The bank has no leasing business set up.';
 export const product = (c: Catalog) => c.loans.findIndex((x) => x.id === 'equipment_lease');
 export function leaseRow(month: number) {
   return {
@@ -97,27 +100,32 @@ function mandate(s: GameState, d: LeaseDesk) {
   if (!b?.terms.lease) throw Error('Missing equipment mandate');
   return { b, t: b.terms.lease, r: b.terms.route };
 }
+/** Why an order for a leasing desk would not be taken; null where it would. The checks as they always stood: the first that fails says why. */
+export function leaseBar(s: GameState, d: LeaseDesk, o: Pick<LeaseOrder, 'policy' | 'successor'>): string | null {
+  const { b } = mandate(s, d), h = d.history.at(-1), over = d.completed !== undefined;
+  return firstOf([
+    [() => d.pending, LEASE_SIGNED],
+    [() => b.pending, 'It is to be closed, handed over or started again this month, and takes no order beside that.'],
+    [() => o.policy && b.status !== 'effective', over ? 'It has wound down for good.' : b.status === 'runoff' ? 'It is winding down, and signs no new leases on any terms.' : 'It is not at work, and its terms cannot be changed.'],
+    [() => !o.policy && b.status !== 'runoff', 'Its leases are handed over only while it winds down. Close it first.'],
+    [() => !o.policy && !h?.stock, 'It has no leases left to hand over.'],
+    [() => !o.policy && h?.late && !o.successor?.acceptsArrears, 'Some leases are behind. The other company has to take those too.'],
+    [() => !o.policy && h?.unpaid, 'It has not paid all of its bills.'],
+    [() => !o.policy && h?.successor, 'Its leases are served by another company already.'],
+  ]);
+}
+export const LEASE_SIGNED = 'An order of its own is signed this month already. Withdraw that one to give another.';
 export function submitLease(s: GameState, order: LeaseOrder): ValidationResult | null {
   const parsed = leaseOrder.safeParse(order),
     books = s.entityBooks;
-  const no: ValidationResult = { ok: false, issues: [{ control: 'lease', code: 'notAllowed' }] };
-  if (!parsed.success || !books?.leases) return no;
+  const no = (why: string) => refused('lease', why);
+  if (!parsed.success) return no(NOT_FILLED_IN);
+  if (!books?.leases) return no(NO_LEASING);
   const o = parsed.data,
     d = books.leases.find((x) => x.id === o.id);
-  if (!d || d.pending || o.month !== s.meta.monthIndex) return no;
-  const { b } = mandate(s, d),
-    h = d.history.at(-1);
-  if (
-    b.pending ||
-    (o.policy
-      ? b.status !== 'effective'
-      : b.status !== 'runoff' ||
-        !h?.stock ||
-        (!!h.late && !o.successor?.acceptsArrears) ||
-        !!h.unpaid ||
-        !!h.successor)
-  )
-    return no;
+  if (!d) return no(NO_LEASING);
+  const why = o.month !== s.meta.monthIndex ? ANOTHER_MONTH : leaseBar(s, d, o);
+  if (why) return no(why);
   s.entityBooks = { ...books, leases: books.leases.map((x) => (x === d ? { ...x, pending: o } : x)) };
   return null;
 }
@@ -166,7 +174,7 @@ export function lockEquipment(c: Catalog, s: GameState) {
       !s.compliance.strength.every((x) => x >= c.config.service.compliance)
     )
       h.reason = 'Oversight';
-    else if (s.incidents.tail || s.runs.player.months || prior?.unpaid) h.reason = 'Service interruption';
+    else if (interrupted(s, d.id) || s.runs.player.months || prior?.unpaid) h.reason = 'Service interruption';
     else if (
       !capital?.wellCapitalized ||
       capital.deNovoLeverageShortfall ||
@@ -347,7 +355,7 @@ export function leaseExpense(
     (h.seats + h.support ? q.platform : 0) +
     h.seats * q.producerCost +
     h.support * q.supportCost +
-    (exiting ? q.exit + h.seats * q.producerCost : 0) +
+    (exiting ? q.exit + h.seats * q.producerCost * c.config.profit.leavingMonths : 0) +
     (d.transfer?.month === h.month ? q.exit : 0)
   );
 }
@@ -389,6 +397,13 @@ export function serviceEquipment(c: Catalog, s: GameState, conditions: BookCondi
     if (d.exit === h.month) d.seats = 0;
   }
 }
+/** What of a desk's leases pays, by vintage: the net investment, the residual in it, the rate it earns and the months left. */
+export function payingLeases(d: LeaseDesk): NonNullable<GameState['bank']['loans']['equipment']>['positions'] {
+  return d.cohorts.flatMap((x) => {
+    const { basis: amount, residual } = performing(x);
+    return amount ? [{ amount, rate: x.rate, months: Math.max(1, x.remaining), residual }] : [];
+  });
+}
 export function postEquipment(c: Catalog, s: GameState, phase: 'feesAndCustomers' | 'opex') {
   const loan = c.loans[product(c)];
   if (!loan) throw Error('Missing lease');
@@ -410,15 +425,8 @@ export function postEquipment(c: Catalog, s: GameState, phase: 'feesAndCustomers
       feeBasis += h.face + h.returned - h.stock;
       for (const x of d.cohorts) {
         late += x.late[2] ?? 0;
-        const { basis: amount, residual } = performing(x);
-        if (amount)
-          positions.push({
-            amount,
-            rate: x.rate,
-            months: Math.max(1, x.remaining),
-            residual,
-          });
       }
+      positions.push(...payingLeases(d));
     }
     const entry = (dr: string, cr: string, n: number, source = 'equipment.' + d.id) => {
       if (!n) return;
@@ -443,7 +451,7 @@ export function postEquipment(c: Catalog, s: GameState, phase: 'feesAndCustomers
       entry(provision, allowance, h.provision, 'equipment.provision');
     } else {
       const payroll =
-        h.seats * c.config.equipment.producerCost * (d.exit === h.month ? 2 : 1) +
+        h.seats * c.config.equipment.producerCost * (d.exit === h.month ? 1 + c.config.profit.leavingMonths : 1) +
         h.support * c.config.equipment.supportCost;
       const salary = c.config.opex.lines.find((x) => x.id === c.config.staffing.line)?.account;
       if (!salary) throw Error('Missing payroll');

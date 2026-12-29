@@ -5,9 +5,12 @@
  * credit model expects as things stand and why; and each product's loans by tier and by the
  * quarter they were made, with each vintage's losses through its life.
  */
+import { climateAt, drawnByFunds, lossesExpected } from '../businesses/community';
+import { heldApart } from '../businesses/held-apart';
 import { annualized, ratio } from '../accounting/period';
-import { CREDIT_DRIVERS, type CreditDriver, type LoanFamily } from '@denovo/config';
+import { CREDIT_DRIVERS, LOAN_FAMILIES, type CreditDriver, type LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
+import { titledLoans } from '../bank/loan-book';
 import { benchmarkRate } from '../bank/market-rates';
 import { cprOf, prepaySpeeds } from '../bank/prepayment';
 import { exp, pow } from '../core/dmath';
@@ -70,9 +73,18 @@ export interface CreditProductView extends PastDueView {
   readonly exposure: number;
 }
 
+/** Loans to community development funds, in the shape of a product's row, so that a table by product adds up to the view's totals. What the credit model keeps of a product alone is null. */
+export interface CreditCommunityView extends Omit<CreditProductView, 'id' | 'name' | 'family' | 'severe' | 'exposure'> {
+  readonly id: 'community';
+  readonly severe: null;
+  readonly exposure: null;
+}
+
 export interface CreditQualityView extends PastDueView {
   /** Dollars. */
   readonly loans: number;
+  /** The same by kind of lending, dollars, adding up to them: loans to community development funds are no product's and a kind of their own. A kind the bank holds none of is left out. */
+  readonly byKind: readonly { readonly kind: LoanFamily | 'community'; readonly balance: number }[];
   readonly chargedOff: number;
   readonly recovered: number;
   readonly netChargeOffs: number;
@@ -104,6 +116,8 @@ export interface CreditQualityView extends PastDueView {
   };
   /** Products the bank has loans of, in catalog order. */
   readonly products: readonly CreditProductView[];
+  /** The bank's own loans to community development funds, which are no product's and stand in every total here; null where it holds none, has none promised, and lost and recovered nothing on them in the month. */
+  readonly community: CreditCommunityView | null;
 }
 
 export function creditQualityView(catalog: Catalog, regional: RegionalModel | null, franchise: FranchiseModel | null, state: GameState): CreditQualityView {
@@ -117,6 +131,7 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
   const undrawn = undrawnByProduct(grid, 0, new Float64Array(catalog.loans.length));
 
   const { tiers, buckets, late } = grid;
+  const apart = heldApart(catalog, state, state.meta.monthIndex - 1);
   const products: CreditProductView[] = [];
   let loans = 0;
   let expected = 0;
@@ -155,7 +170,32 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
         if(k>=0)stage[k]=Number(stage[k])+r.amount;
       }
     }
-    if (!(owed > 0) && !(x?.product===i&&x.unused) && !book.chargedOff[i] && !book.recovered[i]) return;
+    // Age and terms are known of the bank's own cohorts alone.
+    const own = owed;
+    // Held by title: what pays is read off its share of the reserve, as the desks' lines are above.
+    const titled = titledLoans(book, i);
+    if (titled.owed > 0) {
+      owed += titled.owed;
+      stage[LATE.days90] = (stage[LATE.days90] as number) + titled.late;
+      const year = (book.matched?.products[i]?.acl ?? 0) * (1 - titled.late / titled.owed);
+      lost += year / MONTHS_PER_YEAR;
+      probability += year / p.credit.lgd;
+      lossGivenDefault += titled.owed * p.credit.lgd;
+    }
+    // Leases, and loans behind a securitization kept on the books: what they are expected to lose is their allowance, as for the desks' lines.
+    const others = apart.filter((row) => row.product === i);
+    const also = (key: 'chargedOff' | 'recovered' | 'allowance') => others.reduce((n, row) => n + row[key], 0);
+    for (const row of others) {
+      owed += row.balance;
+      stage[LATE.missed] = (stage[LATE.missed] as number) + row.days30;
+      stage[LATE.days60] = (stage[LATE.days60] as number) + row.days60;
+      stage[LATE.liquidation] = (stage[LATE.liquidation] as number) + row.nonaccrual;
+      lost += row.allowance / MONTHS_PER_YEAR;
+      probability += row.allowance / p.credit.lgd;
+      lossGivenDefault += row.balance * p.credit.lgd;
+    }
+    const chargedOff = (book.chargedOff[i] as number) + also('chargedOff'), recovered = (book.recovered[i] as number) + also('recovered');
+    if (!(owed > 0) && !(x?.product===i&&x.unused) && !chargedOff && !recovered) return;
     // A loan 90 days late is carried as accruing or not by its kind; what is left of a written-down loan never accrues.
     const stops = model.nonaccrualAt90[i] === 1;
     const pastDue = {
@@ -176,9 +216,9 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
       name: p.name,
       family: p.family,
       balance: owed / CENTS,
-      chargedOff: (book.chargedOff[i] as number) / CENTS,
-      recovered: (book.recovered[i] as number) / CENTS,
-      allowance: (book.allowance[i] as number) / CENTS,
+      chargedOff: chargedOff / CENTS,
+      recovered: recovered / CENTS,
+      allowance: ((book.allowance[i] as number) + also('allowance')) / CENTS,
       unfunded: (book.unfunded[i] as number) / CENTS,
       undrawn: (undrawn[i] as number) / CENTS,
       drawn: (book.drawn[i] as number) / CENTS,
@@ -190,8 +230,8 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
       lossGivenDefault: ratio(lossGivenDefault, owed),
       ordinaryLoss: p.credit.lgd,
       economy: exp((model.scale[i] as number) * (conditions.amplify[i] as number) * (conditions.cycle[i] as number)),
-      age: ratio(age, owed),
-      terms: ratio(terms, owed),
+      age: ratio(age, own),
+      terms: ratio(terms, own),
       exposure: exposureMultiple(model, i, conditions.stress),
     });
   });
@@ -220,15 +260,42 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
       return { id, nation, bank };
     });
   }
+  // Loans to community development funds are no product's: they join the totals here.
+  const community = state.bank.community;
+  const lending = drawnByFunds(state);
+  let funds: CreditCommunityView | null = null;
+  if (community) {
+    loans += community.loans;
+    behind.days30 += community.days30 / CENTS;
+    behind.days60 += community.days60 / CENTS;
+    behind.nonaccrual += community.late / CENTS;
+    const losses = lossesExpected(catalog, state);
+    expected += losses.now;
+    cycle += losses.plain;
+    const { failure, severity } = catalog.config.community.loan;
+    if (community.loans || community.chargedOff || community.recovered || community.allowance || lending.undrawn || lending.drawn) funds = {
+      id: 'community',
+      balance: community.loans / CENTS, days30: community.days30 / CENTS, days60: community.days60 / CENTS, days90: 0, nonaccrual: community.late / CENTS,
+      chargedOff: community.chargedOff / CENTS, recovered: community.recovered / CENTS, allowance: community.allowance / CENTS,
+      // What is promised to them carries no reserve of its own.
+      unfunded: 0, undrawn: lending.undrawn / CENTS, drawn: lending.drawn / CENTS,
+      expectedRate: ratio(losses.now, community.loans), overCycle: failure * severity, severe: null,
+      probability: ratio(losses.now, community.loans * severity), lossGivenDefault: community.loans > 0 ? severity : null, ordinaryLoss: severity,
+      economy: climateAt(catalog, state, state.meta.monthIndex - 1)?.cycle ?? 1, age: null, terms: null, exposure: null,
+    };
+  }
   const concentration = bankConcentration(catalog, state);
   const guidance = model.config.concentration;
   const sum = (values: Float64Array) => values.reduce((total, amount) => total + amount, 0);
-  const chargedOff = sum(book.chargedOff);
-  const recovered = sum(book.recovered);
+  const also = (key: 'chargedOff' | 'recovered' | 'allowance' | 'provision') => apart.reduce((n, row) => n + row[key], 0) + (community?.[key] ?? 0);
+  const chargedOff = sum(book.chargedOff) + also('chargedOff');
+  const recovered = sum(book.recovered) + also('recovered');
   const forUnfunded = sum(book.provisionUnfunded);
   const limits = catalog.config.player.allowance;
+  const kinds = LOAN_FAMILIES.map((kind) => ({ kind, balance: products.reduce((total, product) => total + (product.family === kind ? product.balance : 0), 0) }));
   return {
     loans: loans / CENTS,
+    byKind: [...kinds, { kind: 'community' as const, balance: (community?.loans ?? 0) / CENTS }].filter((row) => row.balance > 0),
     chargedOff: chargedOff / CENTS,
     recovered: recovered / CENTS,
     ...behind,
@@ -236,8 +303,8 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
     chargeOffRate: ratio(annualized(chargedOff - recovered, 1), loans),
     expectedRate: ratio(expected, loans),
     overCycle: loans > 0 ? cycle / loans : 0,
-    allowance: { begin: sum(book.allowanceBegin) / CENTS, provision: (sum(book.provision) - forUnfunded) / CENTS, chargedOff: chargedOff / CENTS, recovered: recovered / CENTS, end: sum(book.allowance) / CENTS },
-    unfunded: { reserve: sum(book.unfunded) / CENTS, provision: forUnfunded / CENTS, commitments: sum(undrawn) / CENTS, drawn: sum(book.drawn) / CENTS },
+    allowance: { begin: (sum(book.allowanceBegin) + also('allowance') - also('provision') + also('chargedOff') - also('recovered')) / CENTS, provision: (sum(book.provision) - forUnfunded + also('provision')) / CENTS, chargedOff: chargedOff / CENTS, recovered: recovered / CENTS, end: (sum(book.allowance) + also('allowance')) / CENTS },
+    unfunded: { reserve: sum(book.unfunded) / CENTS, provision: forUnfunded / CENTS, commitments: (sum(undrawn) + lending.undrawn) / CENTS, drawn: (sum(book.drawn) + lending.drawn) / CENTS },
     settings: { ...state.settings.allowance },
     limits: { lowestOverlay: limits.lowestOverlay, highestOverlay: limits.highestOverlay, forecastQuarters: model.config.allowance.forecastQuarters, reversionQuarters: model.config.allowance.reversionQuarters },
     local,
@@ -252,6 +319,7 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
       multiple: concentration.multiple,
     },
     products,
+    community: funds,
   };
 }
 

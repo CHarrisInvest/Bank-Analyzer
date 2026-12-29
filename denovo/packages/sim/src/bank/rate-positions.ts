@@ -1,3 +1,5 @@
+import {classOf,marketYield} from '../businesses/capital-markets-book';
+import {runs} from '../businesses/community-book';
 import {resetRate} from '../corporate/terms';
 /**
  * Every balance of the bank that earns or pays interest, as interest-rate risk sees it
@@ -23,6 +25,7 @@ import type { Catalog } from './catalog';
 import { paidRate } from './deposit-book';
 import { collateralRate, quoteHedge, type HedgeBook } from './hedges';
 import { benchmarkRate, treasuryYield, type MarketRates } from './market-rates';
+import { titleBenchmarks, titleResetMonths } from './title-rates';
 import { lastingSpeeds } from './prepayment';
 import { totalAssets } from './measures';
 import { poolSmm, securitiesCost, securityYield } from './securities-book';
@@ -195,6 +198,13 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
     for(const [line,amount,rate] of [[LINE.securities,x.value,x.rate],[LINE['loans.specialty'],x.loan,x.coupon],[LINE.advances,x.debt,x.cost]] as const)
       if(amount)add({line,amount,rate,payments:until,quiet:0,smm:0,until,floats:false,reset:rate,key,passUp:1,passDown:1,floor:0,discount:rate,discountKey:key,valued:true,cell:-1,assumed:false});
   }
+  // Clients' bonds a dealer department has not sold: at fixed rates, exempt, and valued by its own book.
+  for(const x of bank.underwriting?.positions??[]){
+    const until=Math.max(0,x.due-nextMonth+1),key=curveKey(until),pass=Number(catalog.securities[classOf(catalog,x)]?.yield.ofBenchmark??1);
+    add({line:LINE.securities,amount:x.par,rate:x.coupon,payments:NONE,quiet:0,smm:0,until,floats:false,reset:marketYield(catalog,rates,x,Math.max(1,until)),
+      key,passUp:pass,passDown:pass,floor:0,discount:0,discountKey:key,valued:false,cell:-1,assumed:false,exempt:true});
+  }
+  addCommunity(catalog, bank.community?.holdings ?? [], rates, nextMonth, add);
   // Named AFS exposure is low-liquidity and carries its own market mark.
   for(const h of bank.finance.holdings){
     const until=Math.max(0,h.due-nextMonth+1);
@@ -216,18 +226,7 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
     add(p);
     observeLoan(p, product, vintage);
   } : add);
-  // Net investment split between amortizing rents and the residual bullet.
-  // Management matches the desk separately, outside the loan grid.
-  if(bank.loans.equipment?.positions.length){
-    const p=catalog.loans.find(x=>x.id==='equipment_lease');
-    if(!p)throw Error('Missing equipment product');
-    const key=benchmarkKey(p.rate.benchmark),reset=benchmarkRate(rates,p.rate.benchmark)+p.rate.spread;
-    for(const x of bank.loans.equipment.positions)for(const bullet of [false,true]){
-      const amount=bullet?x.residual:x.amount-x.residual;
-      if(amount)add({line:LINE['loans.specialty'],amount,rate:x.rate,payments:bullet?NONE:x.months,
-       quiet:0,smm:0,until:x.months,floats:false,reset,key,passUp:1,passDown:1,floor:0,discount:reset,discountKey:key,valued:true,cell:-1,assumed:false});
-    }
-  }
+  addLeases(catalog, bank.loans.equipment?.positions ?? [], rates, add);
   for(const r of bank.loans.grid.ndfi?.positions??[])if(r.performing){
     const key=benchmarkKey('sofr');
     add({line:LINE['loans.specialty'],amount:r.amount,rate:r.rate,payments:NONE,
@@ -288,6 +287,31 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
   }
   addHedges(catalog, bank.hedges, rates, totalAssets(catalog, bank.ledger.balances), add);
   return positions;
+}
+
+/** Community development: loans at a fixed rate, repaid evenly once drawn, and deposits to their date. What does not pay has no rate. */
+export function addCommunity(catalog: Catalog, holdings: NonNullable<PlayerBank['community']>['holdings'], rates: MarketRates, nextMonth: number, add: (position: Position) => void): void {
+  for (const h of holdings) {
+    // A share of a tax credit fund pays no rate either.
+    if (h.late || h.fund) continue;
+    const { quiet, until } = runs(catalog.config.community, h, nextMonth), loan = h.kind === 'loan', [low, high] = catalog.config.community[loan ? 'loan' : 'deposit'].spread, key = curveKey(until);
+    const discount = Math.max(0, treasuryYield(rates, Math.max(1, until)) + (low + high) / 2);
+    add({ line: LINE[loan ? 'loans.specialty' : 'dueFrom'], amount: h.balance, rate: h.rate, payments: loan ? Math.max(1, until - quiet) : NONE, quiet: loan ? quiet : 0, smm: 0, until, floats: false,
+      reset: discount, key, passUp: 1, passDown: 1, floor: 0, discount, discountKey: key, valued: true, cell: -1, assumed: false });
+  }
+}
+
+/** Leases that pay: their net investment, split between the rents, which run down, and the residual, which comes at the end. */
+export function addLeases(catalog: Catalog, leases: NonNullable<PlayerBank['loans']['equipment']>['positions'], rates: MarketRates, add: (position: Position) => void): void {
+  if (!leases.length) return;
+  const p = catalog.loans.find((x) => x.id === 'equipment_lease');
+  if (!p) throw Error('Missing equipment product');
+  const key = benchmarkKey(p.rate.benchmark), reset = benchmarkRate(rates, p.rate.benchmark) + p.rate.spread;
+  for (const x of leases) for (const bullet of [false, true]) {
+    const amount = bullet ? x.residual : x.amount - x.residual;
+    if (amount) add({ line: LINE['loans.specialty'], amount, rate: x.rate, payments: bullet ? NONE : x.months,
+      quiet: 0, smm: 0, until: x.months, floats: false, reset, key, passUp: 1, passDown: 1, floor: 0, discount: reset, discountKey: key, valued: true, cell: -1, assumed: false });
+  }
 }
 
 /**
@@ -398,6 +422,27 @@ function addSecurities(catalog: Catalog, bank: PlayerBank, rates: MarketRates, r
 }
 
 export function addLoans(catalog: Catalog, bank: PlayerBank, rates: MarketRates, nextMonth: number, add: LoanObserver): void {
+  // Held by title, off the grid: level payments at the rate each pays now. The share of it that follows its book's index is set
+  // again every month; the rest once it is of the age, taken at the average of its loans.
+  for (const position of bank.loans.matched?.positions ?? []) {
+    const { product, amount, rate, months, smm, floats, over, resets } = position;
+    const p = catalog.loans[product];
+    if (!p) throw new RangeError('Unknown matched product');
+    const floor = p.rate.floor ?? 0, own = benchmarkKey(p.rate.benchmark), { index, fixed } = titleBenchmarks(catalog, product);
+    const market = Math.max(floor, benchmarkRate(rates, p.rate.benchmark) + p.rate.spread), left = Math.ceil(months);
+    const kind = { exempt: p.ledger.interestIncome === catalog.roles.municipalLoanInterest, line: LINE[`loans.${p.family}`], rate, payments: left, quiet: 0, smm,
+      passUp: 1, passDown: 1, valued: true, cell: -1, assumed: false };
+    const floating = index === null ? 0 : Math.round(amount * floats);
+    if (index !== null && floating) {
+      const now = floats * benchmarkRate(rates, index) + over, key = benchmarkKey(index);
+      add({ ...kind, amount: floating, until: left, floats: true, reset: now, key, floor: 0, discount: now, discountKey: key }, product, -1);
+    }
+    if (amount === floating) continue;
+    const again = titleResetMonths(catalog, product, position), sets = resets && fixed !== null && again !== null && again < left;
+    add({ ...kind, amount: amount - floating, until: sets ? Math.round(again) : left, floats: false, discount: market, discountKey: own,
+      ...(sets ? { reset: (index === null ? 0 : floats * benchmarkRate(rates, index)) + (1 - floats) * benchmarkRate(rates, fixed) + resets.margin, key: benchmarkKey(fixed), floor: 0 }
+        : { reset: market, key: own, floor }) }, product, -1);
+  }
   const { grid, sales } = bank.loans;
   const { tiers, buckets, balance, coupon, spread, remTerm, late, floor: floors, floating } = grid;
   const last = buckets - 1;

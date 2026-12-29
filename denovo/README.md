@@ -1018,18 +1018,21 @@ $images | Group-Object { ($_.BaseName -split '-', 3)[0..1] -join '-' }
 Compare-Object $old $images.Name | Group-Object SideIndicator
 ```
 
-For the first refresh from Stage 15 expect 200 additions (`=>`) and no
-missing names (`<=`) among the 106 existing files. Investigate differences
-before accepting any removals. Expect 306 images across Vault and Ledger.
+Counted at Stage 36 of Phase 9: for the first refresh expect 356 additions
+(`=>`) and no missing names (`<=`) among the 106 existing files. Investigate
+differences before accepting any removals. Expect 462 images across Vault and
+Ledger (306 at Phase 8). `business-approval-ran-out` and `corporate-parent`
+were taken while the page still said "Calculating": let their tests wait for
+the engine's answer first.
 Each theme has the following
 inventory in `visual.spec.ts`. The interface tests exercise both widths at
 every density. The reference suite selects representative dense views.
 
 | Per theme | 1280 × 800 | 1440 × 900 |
 |---|---:|---:|
-| Comfortable | 140 | 1 |
-| Compact | 4 | 2 |
-| Touch | 4 | 2 |
+| Comfortable | 204 | 1 |
+| Compact | 11 | 2 |
+| Touch | 11 | 2 |
 
 The former 256-image checklist preceded the two Stage 5 removal
 captures. The suite adds 24 comfortable images per theme in Stage 14.
@@ -1089,7 +1092,7 @@ Leave `CHROMIUM` unset and set `$env:DEBUG = 'pw:browser'` in the tour
 shell. Retain both launch logs and verify the running executable is
 `msedge.exe` each time. The automatic Chrome fallback cannot count.
 Check `$LASTEXITCODE` immediately after each tour and remove `Env:DEBUG`
-when done. Expect 106 images per tour, separate from the 306 references.
+when done. Expect 116 images per tour, separate from the 462 references.
 Stop the preview after the tour. Inspect the images and both exit statuses.
 The tour fails on console errors and uncaught page errors. The bank is
 founded interactively, so names and figures can vary. Use the pinned CLI
@@ -2403,7 +2406,10 @@ $69,900.64 funding, $37,454.21 provision and $1,155,146.30 expense gives
 −$179,763.42. Reconcile the two allocations to `statement` and `change`,
 and compare `facilities`, `spending`, `pools`, `duties` and `collateral`.
 Five specialist seats include two in leasing. The equipment share of
-commercial marketing is $251.70. Month 63 interrupts new production.
+commercial marketing is $251.70. Month 63 interrupts new production; since 28 December 2026 (9.36.15)
+of mortgage banking, servicing and guaranteed lending too: that month
+mortgage capacity is nothing and pretax income −$655,582.07, where it was
+−$649,167.60. At 150 the guaranteed principal held is $162,453.59.
 Servicing adds $895,073.16 at 67 while equipment runs off.
 
 `unfunded` at 150 retains $262,248.82 of SBA principal and $251,762.31
@@ -7285,6 +7291,25 @@ either way, and what is placed never counts against it.
 
 ### Servicing, payoff and default
 
+Since 29 December 2026 (STATUS item 155) the borrower pays the servicing
+fee on top of the loan's rate, so what is collected and what is remitted
+are higher by it than in the tables below, which are Stage 26's. In month 16
+the example now prints $77,582.16 of interest and fee where it last printed
+$74,743.86, and $380,469.15 remitted for $377,630.85. The fee, the principal, the losses
+and the desk's income did not move. With real banks a part of a loan made
+under the market's rate is worth less than its face. What is missing is paid
+to that bank out of the arrangement fee (`syndications.passed`, Dr 7187,
+Cr 1120), never beyond the fee on its part, and the bank does not lead the
+loan where that is too little. The same rate on the piece the bank keeps
+is then no pay for arranging the loan (ASC 310-20): it is put off
+(`syndications.putOff`, Dr 7187, Cr 1480), joins the fees not yet earned on
+that loan's product, and is earned into its interest as those loans are
+repaid. Each loan by itself: what went to the banks x kept / placed, to the
+nearest cent, and no more than the bank has left of that loan's fee once a
+partner has its share. With $4M kept, $6M placed at 50 bp and $3,000 to the
+banks, $2,000 is put off and $25,000 is income of the month. The invented panel of this example takes
+every part at face.
+
 Each month's journal is `collected` (Dr 1120, Cr 2377), `remitted`
 (Dr 2377, Cr 1120) and `servicing` (Dr 2377, Cr 7160). What the
 participants hold is floor(placed × piece kept ÷ kept at closing),
@@ -7443,7 +7468,8 @@ from `src/businesses/syndication-economics.ts`. All 2,916 cases
 agree (486 a hold and basis: three banks, three credits, three fees,
 three paces, three seat counts, calm and strained). The worksheet is
 the same model by the same author: it checks the arithmetic, not the
-assumptions.
+assumptions. One of them is that other banks find every part worth its
+face, as they do of a loan at the day's market rate (STATUS items 9 and 155).
 
 One credit by hand, the $1B bank ($120M capital, $18M legal limit,
 $9M hold) and a $25M credit at 50 bp: $16M placed, fee $80,000.
@@ -7805,3 +7831,1494 @@ rows and the hashes of each CLI comparison. Keep the following observations for 
   four annual rows. The calibration gates passed without changing the bands.
 - npm reported install scripts for pnpm. Vite warned about chunks above 1,200 kB.
   The production index bundle was 2,118.54 kB before compression. Stage 26 adds no screen.
+
+## Loan market
+
+`pnpm sim:run --loan-market-example` follows one loan bought from another invented bank, from the
+tape to its discharge: the orders signed and what became of each, the trade on both books, then the
+principal and cash of every month until nothing is owed. Cents, months from zero; every invariant
+is checked and `ties` says that the bank's books agreed with the title every month.
+`pnpm sim:run --loan-market-history 50` plays the same banks for fifty years (about half a minute)
+and prints how many titles there are and their bytes in the save. `--industry` ends with the
+market's titles, the last month's trades and what became of the bank's own orders in it.
+
+### Stage 27 verification
+
+Phase 9 Stage 27, 23 December 2026. Reproduce from `denovo/` with Node 24 and pnpm 12.26.0:
+
+```sh
+pnpm sim:run --loan-market-example
+pnpm exec vitest run packages/sim/test/loan- packages/sim/test/matched- packages/sim/test/retained- \
+  packages/sim/test/led- packages/sim/test/primary-loans packages/sim/test/sale- packages/sim/test/syndication
+pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
+```
+
+**Independent reviews.** At `773438d5` a fresh reviewer passed each side with no finding of the
+stage's own. The other banks: over 6,000 random months, 82 closures in the main games and 254 in the
+edge cases, over 440 settlements after a refusal, 2,746 altered saves. The player's bank: 376 games and
+15,964 months, 6,982 purchases and 52,595 sales filled, and about 3,750 variants of months in which the
+bank led a credit. All used invented banks. Neither tried swaps on a loan being sold, or a credit led
+during a run on deposits (the bank leads none then).
+
+**Inherited examples.** All 37 ran beside a clean worktree of `c5c44b2d`, every exit zero. 31 match byte
+for byte. `abl-example` (14 figures), `batch-a` (1,134), `ndfi-example` (14), `trust-example` (47),
+`warehouse-corrections` (16) and `wealth-example` (19) differ. With `smallestCents` in
+`industry/loan-market.json` set above any slice, so that no bank lists a loan, all six are byte for byte
+Stage 26's again. In the trust, warehouse and wealth examples nothing moves by more than $10. In the ABL
+example the bank's CET1 at the end is $12,398,986.33 against $13,047,659.33.
+
+**W13.** Three alternating pairs of `--months 120 --budgets --strict` ran alone on a cloud machine
+(Linux x64, Intel Xeon 2.10 GHz, four CPUs, Node 24.22.3). B is `c5c44b2d`, C this stage. Hashes
+`1eaf2d0de9a80fc6` and `d4e85be4d48a7fac` in every run. The median of the three medians rose from 141.26
+to 147.78 ms for the forecast (+4.6%) and fell from 176.55 to 170.89 ms for the preview (−3.2%). B2 and
+C2 ended with exit 1, over the strict 150 ms by 0.87 and 1.86 ms; a stage is allowed 225 ms.
+
+| Run | Mean month (ms) | Max quarter (ms) | Forecast (ms) | Preview (ms) | Save (MB) |
+|---|---:|---:|---:|---:|---:|
+| B1 | 239 | 456 | 135.12 | 164.23 | 25.4 |
+| C1 | 778 | 1,104 | 147.78 | 178.94 | 26.5 |
+| B2 | 241 | 448 | 150.87 | 176.55 | 25.4 |
+| C2 | 826 | 1,204 | 151.86 | 170.89 | 26.5 |
+| B3 | 248 | 428 | 141.26 | 185.32 | 25.4 |
+| C3 | 803 | 1,058 | 144.88 | 164.28 | 26.5 |
+
+The month takes 3.3 times as long, because some 4,250 banks now have a loan market to clear and every
+title is serviced and checked. It is 54% of its budget.
+
+All fifteen samples per measurement in milliseconds
+
+```text
+B1 forecast 150.71, 127.39, 124.18, 142.22, 147.33, 135.12, 139.90, 139.19, 137.85, 136.53, 124.82, 119.32, 124.21, 127.28, 119.41
+B1 preview 172.25, 169.01, 162.10, 164.28, 169.12, 161.28, 164.84, 167.46, 162.73, 164.23, 160.50, 163.42, 159.78, 159.04, 167.63
+C1 forecast 173.97, 182.54, 156.53, 145.92, 151.27, 151.28, 148.11, 147.40, 145.07, 150.66, 144.30, 147.78, 141.77, 142.00, 139.26
+C1 preview 178.94, 182.85, 182.09, 168.31, 176.02, 164.23, 192.72, 170.31, 197.53, 167.43, 182.25, 177.29, 229.84, 211.73, 167.36
+B2 forecast 170.89, 170.11, 167.48, 159.67, 200.14, 227.02, 139.64, 137.49, 163.73, 139.81, 136.83, 132.20, 132.98, 150.87, 142.41
+B2 preview 184.10, 165.84, 174.77, 178.18, 191.23, 213.53, 176.19, 195.80, 201.47, 149.23, 171.45, 176.56, 149.92, 163.93, 176.55
+C2 forecast 174.68, 160.41, 152.48, 152.37, 163.99, 150.65, 146.89, 151.86, 147.39, 152.02, 131.95, 137.86, 145.77, 146.05, 153.80
+C2 preview 183.09, 187.13, 219.46, 185.22, 181.61, 176.28, 167.71, 163.73, 156.73, 171.57, 170.89, 169.33, 166.21, 167.23, 164.50
+B3 forecast 181.12, 168.06, 150.28, 155.47, 161.26, 135.55, 128.70, 133.74, 130.44, 138.95, 143.42, 141.26, 136.10, 146.80, 138.65
+B3 preview 172.67, 195.68, 185.32, 178.58, 195.33, 171.96, 167.12, 173.71, 188.39, 172.40, 189.60, 212.91, 231.61, 247.28, 170.45
+C3 forecast 173.01, 166.72, 150.44, 156.99, 155.24, 153.04, 147.47, 143.52, 140.45, 143.67, 139.39, 143.48, 136.12, 144.06, 144.88
+C3 preview 164.74, 168.39, 174.25, 175.95, 173.13, 166.85, 160.54, 150.34, 160.44, 151.85, 153.85, 166.16, 164.28, 137.17, 149.13
+```
+
+**Full chain, first run.** `VITEST_MAX_WORKERS=2 pnpm verify` passed 11 of 12 steps in 1,196 s and stopped.
+Lint, types, 3,529 Vitest cases in 261 files, both backtests and all eight layers passed. The ten-year game
+kept every invariant and budget (mean month 796 ms, forecast 159 ms and preview 188 ms over five runs, held to
+225 and 450 ms at a stage, 26,517,167 bytes) but not the two ordered pins of `tools/verification/pins.ts`:
+
+| | 24 months | 120 months |
+|---|---|---|
+| Pinned at Stage 26 | `5d1e9fd025c5efcc` | `1eaf2d0de9a80fc6` |
+| Stage 27 | `e5b95f701d1799dd` | `d4e85be4d48a7fac` |
+| Stage 27, no bank listing a loan | `ae444d67185f7a31` | `43ee9c086387acd4` |
+
+With no bank listing a loan, every financial figure the game prints is Stage 26's to the cent; the hash still
+differs, since the state holds the market's records and one ratio differs in its last digit. The owner
+approved the two pins and a second run. The steps after the stop were run by themselves: `pnpm web:build` passed (index bundle
+2,122.75 kB) and all 88 Playwright cases passed in 5.5 minutes. Diagnostics: two industry rows, six
+failure-panel rows and four operations rows, no layer failing.
+
+**Second run.** 14 of 14 steps passed in 1,393.7 s: 3,529 Vitest cases in 261 files, 88 Playwright cases, both
+backtests, all eight layers and the ordered replay. Mean month 841 ms, slowest quarter 1,276 ms, forecast
+191 ms and preview 196 ms over five runs. The forecast is slower here than in the three W13 pairs (145 to
+152 ms) and within the stage's 225 ms. Batch A took 14.0 s and the outlook fan 11.1 s of 20. The exactly-once
+count then refused five cases of `sale-delivery.test.ts` that shared two names; they are numbered now, and
+nothing else in them changed.
+
+### Stage 27 correction
+
+23 December 2026, over `94f8b437`. From `denovo/` with Node 24:
+
+```sh
+pnpm exec vitest run packages/sim/test/correspondent.test.ts packages/sim/test/equipment.test.ts
+node --test ../.claude/phase-9/recovery.test.mjs
+```
+
+Batch A's three cases are consecutive parts of one game. Run by itself with `-t`, a later part first
+plays the months before it. The chain passed 14 of 14 on its first run: 3,532 unit and 88 browser cases
+exactly once, the ten-year game's hash unchanged, Batch A 4.6, 6.8 and 5.6 s and the outlook fan 13.1 s of 20.
+
+## Capital markets
+
+`pnpm sim:run --capital-markets-example` (about 20 seconds) follows three desks through the real month
+runner, on invented banks with every invariant checked: a municipal department of a bank, a municipal
+company under a holding company (catalog 33), and an investment bank under a financial holding company
+(catalog 32). For each it prints a deal signed by hand figures, two years of months, the last twelve
+months in the management accounts, what the business might fetch, three ordinary years beside a recession
+the game draws itself, a loss, and the exit; for the department and the investment bank also the
+break-even study. Amounts are cents, rates annual decimals, months counted from zero. Nothing reads the
+shipped data, and clients are numbers, never names.
+
+| | Department of the bank | Company of the holding company | Investment bank |
+|---|---|---|---|
+| Deals in | General obligations; revenue bonds while well capitalized | The same | Corporate bonds and shares; placements; advice on sales of companies |
+| Permission | Municipal registration, 3 months, $25,000 | The same (9.28.4) | Financial holding company, license, FINRA membership (6 months, $5,000), the board's vote |
+| Turns to open, after its reviews | 6, or 3 with a partner | The same | The same |
+| Holds its risk to | A quarter of the bank's capital in one issue, half in all | The same shares of its own equity | The same, and net capital of $250,000 after haircuts |
+| Money from and to the bank | Is the bank's | An advance against collateral; pays out earnings | None while it works (9.28.18) |
+
+The advised sizes of $5B and $10B lock nothing.
+
+### Capital markets worked examples
+
+**A department's issue.** A municipal issuer's $3,000,000 of ten-year general obligations at a spread of 60 bp is
+signed at the lock with a coupon of 3.97%. At 11a the desk pays $3,000,000, earns $18,000 once, spends
+$9,000 to close, sells $2,470,000 at par and keeps $530,000, worth $535,137.61 at a bid because yields have
+fallen since: a gain of $5,137.61.
+
+**A company's issue.** $1,500,000 at 60 bp: $9,000 earned, $8,250 spent, $1,480,000 sold and $20,000 kept
+at $20,070.47, all on the subsidiary's books and out of its cash.
+
+**One client of each kind at the investment bank.**
+
+| Mandate | Fee | To close | What happened |
+|---|---:|---:|---|
+| $6,000,000 of bonds at 1% | $60,000 | $76,200 | $5,094,000 sold for $5,035,382.94, the rest kept |
+| $6,000,000 of shares at 6% | $360,000 | $150,000 | $5,059,000 sold for $4,813,843.29, the rest kept |
+| $30,000,000 placed at 1.5% | $0 | $30,000 | Investors offered under half, so nothing was placed |
+| A company of $25,000,000 at 2.6% | none yet | $25,000 | In hand until month 44: $650,000 if it closes, nothing if not |
+
+**A loss.** Yields two points up and spreads doubled, on what is left of an issue: the department's
+$635,000 at $633,412.50 becomes $178,850.55 from a sale and $375,149.94 still held, a loss of $79,412.01
+beside a coupon of $1,803.29. The investment bank's bonds and shares lose $139,252.16.
+
+**The cycle.** The same bank for three years as its economy goes, and with an expansion that ends at once:
+
+| | Clients, ordinary | Clients, recession | Fees, ordinary | Fees, recession | Quarters without work |
+|---|---:|---:|---:|---:|---:|
+| Department | 184 | 153 | $1,209,391.00 | $1,095,348.76 | 0 and 0 |
+| Company | 186 | 99 | $80,987.04 | $75,061.70 | 7 and 8 |
+| Investment bank | 21 | 12 | $6,473,172.54 | $600,545.27 | 5 and 8 |
+
+All three lose money in both: these banks are far under the advised sizes, and the team is paid either way
+($280,500 a quarter at a municipal desk and $396,000 at the investment bank).
+
+**The exit.** Intake stops, what is held is sold, sales of companies in hand are seen out, and severance
+of three months is paid once. A vote then sends home what is left: $5,182,419.36 from the company and
+$29,182,459.65 from the investment bank, with nothing left behind.
+
+### Capital markets break-even study
+
+The study's points and its two bands for each line were frozen in `capital-markets.json` and `investment-bank.json` before any result. `src/businesses/capital-markets-economics.ts` follows a mandate through the desk's own month in a market that stands still and in which no issuer fails: failures would cost the base cases about $1,100 and $6,500 a year, and change none of their counts. `bin/capital-markets-study.ts` works every case again from figures typed by hand and stops on a difference of more than a dollar in an amount or of any in a count: all 2,916 cases of the tests agree (486 for each line, on the desk's own costs and with $15,000 and $40,000 a month of shared costs), and so does every case the example prints. A desk opened in the month runner earns the same flows to the cent on a municipal issue, and to two cents on bonds, shares and a placement worked separately.
+
+**Read the results with shared costs in them.** The municipal desk studied is the bank's department; the municipal company has no study of its own. The management accounts charge a department a share of the bank's common costs, by revenue or by risk weight.
+
+The accounts charge the investment bank and the municipal company none of those costs. Only rows of the bank's own books share them (`allocate` in `businesses/profit.ts`). `allocate` makes one exception for a subsidiary of the holding company: the people and work of catalog 27's broker-dealer are weighed too, and its line's row at the bank carries the charge (9.17.9). To charge these two nothing is this stage's own choice (9.28.39), and Stage 34 reads all subsidiaries together.
+
+So the investment bank's own costs are not its fully allocated ones. Its other two columns are **what it would carry, and not what the accounts charge**: its people and work weighed in the bank's pools as those of catalog 27 are.
+
+*Since Stage 34* it is what the accounts charge both companies (9.34.49). The figures below did not move.
+
+Each line's shares are the ones its own desk in the example was given, or would have carried, a month over its last twelve, beside an invented bank that ends with $61M of deposits (municipal) or $97M (investment bank). The same sums are used at every bank size below; what a bank of $1B to $30B would share out is not known. The study is before tax.
+
+| 486 cases a line | Municipal department, own costs | Shared by revenue | Shared by risk weight | Investment bank, own costs | Would carry, by revenue | Would carry, by risk weight |
+|---|---:|---:|---:|---:|---:|---:|
+| Shared costs a month | none | $70,647.76 | $68,710.44 | none | $109,077.66 | $103,354.82 |
+| Fixed cost a year, one banker | $1,410,000 | $2,257,773 | $2,234,525 | $2,400,000 | $3,708,932 | $3,640,258 |
+| Base case: mandates needed a year / the fewer of those one team can close and those that come | 39 / 36 | 62 / 36 | 61 / 36 | 9 / 9 | 14 / 9 | 13 / 9 |
+| Base case, a year | $79,641 short | $927,414 short | $904,167 short | $163,141 earned | $1,145,791 short | $1,077,117 short |
+| Base case paid back within ten years | no | no | no | no | no | no |
+| Cases that break even within what the team could close | 246 | 189 | 192 | 486 | 486 | 486 |
+| Of those, inside the band / above it | 132 / 114 | 51 / 138 | 54 / 138 | 288 / 198 | 153 / 333 | 153 / 333 |
+| Cases in which enough clients also come, and the limits on capital let the desk take them | 88 | 56 | 56 | 123 | 81 | 81 |
+| Cases paid back within ten years | 77 | 56 | 56 | 108 | 72 | 72 |
+| Of those, sooner than 24 months / in 24–84 / later | 60 / 16 / 1 | 41 / 11 / 4 | 43 / 9 / 4 | 54 / 54 / 0 | 15 / 48 / 9 | 18 / 48 / 6 |
+| Of those, cases there is the money for | 34 | 24 | 24 | 36 | 24 | 24 |
+| Paid back, and with the money for it, at $1B or $3B | 13, 0 | 4, 0 | 4, 0 | 36, 0 | 24, 0 | 24, 0 |
+| At the advised $5B or $10B | 32, 5 | 26, 0 | 26, 0 | 36, 0 | 24, 0 | 24, 0 |
+| At $15B or $30B | 32, 29 | 26, 24 | 26, 24 | 36, 36 | 24, 24 | 24, 24 |
+| Adverse cases paid back, of 243 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+**With shared costs neither base case breaks even.** On its own costs the investment bank's does, at the nine mandates its market brings, and the municipal desk's does not.
+
+- **The base cases.** The municipal one is issues of $10M at 70 bp with 15% unsold, at a bank of $5B with one banker. An issue leaves $36,954, and one team closes 36 a year. The investment bank's is nine mandates of the flow's mix with 10% unsold, at a bank of $10B with one banker. A mandate leaves $284,793. Nine are $4.50M of fees; 14 and 13 would be $7.00M and $6.50M, inside the band, but only nine come.
+- **The bands** are $200M to $600M of issues and $3M to $8M of fees a year to break even, and 24 to 84 months to be paid back.
+- **The team** is the case's own one, two or three bankers. What it could close is counted whether or not so many clients come or the capital may carry their issues.
+
+Every miss on a line's own costs has one of these reasons. Shared costs add to them, and are the whole reason why the investment bank's base case falls short of a break-even:
+- **A thin margin, in the municipal base case.** At their closing 36 issues leave $1,431,000, over the desk's own fixed cost. The 15% left unsold then costs $2,796 an issue more to finance, watch and clear than its coupons pay, $100,641 a year, and turns that into the $79,641 short. The coupons are exempt from federal income tax, which the study leaves out: to a bank that pays tax that is worth about $97,000 a year before tax, and would put the case at about $18,000 a year to the good on the desk's own costs. That is far from covering the shared costs too.
+- **Issue size.** Closing an issue costs $7,500 whatever its size: $3M issues never pay ($4,550 left at 70 bp). Issues of $30M that are paid back take 6 to 107 months, most of them under two years.
+- **Second and third bankers.** One costs $1,122,000 a year at a municipal desk and $1,584,000 at the investment bank, with the associates and analysts who come too, and hears of one more client a month, or of six tenths as many mandates again at the investment bank: the break-even passes the band's top while the volume does not follow. Hiring as work grows undoes the first profit: at $10M and 90 bp the year turns at 27, 37 and 48 issues.
+- **A ramp too long to repay.** The investment bank's base case earns $163,141 a year, against a ramp of over $2M.
+- **Payback sooner than 24 months** is a steady desk's: where it covers its fixed cost by a wide margin the setup and the ramp are small beside the year. Where the margin is thin it is never paid back. Little lies between.
+- **Adverse.** A fifth of the municipal clients come, at a quarter more a deal, and about a sixth of the investment bank's mandates, where bonds and placements pay a quarter more, shares a tenth and advice nothing. Fewer placements find investors and fewer sales close.
+
+The advised sizes lock nothing: the same desk breaks even at the same volume at $1B or $3B as at $15B or $30B. What a smaller bank lacks is room. At $1B the house limit, half its capital, leaves a desk of $30M issues 20, 16 or 11 a year as 5%, 15% or 35% of each stays unsold. Just under $1B a $30M issue passes a quarter of its capital and cannot be signed.
+Fewer can be funded than are paid back. The study gives a municipal desk cash of 2% of the bank's assets for its ramp, its purchases and what it holds, and on its own costs the other 43 cases want more. The investment bank's $60M issues want $240M in the subsidiary, four times the largest, and it is given 2% of assets: $200M at the advised $10B.
+One kind alone at the investment bank, on its own costs: 35 bond issues, 5 share issues, 12 placements or 6 sales a year cover one team; its clients ask for about 3, 1.2, 2.4 and 2.4, and one team can see to seven sales a year.
+
+### Stage 28 verification
+
+Phase 9 Stage 28, 24 December 2026. Reproduce from `denovo/` with Node 24 and pnpm 12.26.0:
+
+```sh
+pnpm sim:run --capital-markets-example
+pnpm exec vitest run packages/config/test/capital-markets packages/config/test/investment-bank \
+  packages/sim/test/capital-markets packages/sim/test/investment-bank packages/sim/test/fhc-standing \
+  packages/sim/test/desk-orders
+pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
+```
+
+| Check | Result |
+|---|---|
+| Two pinned games of invented banks, each at 24 and 120 months | Four new hashes; without the five empty accounts 1350, 4227, 4228, 7188 and 7189 the four earlier ones return, and every older one (`beforeUnderwriting`) |
+| 38 inherited examples beside `5baa4604` | All exit 0. 33 match byte for byte; `abl`, `brokerage`, `correspondent`, `ndfi` and `warehouse` gain only rows of the new accounts and lines, all zero |
+| Hand figures outside the engine | Unit A's reviews 158 and 104 comparisons, unit B's review about 1,200, unit C's builder 21, no difference |
+| Five lines in one group (`bin/capital-markets-group.ts`) | Seven random games, 518 bank-months, no fault; each client, fee, cost and holding counted once. They reached no month in which one subsidiary signed while another owed part of its bill: see the next row |
+| Correction round 2 | Two faults mended. A desk converted after its clearing agreement was renewed now gives the partner's application the renewed date (`capital-markets-authority.test.ts`, `investment-bank-authority.test.ts`). The test of the group's capital after a subsidiary's closing weighed another subsidiary's shares at 100%, and stopped the game where another one, or the swaps office, owed part of its month's bill or the bank kept a trust's servicing rights (three tests in `capital-markets-together.test.ts`) |
+| Independent reviews | Unit A: failed, corrected in one round, passed. Unit B: passed. Unit C: passed, with eight findings that block nothing, closed or recorded. The whole stage, two reviewers: the engine passed with six findings that block nothing; the records failed for want of the study's fully allocated result. Correction round 2 of 2 gave it and closed or recorded the rest. Two fresh reviewers then read the whole stage again: the engine passed with four findings that block nothing, and the records failed, for calling the investment bank's own costs its full ones on the strength of 9.17.9, which in fact charges the broker-dealer of catalog 27 its share of the bank's. Correction round 3, by the owner's word of 24 December 2026, is in the next row. After it the records passed, and the engine passed but for one check of a saved merchant renewal, made too lax in that round. The owner approved its repair with two tests and a recheck of the changes alone. A fresh reviewer passed the whole stage on 24 December 2026, over 1,008 further bank-months on the repaired lines |
+| Correction round 3 | The study shows both lines on all three bases, and 9.28.39 records who is charged. `capital-markets-study.test.ts` holds the counts of the new columns, and holds what the investment bank would carry to a sum of its own. `capital-markets-edges.test.ts` holds five single lines of the engine that no test held. The table's counts and base cases came out the same by a further worksheet that shares no code with the engine or with the example's. Inherited faults, on the owner's word: a save after two orders in one month and a renewal lost in a conversion, on customer swaps and syndications; an entity order while the swaps office owes or a trust's rights are kept; and an office unpaid for years. By the coordinator's order to look for the same faults elsewhere: a renewal lost in a trust desk's conversion, and two orders in one month on merchant services. Each was reproduced on `5baa4604` first; `desk-orders.test.ts` (36 cases) and `capital-markets-together.test.ts` hold the repairs. 831 bank-months of random play on those lines had no fault; the engine before the round stopped on all three seeds tried |
+| W13, three alternating pairs | Passed. The median of the three medians fell from 186.77 to 169.83 ms for the forecast (−9.1%) and rose from 203.13 to 218.23 ms for the preview (+7.4%). [Every run](#stage-28-w13) |
+| `pnpm verify` | One run, 24 December 2026, two Vitest workers: 14 of 14 steps in 1,770 s. 3,776 Vitest cases in 278 files and 88 Playwright cases, each once, none skipped. Both backtests and all eight layers passed. Mean month 841 ms, slowest quarter 1,274 ms, forecast 157 ms and preview 241 ms over five runs (held to 225 and 450 at a stage), save 26,517,322 bytes. Both ordered hashes held on this code. The three Batch A cases took 4.9, 5.9 and 6.7 s and the outlook fan 11.9 s; the slowest case, `economy-game`’s ten years under each setting, 12.7 s. Diagnostics are Stage 27’s: two industry rows, the failure and operations marks and the build’s chunk-size warning (index bundle 2,144.92 kB) |
+| Default game over ten years, no desk open | `c289618f4252b11b` at 24 months, `4ca22b92c2ac768f` at 120. Without the five empty accounts, `e5b95f701d1799dd` / `d4e85be4d48a7fac`, Stage 27's. Net income $9,215,924.10, assets $383,685,392.32, CET1 $37,715,924.10, the quarter to month 36 $83,920.47 and the release in month 45 $417,758.22, each as in Stage 27 |
+| Checks on GitHub | They run on the pushed commit, so the result is in the DONE record on `phase-9-checkpoints` and in STATUS with the next stage |
+
+#### Stage 28 W13
+
+Alone on a cloud machine (Linux x64, Intel Xeon 2.30 GHz, four CPUs, Node 24.24.0), 24 December 2026, turn about.
+B is `5baa4604`, C this stage. Hash `d4e85be4d48a7fac` in every B run and `4ca22b92c2ac768f` in every C run. B2, B3 and all
+three C runs ended with exit 1, over the strict 150 ms forecast. The machine ran unevenly: the unchanged B went from 132.64 ms in its
+first run to 186.85 in its last. A stage is held to 20% beside the commit before, and to 225 ms.
+
+| Run | Mean month (ms) | Max quarter (ms) | Forecast (ms) | Preview (ms) | Save (MB) |
+|---|---:|---:|---:|---:|---:|
+| B1 | 786 | 1,296 | 132.64 | 155.06 | 26.5 |
+| C1 | 897 | 1,315 | 152.97 | 163.79 | 26.5 |
+| B2 | 923 | 1,334 | 186.77 | 240.98 | 26.5 |
+| C2 | 997 | 1,545 | 191.85 | 231.94 | 26.5 |
+| B3 | 971 | 1,384 | 186.85 | 203.13 | 26.5 |
+| C3 | 955 | 1,241 | 169.83 | 218.23 | 26.5 |
+
+All fifteen samples per measurement in milliseconds
+
+```text
+B1 forecast 162.75, 143.34, 138.49, 137.56, 140.41, 130.85, 132.64, 136.43, 129.59, 137.74, 128.82, 123.76, 122.70, 118.30, 125.02
+B1 preview 159.50, 155.06, 159.11, 168.69, 162.33, 163.21, 147.15, 150.17, 160.42, 143.85, 159.25, 154.88, 153.28, 151.01, 146.98
+C1 forecast 169.89, 167.32, 152.97, 159.42, 145.11, 134.83, 162.19, 166.50, 136.64, 157.38, 168.32, 137.65, 141.50, 142.12, 139.24
+C1 preview 182.63, 178.48, 187.57, 169.73, 175.31, 163.79, 167.30, 199.02, 159.97, 145.54, 151.53, 157.51, 150.08, 158.40, 153.50
+B2 forecast 207.00, 197.73, 204.98, 210.78, 209.23, 201.55, 202.06, 163.35, 151.23, 174.82, 180.24, 186.77, 142.52, 143.30, 173.17
+B2 preview 252.67, 226.99, 257.83, 261.34, 253.58, 233.99, 236.02, 238.17, 222.81, 220.31, 240.94, 253.74, 240.98, 253.72, 269.69
+C2 forecast 222.46, 194.04, 219.53, 219.92, 227.74, 194.23, 179.31, 165.45, 191.85, 174.33, 161.62, 164.05, 172.77, 186.58, 199.42
+C2 preview 247.29, 232.97, 243.83, 239.71, 234.75, 237.94, 169.02, 219.30, 225.16, 232.09, 231.94, 226.83, 223.71, 227.18, 224.81
+B3 forecast 198.08, 195.74, 187.73, 172.12, 164.02, 178.13, 177.10, 210.35, 200.24, 189.99, 184.24, 181.84, 180.13, 186.85, 190.04
+B3 preview 223.63, 242.01, 205.27, 199.58, 227.41, 223.27, 184.17, 215.82, 203.13, 227.82, 185.92, 186.76, 180.98, 185.33, 178.86
+C3 forecast 218.46, 200.79, 214.28, 206.83, 207.64, 207.24, 181.38, 169.83, 159.79, 158.28, 158.47, 158.09, 156.37, 155.45, 155.60
+C3 preview 195.99, 197.66, 223.59, 204.09, 202.28, 224.66, 218.23, 222.69, 233.31, 223.52, 220.12, 219.20, 179.69, 171.98, 178.29
+```
+
+`--checkpoints` prints the default game's hash with and without the five accounts. Without them it is
+Stage 27's: `e5b95f701d1799dd` at 24 months and `d4e85be4d48a7fac` at 120.
+
+## Underwriting
+
+`pnpm sim:run --insurer-example` (about 25 seconds) follows an insurer of a financial holding company
+(catalog 31) through the real month runner, on invented banks and invented counties with every invariant
+checked. It forms, licenses and funds the company, takes it under its required capital and back, and closes
+it; writes three years of policies and pays the last claim; buys cover against storms and puts the float in
+bonds; plays one shore with cover and without; and ends with the break-even study on its own costs and
+with the bank's shared by either method. Amounts are cents, rates annual decimals, months counted from
+zero. Nothing reads the shipped data, and reinsurers are numbers, never names.
+
+| | |
+|---|---|
+| Owner | A subsidiary of a financial holding company, and no other entity |
+| Covers | Property and casualty in the bank's home state. Life and health are explained as unavailable |
+| Permission | The board's vote, notice, a plan review while the bank is new, and a state license: 6 months, $25,000 |
+| Turns to open, after its reviews | 6 to build or to hire a rival's team, 3 with a partner. A purchase is a proposal only |
+| Capital a state asks | Half the root of the squares of asset, credit, reserve, premium and storm risk, and never under $5,000,000 |
+| Under it | Nobody new until capital comes and the player restarts it. The levels above it warn and lock nothing |
+| Under 70% of the authorized control level, which is that half | Its state takes it over for good: claims are paid out and no money comes home |
+| In the group's capital | The required minimum is deducted, half from Tier 1 and half from Tier 2, on a line of its own |
+| Short of cash | Claims are paid first, then income tax, then its people. What it cannot pay waits, without interest, and nobody new is covered until it is paid |
+| Money from and to the bank | A secured advance inside the limits on affiliates. Premiums and reserves are no deposits and no liquidity |
+
+**The least group that can form one.** The first payment is the minimum surplus and the setup, in one sum,
+and the board turns down a payment over a tenth of the holding company's equity. On the example's terms
+that is $5.5M and $55.0M of equity to build, $5.4M and $54.0M to hire a team, and $5.1M and $51.0M with a
+partner; more while the board's confidence is under 65. It is the board's own rule and no condition of the
+license (9.29.7). To carry the study's base case out of spare cash and capital takes a group of about $0.5
+billion with 12% of capital. 12 §3 advises "very large".
+
+### Underwriting worked examples
+
+**The company.** Filed in month 14, licensed in 20, in force in 27, formed in 28 with $8,000,000 and set up in
+29 for $500,000. It then has $7,500,000 against a required $5,000,000. The group's own capital gives up those
+$5,000,000: $300,972.12 is all its Tier 2 has, and $4,699,027.88 comes from Tier 1. With nobody covered its
+people and systems cost $128,600 a month, and $147,300 once its first team is there. In month 47 it stands at
+$4,904,700, which is $95,300 short, and stops. The parent pays in $3,095,300 in month 48, the player restarts it in 49 and
+ends it in 50. Severance and the last vendor's bill are paid once, and $7,290,200 goes home by a vote, with nothing left behind.
+
+**One policy**, by hand: $2,000 for a year. Claims take 58% of the 45% that is property and 74% of the 55%
+that is casualty, $1,336; commission of 14% takes $280 and premium tax of 2% takes $40. That leaves $344 before storms,
+cover and interest, and $363 a year with them in the study's base case.
+
+**Three years of policies** on an invented market of two counties, with outside agents and an agency of the group. No
+storm, cover or bond is in them.
+
+| | First year | Second | Third |
+|---|---:|---:|---:|
+| Written | $10,094,721.80 | $10,094,676.08 | $2,110,359.09 |
+| Earned | $8,551,649.59 | $9,981,682.47 | $6,288,472.88 |
+| Claims as first estimated | $3,841,668.76 | $6,918,249.65 | $3,718,850.36 |
+| Corrections of earlier estimates | $119,434.28 | $194,652.84 | $122,666.41 |
+| Claims paid | $2,513,859.03 | $4,619,354.53 | $5,198,613.73 |
+| Losses / expenses / both, of premium earned | 46.3% / 39.4% / 85.7% | 71.3% / 33.7% / 105.0% | 61.1% / 33.3% / 94.4% |
+| Commission between the two companies, eliminated | $28,806.26 | $63,280.68 | $16,378.29 |
+
+Its one team is full from the first year. In month 71 an incident at the bank stops new policies, and nobody
+restarts the company. It ends in month 80 and pays $4,050,643.41 of claims from then to month 118.
+
+**One storm under cover.** It comes to $3,000,000, is first put at $3,300,000, and the company keeps $2,000,000 of
+it. The claim stays whole; what the reinsurer bears stands beside it.
+
+| Months after | Claims paid | Still reserved | Reinsurer bears | Reinsurer pays | Reinsurer owes |
+|---|---:|---:|---:|---:|---:|
+| 0 | $1,050,000 | $2,055,000 | $1,105,000 | none | $1,105,000 |
+| 1 | $555,000 | $1,459,500 | $40,500 less | none | $1,064,500 |
+| 3 | $200,000 | $658,000 | $6,000 less | $160,000 | $858,000 |
+| 6 | $40,000 | $200,000 | $6,000 less | $200,000 | $240,000 |
+| 12 | none | none | none | $40,000 | none |
+
+**Bonds and cover.** For $500,000 kept and $5,000,000 borne, three reinsurers ask $75,000, $100,000 and $125,000
+a year, the dearer the sounder. Over the two years that follow the bonds pay $99,264.79 and $228,492.68.
+At the end $5,730,000 of them are worth $5,762,051.16, and the group's capital leaves the gain out, $23,397.35 after tax, as the bank's own marks are left out.
+
+**One shore, with cover and without.** The same group for three years where a hurricane strikes each county once in five years
+and takes a twentieth of its buildings at the least.
+
+| | No cover | With cover, $1,000,000 kept and $8,000,000 borne |
+|---|---:|---:|
+| Month 38: the storm costs / the reinsurer bears | $2,458,322.36 / none | $3,835,868.84 / $3,167,541.86 |
+| Month 49: the storm costs / the reinsurer bears | $5,753,889.62 / none | $9,947,932.47 / $7,333,858.05 |
+| Surplus after the second | $4,315,604.69, under its minimum | $6,820,781.01 |
+| Afterwards | Taken over in month 53, at $3,071,149.40 where the floor is $3,219,620.35 | Suspended in month 54, not taken over |
+| Paid for cover / collected in all | none | $5,569,614.71 / $10,835,868.84 |
+| Surplus at the end | $1,288,938.67 | $1,092,511.51 |
+| The bank's common equity | $23,060,044.65 | $23,060,044.65 |
+
+Cover does not save this company. It writes near $1M of premium a year, far under what pays for its people, and on
+such a shore cover costs over $2M a year. The storms cost more on its side because its capital lets it cover more.
+What cover does is carry it through the second storm above its minimum, and keep its state away.
+
+*Since Stage 33* the nation's storms are drawn once for everybody, and the same two are centered in the third county, over the border. Without cover they cost
+$634,748.42 and $1,744,904.44, and the company is not taken over: it ends with $7,089,220.66. With cover they cost $982,384.48 and $2,315,520.61, of which the reinsurer bears $67,327.54 and $939,822.18 at the close of each month.
+
+**The way out.** After 20 months a company's last twelve point to a price of $5,737,568.08 ($4,016,297.65 in a bad market), beside a
+surplus of $9,098,445.39 that is its own. It is offered, nobody buys and nothing is paid. The end is signed in month 52,
+the last claim is paid by 99, and $5,129,132.08 goes home.
+
+### Underwriting break-even study
+
+The study's points and its two bands, $8 to $25 million of premium a year to break even and 24 to 84 months to be earned back,
+were frozen in `insurer.json` before it was run. Two things were known when they were written: the shipped hazard figures of the states,
+which chose the three storm points, and a rough sum in the builder's head that put the base case near $12 million. The bands are meant to
+come from like companies and not from that sum, but the reader should know of it (9.29.49).
+
+`src/businesses/insurer-economics.ts` follows a policy through the engine's own month to its last claim, then the year at every fifty
+policies and the path from the setup. `bin/insurer-study.ts` works each case again by hand, and stops the example on a difference of more than a dollar in an
+amount or of any in a count: 486 cases on three bases, 1,458, agree. The cases are groups of $1, $3 and $10 billion, three prices, half, the
+usual and twice the customers, three climates of storms, one to three teams, and an ordinary and an adverse market. It follows Build.
+
+**What the accounts charge.** The management accounts charge an insurer none of the bank's common costs, by either method (`allocate` in
+`businesses/profit.ts`; 9.29.47, after 9.28.39). So its own costs are what it is charged. The other two columns are **what it would carry, and not
+what the accounts charge**: its people and work weighed in the bank's pools as those of catalog 27's broker-dealer are (9.17.9). The study is before tax but for the return on capital.
+*Since Stage 34* the accounts charge an insurer that share (9.34.49), and the two columns are what it is charged. The figures below did not move.
+
+The two sums a month are the average of twelve months of a company at work beside the example's small invented bank, and are used at every size: two
+teams, run by hand at standard rates, no storm, the first twelve closes in a row with nine tenths of what its teams can look after in force and the company open in all of them.
+**The first figures for these two bases were wrong.** They were taken from the covered company of the shore example, which had been suspended and had no premium in most of
+those months. The stage's review found it, the rule above was fixed in words before it was run, and every figure of the two columns was replaced. The own-cost column did not change.
+
+The base case has two teams, standard rates, the usual customers and storms, and cover over a tenth of property premium up to the storm of a hundred years.
+
+| 486 cases | Own costs, as charged | Would carry, by revenue | Would carry, by risk weight |
+|---|---:|---:|---:|
+| Shared costs a month | none | $172,130.27 | $130,596.44 |
+| Fixed cost a year, two teams | $1,992,000 | $4,057,563.24 | $3,559,157.28 |
+| Base case breaks even at, policies / premium | 5,500 / $11.0M | at no size two teams can see to | 9,650 / $19.3M |
+| Base case, a year at the 10,000 policies two teams can see to | $1,711,385 | $354,178.24 short | $144,227.72 |
+| That year after tax, on the capital it needs | 18.8% | −3.9% | 1.6% |
+| Lost on the way / put in by its owner at the most | $3.3M / $9.8M | $10.1M / $16.7M | $6.2M / $12.8M |
+| Base case earned back | in 47 months | not in ten years | not in ten years |
+| Cases that break even within what the teams can do | 297 | 126 | 153 |
+| Of those, below the premium band / in it / above | 27 / 261 / 9 | 0 / 108 / 18 | 0 / 135 / 18 |
+| Cases earned back in ten years / with the money for it | 204 / 204 | 66 / 65 | 81 / 81 |
+| Of those, sooner than 24 months / in 24–84 / later | 6 / 171 / 27 | 0 / 42 / 24 | 0 / 60 / 21 |
+| Of 243 ordinary cases, break even / earned back | 180 / 141 | 81 / 54 | 99 / 66 |
+| Of 243 adverse cases, break even / earned back | 117 / 63 | 45 / 12 | 54 / 15 |
+| With one team / two / three, break even | 63 / 108 / 126 | 0 / 45 / 81 | 0 / 63 / 90 |
+| Changes of sign with the teams fixed / with teams hired as it grows | 297 / 486 | 126 / 297 | 153 / 324 |
+
+The three sizes give the same counts, since the $20M a group of $1 billion can spare is enough for every case that is earned back but one, at that size and by revenue. So the larger two test nothing more.
+
+**Corners of the base case**, one thing changed at a time:
+
+| | Own costs: breaks even at / earned back in months | Would carry, by revenue | By risk weight |
+|---|---|---|---|
+| One team | $9.8M / never | never / never | never / never |
+| Three teams | $12.3M / 34 | $23.0M / 84 | $20.5M / 62 |
+| A tenth cheaper | never / never | never / never | never / never |
+| A tenth dearer | $8.25M / 40 | $16.7M / 100 | $14.7M / 74 |
+| Half the customers; twice | $11.0M / 66; 39 | never / never; never | $19.3M / never; never |
+| Quiet storms | $10.3M / 41 | never / never | $18.2M / never |
+| An exposed shore | $13.9M / 72 | never / never | never / never |
+| The adverse market | $16.9M / never | never / never | never / never |
+| No cover | $10.9M / 45 | never / never | $19.1M / never |
+| All the worst together | never / never | never / never | never / never |
+| All the best together | $8.8M / 23 | $16.8M / 34 | $15.0M / 30 |
+
+"Never" means at no size its teams can see to, or not in ten years.
+
+**With shared costs one team never breaks even, and nor does any company that sells a tenth cheaper.** On its own costs an insurer pays its way from
+about $11 million of premium. With the bank's common costs the base case would need $19.3 million by risk weight and could not do it with two teams by revenue. Every miss, counted in the 162 cases of one group size:
+
+- **No break-even on own costs, 63.** 45 of the 54 cheap ones: a tenth off the price for the same claims leaves $192 of a policy
+  where standard rates leave $363. 15 at standard rates: one team in the adverse market or on an exposed shore, since 5,000 policies cannot
+  carry three officers there, and two teams under both at once. 3 dear ones: one team under both.
+- **No break-even with shared costs, 120 by revenue and 111 by risk weight.** On both, all 54 cheap ones and the 36 others with one team. By revenue 30 more: 27 at standard rates, which are
+  every company of two teams and those of three in the adverse market, and 3 dear ones, two teams in the adverse market on an exposed shore. By risk weight 21 more: the same but for
+  two teams in ordinary markets with quiet or usual storms, and three in the adverse market with quiet ones.
+- **Breaks even and is not earned back in ten years, 31 on own costs, 20 by revenue and 24 by risk weight.** A year that just covers its costs cannot make up a start that costs several million.
+- **Below $8 million, 9, on own costs alone.** Dear policies in quiet or usual storms with one or two teams.
+- **Above $25 million, 3 on own costs and 6 on each of the others.** All with three teams: at standard rates in the adverse market on an exposed shore on own costs; on an exposed shore, ordinary market at standard
+  rates and adverse at dear ones, by revenue; at standard rates on an exposed shore, or in the adverse market with quiet storms, by risk weight.
+- **Sooner than 24 months, 2, on own costs alone.** Dear policies, twice the customers and three teams.
+- **Later than 84 months, 9, 8 and 7.** Thin margins, or half the customers.
+- **A profit undone, 54 of all 486 on own costs, the base case among them.** With teams hired as the book grows it pays from 4,900 policies, loses with its second
+  team at 5,050 and pays again from 5,500. With shared costs 27, by either method: by risk weight the base case is one, paying from 9,650, losing at 10,050 with a third team and paying again from 10,250.
+
+Storms that take under a quarter of a percent of a county's buildings are never drawn, in the game or here. In the states' shipped figures they come to a median 8.2 points of property premium a year, up to 17, against 5.1 for those
+that are drawn, and are meant to be in the 58% that usual claims take. The study's storms are averages but for one storm of a hundred years in the adverse case, and its capital keeps premium within three times surplus, though a player may pass that by hand.
+No judgment figure was changed after the study was run.
+
+### Stage 29 verification
+
+Phase 9 Stage 29, 24 December 2026. Reproduce from `denovo/` with Node 24 and pnpm 12.26.0:
+
+```sh
+pnpm sim:run --insurer-example
+pnpm exec vitest run packages/config/test/insurer packages/sim/test/insurer
+pnpm exec vitest run packages/sim/test/save.test.ts packages/sim/test/economy-game.test.ts
+pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
+```
+
+| Check | Result |
+|---|---|
+| Two pinned games of invented banks, each at 24 and 120 months | Four new hashes, set once. Without the eleven empty accounts 1660, 1662, 1664, 2380, 2382, 2384, 7192, 7193, 8396, 8397 and 8398 the four of Stage 28 return, and every older one (`beforeInsurance`) |
+| 39 inherited examples beside `cff85516`, on GitHub, first candidate | All exit 0. 34 match byte for byte; `abl`, `brokerage`, `correspondent`, `ndfi` and `warehouse` gain only empty rows of the new accounts and lines |
+| Every test, lint and types on GitHub, first candidate, before the re-pin | Only the two golden-hash cases failed, as they had to |
+| Sums outside the engine | One company through three storms, cover, bonds and tax, 35 months and 945 figures: no difference of a cent. The review's of policies written for two years, to the last claim, 75 months and 2,200 figures: none either. The last review's own books of the company, and of the group beside an agency: none |
+| The tail of the storms, by a recursion of its own | Two counties struck twice in five years each. Struck apart, a year in a hundred takes 15.8% of a county's buildings; with nine storms in ten shared, 18.0%, on the same average of 1.46% |
+| Breaking the code on purpose, on GitHub, first candidate | 72 lines of cover, bonds, storms, takeover and the second correction, 68 caught. Four live: three are proved first by another check, and one hides a figure that is nothing by then |
+| Early reviews | Units A and B, each failed on two points and mended in one round. Units C and D were reviewed with the whole stage, by the owner's word of 24 December |
+| Save | 2.01 MB after twenty years with cover, bonds and storms on an invented bank, 1.1 s to load |
+| Whole-stage review, first candidate | Failed by both reviewers, on three findings between them. In a runoff a parent could pay a solvent insurer's unpaid bills and not its claims, which a slow reinsurer can leave due with surplus to spare. The study's shared costs came from a suspended company. And no test held that a company under its state ends once it has paid everything, which it does. No book was a cent out in 780 and 336 bank-months of the reviewers' own play |
+| Correction round 1 | One batch: the three findings, support without the standing where the bank itself is short of capital, and an assertion for each of seven lines no test held. `insurer-support.test.ts` is new. Each of the 16 repairs taken out again fails a test |
+| Recheck, second candidate | Failed on two findings. The game stopped, and its saves were refused, when a state took over a company that was already winding down with a bill unpaid: 30 of 48 invented games on a hard shore. And with a consent order and an undercapitalized bank at once, support went in where the consent order alone had stopped it. Everything else rechecked held, the two shared-cost bases to the cent |
+| Correction round 2 | Both mended, with the owner's three blocks of 24 December (9.29.41). The builder's own search found one more stop: a tax grown past the cash in the month a state ends a company. The guaranty fund's part now covers it. What the last record of an ended company holds is proved. 334 games and 5,528 months of ends, bills and takeovers in many orders: that one fault, mended and played again. Each repair taken out again fails a test |
+| Full review, third candidate | Money, capital, storms and study passed: about 85,000 figures of the company and 193,000 of the group, worked again in 2,320 months from decisions and draws alone, with no difference of a cent. Failed on two findings of the other half. The game stopped, and its saves were refused, when a quarter's tax fell due while a solvent insurer's cash was out on claims. And support settled although the bank had become undercapitalized in the month itself |
+| Correction round 3, the last, by the owner's leave | Every payment out of an insurer's cash was listed and tried with none. Tax waits for cash (9.29.63), the bank is measured again as the money moves, and a state takes a tax refund due too (9.29.39). `insurer-tax.test.ts` is new. 425 games with a storm placed month by month, none bad; each of 16 repairs taken out again fails a test. No figure of another subsidiary, of a pinned game or of the example moved |
+| Full review by fresh reviewers, final verdict | Passed by both. Money: 42 games of 3,170 months worked again outside the engine, 131,818 figures of the company and 267,521 of the group, no difference of a cent. Authority, life and saves: some 400 games of about 6,000 months with storms, none stopped; 27,886 altered fields, of which only harmless ones and inherited tax fields load. Nothing blocking. Three tests were added afterwards, no line of the engine |
+| The corrected version on GitHub: every test, the examples, long random games, order pairs, altered saves and deliberate errors | Run 51684046175, on the version the review passed: 4,141 tests, lint, types and 39 examples passed. 2,608 pairs of orders, 980 months of random games and every altered save, none bad. A storm in each month to 60, ten runs clean; two more began before anyone was insured and tested nothing. 111 of 116 deliberate errors caught: four known since unit D, the fifth a cent on tax still owed in an old month, for which a test was added |
+| W13, three alternating pairs | Passed. Forecast 151, 153 and 154 ms before, 149, 174 and 140 after: median 153 → 149 (−2.6%). Preview 182, 171 and 182 before, 165, 185 and 160 after: 182 → 165 (−9.3%). Mean month 897 → 898 ms. All three runs before and one of three after missed the strict 150 ms |
+| `pnpm verify` | One run, 25 December 2026, two Vitest workers: 14 of 14 steps in 1,735 s. 4,141 Vitest cases in 300 files and 88 Playwright cases, each passed. Both backtests and all eight layers passed. Mean month 729 ms, slowest quarter 929 ms, forecast 147 ms and preview 172 ms over five runs (held to 225 and 450 at a stage), save 26.5 MB. The ordered hash of ten years held on this code. Slowest file `desk-orders`, 139.5 s. Marked lines: two at the start of the industry, six of the failure layer and four of the operations layer |
+| Default game over ten years, no insurer | `e9df0be84706ffab` at 24 months, `122d8105035a9bd9` at 120. Without the eleven empty accounts, `c289618f4252b11b` / `4ca22b92c2ac768f`, Stage 28's. Net income $9,215,924.10, assets $383,685,392.32, CET1 $37,715,924.10, the quarter to month 36 $83,920.47 and the release in month 45 $417,758.22, each as in Stage 28 |
+| Checks on GitHub | They run on the pushed commit, so the result is in the DONE record on `phase-9-checkpoints` and in STATUS with the next stage |
+
+## Community development
+
+`pnpm sim:run --community-example` (about 10 seconds) follows a community development desk (catalog 37)
+through the real month runner, on invented banks with every invariant checked: a year and a runoff at the bank,
+in a corporation of the bank and in one of its holding company; then a bank with tax to pay that holds tax
+credit funds through a failure; and last the break-even study beside its worksheet. Amounts are cents, rates annual
+decimals, months counted from zero (July 2026). Nothing reads the shipped data, and funds and banks are numbers, never names.
+
+| | |
+|---|---|
+| Owner | The bank itself, a corporation of the bank, or a corporation of the holding company. No financial holding company and no license |
+| Holds | Loans to community development funds and deposits at community development banks. At the bank alone, shares of housing (LIHTC) and new markets (NMTC) tax credit funds |
+| Turns to open, after its reviews | 6 to build or to hire a rival's team, 3 with a partner. A purchase is a proposal only |
+| Limit | 15% of the bank's total capital at the last close, over all the bank and its own corporations hold and have promised. Nothing is refused to a holding company's corporation for it. Money that only pays a corporation's bills, tax and draws is outside it in a month with nothing new, and counts in a month with something new |
+| Offers | Two a month on average and four at most for the whole group, and a fund every three months. An offer stands one month |
+| Who signs | A policy or a department head may take loans and deposits inside the player's bounds. Only the player signs for a fund |
+| Credits | On the bank's own federal return, at most three quarters of the year's tax, the rest carried 20 years. Reserved until next year's tax supports them; the supported part leaves CET1 in full |
+| Short of cash | A draw or an installment waits whole and nothing new is taken. A month that opens with a fund's installment overdue loses its credits. An owner may bring a suspended corporation any sum, and one winding down what it is lacking |
+
+**The rules of tax credits are from memory.** Nothing was looked up. They stand in one file, `packages/config/data/tax/credits.json`, and
+the owner's source check is owed on every figure in it ([STATUS](../docs/spec/STATUS.md#open-items), item 51).
+
+### Community development worked examples
+
+**A year at three owners**, a team of two each, on banks of about $26 million of capital:
+
+| | The bank | Its corporation | The holding company's |
+|---|---:|---:|---:|
+| Months | 17–28 | 18–29 | 25–36 |
+| 15% limit at the start | $3,884,220.16 | $3,859,115.24 | does not bind |
+| Taken / paid out | 5 / $3,625,000.00 | 3 / $2,250,000.00 | 6 / $2,200,000.00 |
+| Interest / repaid | $100,748.99 / $175,675.71 | $79,336.39 / $201,351.39 | $66,485.94 / $23,809.52 |
+| Held at the end | $3,449,324.29 | $2,048,648.61 | $2,176,190.48 |
+| Counts to the limit then / the limit | $3,574,324.29 / $3,659,071.23 | $2,133,937.17 / $3,638,318.13 | none / $3,645,262.22 |
+| Desk's costs in the year | $270,000.00 | $269,000.00 | $270,250.00 |
+| Result in the management accounts | −$891,712.57 | −$213,962.83 | −$206,620.13 |
+| First month of the runoff: costs | $81,418.61 | $81,126.80 | $81,153.37 |
+
+The bank's desk counts $125,000 more than it holds, which it has still to pay out. Its corporation counts at the bank's money in it, $2,133,937.17, which
+is more than it holds. The bank's row is so much worse because it alone is charged the bank's common costs. A corporation
+is charged none (9.30.42). None of the three comes near paying its way: the rates are low by design, and a desk needs far more than banks this small may hold.
+
+**One new markets fund by hand.** $500,000 is paid at 84 cents for each dollar of credits, so $595,238.10 of them are due: 5 parts
+of 39 in each of the first three years, $76,312.58, then 6 parts in each of four, $91,575.09. The cost runs off in the same proportions, $64,102.57
+in month 25, which leaves $435,897.43. With the fourth credit in month 61 it is down to $230,769.22. In month 71 the fund fails:
+
+| | |
+|---|---:|
+| Written off, not deductible | $230,769.22 |
+| Credits taken back | $320,512.83 |
+| Of them still unused, of 2031, lost without tax | $91,575.09 |
+| The rest, added to the year's federal tax | $228,937.74 |
+
+**The bank's table of credits in June 2033**, with a fund signed in each of four summers, 2028 to 2031. To have tax to pay and a failure to
+show, this bank's people are paid far less than usual, and a new markets fund fails with odds of 25% a year instead of 0.5%.
+
+| Year earned | Earned | Used | Lost unused | Of what was used, taken back |
+|---|---:|---:|---:|---:|
+| 2028 | $76,312.58 | $76,312.58 | none | $76,312.58 |
+| 2029 | $76,312.58 | $76,312.58 | none | $76,312.58 |
+| 2030 | $182,387.08 | $182,387.08 | none | $76,312.58 |
+| 2031 | $227,411.51 | $135,836.42 | $91,575.09 | none |
+| 2032 | $165,598.34 | $165,598.34 | none | none |
+| 2033, to June | $59,523.84 | $59,523.84 | none | none |
+
+*Three quarters of the tax.* In the half year to June 2031 the bank had $1,096,769.91 of taxable income and $4,811.27 of old losses to set against it.
+21% of the rest is $229,311.31. Credits pay $171,983.48 of it, and $57,327.83 is left to pay. $100,763.82 of credits is carried on.
+All of it is supported by then, so there is no reserve, and all of it leaves CET1. Two years before, in June 2029, $57,845.43 was carried and all of it reserved.
+
+*The act.* At the end the bank holds $1,120,017.06 where the standard expects $1,710,993.24. So it pays $11,819.52 a year for the rest,
+where the whole level would cost $34,219.86.
+
+*What the desk might fetch.* Nothing: it lost money over its last twelve months. The three shares beside it are carried at $1,120,017.06 and
+stay the bank's.
+
+### Community development break-even study
+
+The study's points and its bands were frozen in `community.json` before it was run: an after-tax yield of 4–7% on housing funds and 5–9% on
+new markets funds at the middle price, a break-even of $6–25 million paid into funds, and 24 to 120 months to be earned back.
+**One thing was known first.** The builder had made a rough sum of the break-even in the head before the band of $6–25 million was
+written: a desk of some $250,000 a year against two to three points of margin on half of what was paid (9.30.41). The base case came out inside that band on its own costs. Read
+that as weak evidence.
+
+`src/businesses/community-economics.ts` follows a share of each fund through the engine's own month. `bin/community-study.ts` works each case again
+by a sheet that uses none of its formulas, and stops the example where they differ: 108 cases on three bases, 324, agree. The cases are banks of $1, $3 and $10 billion, three prices, half, the usual and
+twice the offers, an own desk and a partner's, and ordinary and bad times, in which failures double and income halves.
+
+**What the accounts charge.** The bank's own desk carries its share of the bank's common costs, by revenue or by risk weight. The two sums are those of twelve working months of the example's small invented bank, and are used at every size.
+What the desk holds is charged half a point over the Treasury curve for its funding, as the accounts have it. The first figures left that half point out, and took common costs from months of a desk winding down.
+
+The base case is an own desk, middle prices, the usual offers and ordinary times at a bank of $3 billion.
+*Since Stage 34* a share of a fund and a deposit are not charged for a right to repay early that they have not (9.34.53). On its own costs the base case then breaks even at $20.85M and is earned back in month 89; with common costs it needs $65.75M and $69.54M, and 77, 25 and 23 of the 108 cases break even within what can be held. The table is Stage 30's.
+
+| | Own costs | With common costs, by revenue | By risk weight |
+|---|---:|---:|---:|
+| Common costs a month | none | $48,029.84 | $52,076.27 |
+| Costs a year, after tax | $195,348.00 | $616,089.40 | $651,536.13 |
+| Breaks even at, paid into funds | $21.9M | $69.1M | $73.1M |
+| The most it can hold: its tax takes no more credits | $54.8M | $54.8M | $54.8M |
+| A year at that | $292,702.26 | $128,039.14 short | $163,485.87 short |
+| Lost on the way at the most | $2.0M | $4.5M, and not made up | $5.2M, and not made up |
+| Earned back | in month 94 | never | never |
+| In bad times: breaks even at, where it can hold $27.4M | $29.8M | $94.0M | $99.4M |
+| A partner's desk: breaks even at / earned back | $9.7M / month 85 | $60.1M / never | $64.4M / never |
+| Of 108 cases, break even within what can be held | 77 | 23 | 23 |
+| Of 54 ordinary / 54 bad ones | 48 / 29 | 16 / 7 | 16 / 7 |
+| Earned back in 240 months | 68 | 16 | 14 |
+| Break-even below the $6–25M band / in it / above | 0 / 72 / 36 | 0 / 0 / 108 | 0 / 0 / 108 |
+| Earned back in 24–120 months / later / never | 44 / 24 / 40 | 8 / 8 / 92 | 8 / 6 / 94 |
+| At banks of $1 / $3 / $10 billion, of 36 each | 15 / 27 / 35 | 0 / 6 / 17 | 0 / 6 / 17 |
+| By an own desk / a partner's, of 54 each | 32 / 45 | 10 / 13 | 10 / 13 |
+
+With the costs the accounts share out, no desk at a $3 billion bank covers itself at middle prices, its own or a partner's.
+
+What each kind of fund yields after tax, with every credit used, the usual failures taken, and no funding or cost of the desk's:
+
+| | Cheapest | Middle | Dearest |
+|---|---:|---:|---:|
+| Housing, ordinary / bad times | 5.98% / 5.85% | 5.33% / 5.19% | 4.72% / 4.58% |
+| New markets, ordinary / bad times | 6.14% / 5.03% | 4.90% / 3.78% | 3.72% / 2.61% |
+
+Every miss, of the 108 cases of each basis:
+
+- **New markets funds under their 5% band, 72 cases on every basis**, all but those at the cheapest price. Half of them, at the dearest price, miss by the price: it yields 4.81% with no
+  failure at all. The other half, at the middle price, miss by failures: 5.99% without them, 4.90% with them, and more than half of that loss is what a failure takes back. No housing fund misses its band.
+- **Above $25 million, 36 on own costs and all 108 with common costs charged.** On own costs, every own desk at the dearest price, and in bad times own desks at the middle price and
+  partners' at the dearest. With common costs the least break-even is $39.7M by revenue and $42.5M by risk weight. None is under $6 million.
+- **No break-even within what can be held, 31, 85 and 85.** On own costs 21 are banks of $1 billion, 9 of $3 billion in bad times and one of $10 billion in bad times, all but the last for want of tax. With common
+  costs, by either method, no bank of $1 billion, no bank of $3 billion in bad times and 12 cases of one in ordinary times, and 19 cases of one of $10 billion.
+- **Breaks even and is not earned back in 240 months, 9, 7 and 9.** A year that just covers its costs does not make up the start. On own costs all are banks of $1 billion.
+- **Later than 120 months, 24, 8 and 6.** Thin margins: on own costs dear prices or bad times for the most part, with common costs banks of $3 and $10 billion.
+- **A profit undone by hiring, 2, 3 and 5.** At $10 billion, where a second team comes before there is enough to pay for it.
+- **Loans alone cover no desk at the middle price.** Three quarters of a point over the Treasury curve, less 0.4 of losses and half a point of funding, is 0.15 points short. Only at the most a fund offers to pay is there a
+  margin, and then $76.5 million would have to be lent. Deposits alone never cover one.
+
+**One failure never writes a housing fund down** at the frozen figures: its cost is some seven tenths of its benefits, and a failure takes a tenth of it. A bad paper does, or about 29% of it
+lost. So the example shows a new markets fund fail. No figure was changed after the study was run.
+
+### Stage 30 verification
+
+Phase 9 Stage 30, 25 December 2026. Reproduce from `denovo/` with Node 24 and pnpm 12.26.0:
+
+```sh
+pnpm sim:run --community-example
+pnpm exec vitest run packages/config/test/community packages/config/test/tax-credits packages/sim/test/community packages/sim/test/tax-credits
+pnpm exec vitest run packages/sim/test/save.test.ts packages/sim/test/economy-game.test.ts
+pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
+```
+
+| Check | Result |
+|---|---|
+| Two pinned games of invented banks, each at 24 and 120 months | Four new hashes, set once. Without the seven empty accounts 1132, 1476, 1478, 8391, 9030, 4142 and 4216 the four of Stage 29 return, and every older one (`beforeCommunity`) |
+| Unit A on GitHub, run 51706216919 | 4,218 tests, all passed but the two golden-hash cases, as they had to before the re-pin. Lint, types and every inherited example passed; `abl`, `ndfi`, `warehouse` and `correspondent` gain only empty rows. 6,284 orders alone and in pairs and 2,700 months of random games, none bad. 27 of 30 deliberate errors caught, and a test added for each of the other three |
+| Early review of the tax design and the pure functions | Failed on two small faults, mended with a test each, and passed on the recheck. Its own sums: every cent of credit followed through 432,000 months, and 4,000 funds through 541,000, no difference |
+| Builder's own play of unit B, on invented banks | Pairs of 76 orders and 180 months of random games, none bad. All 42 deliberate errors of the unit caught, before the last edits |
+| Whole-stage review, first candidate | Failed on the findings of both reviewers and of the integration. After a conversion the new desk was shown the credits of the old one's funds. The owner of a corporation winding down could not bring all it lacked. No test held the community's view of the bank, or that a given economy draws nothing, though both were right. The study's common costs were mismeasured. The reviewers' own sums found no cent out in 4,320 months of invented returns, 392 months of played games and the 324 cases of the study, and nothing stopped in some 2,500 months of random and long play |
+| Correction round 1 | All findings in one batch. Late community loans are in every past-due figure and in the group's stress loss, and the figures beside each close are proved when a save is loaded. 27 deliberate errors, for the repairs and for guards that had no test, all caught. No pinned hash moved. |
+| Full review, second candidate | Failed on the findings of two fresh reviewers. The statements' allowance ratios and Texas ratio left out this line's allowance, and Home its recoveries. Capital for a corporation short of cash was accepted and then refused in the first month after an unpaid bill, could never be enough for a restart, and was refused while the bank stood at its 15%. The trial merge with Stage 31 found the same of a waiting draw. The reviewers' own sums, some 243,000 in 27 games of 2,582 months, found no cent out in the books, the return, capital or the study's arithmetic, and some 2,400 months of random play stopped nowhere |
+| Correction round 2 | Every reader of loans, losses, allowance, promises and deposits listed, and what left this line out mended (9.30.47). Every state of a corporation set against every sum its owner may bring or take, in one table and one test, played through the month, saved and loaded (9.30.14). The study counts the funding the accounts charge. 30 deliberate errors caught. No pinned hash moved |
+| Full review, third candidate | Failed on one finding of each of two more reviewers. Workouts and the draws on Credit quality left this line out. And no test held what stops a new holding because of the bank's own state: its capital before the order and once funded, a run, a supervisory hold; the code was right in each. Their own sums, some 88,000 in 9 games of 870 months and 27,620 on the readers, found no cent out |
+| Correction round 3, allowed by the owner | Those two, and Loans kept one by one and Concentrations. One test sets every loan total on a screen against the ledger for 24 months, and one holds each of the four guards. In a month with something new, money for a corporation's bills counts to the 15% (9.30.48). A corporation's tax record in a save is checked against its last return. 21 deliberate errors caught. No pinned hash moved |
+| Recheck of round 3, by the same two reviewers, first part | Passed by both on its four points and what they touch. 2,232 totals against the ledger and 90,155 sums in 9 games of 840 months, none out; 575,369 figures beside the last candidate, none moved. The 15% filled to the cent in 6 games of 60 months, never over. No good save refused. The check of a save the owner decided on 25 December (9.30.50) came after it |
+| The corrected version on GitHub: every test, the examples, long play, deliberate errors | Run 51795044260, on tree 0518cc72, the version both reviewers passed: 4,390 tests, lint, types and every example passed. 106 runs of order pairs, random games and altered saves, none bad. All 149 deliberate errors caught. The one test case added after it is in the chain below |
+| Recheck, second part, and final verdict | PASS on the whole stage by both reviewers, on tree 0518cc72. The check of a save was worked out again apart from the engine: 21 games with up to six companies of the bank's own and 9,156 checks, where Treasury's row stood exactly on the bound in 230 months, and 14 more games of 613 months with the companies run badly. No good save was refused, and a cent below the bound was refused each time. Only one test case, of a corporation with loans, and records were added afterwards. Reports: `evidence/s30-s1-report-p5.md` and `evidence/s30-s2-report-p5.md` on `phase-9-checkpoints` |
+| W13, three alternating pairs | Passed. Forecast 163, 158 and 159 ms before, 183, 168 and 154 after: median 159 → 168 (+5.7%). Preview 178, 182 and 184 before, 201, 195 and 183 after: 182 → 195 (+7.1%). Mean month 821 → 818 ms, slowest quarter-end 1,078 → 1,098. All six runs missed the strict 150 ms, before the stage as after it (STATUS open item 6). Measured on the version the recheck passed, before the check of a save was mended |
+| `pnpm verify` | One run, 25 December 2026, two Vitest workers, a reviewer of the next stage working beside it: 14 of 14 steps in 2,480 s. 4,391 Vitest cases in 316 files and 88 Playwright cases, each passed. Both backtests and all eight layers passed. Mean month 943 ms, slowest quarter 1,366 ms, forecast 207 ms and preview 246 ms over five runs (held to 225 and 450 at a stage), slower than W13’s because of that; save 26.5 MB. The ordered hash of ten years held on this code. Slowest file `desk-orders`, 153.9 s; slowest case 13.8 s of 20. Marked lines as in Stage 29: two at the start of the industry, six of the failure layer and four of the operations layer |
+| Default game over ten years, no desk | `f83a3d6d581c357b` at 24 months, `993d6f234de26eb9` at 120. Without the seven empty accounts, `e9df0be84706ffab` / `122d8105035a9bd9`, Stage 29's. Net income $9,215,924.10, assets $383,685,392.32, CET1 $37,715,924.10, the quarter to month 36 $83,920.47 and the release in month 45 $417,758.22, each as in Stage 29. Save 26,517,749 bytes |
+| Checks on GitHub | They run on the pushed commit, so the result is in the DONE record on `phase-9-checkpoints` and in STATUS with the next stage |
+
+## Title
+
+`pnpm sim:run --title-example` (about 15 seconds) follows a company that closes its bank's own home loans (catalog 38)
+through the real month runner, on invented banks with every invariant checked: one that sells an outside title insurer's
+policies and one that only closes, a year at work each; one left short of cash and paid in; one wound down to nothing; one taken
+through a fall and a rise in rates beside a mortgage desk; and last the break-even study beside its worksheet. Amounts
+are cents, rates annual decimals, months counted from zero. Nothing reads the shipped data, and the title insurer is a number, never a name.
+
+| | |
+|---|---|
+| Owner | A holding company, for closings alone (`settlement`). A financial holding company in good standing, for closings and policies (`title`). One at work for a group |
+| Files | The bank's own first-lien home loans that it closes itself, one for each $400,000. A file opens with the application, closes with the loan and is cancelled with it |
+| Turns to open, after its reviews | 6 to build or to hire a rival's team, 3 with a partner. A purchase is a proposal only |
+| License | The home state's at launch: 3 months, $2,500. Another state's or territory's, where the bank has an office, on the player's order: the same, for two years |
+| Earns | $900 a closing at the standard fee. With policies also 80% of a premium of $5.00 a thousand on a purchase and $2.50 on a refinancing. The rest is the title insurer's |
+| Costs | $62,000 a year for a closer, before the 32% on top, for each 25 files a month; $7,500 a month of systems and audits; $300 a file |
+| Mistakes | One closing in 250, $15,000 on average. The company bears the first $10,000 where it sold the policy and all of it where it sold none, six months after |
+| Short of cash | Mistakes first, then bills, then tax. What waits stops new files. The title insurer's money is never touched |
+| Without financial standing | A company that sells policies stops, finishes what is open, and its owner may pay nothing in until the standing is back |
+
+That a holding company without financial standing may offer settlement services is **from memory**, and the owner's source check
+is owed ([STATUS](../docs/spec/STATUS.md#open-items), item 74).
+
+### Title worked examples
+
+**One file by hand**, $400,000 at the standard fee:
+
+| | Purchase | Refinancing |
+|---|---:|---:|
+| Fee | $900.00 | $900.00 |
+| Premium / the company's 80% / the title insurer's | $2,000 / $1,600 / $400 | $1,000 / $800 / $200 |
+| Search and closing | $300.00 | $300.00 |
+| Mistakes, on average, with a policy sold | $29.19 | $29.19 |
+| Left before people and systems | $2,170.81 | $1,370.81 |
+
+Where it sells no policy a file leaves $540: $900 less $300 and $60 of mistakes. With one file in three a refinancing, a company with policies has $1,907.
+
+**Ten months at work** for each kind, on a bank that makes ten times a small bank's home loans, with three closers:
+
+| | With policies, months 31–40 | Closings alone, months 29–38 |
+|---|---:|---:|
+| Files opened / closed | 139 / 137 | 135 / 131 |
+| Fees | $123,300.00 | $117,900.00 |
+| Premiums / its part / the title insurer's | $221,000.00 / $176,800.00 / $44,200.00 | none |
+| Costs | $321,100.00 | $319,700.00 |
+| Result | −$21,000.00 | −$201,800.00 |
+| The last twelve months, with the wait for its closers | −$59,060.00 | −$239,060.00 |
+
+Both lose money, since three closers wait on 13 to 15 files a month where one would do. Setup was $75,000 of the $600,000 paid in. No mistake was found in either. The bank's ledger
+is the same to the cent as with a company that takes no file, or the example stops.
+
+**Short of cash.** With $120,000 paid in, its bills outrun it in month 30 by $8,060. It stops in 31 and owes $64,740 after 33. Its owner pays in $264,740
+in 34, and it is restarted in 36. Had this one's owner lost its financial standing, nothing could have gone in.
+
+**The way out**, with one closing in five made to go wrong. The end is signed in month 37 and the last file closes in it. Its three closers are paid off in 38, $87,840 with the last vendor's bill.
+The last mistake is paid in 43, and $1,169,887.38 goes home by a vote, with nothing left behind.
+
+**A fall in rates and a rise**, by half-years, run by a policy beside the bank's mortgage desk. A loan is $100,000 here, so that a small bank's lending is work for more than one closer:
+
+| | Rates fall, 6.32% to 4.32% | Low | Rates rise, to 7.32% | High |
+|---|---:|---:|---:|---:|
+| Months | 42–47 | 48–53 | 54–59 | 60–65 |
+| Files opened / refinancings among them | 423 / 198 | 372 / 199 | 237 / 67 | 192 / 2 |
+| Closed / cancelled | 162 / 186 | 335 / 60 | 223 / 39 | 155 / 28 |
+| Closers at the end | 3 | 3 | 2 | 2 |
+| Pay, notice included | $122,760.00 | $122,760.00 | $136,400.00 | $81,840.00 |
+| Result | −$45,489.57 | $127,859.70 | $16,089.53 | $30,034.78 |
+
+Refinancings go from 199 to 67 to 2, and the third closer leaves only in the last month of the rise, with three months' pay. The result falls by seven eighths. Two of the six months of the rise lose money.
+
+### Title break-even study
+
+The study's points and its bands were frozen in `title-company.json` before it was run: 8–16 files a month to break even with policies and 20–45 for closings alone,
+and 6 to 36 months to be earned back. `src/businesses/title-company-economics.ts` works each case. `bin/title-company-study.ts` works it again by a sheet that uses none of its
+formulas and stops the example where they differ: 72 cases on three bases, 216, agree. The cases are both kinds of company, three fees, 10, 25 and 60 files a month, one and two
+refinancings in three, and ordinary and bad times, in which files halve and mistakes double.
+
+**What the accounts charge.** The management accounts charge this company none of the bank's common costs (9.31.16), so its own costs are what it is charged. The other two bases are **what it would carry, and not what the accounts charge**: its
+people and work weighed in the bank's pools as those of catalog 27's broker-dealer are (9.17.9). They are measured on the example's company, over twelve months at work that a rule fixed beforehand, for one closer and for three. Each case bears the share of a
+company of its kind and staff, one closer for 25 files.
+**The first study charged a flat $5,000 a month, which had no source.** The stage's second full review found it, and every figure of the two shared bases was replaced. The own-cost figures did not change.
+*Since Stage 34* the accounts charge a title company that share (9.34.49). The figures below did not move.
+
+| Common costs a month | By revenue | By risk weight |
+|---|---:|---:|
+| With policies, one closer / three | $32,767.30 / $74,751.69 | $30,277.53 / $72,261.91 |
+| Closings alone, one closer / three | $31,159.50 / $72,754.63 | $30,095.30 / $71,690.42 |
+
+The base case has 25 files a month, one in three of them a refinancing, the standard fee and ordinary times.
+
+| | Own costs, as charged | Would carry, by revenue | Would carry, by risk weight |
+|---|---:|---:|---:|
+| With policies: files to break even | 8 | 25 | 24 |
+| A year at 25 files, before tax | $400,202 | $6,994 | $36,871 |
+| Put in by its owner at the most | $81,375 | $191,261 | $178,812 |
+| Earned back | in month 7 | not in ten years | in month 73 |
+| The same with the share of three closers: files / earned back | the same | 54 / never | 49 / never |
+| Closings alone: files to break even | 40 | 148 | 146 |
+| A year at 25 files, before tax | $9,840 short | $383,754 short | $370,984 short |
+| Earned back | never | never | never |
+| The same with the share of three closers: files | the same | none up to 200; 313 beyond it | none up to 200; 299 beyond it |
+| Of 72 cases: files below the band / in it / above / never | 6 / 54 / 12 / 0 | 0 / 0 / 56 / 16 | 0 / 0 / 56 / 16 |
+| Earned back sooner than 6 months / in 6–36 / later / never | 6 / 25 / 4 / 37 | 0 / 2 / 3 / 67 | 0 / 4 / 2 / 66 |
+| With policies, of 36: least and most files / earned back | 7–10 / 29 | 23–71 / 5 | 22–69 / 6 |
+| Closings alone, of 36: least and most files / earned back | 20–147 / 6 | 90–199, 16 never / none | 88–197, 16 never / none |
+
+"Never" for files means at no size up to 200 a month, and for money not in ten years. **With the bank's common costs no case is inside its band of files**, and no company that only closes is ever earned back. Every miss:
+
+- **Below 8 files, 6, on own costs alone.** Policies at the dearest fee with one refinancing in three: 7 files.
+- **Above the band, 12 on own costs.** Closings alone at the cheapest fee: 72 files in ordinary times and 147 in bad ones. With common costs, all 36 with policies and 20 of the 36 without.
+- **Never within 200 files, 16 on each shared basis.** Closings alone at the cheapest fee, and at the standard fee with three closers' share.
+- **Sooner than 6 months, 6, on own costs alone.** Policies at 60 files in ordinary times.
+- **Later than 36 months, 4, 3 and 2.** With policies: small or cheap ones on own costs, and with common costs at 25 or 60 files in ordinary times.
+- **Not earned back in ten years, 37, 67 and 66.** On own costs 30 of the 36 that only close, and 7 with policies at 10 files a month, six of them in bad times. With common costs every case in bad times, every one of 10 files and every one that only closes.
+- **A profit undone by one closer more.** The curve crosses more than once, and the least size is the first crossing: the base case that only closes pays from 40 files, loses with its second closer at 51 and pays again from 52.
+
+**Two limits of these results.** The share of the bank's common costs stays fixed while closers are added along a case's curve, so sizes far over 25 files look better than they would be. And the curve ends at 200 files:
+"none" for closings alone on the share of three closers is a crossing further out, at 313 files by revenue and 299 by risk weight, as a reviewer's sheet has it. Also, the example's bank gives it 13 to 15 files a month however many closers wait, so the share of three closers is that of an idle team.
+The study sets losses against tax in full, where 17 §1 allows 80% a year; a reviewer worked it both ways and no month moves. No figure was changed after the study was run.
+
+### Stage 31 verification
+
+Phase 9 Stage 31, 25 December 2026. Reproduce from `denovo/` with Node 24 and pnpm 12.26.0:
+
+```sh
+pnpm sim:run --title-example
+pnpm exec vitest run packages/sim/test/title-company
+pnpm exec vitest run packages/sim/test/save.test.ts packages/sim/test/economy-game.test.ts
+pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
+```
+
+| Check | Result |
+|---|---|
+| Two pinned games of invented banks, each at 24 and 120 months | No new account, no re-pin: the four hashes Stage 30 left hold with the stage on top |
+| First full review, on its own base | Failed on two findings. A hiring freeze given while a closer was on the way stopped the game in the month the hire fell due; no test gave a freeze, and GitHub's random play found the same. And an order on the closers of a stopped company was accepted and never carried out. Its own sums, 258 months of six games from the bank's loans to the group, found no cent out |
+| Correction round 1, and its recheck | Both mended, eleven rules that no test held given one each, and a hire, a layoff and a freeze proved when a save is loaded. Passed by the same reviewer: 100 games of freezes and 118 of stops, none bad |
+| Joined onto Stage 30 | Line by line in the shared files, with every word of both changes counted. Six tests of one group with an insurer, a title company, two community development corporations and an agency |
+| Small batch before the second full review | A restart, an advance and a dividend that could be signed and then came to nothing are refused at the signature, and so are two more found on the way (9.31.23). Eleven states of the company against five orders, played, saved and loaded |
+| On GitHub before round 2, run 51795575796, tree 984e4259 | 4,549 tests, lint, types and every inherited example passed. 201 runs of order pairs, random games and altered saves, none bad. All 93 deliberate errors caught. None had an office in a Pacific territory |
+| Second full review, of the joined tree, by two fresh reviewers | Failed on two findings. The study's common costs were a flat figure with no source. And an office in one of five Pacific territories stopped the game of a bank with a title company; in the player's build, which runs without the monthly checks, its save was refused when opened again. The money: 20 games of 850 months and 2,384 figures of the reports worked again, no difference of a cent. At the dividend ceiling 515 orders settled or were refused at once, and a cent more was refused each of 57 times |
+| Correction round 2, the last | The two shares measured and every case worked on them. A place is read from the bank's own counties, and all five territories were licensed and worked in on invented counties. The rules the review found untested given a test each, a partner's people out of the management accounts, and three sentences of guidance. 18 deliberate errors caught. No saved field, config figure or pin changed |
+| The corrected version on GitHub: every test, the examples, long play, deliberate errors | Run 51810931789, on tree e418c63a, the version the final review passed: 4,563 tests, lint, types and every example passed. 202 runs of order pairs, random games and altered saves, none bad. All 110 deliberate errors caught |
+| Recheck of round 2, first half: the study, the guidance, a partner's office | Passed. All eight shares worked again to the cent from the company's own monthly record and the bank's pools; 216 cases, none differs. Moving the year measured between months 16 and 24 moves a one-closer share by $831 at most. A partner's office moved nothing but its people and floor space in 1,552,981 recorded values. `evidence/s31-t1-recheck.md` on `phase-9-checkpoints` |
+| Recheck of round 2, second half: the Pacific places and the new tests | Passed. A company's whole life in each of the five places, office first and company first, and from a bank at home in Guam, saved and loaded every month: none bad. An invented place is refused in every field of a company at work or winding down; one that has closed may still name one in an altered save (STATUS open item 83). 15 of 16 rules taken out alone fail their own test. `evidence/s31-t2-recheck.md` on `phase-9-checkpoints` |
+| Final verdict | PASS on the whole stage by a fresh third reviewer, on tree e418c63a: every row of the checklist met but the coordinator's own, which it did not judge, and nothing blocking. Three games of 60 to 66 months with a mortgage desk, 32 months on the supplied data, a forecast beside the same months played (108 months, every figure the same), and the group's capital by hand over 299 months. Four small findings: capital of all the owner has free, less than its bills of the month, is signed and then refused (item 76), and three rules without a test. Four tests were added afterwards, no line of the engine: a license in a place without a county of the bank's, the carry of a closing rounded down, late tax alone stopping new files, and money refused in the month the home license ends. It also found that home construction loans stop the game, on Stage 30's commit and not by this stage (item 82). `evidence/s31-u1-report.md` on `phase-9-checkpoints` |
+| W13, three alternating pairs | Passed. Forecast 181, 177 and 166 ms before, 185, 168 and 166 after: median 177 → 168 (−5.1%). Preview 196, 188 and 190 before, 203, 187 and 191 after: 190 → 191. Mean month 906 → 838 ms, slowest quarter-end 1,307 → 1,239. All six runs missed the strict 150 ms, before the stage as after it (STATUS open item 6) |
+| `pnpm verify` | 25 December 2026, two Vitest workers, two reviewers of later stages working beside it: 14 of 14 steps in 2,998 s. 4,567 Vitest cases in 325 files and 88 Playwright cases, each passed. Both backtests and all eight layers passed. Mean month 947 ms, slowest quarter 1,373 ms, forecast 188 ms and preview 218 ms over five runs (held to 225 and 450 at a stage); save 26.5 MB. The ordered hash of ten years held on this code. Slowest file `desk-orders`, 226.4 s. Marked lines as in Stage 30. It is the second run: a restart of the machine cut the first off after its last step and before its verdict, so it does not count, though every step of it had passed |
+| Default game over ten years, no title company | `f83a3d6d581c357b` at 24 months, `993d6f234de26eb9` at 120: Stage 30's own hashes, so no pin moves. Net income $9,215,924.10, assets $383,685,392.32, CET1 $37,715,924.10, the quarter to month 36 $83,920.47 and the release in month 45 $417,758.22, each as in Stage 30. Save 26,517,749 bytes |
+| Checks on GitHub | They run on the pushed commit, so the result is in the DONE record on `phase-9-checkpoints` and in STATUS with the next stage |
+
+## Processing
+
+`pnpm sim:run --processing-example` (about 10 seconds) follows a company that runs other banks' accounts (catalog 40) through
+the real month runner, on invented banks with every invariant checked: its opening, two contracts, their conversion and first bills, too few
+people, the way out to the last dollar, a rough world of outages and late payers, and the break-even study beside its worksheet. Amounts are
+cents, rates annual decimals, months counted from zero. Nothing reads the shipped data, and clients are numbers, never names.
+
+| | |
+|---|---|
+| Owner | A holding company. No financial standing and no license. With no services agreement signed the line does nothing, as before |
+| Turns to open, after its reviews | 6, to build or to hire a rival's team. A purchase is a proposal only, and a partner is explained as unavailable |
+| Opening | $2,000,000: licence, security review and the first step of the platform, which stands four months later |
+| Clients | Banks under $10 billion, some seven requests a year, one month to answer. The player signs each contract |
+| Price | About $3.00 an account a month, with a minimum of three quarters of the opening bill and never under $10,000. 3% more each year |
+| Conversion | 6 months and one more for each 25,000 accounts, $25,000 and $8 an account, in cash as it is signed. One month in ten slips |
+| Capacity | Steps of 100,000 accounts: $500,000 once, $40,000 a month, four months to come. One person for 20,000 accounts |
+| Outage | 4% a year, 24 to 72 hours. 1% of the month's bill for each hour over four, 35% at most, and $150,000 and 50 cents an account of repair |
+| From the bank | The time of its operations and technology people and its platforms. A person's time is billed at the highest of three prices: the market's that month, the market's as the game opened raised 3% for each full year since the signing, and what the person costs the bank. It is never billed over the signed price, raised the same way, nor in all over what the bank pays those people. After many years the second can stand well over the market's: 22% to 29% around year 20. The platform is billed at its signed price, up to its fees |
+| Short of cash | Deposits are given back whole; then outside suppliers, then the bank, then tax as cash comes. No new client until it is paid |
+
+### Processing worked examples
+
+**The opening.** Filed in month 8, granted in 10, in force in 17 after a consent asked again. Its parent pays in $9,000,000 over three months, and the opening is paid in 21.
+With no client it costs $177,319.00 in month 26, and pays the bank $23,836.37 more.
+
+**Two contracts** at $3.00, for 60,000 and 40,000 accounts of 16 transactions:
+
+| | Client 2 | Client 3 |
+|---|---:|---:|
+| Monthly minimum, three quarters of the bill | $135,000.00 | $90,000.00 |
+| Deposit, two minimums | $270,000.00 | $180,000.00 |
+| First month live | 35 | 36 |
+
+They fill the first step to the account, and a third contract is refused.
+
+**A month of service**, month 37, with seven people:
+
+| | |
+|---|---:|
+| Accounts / of them waiting for want of room | 100,266 / 266 |
+| Billed to clients | $300,000.00 |
+| People, platform, licence and networks | $301,036.49 |
+| Margin on outside clients | −$1,036.49 |
+| Charge from the bank, on both books and in none of the group's | $27,329.76 |
+| The company's result | −$28,366.25 |
+| Margin without client 2, which is 60.2% of the bills | −$135,282.49 |
+
+One full step just fails to pay for itself. **By hand**, a conversion of 30,000 accounts takes seven months and $265,000, or $37,857.14 a month; its deposit of
+$135,000 covers the first bill of $90,000 and $45,000 of the second.
+
+**Too few people.** Cut from seven to three in month 38, the company costs $411,203.02 that month with their notice. In month 39 the work of 40,600 accounts waits, the bill
+falls to $180,000.00, and client 3, which nobody serves, has cause to leave.
+
+**A rough world**, with outages, failures and late payers made many times as likely. Client 3 fails before it is live. Client 2 goes live in month 37, after two slips, in a month with an outage of 42 hours: 38 over the four its contract allows,
+which the cap holds to 35%, $63,000.00 of a $180,000.00 bill, and $180,000.00 of repair. An outage of 25 hours in month 44 credits 21%, $38,241.00. By then four months' bills are unpaid, $688,359.00 in all. $6,109.62 of its suppliers' bills wait, and none of the bank's charge of $30,042.35
+is paid. That stands covered by the clients' bills, and both are paid the month after, when the clients pay.
+
+**The way out.** The end is signed after month 37. Both clients are served through their six months of notice, to month 43. In 44 the team and the platform are paid off once, for $680,825.31, and $2,414,014.18 goes home by a vote, with nothing left.
+
+### Processing break-even study
+
+The study's points and its two bands, 75,000 to 250,000 accounts to break even and 36 to 120 months to be earned back, were frozen in `data-services.json` before it was run, from an estimate by hand. **That estimate put opening costs and early losses at
+$2.5 million. It was wrong, by about four times:** the study's deepest hole is $10.31 million. The band was not moved.
+
+`src/businesses/data-services-economics.ts` works each case, and `bin/data-services-study.ts` solves it again by a sheet of its own and stops the example where they differ: 18 cases on five bases, 90, agree. The cases are three prices, 15% apart, 4, 7 and 14 requests a year, all won, and
+ordinary times or a downturn that never ends.
+
+**What the accounts charge.** The bank's row of the line bears the bank's common costs by the people it lends (9.32.27): the two bases "as kept". The other two are what the business would carry if the company's own people and work weighed the bank's pools too, as catalog 27's broker-dealer does (9.17.9).
+*Since Stage 34* that is what the accounts charge (9.34.49), and the two bases "as kept" are gone: 251,837 accounts by revenue and 238,396 by risk weight.
+*Since 29 December 2026* (Stage 36, item 156) what the company hosts for other banks weighs nothing in the bank's pools: 197,853 accounts by revenue, recovered in month 94, and 188,254 by risk weight, in 90. The bank's row bears $128,531.51 and
+$106,889.55 a month over the charge, where it bore $184,256.86 and $162,614.91. The base case is inside the band on every basis; of 54 cases 12 are above it, six on each shared basis at the low price, and 29 are never recovered in ten years. The table and the misses below are Stage 32's.
+They are measured over twelve months of a company that serves the accounts at which the usual price breaks even, with four clients, two steps and seven people, nobody converting and nobody idle, by a rule fixed beforehand.
+**The first figures of the last two bases counted some shared costs twice**, some $25,000 a month, and all set a year at work beside the charge of the opening month. The full review found both. One charge, of the twelve months measured, $30,428.45, now stands on all five bases, so that the first column moved too.
+Over that charge the bank's row bears $26,450.21 a month by revenue and $23,382.76 by risk weight as kept, and both rows $184,337.10 and $162,651.34 if the company weighed.
+
+| Usual price and pace | Own costs | Kept, by revenue | Kept, by risk weight | Would carry, by revenue | Would carry, by risk weight |
+|---|---:|---:|---:|---:|---:|
+| Accounts to break even | 129,321 | 144,895 | 139,693 | **251,877** | 238,417 |
+| Recovered in month | 75 | 78 | 78 | 105 | 101 |
+| Deepest hole | $10.31M | $11.35M | $11.22M | $18.70M | $17.51M |
+| Of 18 cases: in the band of accounts / above it | 18 / 0 | 18 / 0 | 18 / 0 | 6 / 12 | 12 / 6 |
+| Recovered in ten years, of 18 | 11 | 10 | 10 | 6 | 6 |
+
+On its own costs the price decides: 170,465 accounts at 15% less, 129,321 at the usual price and 86,848 at 15% more. A new step may undo a profit: the second from 100,001 accounts to 104,890 at the high price, the third from 200,001 to 202,099 at the low one. Misses, kept:
+
+- **The base case itself, if the company's own people and work bear common costs by revenue: 251,877 accounts, 1,877 over the band.** By risk weight it is inside, at 238,417. Since Stage 33 a supplier's failure in the game they are measured in makes the first 251,854, and since Stage 34, part 1, it is 251,837.
+- **Above the band, 18 of 90, all on the two bases as they would weigh.** By revenue every case at the usual price and the low one, twelve; by risk weight every case at the low one, six. The band's estimate did not count such costs.
+- **Never recovered in ten years, 7 of 18 on own costs.** One in ordinary times, at the lowest price and the fewest requests. Six in the downturn: the lowest price at every pace, the usual price at 4 and 7 requests and the high one at 4. Six of the seven pay their way by the end, too late to recover the opening and early losses.
+  In the other, the lowest price and pace in a downturn, too few clients come in ten years to fill the platform to its break-even.
+- **8 of 18 on each of the two bases as kept.** The same seven, and the high price at 7 requests in a downturn.
+- **12 of 18 on each of the two bases as they would weigh.** Every downturn but the high price at 14 requests, the lowest price at every pace, and by either method the usual price at 4 requests. At this scale the business is about as large as the example's small bank, which is why common costs weigh so much.
+
+No case is under a band on any basis, and no figure was changed after the study was run. At the usual price it takes seven or eight clients of the average size. 12 §3's $10 billion stays advice and locks nothing.
+
+### Stage 32 verification
+
+Phase 9 Stage 32, 25 December 2026. Reproduce from `denovo/` with Node 24 and pnpm 12.26.0:
+
+```sh
+pnpm sim:run --processing-example
+pnpm exec vitest run packages/config/test/data-services packages/sim/test/data-services
+pnpm exec vitest run packages/sim/test/save.test.ts packages/sim/test/economy-game.test.ts
+pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
+```
+
+| Check | Result |
+|---|---|
+| Two pinned games of invented banks, each at 24 and 120 months | No new account, no re-pin: the four hashes hold with the stage on top |
+| Early review, in a side copy on `cff85516` | Failed on five findings. The bank could bill its processor for 200 people where it had eleven, and in six months of unpaid bills its capital rose from $28.77M to $44.79M while the company lost money. A client leaving after its term's end was asked for a fee of a term it never signed. A lift-out brought any number of clients for a cent. A weak compliance program was a hard gate. Two rules had no test. Its own books of 475 months agreed to the cent |
+| Its correction | All five mended with the kinds of fault they stood for. 920 and 360 bank-months of random play, 454 orders and pairs in ten states and 905 altered saves, none bad. 47 deliberate errors caught |
+| Joined onto Stage 31, and searched for the faults of Stages 29 to 31 | 43 places in 17 files, line by line. Seven states by twelve orders: a dividend, a commitment, an advance, a contract, a step and capital that were signed and came to nothing are refused at the signature (9.32.33). A cure that did not cure, tax without cash, deposits spent in a wind-down and 23 altered tax fields that loaded were mended. The study had been measured on an idle team, and was measured again at work |
+| On GitHub before the correction, run 51819444924, tree fd40256b | 4,706 tests, lint, types and every inherited example passed. All 100 deliberate errors caught. Of 183 runs of long play five failed: altered saves in which support figures of a closed month's tax still loaded |
+| Full review, by two reviewers | Failed on four small findings. The bank's quotes for people and platform stayed at 2026 prices, so that a processor opened in year 22 paid 36% under the market. Two bases of the study counted shared costs twice. A processor that had paid all it owed was refused its restart for an opening paid long ago, where its parent had under $20M of equity. And staffing taken back by hand let go two of four people a policy had hired. The money held to the cent in 34 games of 2,628 bank-months and some 600 more, and 12 games of 60 to 90 months, a failing bank, a parent in default and thirteen years unrescued stopped nowhere |
+| Correction round 1 of 2 | All four mended. The market's prices for the bank's people and platform follow the price level, in the launch, the month's bill, the guidance and the check of a save, played for launches in months 8, 117 and 262 and a renewal in 100. The study reads both rows from one split. A parent under $20M restarts its processor. Staffing taken back by hand keeps the team in force. Beside them, tests for five rules that had none, and every figure of a closed month's tax proved on load. Of 442 related tests 438 passed; four met the time limit on a loaded machine and passed when run again. 18 new deliberate errors caught. No pinned hash, saved field or config figure moved |
+| The corrected version on GitHub: every test, the examples, long play, deliberate errors | Run 51841653141, on tree 26a39761, the version the final review passed: 4,723 tests, lint, types and every example passed. 195 runs of long play, none bad. All 118 deliberate errors caught. `evidence/s32-suite-d.md` on `phase-9-checkpoints` |
+| Recheck of round 1, first half: the market's price, the study, tax figures | Passed. 50 agreements signed at the least and at twice it in 25 months, a cent outside refused each time, every save loaded. The study's 64 printed rows worked again on a sheet of the reviewer's own, with the same 49 misses. 8 more random games, 614 months, tied to the cent. 108 changes to old tax figures, none loads. One finding, not blocking: the guidance said the bill is at the market's price, and an agreement of the first years is billed 22% to 29% over it around year 20. The words were mended, not the bill (9.32.35). `evidence/s32-p1-recheck.md` on `phase-9-checkpoints` |
+| Recheck of round 1, second half: the restart, staffing by hand, the new tests | Passed. The game refused its restart before now opens again. Staffing taken back by hand in 14 ways from 8 states: 108 of 112 played, four not measured by a slip of the script, and nobody let go unless the player gave another figure. Of 12 rules taken out nine were caught; the other three have had a test each since. `evidence/s32-p2-recheck.md` on `phase-9-checkpoints` |
+| Final verdict | PASS on the whole stage by a fresh third reviewer, on tree 26a39761: every row of the checklist met but the coordinator's own, and nothing blocking. A game of ten years on the supplied data, 44 contracts signed and 29 clients at work at its end: 1,885 bills and 119 margins worked again, and the group's capital by hand over 40 months, no difference. A forecast beside 12 months played, three games: 744 of 756 figures the same to the cent, the rest within a millionth, or 0.002% on an unpaid bill. Of 15 rules taken out ten were caught; the other five are right in the code and have had a test each since. Three small findings are STATUS open items 84, 92 and 97. After the verdict: one sentence of the guidance and those eight tests. `evidence/s32-v1-report.md` on `phase-9-checkpoints` |
+| W13, three alternating pairs, on the coordinator's machine alone | Passed. Forecast 176, 189 and 169 ms before, 174, 177 and 173 after: median 176 → 174 (−1.1%). Preview 197, 200 and 189 before, 179, 207 and 204 after: 197 → 204 (+3.6%). Mean month 884 → 926 ms (+4.8%), slowest quarter-end 1,268 → 1,316. All six runs missed the strict 150 ms, before the stage as after it (STATUS open item 6) |
+| The final version on GitHub, with the chain: from this stage its fourteen steps run there, on several machines, by the same commands and the same judgment (the owner, 25 December 2026; 9.32.41) | Passed, run 51847980199 on tree a65d0be6, in 22 minutes: 4,731 tests in 334 files and 88 browser tests, each exactly once, lint, types and every example; 195 runs of long play, none bad; all 126 deliberate errors caught; all fourteen steps. A run before it, 51845879727, passed the same on the version without the last five tests |
+| The timed ten-year game, by itself on the coordinator's machine | Passed. A forecast of 24 months 192 ms (a stage may take 225), a preview 238 (450), mean month 917 (2,250), slowest quarter-end 1,233 (4,500), the save 26.5 MB (40) |
+| Default game over ten years, no processor | `f83a3d6d581c357b` at 24 months, `993d6f234de26eb9` at 120: Stage 31's own hashes, so no pin moves and every figure is as there, $83,920.47 in the quarter to month 36 among them. Save 26,517,749 bytes |
+| Checks on GitHub | They run on the pushed commit, so the result is in the DONE record on `phase-9-checkpoints` and in STATUS with the next stage |
+
+## Shared shocks
+
+`pnpm sim:run --shocks-example` (about 7 seconds) puts one storm by hand on an invented bank's home county beside the same game without it,
+then a storm and a failed supplier in one month, each alone and both, and then plays two years of a stormy coast as the seed draws it. Three invented
+counties and four banks; nothing reads the shipped data. Dollars are in millions where the output says so, months counted from zero.
+
+| | |
+|---|---|
+| A storm | Drawn once a month for the nation, by the odds and sizes shipped for each county. One event may strike several counties, across a state line too |
+| Jobs and income | Half a point of unemployment and 1% of income for each 1% of buildings destroyed, at most 5 points and 10%. They fade as any swing of a county does |
+| Money | Half of what insurers pay and federal aid of a tenth of the damage come to accounts in the county over months 1 to 9, and leave over 10 to 36 |
+| Rebuilding | A quarter of the damage is borrowed over months 3 to 36 |
+| Loans on real property | Lose 40% of what was destroyed off their collateral. 3% fall behind for each 1% destroyed, other loans half that, a quarter at most; nine in ten catch up |
+| The bank's offices | Shut for one month from 2% destroyed and three from 20%. Repairs insurers do not pay, and $25,000 each to clear up |
+| A company that fails | One in a hundred a year. Down for one to three months from the month after. Three months of a platform's fees, or a quarter of what was paid to open with it, and $10,000 at the least |
+| Who takes nothing | Servicing, trusts' loans, community holdings, trusts and wealth, swaps; leases, title and mortgages feel it through jobs and closings |
+
+### Shared shocks worked examples
+
+**One storm.** A tenth of the home county's buildings, in month 6. The struck game less the same without the storm:
+
+| Months after | Unemployment | Income | County deposits | County business loans | The bank's deposits | The bank's loans | Other banks' loans behind |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | +5.0 points | −10.0% | −$1.62M | +$7.70M | −$1.10M | −$0.19M | +$437.12M |
+| 3 | +4.4 | −8.1% | +$61.41M | +$0.13M | +$1.28M | −$8.60M | +$55.46M |
+| 9 | +3.4 | −5.3% | +$189.56M | +$5.48M | +$2.76M | −$7.05M | +$11.65M |
+| 24 | +1.8 | −1.8% | +$68.15M | +$12.98M | −$9.76M | −$2.72M | +$5.04M |
+| 36 | +1.1 | −0.8% | −$27.31M | +$28.04M | −$10.63M | −$0.89M | +$3.45M |
+
+The money comes for nine months and is gone by month 36. What stays under the calm game then is the people who left for want of jobs.
+
+**A storm and a supplier in one month.** A twentieth of the home county, and the provider of the bank's core, beside the game with neither:
+
+| Month 6 | Repairs and clearing up | The failure | Retail satisfaction | Marks against vendor risk | Net income of the year |
+|---|---:|---:|---:|---:|---:|
+| The storm | $45,670.01 | — | −2.98 | 0 | −$11,413 |
+| The supplier | — | $22,402.41 | −2.98 | 1 | −$17,815 |
+| Both | $45,670.01 | $22,402.41 | −5.96 | 1 | −$18,210 |
+
+Each is paid once, and the lines stop for one month and not two.
+
+**As drawn.** On the stormy coast six storms strike in 24 months, in months 1, 14 and 15, each taking 0.4% to 0.8% of the buildings of one to three counties. None is large enough to shut an office.
+
+### Shared shocks in the standard game
+
+The standard ten-year game's results move for the first time since Stage 27, on the owner's word (9.33.2). Storms strike a county of the bank in five months, and no company it relies on fails, so that
+switching suppliers on moves nothing in it.
+
+| | Before | With storms and suppliers |
+|---|---:|---:|
+| Hash at 24 months | `f83a3d6d581c357b` | `8e3a52ae74803e89` |
+| Hash at 120 months | `993d6f234de26eb9` | `be67fe331b72f21d` |
+| Net income, quarter to month 36 | $83,920.47 | $53,287.59 |
+| Release of the tax reserve, month 45 | $417,758.22 | $415,221.57 |
+| Net income of year 5 | $1,946,862.90 | $1,987,472.15 |
+| Provisions, ten years | $13,959,384.45 | $15,208,415.76 |
+| Net income, ten years | $9,215,924.10 | $8,093,531.53 |
+| Assets at the end | $383,685,392.32 | $391,990,116.34 |
+| Loans at the end | $205,978,040.85 | $208,840,824.05 |
+| CET1 at the end | $37,715,924.10 | $36,593,531.53 |
+| Alerts | 122 | 133 |
+
+Neither correction round moved any of them, and the final code with both switched off gives the column before to the last digit. `evidence/s33-standard-off.md` on `phase-9-checkpoints`.
+
+**The older examples.** Nearly every `--*-example` run prints other figures than its section of this file, since these games share a seed in which a supplier fails in the first month. Those that do not are
+`--business-example`, `--group-example`, `--loan-market-example`, `--mortgage-example` and `--abl-example`, which plays with no company failing. The sections keep the figures of their own stages. With `suppliers.drawn` false all but the insurer's print them again.
+
+### Stage 33 verification
+
+Phase 9 Stage 33, 25 December 2026. Reproduce from `denovo/` with Node 24 and pnpm 12.26.0:
+
+```sh
+pnpm sim:run --shocks-example
+pnpm exec vitest run packages/config/test/shocks packages/sim/test/shocks
+pnpm exec vitest run packages/sim/test/save.test.ts packages/sim/test/economy-game.test.ts
+pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
+```
+
+| Check | Result |
+|---|---|
+| Switched off, the game before | The final code with both off: the standard game's two hashes of Stage 32 at 24 and 120 months, and every figure of its table. On the joined version, both off: three seeds of 60 months on a stormy coast, a group with an insurer and an agency for 36, ten months on the supplied data, and their forecasts, all the same to the last bit |
+| Early review of units 1 and 2 | Failed on two findings, and found no wrong cent. No test struck a loan of which others hold a part: with a led credit's storm taken out all 46 tests passed. And interest missed was not all paid, 53% of it, which nobody had said. By hand: 300 years of storms at the shipped odds (295.2 county strikes a year against 298.8), 208 plays of orders on offices around a storm, the allowance rebuilt within 0.01%, and half the home county destroyed for 48 months. `evidence/s33-e1-report.md` on `phase-9-checkpoints` |
+| Its correction and recheck | Passed. Led, titled and SBA loans struck and followed to their end, the interest test exact, and a month marked as given refused where the journal shows a storm. 192 good saves opened, none refused. `evidence/s33-e1-recheck.md` on `phase-9-checkpoints` |
+| Joined onto Stage 32, on GitHub: run 51850523822, tree d41fdb67 | 4,843 tests in 349 files, 4,766 passed; the other 77 are figures moved by a supplier in the first month, and pass with suppliers off (run 51851674379, where 15 cases about suppliers themselves fail, as they must). 87 of 88 browser tests: one looked for the old sentence of the Disasters screen. 65 runs of long play, 44 of them lines whose companies fail at 60% a year, none bad. All 85 deliberate errors caught. Every fixed check passes, the profit by month 36 among them. `evidence/s33-suite-e.md` and `evidence/s33-suite-off.md` on `phase-9-checkpoints` |
+| Older tests set again, on the owner's word | 17 files, one cause, no assertion dropped. Beside them the asset-based lending bench plays with no company failing, one credit is asked at 4.99 times the bank's limit in place of 5, one test takes the size of a sum that rounded to −0, and the browser test looks for the new sentence. `evidence/s33-older-tests.md` on `phase-9-checkpoints` |
+| Full review, money, capital and "once" | Failed on two findings. A partner's line approved and never opened paid $20,000 for its company's failure. And the joint table had no row for the reinsurer, other banks, satisfaction, sold and led parts, the processor and rebuilding loans: a processor given an outage in every storm failed no test. By hand to the cent: a group's storm month on two seeds and three storms, the insurer's $253,270.64 and two storms of $419,352.08, three platforms' failures, the processor's credits and repair, and 70 months of a group with half its home county or more destroyed three times. `evidence/s33-q1-report.md` on `phase-9-checkpoints` |
+| Full review, who relies on whom, saves, forecasts, tests | Failed on four findings, none of which corrupts a book. An agency's second carrier was in no register. A failure that cost the bank nothing could be cut from a save. A merchant line stopped in the month of the failure, one month early. And the rule that stops a line could be taken out of 13 lines with no test failing. 18 kinds of line played through failures with every general order, and 576 good saves opened, none refused. `evidence/s33-q2-report.md` on `phase-9-checkpoints` |
+| Correction round 1 of 2 | All six mended. A line relies on nobody until its opening is paid. The joint table has 18 rows of owners and 30 desk files that take nothing, each with its part or its reason, and traces five games to the cent: the group, a reinsurer that bears something, a processor at work, a credit led, and the same with a part sold by title. Both of an agency's carriers are in the register. A save proves each failure by its draw, played for 40 months at 70% a year in four games, saved and loaded every month. The month of a failure is worked in the five lines that lost it. Thirteen more desks are stopped beside a twin that goes on. 24 new deliberate errors, 109 in all; these and eight whose lines changed were caught, two of them once a test was made stronger. Both switches off, the game is Stage 32's to the last bit still. No figure of `shocks.json` changed. `evidence/s33-u3-handoff-b.md` on `phase-9-checkpoints` |
+| Recheck of round 1, first half: money, the joint table, older tests | Passed, after one more change. Both findings mended: a reinsurer's storms of $1,524,612.80 and $1,731,960.91, a processor through three storm months, a led credit and a part sold by title, each to the cent by the reviewer's own reckoning. But an agency's second carrier now fails in month 35 of the older tests' game and stopped three of its scenes and moved a fourth: the invented carrier was renamed, no expected figure changed, and the test that needs the failure keeps it (9.33.8). By script over the 17 files, figures alone differ. `evidence/s33-q1-recheck-b.md` on `phase-9-checkpoints` |
+| Recheck of round 1, second half: the register, saves, the month of a failure, the new tests | Passed. Some 2,240 good saves of random games in 15 kinds of line, 314 failures among them, none refused; 307 standing failures taken out one by one, all refused. The merchant line earns $10,568.05 in the month of the failure, as its twin. The 13 errors that no test had caught are all caught. `evidence/s33-q2-recheck.md` on `phase-9-checkpoints` |
+| The corrected version on GitHub: run 51859310517, tree 1c62d6b6, the version the last review read | 4,881 of 4,886 tests: four were the scenes of the renamed carrier, one the golden game still to be set. Long play none bad, all 109 deliberate errors caught. `evidence/s33-suite-g.md` on `phase-9-checkpoints` |
+| Last review of the whole, by a fresh session | Failed on missing tests alone: no wrong cent, save or rule. What a projection goes on with after a storm, and offices shut in the very month the seed strikes, could be taken out with no test failing, and so could four smaller rules. Its own play: county money over 48 months to a millionth of a dollar, three games of about ten years on the supplied data with a group, 9 storms at home, one of them shutting the office, 7 random games of 273 months with everything together, 114 altered fields and 25 missing rows refused, and no good save refused. `evidence/s33-final-review-1.md` on `phase-9-checkpoints` and `evidence/s33-final-review-1-correction.md` on `phase-9-checkpoints` |
+| Correction round 2 of 2, tests alone | No source, config or figure changed. The eight points each have a test, the projection's in `shocks-projection.test.ts`. Then every line changed outside `src/shocks` was taken out alone, 84 errors: ten got through and have a test now. Four lines no test can tell apart are named. 99 new deliberate errors, 208 in all; 98 caught at once, the last by a case added on GitHub's result. `evidence/s33-u3-handoff-c.md` on `phase-9-checkpoints` |
+| Final verdict | PASS for the whole stage by the same fresh reviewer, on 054e0f5a. Source and config the same as in the version it had reviewed whole. Its thirteen rules, taken out alone, and nine together: each caught by the test meant for it. Ten sampled from the sweep and five of its own in no list: caught. The expected figures are the tests' own reckoning; those of a projection are held within bands, a single month from 0.4 to 1.4 of the hand figure and the nine together from 0.75 to 1.25. `evidence/s33-final-review-2.md` on `phase-9-checkpoints` |
+| W13, three alternating pairs, on the coordinator's machine alone | Passed. Forecast 192, 177 and 184 ms before, 181, 192 and 186 after: median 184 → 186 (+1.1%). Preview 209, 198 and 199 before, 198, 201 and 207 after: 199 → 201 (+1.0%). Mean month 837 → 864 ms (+3.3%), slowest quarter-end 1,142 → 1,205 (+5.5%). All six runs missed the strict 150 ms, before the stage as after it (STATUS open item 6). `evidence/s33-w13.md` on `phase-9-checkpoints` |
+| The version with the pins set, on GitHub with the chain | Passed, run 51861739507 on tree e79988e9: 4,887 tests in 350 files and 88 browser tests, each exactly once, lint and types; 43 runs of long play, 22 of them lines whose companies fail at 60% a year, none bad; all 109 deliberate errors; all fourteen steps. All 43 older examples ran: 9 print what they did, 34 differ by the cause named above, the insurer's by its storms. `evidence/s33-suite-i.md` on `phase-9-checkpoints` |
+| The final version on GitHub: tests alone added since, so that the chain is not run again (the owner, 9.33.48). Every unit test, types, lint, 208 deliberate errors | Passed, run 51867382257 on tree e015e2ff: 4,906 tests in 351 files, each exactly once, types, lint, and all 208 deliberate errors caught. The run before it, 51866274249, passed 4,905 tests and let one error through, a list of neighbours kept when the map is another; `shocks-draw.test.ts` has a case for it. A script shows that nothing but tests and records changed since the chain |
+| The timed ten-year game, by itself on the coordinator's machine | Passed. A forecast of 24 months 202 ms (a stage may take 225), a preview 233 (450), mean month 866 (2,250), slowest quarter-end 1,234 (4,500), the save 26.8 MB (40). The nation's table of storms costs 36 to 79 ms once for each calendar month, in the first year alone. `evidence/s33-timed.md` on `phase-9-checkpoints` |
+| Checks on GitHub | They run on the pushed commit, so the result is in the DONE record on `phase-9-checkpoints` and in STATUS with the next stage |
+
+## Four repairs of losses and capital
+
+Stage 34, part 1. No command is new. The rules are the bank's in every game: what a loan that falls behind costs and pays, how a home being built is lent on, and what the bank's own companies owe.
+
+| | Before | Now |
+|---|---|---|
+| A loan one payment behind | No reserve | The lifetime reserve of a paying loan |
+| A borrower who catches up | One month's interest, however long behind | All of it, half a month at each end, at each month's rate |
+| Those who hold a part (led, sold by title, SBA) | The same one month | Their share of all of it, once |
+| A home construction loan kept one by one | Recorded whole, with a twelfth lent | Recorded at what is lent, beside its commitment |
+| What the bank's own companies owe, and their allowance | Out of the bank's risk-weighted assets and average assets | In them |
+
+**A home being built, on the supplied data.** A bank in California told to offer such loans stopped in month 19, with $1,118,756.91 on record of a cohort that had $93,229.74 lent, twelve times as much. Three banks opened in three ways did so; all three now play their 36 months with every check on.
+In the player's build, without the checks, an invented bank played on: over 36 months its record had $1,251,342.59 too much of loans behind, its charge-offs came out $602.39 too low, and it lent $224,844.73 less in all.
+
+**What the bank's companies owe.** With one team and a first bill unpaid, a community development corporation now lowers its bank's total ratio by 0.11 of a point. With twenty teams and four months of bills the ratio is 160.4% where 182.8% was shown.
+
+### Each repair apart
+
+The standard ten-year game. Repairs 3 and 4 give the hashes and every figure of the third column again.
+
+| | Stage 33 | The reserve | And the interest |
+|---|---:|---:|---:|
+| Hash at 24 months | `8e3a52ae74803e89` | `9d39e5b86fd4fcc1` | `9aaa62698bcc7af5` |
+| Hash at 120 months | `be67fe331b72f21d` | `26ef2cc29c5892f4` | `82fa7f8c5c0cf6d1` |
+| Net income, quarter to month 36 | $53,287.59 | $53,382.82 | $60,437.16 |
+| Release of the tax reserve, month 45 | $415,221.57 | $415,471.13 | $415,839.27 |
+| Net income of year 5 | $1,987,472.15 | $1,996,120.00 | $2,009,625.57 |
+| Provisions, ten years | $15,208,415.76 | $15,280,422.38 | $15,280,705.01 |
+| Net income, ten years | $8,093,531.53 | $8,025,148.28 | $8,352,598.90 |
+| Assets at the end | $391,990,116.34 | $392,000,120.13 | $392,134,009.63 |
+| Loans at the end | $208,840,824.05 | $208,840,795.66 | $208,847,367.46 |
+| CET1 at the end | $36,593,531.53 | $36,525,148.28 | $36,852,598.90 |
+
+Invented games, each figure the change from the step before; repairs 3 and 4 change nothing but in the last two:
+
+| | Before | The reserve | The interest | Construction |
+|---|---:|---:|---:|---:|
+| Fixed economy, 120 months: allowance | $1,387,089.31 | +$17,698.68 | +$199.55 | 0 |
+| Paid on catching up, all months | $335,708.62 | −$15.40 | +$295,596.39 | 0 |
+| Net income, all months | −$4,487,719.90 | +$63,623.38 | +$88,630.33 | 0 |
+| Moving economy, 120 months: allowance | $2,200,868.98 | +$19,307.37 | −$43.26 | 0 |
+| Paid on catching up, all months | $287,695.70 | +$0.11 | +$163,661.33 | 0 |
+| Net income, all months | −$7,131,590.42 | −$17,551.70 | +$177,944.08 | 0 |
+| Three counties, 60 months: allowance | $2,213,259.73 | +$122,282.40 | +$114.40 | 0 |
+| Home construction, 36 months: loans behind | $1,829,321.45 | 0 | +$0.01 | −$1,251,342.59 |
+| A bank with a community company, 40 months: net income | −$2,677,789.17 | −$11,445.18 | +$14,345.70 | 0 |
+
+The reserve costs the fixed economy about $9,000 to month 92. It then comes out ahead because a yearly test for lean staffing and the release of the tax reserve fall in other months, which is not the rule's doing.
+
+### Which holdings collect all they missed
+
+| Holding | Now |
+|---|---|
+| Loans in the pool; loans kept one by one, led, sold by title, SBA, bought | All, once, and the holders for the same months |
+| Loans sold whole and collected by others | All their months, at the rate of the month they catch up |
+| Own cards and leases | They already did |
+| Community development loans | They never catch up |
+| Asset-based, fund and bank lending | All up to three months; not once a loan has stopped accruing. The rest of Stage 34 |
+| Warehouse parcels, securitized pools | Not. The rest of Stage 34 |
+| Home loans serviced for others | The investors' own; the bank earns no fee for the months missed. The rest of Stage 34 |
+
+*Since the rest of Stage 34* the last three rows collect all they missed too (9.34.28), and the companies' allowance is out of the leverage ratio's assets again (9.34.54).
+
+### Stage 34, part 1 verification
+
+26 December 2026. Reproduce from `denovo/` with Node 24 and pnpm 12.26.0:
+
+```sh
+pnpm exec vitest run packages/sim/test/reserve-missed packages/sim/test/interest packages/sim/test/construction-draws packages/sim/test/owned-company
+pnpm exec vitest run packages/sim/test/save.test.ts packages/sim/test/economy-game.test.ts
+pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
+```
+
+| Check | Result |
+|---|---|
+| Early review, by an independent session | Construction and capital passed. The reserve failed on tests alone: no home loan, card or title worked by hand. Interest failed: investors in SBA loans were paid one month, or two from 60 days, however long the loan had been behind. By its own ledgers: seven games of 45 to 48 months loan by loan, five kinds of owned company for 48 months, no cent out; each repair apart to 120 months. `evidence/s34-p1-review.md` on `phase-9-checkpoints` |
+| Its correction, first round | Both mended: a 30-year home loan, a second lien and a card by hand, a title beside the same title all paying, and SBA investors at 30, 60 and 90 days, one to five months behind |
+| First recheck | The repairs passed. A new check of saves failed: it refused good saves after another loan of the cohort had its rate cut, in 12 of 16 seeds of a made case and in none of 2,736 ordinary months. `evidence/s34-p1-recheck.md` on `phase-9-checkpoints` |
+| Its correction, second round, and recheck | The check taken out, the case tested, and the same mistake looked for elsewhere and not found. Passed: 168 monthly saves of that case and 360 of three ten-year games load. `evidence/s34-rechecks-2.md` on `phase-9-checkpoints` |
+| Last look, on Stage 33 as committed | Passed on the version to be committed. A storm's late loans by the reviewer's own ledger over 54 months, to the cent; 16 older test files read whole, expected figures alone changed; the 86 hashes right; Stage 33's 16 files of storms and suppliers pass with the repairs. It played the standard game itself, with the hash above. `evidence/s34-p1-last-look.md` on `phase-9-checkpoints` |
+| The long games of the repairs, on GitHub | Five standard games, Stage 33's and one after each repair: the table above. With all four every fixed check passed: both backtests, failures, operations, runs, stress, credit and the opening quarter |
+| Older tests set again, on the owner's word | 17 files, each figure with its old one and its cause. The largest: `warehouse-corrections`, cash +$4,973, interest that late borrowers now pay; `trading`, −$3,010, a bank valued 0.02% lower; `customer-derivatives`, −$619, a provision less the interest. The 86 hashes of the two reference files beside them, kept with the old ones in `golden-on-stage-33.json` |
+| On GitHub with the chain: run 51869011887, tree c0ecfedc | All fourteen steps passed. 4,997 of 4,999 tests; the two others are figures of `data-services-study` and `syndication-lifecycle`, moved by the repairs and set since. 88 browser tests, lint and types. 18 runs of long play: twelve seeds of 60 months with sales, workouts and rate cuts, five kinds of owned company for 60 months, and the steps apart, none bad. All 45 deliberate errors caught. 44 examples ran, 8 print what they did. `evidence/s34-suite-p1b.md` on `phase-9-checkpoints` |
+| W13, three alternating pairs, on the coordinator's machine alone | Passed. Forecast 158, 169 and 163 ms before, 163, 174 and 180 after: median 163 → 174 (+6.7%). Preview 179, 190 and 180 before, 185, 193 and 189 after: 180 → 189 (+5.0%). Mean month 823 → 828 ms, slowest quarter-end 1,103 → 1,156 (+4.8%). All six runs missed the strict 150 ms, before as after (STATUS open item 6) |
+| The timed ten-year game, by itself on the coordinator's machine | Passed. A forecast of 24 months 194 ms (a stage may take 225), a preview 220 (450), mean month 836 (2,250), slowest quarter-end 1,131 (4,500), the save 26.8 MB (40) |
+| The final version on GitHub | Passed. Chain, run 51869011887: 14 of 14 steps, 88 browser tests, 18 runs of long play, none bad, 45 of 45 deliberate errors, 4,997 of 4,999 tests. The two: a study's figure that repair 2 moves (251,854 accounts to 251,837), and a price the test had rounded twice, held since to what rounding can explain (9.34.6). Then, tests and records alone changed, run 51870770804: 4,999 of 4,999 tests in 356 files, types, lint, 45 of 45 errors |
+| Checks on GitHub | They run on the pushed commit, so the result is in the DONE record on `phase-9-checkpoints` and in STATUS with the next commit |
+
+## Industry and group reconciliation
+
+Stage 34 but for its [first part](#four-repairs-of-losses-and-capital). `pnpm sim:run --industry-lines-example` (about 15 seconds) follows five invented banks in three invented counties:
+where every fee dollar they filed stands, two years by business beside the same game with the switch off, a boom and a bust, a start, a wind-down and an agency of the player's taking from the same clients.
+`pnpm exec tsx bin/loan-market-filings.ts --years 10 --seed FAILURES-1`, from `packages/sim`, sets the loan market's volume, prices and gains beside the mortgage banking income the banks filed.
+
+### The other banks' businesses
+
+Before, a bank's fee income was one filed share of its assets. A bank that kept its profits earned ever more fees without one new customer.
+
+| Business | Banks with it at the opening | What moves it | Paid away of each dollar / for people |
+|---|---:|---|---|
+| Account charges | 4,132 filed some | Its domestic deposits, which the deposit markets clear | none / none: offices and tellers carry it |
+| Trust | 411 | Client assets, won in one national contest | 15% / 35% |
+| Brokerage and insurance | 1,832 | The wealth and premiums of the households of its counties | 35% / 25% |
+| Mortgage banking | 2,247 | Home lending in its counties and in the nation, and how brisk it is | 30% / 35% |
+| Trading | 95 | Its trading assets, which stand still | 20% / 15% |
+
+What no column of the filings tells apart stays a share of assets, with its reason. The banks' own counts of trust are of those that also filed their client assets.
+Clients choose each month by each bank's standing and by how it is liked. What the player's desks win comes off the banks and the outside providers once, and goes back the same way.
+
+**A boom and a bust**, one invented home lender, dollars a month. Requests go to half as much again for a year and then to half the usual:
+
+| Month | Asked for | Earned | Paid away | People | Of them severance |
+|---:|---:|---:|---:|---:|---:|
+| 0 | $7,687,338 | $5,893,749 | $684,859 | $694,784 | — |
+| 5 | $7,686,574 | $6,483,124 | $753,344 | $764,262 | — |
+| 11 | $7,685,739 | $7,685,739 | $893,089 | $924,758 | — |
+| 12 | $2,561,869 | $2,561,869 | $297,691 | $1,017,233 | — |
+| 14 | $2,561,784 | $2,561,784 | $297,681 | $1,322,403 | $305,170 |
+| 23 | $2,561,434 | $2,561,434 | $297,641 | $964,032 | $222,469 |
+
+People can do 15% over their usual work, and a tenth more are hired each quarter. What they cannot do goes to others. When it halves the people stay to the quarter's end, then go a tenth a quarter.
+
+**A start and an end.** Brokerage and insurance started at the same bank earns $739 in its first month, $8,720 in its twelfth and $13,575 in its last of two years, with half its people from the first day. A trust business of $8 billion of clients
+wound down loses a twelfth of them each month. Its income goes from $3,156,499 to nothing in twelve months, and $903,907 of severance falls in each quarter's last.
+
+**Four economies of twenty years**, the owner's one long comparison (9.34.26), run 51881717495 on GitHub: each played without the change and with it. The group is the banks that opened at $1B to $3B, and the five are the banks both older findings name.
+
+| Year 20, before → now | FAILURES-1 | FAILURES-2 | FAILURES-3 | FAILURES-4 |
+|---|---:|---:|---:|---:|
+| Five banks' share of the group's fees | 75.399% → 20.077% | 80.412% → 33.210% | 76.622% → 23.421% | 82.319% → 32.520% |
+| The group's fees | $103.0B → $29.8B | $92.5B → $29.4B | $108.4B → $32.4B | $97.8B → $28.3B |
+| The group's return on assets | 2.794% → 1.618% | 2.643% → 1.193% | 2.889% → 1.636% | 3.463% → 1.802% |
+| All banks' return on assets | 1.646% → 1.551% | 1.195% → 1.108% | 1.570% → 1.493% | 1.593% → 1.508% |
+| Banks that earn over 3% | 86 → 94 | 54 → 67 | 86 → 94 | 92 → 114 |
+
+In year 1 the five hold 29.8% to 30.2% now, and 30.8% to 31.0% before. It then stays between 20% and 34%, where it had grown in every five years to three quarters and more. More banks earn over 3% at the end than before, on all four. By year they were:
+
+| Banks that earn over 3%, before → now | Year 1 | 5 | 10 | 15 | 20 |
+|---|---:|---:|---:|---:|---:|
+| FAILURES-1 | 77 → 76 | 59 → 58 | 85 → 87 | 72 → 78 | 86 → 94 |
+| FAILURES-2 | 69 → 69 | 72 → 78 | 61 → 69 | 59 → 75 | 54 → 67 |
+| FAILURES-3 | 70 → 70 | 83 → 92 | 64 → 66 | 68 → 68 | 86 → 94 |
+| FAILURES-4 | 85 → 85 | 53 → 55 | 79 → 93 | 99 → 112 | 92 → 114 |
+
+They are counted and not tuned: no figure was changed for them.
+
+**The two rules by which clients choose**, on FAILURES-4 at year 20, before people, starts and ends were built. By what each bank holds now, the first rule, the five had 40.438% of $34.8B and the group returned 1.932%; by standing, the second, 34.356% of $28.5B and 1.814%.
+The run of the first is what drew attention to it, and the owner decided for the second (9.34.27).
+
+**Both older findings reconciled.** Phase 7.5 found 82.94% and Phase 8 83.032% of $100.879B, on the code of their day. This stage's base gives 82.319% of $97.8B: the same five banks and the same cause.
+
+- **Volume and yield.** Bank 4152 earned $65.9B of it. It lives on home lending and pays no dividend, so that its fees, a share of assets, were fed by its own profits: its assets had come to $191.9B. They come to $16.3B now, and its fees to $0.17B. It earned $695M on homes in year 1 and $130M in year 20, since it spends less on
+  marketing than it filed and is chosen less.
+- **Costs and payouts.** Its costs go from $20.3B to $0.66B. What is paid away now moves with income at once, and people follow by the quarter.
+- **What is left.** Bank 2931 earns $6.9B where it earned $12.3B. Its home lending grows with homes' value and its own marketing, and $3.1B of the $6.9B is "other" income, which still grows with its assets, as does $0.67B of the $0.81B of a third bank.
+
+**Starts and ends on the supplied banks**, ten years of one seed: trust from 411 banks to 458, brokerage and insurance from 1,832 to 1,948, mortgage banking from 2,247 to 2,341. None closed one for its losses. In the full review's two longer games two wind-downs had begun by year 9, and the first of the other in year 19 (STATUS open item 112).
+
+**The loan market beside the filings**, ten years of FAILURES-1, what the other banks sold, a year:
+
+| | Sold | Of it to buyers outside the banks | Over face | Gained | Lost |
+|---|---:|---:|---:|---:|---:|
+| Car loans | $27,847.1M | $24,414.6M | −0.36% | $248.8M | $348.7M |
+| Personal and other consumer loans | $22,874.5M | $20,553.5M | −6.22% | $30.1M | $1,453.6M |
+| Business loans | $2,604.3M | — | −2.30% | $10.9M | $70.7M |
+| Home loans | $2,586.3M | — | −4.52% | $21.7M | $138.5M |
+| Of them under 4% / 4% to 6% / 6% and over | $338.7M / $1,775.3M / $472.2M | — | −8.64% / −5.80% / +3.25% | — / $4.7M / $16.9M | $29.3M / $107.7M / $1.6M |
+| All kinds | $56,240.2M | $44,968.1M | −3.08% | $311.7M | $2,043.9M |
+
+The banks filed $14,731.2M of mortgage banking income over the latest year. **The market's gains are nowhere near that, and are not the same thing:** the filing is the whole business of loans made, sold to investors and serviced, and the market is what the banks sell of the loans they hold.
+It grows from $0.5B in the first year to $181B in the tenth, nearly all of it car and consumer loans, and it loses money on them as a whole. Its price and its volume are Phase 12's (STATUS open item 27).
+
+### The group
+
+**Common costs.** The accounts now charge each company's line what its people and work weigh in the bank's pools. The studies print what they printed; what "a company would carry" is what it is charged:
+
+| Study, base case | On its own costs | Charged, by revenue | Charged, by risk weight |
+|---|---|---|---|
+| Investment bank: mandates to break even | 9 | 14 | 13 |
+| Insurer: premium | $11.0M | none two teams can see to | $19.3M |
+| Title, with policies: files a month / earned back | 8 / month 7 | 25 / never | 24 / month 73 |
+| Processing: accounts / earned back | 129,318 / month 75 | 251,837 / month 105 | 238,396 / month 101 |
+| Community desk, paid into funds / earned back | $20.85M / month 89 | $65.75M / never | $69.54M / never |
+
+Every miss of a band is kept. Processing had two kinds of shared basis and has one: of its 54 cases 45 pay their way by the end of ten years, 23 are earned back and 18 need more accounts than the band.
+The community desk's figures moved from $21.9M and month 94, $69.1M and $73.1M, since a share of a fund is no longer charged for a right to repay early that it has not.
+The worked examples of older stages move for the same one cause, and keep their stage's figures in their sections. The municipal company's line loses $2,230,895 a year where it lost $1,369,084, with $856,322 of common costs; the investment bank's $645,102 earned becomes $661,464 lost with $1,240,159; the title company's valuation reads a loss of $868,722 where it read $59,060; the processing line loses $190,821 by revenue where it lost $49,337.
+Of the 44 examples 13 print what they did, and the others differ for the most part by the other banks' fees.
+
+**Capital**, invented banks a year after each line opened:
+
+| Line | Owed | Set aside on loans | Tangible equity ratio, before | Now |
+|---|---:|---:|---:|---:|
+| Merchant services | $93,881.55 | — | 30.0372% | 30.0039% |
+| Leasing | $30,934.82 | $1,695.00 | 46.9426% | 46.9168% |
+| Community development | — | $1,619.55 | 38.4445% | 38.4445% |
+| Securitization and swap offices | — | — | 39.7230% and 36.3818% | the same |
+
+Where the 1.25% limit does not bind, the community corporation's allowance lifts Tier 2 from $466,688.40 to $468,310.75. The leverage ratio's assets no longer hold that allowance, which part 1 had put there.
+
+**Orders, tax and exits.** All 21 kinds of company were played with every order in every state. What is signed settles, but for news of the month. Each pays tax only from its cash, restarts without paying its opening again, lets go only whom its cash covers, and sends home its last cent.
+
+**A promised payment.** An invented bank with $48,695 less than nothing after its bills had $250,000 due to a fund in month 23. It waited, and the desk was suspended the month after. Now it is paid from the bank's lines in its month, and the bank ends the game owing $1,070,983 where it owed $820,594.
+
+### Stage 34 in the standard game
+
+The second time in the stage that its results are set (9.34.24). Its bank has no company and no desk, so all of it is the other banks'.
+
+| | After part 1 | Now |
+|---|---:|---:|
+| Hash at 24 months | `9aaa62698bcc7af5` | `a6683bd91722f854` |
+| Hash at 120 months | `82fa7f8c5c0cf6d1` | `51a5881f26086403` |
+| Net income, quarter to month 36 | $60,437.16 | $60,404.54 |
+| Release of the tax reserve, month 45 | $415,839.27 | $415,643.11 |
+| Net income of year 5 | $2,009,625.57 | $2,009,179.90 |
+| Provisions, ten years | $15,280,705.01 | $15,269,934.62 |
+| Net income, ten years | $8,352,598.90 | $8,343,308.38 |
+| Assets at the end | $392,134,009.63 | $391,766,367.65 |
+| Loans at the end | $208,847,367.46 | $208,667,162.36 |
+| CET1 at the end | $36,852,598.90 | $36,843,308.38 |
+
+### Stage 34 verification
+
+Phase 9 Stage 34, the rest, 26 December 2026. Reproduce from `denovo/` with Node 24 and pnpm 12.26.0:
+
+```sh
+pnpm sim:run --industry-lines-example
+pnpm exec vitest run packages/config/test/industry-businesses packages/sim/test/industry-lines packages/sim/test/industry-catalog
+pnpm exec vitest run packages/sim/test/orders packages/sim/test/office-cured packages/sim/test/exits-all-lines packages/sim/test/common-costs
+pnpm exec vitest run packages/sim/test/group-totals packages/sim/test/interest-desks packages/sim/test/owned-company packages/sim/test/promised-lines
+pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
+```
+
+| Check | Result |
+|---|---|
+| Switched off | The final code gives part 1's two hashes of the standard game, at 24 and 120 months. At the unit, the game before to the same hash at 1, 12 and on to 120 months. In the full review, part 1's game over 48 and 40 months. Both backtests and the severe recession print the same but for the time a month took |
+| The other banks' fees | 4,249 banks: every filed dollar in one place, exactly. The first month of a game is the filed one to the last bit |
+| Early review of the businesses | Failed on three findings: what an agency won came off nobody in counties where the banks filed little, the link to the engine had no test (19 of 22 deliberate errors survived), and 21 of 23 altered records loaded. Mended and passed. `evidence/s34-u3-review.md` on `phase-9-checkpoints` |
+| Early review of their people, starts and ends | Failed on three findings: the second year of growth was judged, trust started at half the frozen odds, and three rules had no test. Mended; then failed once more on a good save refused after a growing business met a bought one. Mended and passed. `evidence/s34-u37-review.md`, `evidence/s34-rechecks-2.md` and `evidence/s34-u37-pass.md` on `phase-9-checkpoints` |
+| Early reviews of missed interest, capital and promised payments | Passed, each with small additions made since. Missed interest: 16 games by borrower, charged = paid + owed + never owed to the cent, 80 pools, 221 altered cents refused. Capital: five lines for 30 months by hand from both ledgers. `evidence/s34-u5-interest-review.md`, `evidence/s34-u6-capital-review.md` and `evidence/s34-u6-promises-review.md` on `phase-9-checkpoints` |
+| Joined | Five units on part 1. One fault that only the join had was mended: a good save refused where a swap desk's dealer had failed that another line names too. Some forty files that two units changed were read for one rule written twice, and none was found |
+| Full review, money, the other banks, costs and capital | Passed. 20 years of FAILURES-4 and 12 of FAILURES-2, 1.6 million bank-months, none bad; 8,700 family lines at the opening; 82 forced failures and 464 in a turbulent game, no income lost or doubled; four groups of five companies of 18 kinds for 144 months by its own sums. `evidence/s34-full-review.md` on `phase-9-checkpoints` |
+| Full review, orders, exits, who decides, saves | Failed on one finding, inherited: a restart was accepted as signed and stopped at the same month's lock on five kinds of line (broker-dealer, adviser, agent cards, own cards, trust), a month lost and no money. Right: 7,284 pairs of state and order, 3,170 saves, 20 random groups for 1,218 months, 1,410 changes of who runs staffing. The same evidence |
+| On GitHub: run 51877973594, tree 36733b50 | 5,431 of 5,461 tests in 383 files. Of the other 30, 28 hold figures to be set again and two are scenes of asset-based lending. 88 browser tests; every fixed check; 119 runs of long play, none bad; all 332 deliberate errors caught. The ten-year game waits for its new pins alone. `evidence/s34-suite-n1.md` on `phase-9-checkpoints` |
+| Older tests set again, on the owner's word (9.34.33) | 89 figures and one list in 12 files, each with its old figure and its cause: 70 for the other banks' fees alone, the rest for common costs, missed interest, the right to repay early and layoffs. Two scenes of asset-based lending: its owners put in $850,000 in month 56, since the bank no longer had the capital to renew a file, and the board lowers its floor on liquid assets in month 33 of the 36-month test, with a second run where it does not and every refusal gives its reason. A script shows that nothing else differs, and that no expectation was removed or loosened. `evidence/s34-rest-older-tests.md` on `phase-9-checkpoints` |
+| The long games, on GitHub: run 51881717495 | The four economies and the loan market above, each to its end. `evidence/s34-four-economies.txt` on `phase-9-checkpoints` |
+| Correction round 1 of 2 | One list of bars for a restart or a renewal at the signature and at the lock. The test over every line found two more that had needed it: a line that settles for others, restarted while an outage lasts, and a lessor whose vendor has left. The view of a stopped company shows what its bank can spare over the floor on liquid assets, and a refusal carries its reason. A setup within the last cent of tax owed was signed and would have been refused: mended. `evidence/s34-u4-handoff-c.md` on `phase-9-checkpoints` |
+| Recheck of round 1 | Passed: restarts on the five kinds of line and in 18 random groups for 731 months, 260 orders settled and none failed; the view, the reasons and the 36-month test. Failed on one line: at a quarter's end the tax due on a company's setup is taken from cash and not from liquid assets, rare and no money lost. `evidence/s34-rest-recheck-1.md` on `phase-9-checkpoints` |
+| On GitHub after round 1 and the older tests: run 51888722974 | All 5,523 tests in 385 files, each exactly once; types and lint; 349 of 349 deliberate errors caught. Before round 2's mends. `evidence/s34-suite-n4.md` on `phase-9-checkpoints` |
+| Correction round 2 of 2, first half | The 20-year game stopped in month 73 of its second seed: an agency suspended by an examiners' report after the month was locked, with policies up for renewal, counted its customers by one rule and its policies by another, and its books were refused. Older than the stage. Its standing is settled first now, and 41 lines, 20 at the bank and 21 companies, are played through a month with the worst report after the lock |
+| Correction round 2 of 2, second half | Tax due at a quarter's end comes off the bank's liquid assets as well as its cash before a company's setup is judged. An add-on's restart or renewal is asked the bars of the desk it is part of, down the chain, and a desk may not be told to close in the month its add-on restarts (9.34.96). Save 118 and rule 61 stand, and the pinned games are the same |
+| Recheck of round 2 | Passed. Eight quarter ends: with no room left after the tax none of 8 setups is signed, with room all 8, a cent under it accepted and a cent over refused in 16 of 16. 14 of 14 pairs of add-on and desk, each order first; no refused restart would have run on. One small thing is STATUS open item 122. `evidence/s34-rest-recheck-2.md` on `phase-9-checkpoints` |
+| One group under every shock | 16 tests: an insurer, a title company, a processor, an agency and a community corporation, with swaps and leasing at the bank. Seven shocks, each for a month beside a twin: a storm at home, a storm next door that ruins the insurer, the core's provider, a recession, a run, a fraud, a consent order. Every entry the twin lacks has its cause named, and a company not named is its twin's to the cent. All seven in one month come to the same sums once each, and no entry to more than 1.1 times its parts and $100, a bound chosen after the figures were seen. A bank fails and a branch is sold in a storm's month. Three companies send all home with the core down and the insurer seized. `evidence/s34-u8-handoff.md` on `phase-9-checkpoints` |
+| Four games of 20 years, a bank that opens nine lines on the supplied data, on GitHub: run 51893466206, tree 7c11ef06 | 240 of 240 months in all four, none bad: every invariant each month, a save and a load each year and each quarter of the last two, and two forecasts beside the year played. **They do not show nine lines at work for twenty years**: see the table below. `evidence/s34-long-games-summary.md` on `phase-9-checkpoints` |
+| Fresh last review of the whole | Failed on one finding, older than the stage: while the opening payment of an agency, a municipal desk or a community corporation was signed beside an insurer at work, with no service desk, the forecast's copy was refused until the month was played. The game, its months and its full save were sound. Right: 27 random groups for 1,327 months, over 6,000 sums of its own ledger, 78 games of staffing handed over, two long games of 108 months, 41 older files written anew, some 1,750 combinations of orders on the trust and treasury desks. `evidence/s34-rest-final-review-1.md`, `evidence/s34-rest-final-review-2.md` on `phase-9-checkpoints` |
+| Correction round 3, by the owner's word (9.34.97) | One line in `game/loop.ts`. Two test files, for the fault and for two older rules that had no test, and one more case for the cash half of the tax. Each rule taken out is caught |
+| Final verdict | PASS by the same reviewer at cd5fee0b, subject to a green run of the whole chain, which it has (the final version, below). The bench of all four openings, a bank in Texas on the supplied data and the random game that had shown the fault all load. One commit of tests alone came after it. `evidence/s34-rest-final-verdict.md` on `phase-9-checkpoints` |
+| W13 against part 1, three alternating pairs, on the coordinator's machine alone | Passed. Mean month 938, 955 and 899 ms before, 1,033, 945 and 939 after: median 938 → 945 (+0.8%). Slowest quarter-end 1,355 → 1,370 (+1.1%), preview 219 → 218. Forecast 209, 212 and 205 before, 197, 187 and 184 after: median 209 → 187, which is inside the machine's variation, and no gain is claimed. All six runs missed the strict 150 ms, before as after (STATUS open item 6). `evidence/s34-rest-w13.md` on `phase-9-checkpoints` |
+| W13 against part 1 again, on the finished code | Passed. Mean month 856, 845 and 863 ms before, 902, 889 and 900 after: median 856 → 900 (+5.1%). Slowest quarter-end 1,223 → 1,329 (+8.7%), forecast 184 → 186 (+1.1%), preview 209 → 207. Both measurements stand: the second is the worse in the month and the quarter's end. Both came before round 3's line, which only an opening signed beside an insurer reaches. `evidence/s34-rest-w13-final.md` on `phase-9-checkpoints` |
+| The timed ten-year game, by itself on the coordinator's machine | Passed. A forecast of 24 months 200 ms (a stage may take 225), a preview 231 (450), mean month 923 (2,250), slowest quarter-end 1,358 (4,500), the save 27.3 MB (40). `evidence/s34-rest-timed.md` on `phase-9-checkpoints` |
+| The timed game again, on the finished code | Passed. Forecast 205 ms, preview 229, mean month 899, slowest quarter-end 1,343, the save 27.3 MB. The same evidence as its W13 |
+| A bank with nine lines at work, month 60 | A forecast 485 ms and a month 1,822, over the budgets, with part 1 at 475 and 1,831 on the same game. The owner accepts it (9.34.94; STATUS open item 120). `evidence/s34-nine-lines-speed.md` on `phase-9-checkpoints` |
+| The version before round 3 on GitHub, with the chain: run 51892112541, tree 7c11ef06 | All 5,579 tests in 386 files and 88 browser tests, each exactly once; lint and types; all 355 deliberate errors caught; long play passed; all fourteen steps, with the marks part 1 had. `evidence/s34-suite-q1.md`, `evidence/s34-rest-examples.md` on `phase-9-checkpoints` |
+| The final version on GitHub, with the stage's one final chain | Passed, run 51895423132 on tree d405d7dc: 5,585 tests in 388 files and 88 browser tests, each exactly once; lint and types; all fourteen steps, with the marks of part 1 and no other; 129 runs of long play, none bad, four games of 20 years and five cases of the forecast beside an insurer among them; all 359 deliberate errors caught. GitHub shows the run as failed for the worked examples alone, whose figures differ from part 1 by design, as on the version before. `evidence/s34-rest-final-chain.md` on `phase-9-checkpoints` |
+| Checks on GitHub | They run on the pushed commit, so the result is in the DONE record on `phase-9-checkpoints` |
+
+**The four long games**, lines at work of nine, by month. What is not at work is suspended or has run off:
+
+| Seed | 48 | 72 | 96 | 120 | 144 | 168 | 192 | 240 | A month at 120 / at 240 | Save at 240 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 9 | 9 | 7 | 6 | 6 | 0 | 0 | 0 | 1,484 / 1,571 ms | 30.1 MB |
+| 2 | 9 | 9 | 7 | 6 | 0 | 6 | 0 | 0 | 2,077 / 5,217 ms | 38.6 MB |
+| 3 | 7 | 9 | 0 | 0 | 0 | 5 | 5 | 6 | 1,743 / 5,288 ms | 37.4 MB |
+| 4 | 7 | 9 | 9 | 6 | 0 | 5 | 5 | 5 | 1,027 / 3,671 ms | 37.5 MB |
+
+All nine work about years 5 to 6. The insurer and the agency are then suspended nearly always, once the financial holding company standing is lost, and every line while an enforcement action stands; the leasing contract runs off. The times are GitHub's machine's. In three of the four a month at year 20 is far over its budget of 1,500 ms and the save near its own of 40 MB (STATUS open item 120).
+
+### Dedicated screens
+
+Stage 35, parts A to D. No command is new. The section Businesses stands after Treasury in the game, with the tabs Catalog, Active businesses, Add-ons, Partnerships,
+Performance and Business health, a page for each business (`/play/businesses/line/<number>`) and the launch (`/play/businesses/start/<line>`).
+
+| What a screen shows | Where it comes from |
+|---|---|
+| Every line, its ways, bars, months and costs | `engine.businessCatalog`, `businessStudies` |
+| Proposed terms, reviews with their odds, what a launch comes to | `engine.launchProposal`, `launchReview`, `previewLaunch` |
+| What opens a business, what is open to it, its terms | `engine.openingMoney`, `ordersOpen`, `deskTerms`, `termsAfter` |
+| What is signed this month, and taking it back | `engine.signedOrders`, `withdraw` |
+| Trees, agreements, results, health, break-even | `engine.addonTrees`, `partnerships`, `performance`, `businessHealth`, `breakEvens` |
+
+- **Words, proposed terms and the figures of the screens** are in `packages/config/data/ui/`: `businesses`, `business-catalog`, `business-orders`, `launch-terms`,
+  `launch-fields`, `add-ons`, `partnerships`, `performance`, `business-health` and `guidance`. No save digests them. A figure another file holds is named by its place,
+  as `{months:authority.newMonths}`, and a name that is none stops the start.
+- **Bounds of the launch form.** `fieldsOf` and `beyondUsual` in `packages/config/src/launch-fields.ts` hold a draft to what is usual. The engine takes what it took.
+- **Browser games with businesses at work.** `openBusinesses(page, name)` in `apps/web/e2e/business-saves.ts` opens one of `apps/web/test/business-games.ts`,
+  made by the engine in the test's own worker.
+- **Kept rows.** Between months `state.changes` may hold rows `kept.*`: what an order signed this month replaced. Whoever wants what a month changed reads
+  `monthChanges(state)`.
+
+### Stage 35, parts A to D verification
+
+Phase 9 Stage 35, parts A to D, 26 December 2026. Reproduce from `denovo/` with Node 24 and pnpm 12.26.0:
+
+```sh
+pnpm exec vitest run packages/sim/test/withdraw.test.ts packages/sim/test/withdraw-kept.test.ts packages/sim/test/withdraw-hosts.test.ts packages/sim/test/withdraw-random.test.ts
+pnpm exec vitest run packages/sim/test/line-catalog.test.ts packages/sim/test/launch-ahead.test.ts packages/sim/test/line-history.test.ts packages/sim/test/restart.test.ts packages/sim/test/performance.test.ts packages/sim/test/break-even.test.ts
+pnpm --filter @denovo/web exec playwright test e2e/businesses.spec.ts e2e/launch.spec.ts e2e/active-businesses.spec.ts e2e/add-ons.spec.ts e2e/partnerships.spec.ts e2e/performance.spec.ts e2e/health.spec.ts
+```
+
+| Check | Result |
+|---|---|
+| The whole chain, on GitHub | Run 51994371721, tree cfdcf86a: all 9,190 unit tests of 433 files and 148 browser tests, each once, all fourteen steps, 45 examples; both pins of the standard game |
+| Rounds before it | Runs 51969267897 (8,021 unit tests passed; one browser test pressed a key before a list had moved), 51970559319 (a button of the launch lost a press while terms were drawn up: a fault of the screen, mended), 51971527351 (every browser test twice, on six machines, passed), 51984156389 (six shared test names, and a version taken between two edits), 51986651922 (passed, before round 2) |
+| W13, machine idle, three runs each in turn | Mean month 1,171.03 → 1,053.97 ms; slowest quarter-end 1,802 → 1,632; forecast 214 → 195; preview 272 → 226. The save of the standard game 27.3 MB |
+| Deliberate errors | Reviewer 1: 31 made, 19 caught; tests were written for what passed and had none. The builder of Business health: 63 made, 61 caught, the two others changing no answer |
+| Looked at | Every new screen in both themes, at 1280 and 1440 wide and at 200% text; by keyboard alone |
+
+### Stage 35, part E verification
+
+Phase 9 Stage 35, part E, 26 December 2026. No command is new. Each family's words and judgments are in `packages/config/data/ui/families/`; its view is a file of
+`packages/sim/src/businesses/` named in `family-views.ts`; its screen a file of `apps/web/src/screens/businesses/family/` named in `families.ts`.
+`openBusinesses(page, name)` opens the games of `apps/web/test/business-games.ts`; those in `WITH_CLIENTS` have counties with clients, and `apps/web/test/loan-games.ts` makes games with more banks, floating loans and leases.
+
+```sh
+pnpm exec vitest run apps/web/test/family-accounts.test.ts apps/web/test/desk-accounts.test.ts apps/web/test/desk-states.test.tsx apps/web/test/business-frame.test.tsx
+pnpm exec vitest run apps/web/test/closing-money.test.ts apps/web/test/closing-clients.test.ts packages/sim/test/holds.test.ts packages/sim/test/lending-holds.test.ts
+pnpm --filter @denovo/web exec playwright test e2e/capital-markets.spec.ts e2e/treasury-desk.spec.ts e2e/cards.spec.ts e2e/sponsor.spec.ts e2e/files.spec.ts e2e/pools.spec.ts e2e/swaps.spec.ts e2e/syndications.spec.ts e2e/trust-wealth.spec.ts e2e/dealer-agency.spec.ts e2e/lending.spec.ts e2e/community-processing.spec.ts e2e/insurer.spec.ts e2e/touched-screens.spec.ts e2e/family-corrections.spec.ts
+```
+
+| Check | Result |
+|---|---|
+| The whole chain, on GitHub | Run 52033637515, tree 59b11454: 10,127 unit tests in 474 files, 224 browser tests, each once, all fourteen steps, both pins of the standard game. Its comparison of the 45 recorded examples named one figure as unknown to it, what an owned company still holds, which this part adds; compared by hand, and again with all 45 in run 52034965253 with that figure named: passed, nothing else moved |
+| Runs before it | One for each joined version: 51996397052, 51998065421, 51999121829, 52005973674, 52008939156, 52010229784, 52011551534, 52022616097 and 52025185477 passed; 52001027033, 52002387513, 52003583360 and 52004799063 found two tests the join had made untrue, one that pressed a key too soon, a cell of a table out of view as the text grows (an older fault, mended) and a new figure in an example |
+| Looked at | Every family's page in one theme at least, most in both, at 1280 and 1440 wide and at 200% text; two pages of each half by keyboard alone |
+| Known and not mended here | The way told to end a company closing in debt with clients: 57 of 63 closings as told. By the owner's decision it is mended in part F (9.35.56) |
+
+### Stage 35, parts F to H verification
+
+Phase 9 Stage 35, parts F to H, 27 December 2026. No command is new. The browser holds one test for each kind of thing and one journey for each part of the families: `e2e/journeys.spec.ts`, `e2e/interrupted.spec.ts` (the engine stopped in the middle of a signing, a save that fails, a late answer), and `e2e/looks.spec.ts`, which measures every new or changed screen: no page wider than the window, no broken word, no figure cut off, at 1280 and 1440, at 200% text, in three densities and forced colors.
+
+```sh
+pnpm exec vitest run apps/web/test/closing-clients.test.ts apps/web/test/business-frame.test.tsx apps/web/test/group-money.test.tsx
+pnpm exec vitest run packages/sim/test/over-in-views.test.ts packages/sim/test/answer-stop.test.ts apps/web/test/risk-lines.test.tsx apps/web/test/lines-beyond.test.tsx apps/web/test/reports.test.ts apps/web/test/home-words.test.tsx apps/web/test/family-news.test.ts
+pnpm exec vitest run apps/web/test/figures- apps/web/test/record-figures apps/web/test/limits-held.test.tsx apps/web/test/board-words.test.ts apps/web/test/owner-asks.test.tsx apps/web/test/owner-debts.test.ts apps/web/test/forecast-paid.test.ts apps/web/test/storm-truth.test.tsx
+pnpm --filter @denovo/web exec playwright test e2e/journeys.spec.ts e2e/interrupted.spec.ts e2e/looks.spec.ts e2e/group-money.spec.ts e2e/risk-lines.spec.ts e2e/lines-beyond.spec.ts e2e/reports.spec.ts e2e/home-delegation.spec.ts e2e/answer-stop.spec.ts
+```
+
+| Check | Result |
+|---|---|
+| The whole chain, on GitHub | Run 52141707679, tree cf26db13: 10,750 unit tests in 502 files, 353 browser tests, each once, all fourteen steps, 45 examples; both pins of the standard game |
+| Runs before it | 52069347252 (before the corrections) and 52139034757 (tree fa13d5ec) passed all but two browser tests each; 52126226427 passed whole; 52124107888, 52112225717, 52101411435 and 52096529425 ran the tests of the joined versions between. Causes found and mended: tests that pressed a key or read the page before it had moved (`journeys.spec.ts`, `performance.spec.ts`, `trust-wealth.spec.ts`: repeated on GitHub, 2 of 40 failed as the last two were, and 80 of 80 passed as they are), and a closed window that took the focus back late, a fault of the screen (`Dialog.tsx`) |
+| W13, machine idle, three runs each in turn, against Stage 34 | Mean month 796 → 806 ms; slowest quarter-end 1,152 → 1,175; forecast 153.5 → 153.7; preview 169.4 → 169.1. The save of the standard game 27.3 MB |
+| With F and G joined | Run 52050073304: 10,370 unit tests of 481 files and 239 browser tests, each once. Its comparison of the recorded examples named two figures as unknown to it, both added here; set beside Stage 34 by hand: nothing changed or lost |
+| Looked at | 72 screens outside Businesses and 90 pages of businesses in 38 games, both themes; Windows Edge is the owner's |
+| Reviews | The closing form by itself; three fresh reviewers over F to H; rechecks of each correction by fresh reviewers; a last one over the joined whole, PASS. Reports in the evidence of `phase-9-checkpoints` |
+
+### Stage 36, first part, verification
+
+Phase 9 Stage 36, first part, 28 December 2026: what was built before the acceptance. The acceptance's own evidence follows it. No command is new.
+
+```sh
+pnpm exec vitest run packages/sim/test/agreement-renewals.test.ts packages/sim/test/starting-again.test.ts packages/sim/test/line-history.test.ts apps/web/test/two-lives.test.ts apps/web/test/left-services.test.tsx apps/web/test/line-names.test.ts
+pnpm exec vitest run packages/sim/test/terms-by-hand.test.ts packages/sim/test/rule-and-back.test.ts packages/sim/test/one-term.test.ts packages/sim/test/exits-all-lines.test.ts packages/sim/test/leaving-pay.test.ts packages/sim/test/outlook.test.ts
+pnpm exec vitest run packages/ui/test/table-focus.test.tsx apps/web/test/record-tables.test.ts apps/web/test/held-choices.test.tsx apps/web/test/alert-names.test.ts apps/web/test/corporate-words.test.ts apps/web/test/word-lists.test.ts apps/web/test/change-reasons.test.ts apps/web/test/percent-fields.test.ts apps/web/test/had-again.test.ts
+pnpm --filter @denovo/web exec playwright test e2e/starting-again.spec.ts e2e/every-screen.spec.ts e2e/focus-kept.spec.ts e2e/percent-fields.spec.ts e2e/corporate-words.spec.ts e2e/taken-back.spec.ts e2e/just-signed.spec.ts
+pnpm sim:run --batch-a
+pnpm sim:run --dealer-example
+```
+
+| Check | Result |
+|---|---|
+| The whole chain, on GitHub | Run 52324225264, tree `6b0cf530`: 11,134 unit tests in 521 files, 394 browser tests, each once, 14 of 14 steps, 45 examples; both pins of the standard game |
+| Runs before it | Eleven, on the joined versions between: 52171490598 (one test named the save's version), 52184273803 (passed whole), 52185806895 and 52203948816 (the focus of a long table, a fault of the screen, traced and mended), 52195732463 (passed whole), 52202080273 (a test that read a list before it was drawn anew), 52209033031, 52214776440 and 52222665990 (every test passed), 52229493055 (one failure of 388, `pools.spec.ts`: a race after signing, 40 of 40 repeats passed in run 52231639608; then traced to the screen and mended, held by `just-signed.spec.ts`) |
+| Random play on GitHub | 24 games with renewals, closings, handovers and second lives, 130 to 200 months each or to the bank's end, saved and loaded each month: run 52171903947 on the first joined version, and again in 52229493055. After that only two screens' words and warnings changed (`apps/web`), so neither these nor W13 were run again |
+| W13, machine idle, three runs each in turn, against Stage 35 | Mean month 657 → 665 ms (medians), slowest quarter-end 954 → 959, forecast 122 → 122, preview 141 → 138. The save of the standard game 27.3 MB |
+| Batch A and the owned broker-dealer | Moved by incidents that stop four more lines (9.36.15). With that rule taken out Batch A's whole output is as at Stage 35, and the broker-dealer's but for two new fields of a view |
+| Looked at | 296 states before and after at 1280 and 1440, 100%: place, size and color of every text the same but for columns widened on purpose. Every screen with a table at 200% in both themes. Windows Edge is the owner's |
+| Reviews | Every report, by fresh reviewers, in the evidence of `phase-9-checkpoints` (`s36-…`) |
+
+### Stage 36 verification
+
+Phase 9 Stage 36, the acceptance, 28 December 2026. What it judged is in the [record](../docs/spec/phase_9_acceptance.md). Commands from `denovo/`, in the order of its checklist:
+
+```sh
+pnpm exec vitest run packages/sim/test/acceptance-lines.test.ts                      # A1: every line of 12 §3
+pnpm exec vitest run packages/sim/test/reserved-acts.test.ts packages/sim/test/parted-loans-all-shocks.test.ts packages/sim/test/capital-under-nothing.test.ts   # B1, B2
+pnpm --filter @denovo/sim exec tsx bin/long-play.ts packets-1                         # B3, B4: <game>-<seed> [months], see below
+pnpm sim:run --title-example                                                         # A2: one study; the record names each line's command
+pnpm --filter @denovo/web exec playwright test e2e/all-screens.spec.ts e2e/on-its-way.spec.ts e2e/after-signing.spec.ts   # C1, C2
+pnpm sim:calibrate --layer operations --markets --strategies                         # D1: six strategies, ten years
+pnpm sim:calibrate --layer failures --markets --seeds 30 --years 20 --earnings --detail   # E: over two hours
+pnpm sim:run --group-example                                                         # D2
+node --expose-gc --import tsx packages/sim/bin/history-profile.ts                    # D2: books of 10, 30 and 50 years
+pnpm sim:run --months 120 --budgets --strict                                         # S1, alone on its machine
+pnpm verify --acceptance                                                             # the strict chain, whole on one GitHub machine (9.36.24)
+```
+
+The volume, credit and profitability experiments and the four history profiles run as in [Phase 8's acceptance](#phase-8-stage-15-acceptance).
+
+`bin/long-play.ts <game>-<seed> [months]` plays long games with businesses at work and reckons their books apart from the engine (`bin/own-books.ts`). The games are `desk` and `coast` (supplied data, about half an hour), `insurers`, `processor`, `agent`, `packets`, `kept`, `economy` and `shocks` (invented, one to five minutes). It prints lines that begin with PLAY or BAD and fails on a BAD.
+
+| Check | Result |
+|---|---|
+| First joined version on GitHub | Run [52362854115](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52362854115), tree `d672d063`: 11,313 unit tests in 522 files and 409 browser tests, each exactly once; lint, types, web build; 45 examples as at a1ee7088; the 15 browser tests new by then five times over, 75 of 75 |
+| Joined version after review round 1 and with unit B | Run [52379070271](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52379070271), tree `06977a19`: 11,354 unit tests in 525 files and 412 browser tests, each exactly once; lint, types and web build; the 45 examples as at a1ee7088; `on-its-way`, `after-signing` and `just-signed` eight times over, 112 of 112. Round 2 changed five files after it: correspondent banking's lock, put back as it was, and its page, one tool and two tests. |
+| Strategies and the panel's thirty seeds, in ten parts, played again on it | Run [52379085449](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52379085449), the same tree: the same to the byte as on the first part's commit, but for the seconds printed |
+| Long diagnostics | Run [52336872793](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52336872793), tree `53f00bdf`: all exit 0. The panel whole and in ten parts gives the same rows to the byte |
+| Strategies at Stages 32, 33 and 34 part 1 | Run [52340068387](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52340068387): 180 years, all tie |
+| Six games with businesses; three again | Runs [52342673674](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52342673674) and [52347820597](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52347820597): 972 months, no fault; the replays the same to the line |
+| Screens measured | Runs [52353919424](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52353919424) and [52355507722](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52355507722). One of the six jobs of the first failed: its script asked for a group in debt that never came about on the supplied data. That group was left out and the job run again in the second |
+| Long games and combined shocks | Run [52358455185](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52358455185), tree `2f70534e`: 15 games, all exit 0, no BAD line. A month at year 20 on the supplied data with a syndications desk 8,198 ms, where 1,500 are allowed; in the coast games 5,466 and 4,378, and their forecasts 222 to 288 ms, where 150 are allowed. Saves 32.4 to 35.3 MB. Six invented ones played again on the joined version: the same to the line |
+| Strict ten-year game, this session's machine (Xeon at 2.10 GHz, four CPUs, idle) | Exit 1. Mean month 1,209 ms, slowest quarter-end 1,924, **forecast 210 where 150 are allowed**, preview 275, save 27.3 MB. The forecast took 179 to 185 ms later that day |
+| The same on GitHub, run [52362594624](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52362594624) | Exit 0 three times. Forecast 146, 141 and 116 ms; preview 172, 168 and 132; mean month 879, 905 and 662; slowest quarter-end 1,254, 1,229 and 918 (Xeon Platinum 8370C, EPYC 7763, Xeon 6975P-C) |
+| W13, machine idle, three runs each in turn, against the first part | Passed. Medians of three runs each in turn on this idle machine, 28 December, 21:47 UTC: mean month 968 → 936 ms, slowest quarter-end 1,404 → 1,338, forecast 169.4 → 171.7 (+1.3%), preview 198.7 → 197.1. Hash `51a5881f26086403` and 27.3 MB in all six. All six runs end 1 on the strict 150 ms alone, before as after |
+| Looked at | 302 of the 462 pictures of the visual tests, both tours on the supplied data (116 pictures each) in whole or in part, 114 whole pages. Windows Edge is the owner's |
+| Final strict chain, `pnpm verify --acceptance`, whole on one machine of GitHub | **Failed**, exit 1 after 89.3 minutes. Run [52392527989](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52392527989), tree `00e22c98`, Xeon Platinum 8573C, four CPUs. 11 of the 12 steps it reached passed: lint, types, 11,355 unit tests in 525 files, each exactly once, both backtests, industry, stress, credit, runs, failures, operations. The twelfth, the ten-year game: mean month 889 ms, slowest quarter-end 1,231, **forecast 163 where 150 are allowed** (samples 152 to 199), preview 193, save 27.3 MB, hash `51a5881f26086403`, the profit of month 36 held. It was not run again. Accepted by the owner as a listed exception: [9.36.42](../docs/spec/OWNER_DECISIONS.md#phase-9-stage-36--acceptance) |
+| `--planning --profitability --span trailing --checkpoints` after it | Exit 0 |
+| Every unit test and the 45 examples on the same tree | Run [52392543739](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52392543739): passed |
+| Web build and browser tests, which the chain did not reach | Passed on the same code, run [52408944667](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52408944667): the build, and 412 of 412 browser tests, each once |
+
+### Stage 36 repairs, verification
+
+Phase 9 Stage 36, the three repairs of 29 December 2026 (STATUS items 155 to 157). No command is new. The recovery record of Phase 9 ended with the acceptance, so the evidence is here and in GitHub's runs (9.36.54).
+
+```sh
+pnpm exec vitest run packages/sim/test/led-at-market.test.ts packages/sim/test/loan-subscriptions.test.ts packages/sim/test/hosted-accounts.test.ts packages/sim/test/office-work.test.ts apps/web/test/office-work.test.tsx
+pnpm --filter @denovo/web exec playwright test e2e/office-work.spec.ts
+pnpm sim:run --syndications-example
+pnpm sim:run --processing-example
+```
+
+| Check | Result |
+|---|---|
+| The syndications repair alone | Run [52442580775](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52442580775), tree `ce1245c3`: 11,366 unit tests in 526 files, each once; lint and types; game 2 played again (seed ACCEPT-2, 144 months) and 111 seeds on invented banks, 2,529 loans led, no fault. Before it, on this session's machine, 23 seeds and 491 loans |
+| The three joined | Run [52444431483](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52444431483), tree `206c52ff`: 11,391 unit tests in 529 files and 413 browser tests, each once; web build, both backtests, every calibration, both pins; game 5 again (ACCEPT-5); the six strategies and three seeds of the panel the same as in the acceptance's run [52379085449](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52379085449), but for the seconds printed |
+| Worked examples | Two moved, as meant: `--syndications-example` by the 0.25% on top, `--processing-example` by the share. The rest as at 7782041e |
+| After the review's small points | Run [52447939067](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52447939067), tree `4b269a8b`: 11,396 unit tests in 529 files and 413 browser tests, each once; lint, types, web build, both backtests, every calibration, both pins; three more seeds of the panel as in the acceptance's run; the same two worked examples moved, 42 the same there and the insurer's, run on this session's machine, the same too. After it only documents changed |
+| W13, machine idle, three runs each in turn, against 7782041e | Passed. Medians of three: mean month 904 → 910 ms, slowest quarter-end 1,301 → 1,385, forecast 162 → 165 (+1.9%), preview 189 → 191; save 27.3 MB, hash `51a5881f26086403` six times. All six are over the strict 150 ms of a forecast, as at the acceptance (9.36.42), and so is one machine of GitHub, at 152 |
+
+### Stage 36, the fee put off, verification
+
+Phase 9 Stage 36, 29 December 2026: the part of a syndications fee that belongs to the piece the bank keeps (9.36.55). No command is new.
+
+```sh
+pnpm exec vitest run packages/sim/test/led-fee-put-off.test.ts packages/sim/test/led-at-market.test.ts
+```
+
+| Check | Result |
+|---|---|
+| Joined version on GitHub | Run [52538250978](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52538250978), tree `0140987e`: 11,405 unit tests in 530 files and 413 browser tests, each once; lint, types, web build, both backtests, every calibration, both pins. The 44 worked examples it runs are as at 1bb31c15. After it only two assertions in one test and the documents changed |
+| Seeds on invented banks | 74 games, 8,880 months, 1,705 loans led, 665 with a bank short of face; $5.65M of $32.84M of fees passed on and $1.47M put off; no fault |
+| Speed | Not timed again: the change runs only where a desk leads a loan, and the standard game, which has none, is the same |

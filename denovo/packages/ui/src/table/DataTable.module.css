@@ -39,6 +39,12 @@
   overscroll-behavior: contain;
 }
 
+/* With larger text a table is as tall as its rows ask, and may be taller than the window: past its end the page scrolls on. */
+.grown {
+  flex: none;
+  overscroll-behavior: auto;
+}
+
 .row {
   display: grid;
   grid-template-columns: var(--table-columns);
@@ -92,6 +98,35 @@
 .cell:focus-visible {
   outline: 2px solid var(--brass);
   outline-offset: -2px;
+}
+
+.choosing {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Whether a row is chosen, beside its name: the row says so to a screen reader. */
+.box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-right: var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface-1);
+}
+
+.boxChosen {
+  border-color: var(--brass);
+  background: var(--brass);
+  color: var(--on-brass);
+}
+
+.box svg {
+  stroke-width: 2;
 }
 
 .text {
@@ -180,6 +215,18 @@
   color: var(--caution);
 }
 
+/* The mark beside a figure worth a look grows with the text, as the figure does. */
+.note {
+  flex: none;
+  display: inline-flex;
+  margin-right: var(--space-2);
+}
+
+.note svg {
+  width: 1em;
+  height: 1em;
+}
+
 /* Totals take the bookkeeper's double rule. */
 .total {
   border-top: 3px double var(--rule-strong);
@@ -203,5 +250,19 @@
 @container (max-width: 28em) {
   .first {
     position: static;
+  }
+}
+
+/* Where the reader's own colors stand the wash of a chosen row is gone: a line round it says so. */
+@media (forced-colors: active) {
+  .body .row[aria-selected='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .boxChosen {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
   }
 }

@@ -1,18 +1,27 @@
+import {asReported} from './insurer-policies';
 import type { EngineParts } from '../game/month/parts';
 import type { GameState } from '../game/state';
 import { annualized, ratio } from '../accounting/period';
+import { marginOf } from './data-services-economics';
 import { statements, entityStatements, type ReportRequest } from '../corporate/reporting';
 import { networkView } from '../game/network';
+import { officeWork } from './office-work';
 import { allocate, revenue, split, unpack, type Method } from './profit';
 import { vintageBalances } from './transfer';
 
 type Row = ReturnType<typeof allocate>[number];
 export interface ProfitRequest extends ReportRequest {
   entity?: number;
-  dimension?: 'line' | 'entity' | 'segment' | 'product' | 'channel';
+  dimension?: 'line' | 'entity' | 'segment' | 'product' | 'channel' | 'partner';
   method?: Method;
   sort?: 'pretax' | 'trend' | 'net' | 'raroc';
 }
+/** What the management accounts say where a month's rows do not add up to its statements: nothing of that span may then be shown. */
+export class UntiedError extends Error {}
+type Case = GameState['businesses']['cases'][number];
+/** Whether a row is what a business of this line brings on the bank's own books, beside its own row. */
+const brings = (b: Case, r: Row) =>
+  r.entity > 0 && ((b.terms.platform&&r.line===b.terms.line&&['hsa','baas_program'].includes(r.product)) || (b.terms.ndfi&&r.product==='ndfi_fund_finance') || (b.terms.abl&&r.product==='abl') || (b.terms.warehouse&&r.product==='ndfi_warehouse') || (b.terms.correspondent&&r.line===b.terms.line&&['correspondent_due_to','loans_to_depositories'].includes(r.product)) || (b.terms.wealth?.network?.brokerage&&r.line==='networking'&&['sweep_brokerage','securities_based'].includes(r.product)));
 export function contribution(rows: Row[], months: number, coe: number | null) {
   const sum = (key: keyof Row) => rows.reduce((v, r) => v + Number(r[key]), 0);
   const net = sum('net'),
@@ -75,7 +84,7 @@ function branchBridge(parts: EngineParts, s: GameState, rows: Row[]) {
   const expenses = costs - ((p.direct + p.allocated + p.overhead) * 12) / 100;
   const loaded = (p.pretax * 12) / 100;
   if (Math.abs(office + pricing + charges + expenses - loaded) > 0.005)
-    throw Error('Branch attribution mismatch');
+    throw new UntiedError('Branch attribution mismatch');
   // A current management estimate. The county stock identifies deposit shares,
   // not individual customer homes. Leave an unlocated amount when no weight exists.
   const weights = offices.map((o) => o.deposits);
@@ -127,7 +136,7 @@ function branchBridge(parts: EngineParts, s: GameState, rows: Row[]) {
   });
   const unlocated = located ? null : p;
   if (counties.reduce((v, r) => v + r.net, unlocated?.net ?? 0) !== p.net)
-    throw Error('County income mismatch');
+    throw new UntiedError('County income mismatch');
   return {
     byOffice,
     counties,
@@ -162,17 +171,34 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
         : scope === 'parent'
           ? r.entity === 2
           : true;
-  const key = (r: Row) =>
-    dimension === 'channel'
-      ? r.line === 'mortgage' && r.segment
-        ? r.segment
-        : 'unassigned'
-      : String(r[dimension] || r.line);
+  const partnered = s.businesses.cases.filter((b) => b.terms.route.mode === 'partner' && b.signed <= to);
+  const closedIn = new Map<Row, number>(), opened = new Map((s.entityBooks?.services?.desks ?? []).map((d) => [d.id, d.paid]));
+  /** The agreement under which an outside company runs a row's work. What a line brings on the bank's books is of the business in it that month: the last one set up by then, where the bank has had several. */
+  const agreementOf = (r: Row): Case | undefined => {
+    const own = partnered.find((b) => r.entity > 0 && r.product === 'business.' + String(b.id));
+    if (own) return own;
+    const bringing = s.businesses.cases.filter((b) => brings(b, r) && opened.has(b.id)), month = closedIn.get(r) ?? to;
+    const b = bringing.findLast((one) => Number(opened.get(one.id)) < month) ?? bringing[0];
+    return b && partnered.includes(b) ? b : undefined;
+  };
+  // What is taken out so that nothing counts twice stands by itself in every cut: beside its company's own product it would cancel that company's result.
+  const key = (r: Row) => {
+    if (r.entity === 0) return 'eliminations';
+    if (dimension === 'partner') {
+      const b = agreementOf(r);
+      return b ? 'partner.' + b.id : 'unassigned';
+    }
+    if (dimension === 'channel') return r.line === 'mortgage' && r.segment ? r.segment : 'unassigned';
+    // Home loans made for sale keep their channel where other rows keep the borrower's segment.
+    if (dimension === 'segment' && r.line === 'mortgage') return c.loans.find((p) => p.id === r.product)?.segment ?? r.line;
+    return String(r[dimension] || r.line);
+  };
   const series = s.management.history.slice(from, to + 1).map((h) => {
     const facts = unpack(c, h);
     const revenue = allocate(facts, 'revenue').filter(relevant);
     const rwa = allocate(facts, 'rwa').filter(relevant);
     const method = request.method ?? h.method;
+    for (const r of [...revenue, ...rwa]) closedIn.set(r, h.month);
     return { month: h.month, method, revenue, rwa, rows: method === 'revenue' ? revenue : rwa };
   });
   const rows = series.flatMap((h) => h.rows);
@@ -210,9 +236,10 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
       ),
     )
   )
-    throw Error('Management close does not tie to statements');
+    throw new UntiedError('Management close does not tie to statements');
   const prior = s.management.history[from - 1];
   const previous = prior ? allocate(unpack(c, prior), request.method ?? prior.method).filter(relevant) : [];
+  if (prior) for (const r of previous) closedIn.set(r, prior.month);
   const health = Array.from(new Set(rows.map(key)), (name) => {
     const select = (r: Row) => key(r) === name;
     const trend = series.map((h) => ({
@@ -260,6 +287,8 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
   }).sort((a, b) => (b[sort] ?? -Infinity) - (a[sort] ?? -Infinity));
   const current = to === s.meta.monthIndex - 1;
   const peers = s.valuation.reports.findLast((r) => r.published <= to);
+  // The work of a holding company's mortgage office is the bank's: these books show it, or are the office's own, which do not.
+  const offices = scope === 'parent' ? [] : officeWork(s, from, to).filter((one) => entity === undefined || one.entity === entity);
   return structuredClone({
     from,
     to,
@@ -279,6 +308,11 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
         }
       : null,
     ...(scope==="parent"||!s.entityBooks?.syndications?{}:{syndications:s.entityBooks.syndications.flatMap(d=>d.history.filter(h=>h.month>=from&&h.month<=to).map(h=>({id:d.id,...h})))}),
+    ...(scope==="parent"||!s.entityBooks?.underwriters?{}:{underwriters:s.entityBooks.underwriters.flatMap(d=>d.history.filter(h=>h.month>=from&&h.month<=to).map(h=>({id:d.id,...h})))}),
+    ...(scope==="parent"||!s.entityBooks?.insurers?{}:{insurers:s.entityBooks.insurers.flatMap(d=>d.history.filter(h=>h.month>=from&&h.month<=to).map(h=>({id:d.id,...asReported(h)})))}),
+    ...(scope==="parent"||!s.entityBooks?.communities?{}:{communities:s.entityBooks.communities.flatMap(d=>d.history.filter(h=>h.month>=from&&h.month<=to).map(h=>({id:d.id,...h})))}),
+    ...(scope==="parent"||!s.entityBooks?.titleCompanies?{}:{titleCompanies:s.entityBooks.titleCompanies.flatMap(d=>d.history.filter(h=>h.month>=from&&h.month<=to).map(h=>({id:d.id,...h})))}),
+    ...(scope==="parent"||!s.entityBooks?.dataServices?{}:{dataServices:s.entityBooks.dataServices.flatMap(d=>d.history.filter(h=>h.month>=from&&h.month<=to).map(h=>({id:d.id,...h,service:marginOf(h)})))}),
     ...(scope==="parent"||!s.entityBooks?.swaps?{}:{swaps:s.entityBooks.swaps.flatMap(d=>d.history.filter(h=>h.month>=from&&h.month<=to).map(h=>({id:d.id,...h})))}),
     ...(scope==="parent"||!s.entityBooks?.trusts?{}:{securitizations:s.entityBooks.trusts.flatMap(d=>d.history.filter(h=>h.month>=from&&h.month<=to).map(h=>({id:d.id,...h})))}),
     ...(scope==='parent'||!s.entityBooks?.services?.desks.some(d=>d.pool==='merchant')?{}:{
@@ -335,6 +369,7 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
       return [{id:d.id,owner,closes:d.history.filter(h=>h.month>=from&&h.month<=to),
         cohorts:current?d.cohorts.map(x=>({...x,product:c.loans[x.product]?.id})):null}];
     }),
+    ...(offices.length > 0 ? { offices } : {}),
     mortgageProduction:
       scope === 'parent' || (entity !== undefined && entity !== 1)
         ? []
@@ -351,10 +386,9 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
             observedDefaultRatio: p.seen || null,
           }))
         : null,
-    partners: s.businesses.cases.flatMap((b) => {
-      if (b.terms.route.mode !== 'partner' || b.signed > to) return [];
-      const records = rows.filter((r) => r.entity > 0 && (r.product === 'business.' + b.id || (b.terms.platform&&r.line===b.terms.line&&['hsa','baas_program'].includes(r.product)) || (b.terms.ndfi&&r.product==='ndfi_fund_finance') || (b.terms.abl&&r.product==='abl') || (b.terms.warehouse&&r.product==='ndfi_warehouse') || (b.terms.correspondent&&r.line===b.terms.line&&['correspondent_due_to','loans_to_depositories'].includes(r.product)) || (b.terms.wealth?.network?.brokerage&&r.line==='networking'&&['sweep_brokerage','securities_based'].includes(r.product))));
-      return records.length
+    partners: partnered.flatMap((b) => {
+      const records = rows.filter((r) => agreementOf(r) === b);
+      return records.length && b.terms.route.mode === 'partner'
         ? [{ id: b.id, counterparty: b.terms.route.counterparty, ...contribution(records, months, coe) }]
         : [];
     }),

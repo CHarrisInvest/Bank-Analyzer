@@ -1,3 +1,4 @@
+import { cardDesk, issuingDesk } from '../businesses/card-desks';
 import {treasuryEffect} from '../businesses/treasury';
 /**
  * Customers (11_customers_satisfaction_marketing.md §1, §1.1; OWNER_DECISIONS.md 7.P3): the
@@ -314,8 +315,8 @@ export function recordCustomers(catalog: Catalog, state: GameState, decided: Pic
       opened[at]=Number(opened[at])+h.opened/t.ticket/config.accountsPerHolder.specialty;
     }
   }
-  const card=state.entityBooks?.services?.desks.find(d=>d.pool==='cards')?.history.at(-1);
-  const issued=state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1);
+  const desks=state.entityBooks?.services?.desks,card=desks?.findLast(d=>d.pool==='cards'&&!d.issuing)?.history.at(-1);
+  const newest=cardDesk(desks),issued=newest?.issuing?newest.history.at(-1):undefined;
   const cardAt=CUSTOMER_KINDS.indexOf('households')*H+HOLDINGS.indexOf('agentCard');
   if(card?.cards){
     now[cardAt]=card.stock;
@@ -633,8 +634,8 @@ export function customerValues(catalog: Catalog, state: GameState): { readonly m
     }
   }
   // Recurring compensation only. Acquisition bounty is not a perpetual margin.
-  const card=state.entityBooks?.services?.desks.find(d=>d.pool==='cards')?.history.at(-1);
-  const own=state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1);
+  const card=state.entityBooks?.services?.desks.findLast(d=>d.pool==='cards'&&!d.issuing)?.history.at(-1);
+  const own=issuingDesk(state.entityBooks?.services?.desks)?.history.at(-1);
   if(own?.issuing){
     const r=own.issuing;
     r.books.forEach((b,i)=>{

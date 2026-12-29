@@ -132,7 +132,8 @@ export function batchOpening() {
   play(8);
   return {s,e,owner,servicing,broker};
 }
-export function batchA() {
+/** The one Batch A game, in the order its stages are reached. A test may stop between stages. */
+export function* batchStages() {
   const {s:opening,e,owner,servicing}=batchOpening();
   let s=opening;
   const now=()=>s.meta.monthIndex;
@@ -141,15 +142,15 @@ export function batchA() {
     const r=e.submitDecisions(s,p);
     if(!r.ok)throw Error(JSON.stringify([now(),p,r]));
   };
-  const active = summary(e, s);
+  yield { active: summary(e, s) };
   // Inject a prior incident into this invented bank. No second operational loss.
   s.incidents.tail = 100;
   play();
-  const interruption = summary(e, s);
+  yield { interruption: summary(e, s) };
   play();
   sign({ business: { month: now(), id: owner, action: 'runoff' } });
   play(3);
-  const independent = summary(e, s);
+  yield { independent: summary(e, s) };
   for (const b of s.businesses.cases)
     if (b.status === 'effective' || b.status === 'suspended')
       sign({ business: { month: now(), id: b.id, action: 'runoff' } });
@@ -160,6 +161,7 @@ export function batchA() {
   const unfunded = summary(e, s);
   const agency = unfunded.duties.find((d) => d.id === 1);
   if (!agency?.unpaid) throw Error('Missing unpaid agency obligation');
+  yield { unfunded };
   // Only equity to cover an existing obligation, voted and settled at 11a.
   const order = { month: now(), id: agency.id, action: 'capitalize' as const, amount: agency.unpaid };
   if (e.submitDecisions(s, { entityOrders: [{ ...order, amount: order.amount + 1 }] }).ok)
@@ -168,11 +170,16 @@ export function batchA() {
   s = e.load(e.save(s));
   play(2);
   s = e.load(e.save(s));
-  const cured = summary(e, s);
+  yield { cured: summary(e, s) };
   // Let the remaining guaranteed loans mature on their actual clocks.
   while (now() < 300 && s.entityBooks?.sba?.[0]?.history.at(-1)?.held && s.status === 'active') play();
   s = e.load(e.save(s));
-  return { active, interruption, independent, unfunded, cured, exit: summary(e, s) };
+  yield { exit: summary(e, s) };
+}
+type Stage = ReturnType<typeof summary>;
+export type BatchStages = Record<'active' | 'interruption' | 'independent' | 'unfunded' | 'cured' | 'exit', Stage>;
+export function batchA(): BatchStages {
+  return Object.assign({}, ...batchStages()) as BatchStages;
 }
 function summary(e: ReturnType<typeof batchEngine>, s: GameState) {
   const a = s.management.history.at(-1);

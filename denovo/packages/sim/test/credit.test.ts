@@ -598,7 +598,8 @@ describe('the allowance for credit losses', () => {
     expect(forecastQuarters + reversionQuarters).toBeLessThan(40);
   });
 
-  it('holds, for a loan already behind, what a default loses for the share of its stage that goes on to be charged off', () => {
+  // 2026-12-25, Stage 34: a missed payment no longer carries nothing. It is reserved like a loan that pays (the owner; `reserve-missed.test.ts`).
+  it('holds, for a loan already behind, what a default loses for the share of its stage that goes on to be charged off, and for a missed payment what a loan that pays carries', () => {
     const run = book();
     const i = at('ci_term');
     const cell = (i * run.grid.tiers + 2) * run.grid.buckets + 3;
@@ -612,7 +613,13 @@ describe('the allowance for credit losses', () => {
     expect(Array.from(odds)).toEqual([0, model.reaches[i], model.reaches[i], 1, 0]);
     const conditions = ordinary();
     const lossNow = loanProducts[i]?.credit.lgd ?? 0;
-    for (const slot of [LATE.missed, LATE.troubled, LATE.days60, LATE.days90, LATE.liquidation]) {
+    late.fill(0);
+    lossRates(model, run.grid, 0, conditions, run.rates);
+    const paying = allowance(run).funded[i] as number;
+    expect(paying).toBeGreaterThan(0);
+    late[cell * LATE_SLOTS + LATE.missed] = 100;
+    expect(allowance(run).funded[i]).toBe(paying);
+    for (const slot of [LATE.troubled, LATE.days60, LATE.days90, LATE.liquidation]) {
       late.fill(0);
       late[cell * LATE_SLOTS + slot] = 100;
       lossRates(model, run.grid, 0, conditions, run.rates);

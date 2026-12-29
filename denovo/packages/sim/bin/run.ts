@@ -190,8 +190,17 @@ const USAGE = [
   "  --dealer-corrections compares marked deliveries, lien sales, exhaustion and conditional payback.",
   "  --correspondent-corrections reconciles pending settlements and funded operating paths.",
   "  --warehouse-corrections reconciles installed and replacement warehouse books.",
+  "  --loan-market-example follows one loan bought from another invented bank from the tape to its discharge, both books side by side.",
+  "  --loan-market-history <years> plays the same banks for years: how many titles there are, and their share of the save.",
+  "  --industry-lines-example puts every filed fee line of five invented banks in its place, plays two years by business beside the same game switched off, and lets an insurance agency of the player's take from the same clients.",
   "  --syndications-example leads, services, buys and winds down an invented agent desk, with its break-even study.",
+  "  --capital-markets-example signs, prices and carries municipal issues at a bank's department and a holding company's dealer, then works a client of each kind at an investment bank; for each line a recession beside an ordinary three years, a loss, the exit and the break-even study.",
+  "  --insurer-example forms, licenses and funds an insurer of a financial holding company, takes it under its required capital and back, and closes it; then writes three years of policies on an invented market and pays the last claim, and two years with cover against storms and the float in bonds; then the same shore with and without cover, a company its state takes over, a sale nobody makes and a way out, and the break-even study on its own costs and with the bank’s shared by either method.",
+  "  --community-example opens a community development desk at a bank, a corporation of the bank and one of its holding company, gives each a year on the player’s bounds inside the 15% limit and winds it down, with what the accounts say of it. Then a bank with tax to pay holds shares of tax credit funds through a failure, and the break-even study stands beside its worksheet.",
+  "  --title-example forms a company that closes its bank’s own home loans, with and without an outside title insurer’s policies; leaves it short of cash and pays it in; closes it; takes it through a fall and a rise in rates; and works its break-even study.",
+  "  --processing-example runs a processor for other banks through signing, conversion, billing, overload, outages and exit, with its break-even study.",
   "  --customer-derivatives-corrections checks participations, joint limits, defaults and replacement.",
+  "  --shocks-example strikes an invented county with one storm and sets it beside the same game without it, month by month for three years: jobs, income, deposits, loans and the other banks' late loans; then two years of a stormy coast as drawn.",
   "  --customer-derivatives-example reconciles paired commercial swaps, margin and dealer exposure.",
   "  --securitization-example follows bank-owned pools through placement and runoff.",
   "  --merchant-example reconciles acquiring, sponsor and referral contracts through settlement.",
@@ -396,8 +405,17 @@ const { values: args } = parseArgs({
     "dealer-corrections":{type:"boolean",default:false},
     "correspondent-corrections":{type:"boolean",default:false},
     "warehouse-corrections":{type:"boolean",default:false},
+    "industry-lines-example":{type:"boolean",default:false},
+    "loan-market-example":{type:"boolean",default:false},
+    "loan-market-history":{type:"string"},
     "syndications-example":{type:"boolean",default:false},
+    "capital-markets-example":{type:"boolean",default:false},
+    "insurer-example":{type:"boolean",default:false},
+    "community-example":{type:"boolean",default:false},
+    "title-example":{type:"boolean",default:false},
+    "processing-example":{type:"boolean",default:false},
     "customer-derivatives-corrections":{type:"boolean",default:false},
+    "shocks-example":{type:"boolean",default:false},
     "customer-derivatives-example":{type:"boolean",default:false},
     "securitization-example":{type:"boolean",default:false},
     "merchant-example":{type:"boolean",default:false},
@@ -478,7 +496,19 @@ if(args["brokerage-corrections"]){const {brokerageCorrections}=await import("./b
 if(args["dealer-corrections"]){const {dealerCorrections}=await import("./dealer-corrections");console.log(JSON.stringify(dealerCorrections()));process.exit(0);}
 if(args["correspondent-corrections"]){const {corrections,attainable}=await import("./correspondent-corrections");console.log(JSON.stringify({evidence:corrections(),study:attainable()}));process.exit(0);}
 if(args["warehouse-corrections"]){const {corrections}=await import("./warehouse-corrections");console.log(JSON.stringify(corrections()));process.exit(0);}
+if(args["loan-market-example"]||args["loan-market-history"]!==undefined){
+  const {example,history}=await import("./loan-market"),years=Number(args["loan-market-history"]??0);
+  if(!args["loan-market-example"]&&!(Number.isInteger(years)&&years>0&&years<=100))throw Error("--loan-market-history takes a whole number of years, 1 to 100");
+  console.log(JSON.stringify(args["loan-market-example"]?example():history(years),null,1));process.exit(0);
+}
+if(args["industry-lines-example"]){const {example}=await import("./industry-lines");console.log(JSON.stringify(example(),null,1));process.exit(0);}
 if(args["syndications-example"]){const {example}=await import("./syndications");console.log(JSON.stringify(example()));process.exit(0);}
+if(args["capital-markets-example"]){const [{example},bank]=await Promise.all([import("./capital-markets"),import("./investment-bank")]);console.log(JSON.stringify([...example(),...bank.example()]));process.exit(0);}
+if(args["insurer-example"]){const {example}=await import("./insurer"),{reinsured,written}=await import("./insurer-market"),{example:disaster}=await import("./insurer-disaster");console.log(JSON.stringify({...example(),policies:written(),cover:reinsured(),storms:disaster()}));process.exit(0);}
+if(args["community-example"]){const {example}=await import("./community");console.log(JSON.stringify(example()));process.exit(0);}
+if(args["title-example"]){const {example}=await import("./title-company-example");console.log(JSON.stringify(example()));process.exit(0);}
+if(args["processing-example"]){const {example}=await import("./data-services");console.log(JSON.stringify(example()));process.exit(0);}
+if(args["shocks-example"]){const {example}=await import("./shocks");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["customer-derivatives-corrections"]){const {corrections}=await import("./swap-corrections");console.log(JSON.stringify(corrections()));process.exit(0);}
 if(args["customer-derivatives-example"]){const {example}=await import("./customer-derivatives");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["securitization-example"]){const {example}=await import("./securitization");console.log(JSON.stringify(example()));process.exit(0);}
@@ -1183,8 +1213,14 @@ while (ran < months && state.status === 'active') {
     const start = performance.now();
     console.log(`Replay ${state.meta.seed} ${assets.dataVersion} ${ran} ${engine.hash(state)}`);
     if(!state.businesses.cases.length) {
-      const {beforeSyndications,beforeSwaps,beforeTrust}=await import("../test/previous-books");
-      const idle=beforeSyndications(state);
+      const {beforeCommunity,beforeInsurance,beforeUnderwriting,beforeSyndications,beforeSwaps,beforeTrust}=await import("../test/previous-books");
+      const plain=beforeCommunity(state);
+      console.log("Without community development accounts",ran,engine.hash(plain));
+      const uninsured=beforeInsurance(plain);
+      console.log("Without insurance accounts",ran,engine.hash(uninsured));
+      const prior=beforeUnderwriting(uninsured);
+      console.log("Without underwriting accounts",ran,engine.hash(prior));
+      const idle=beforeSyndications(prior);
       console.log("Without syndication accounts",ran,engine.hash(idle));
       console.log("Without swap accounts",ran,engine.hash(beforeSwaps(idle)));
       console.log("Without trust accounts",ran,engine.hash(beforeTrust(beforeSwaps(idle))));
@@ -1510,6 +1546,13 @@ if (state.industry && engine.industry) {
     denied:offers.filter(x=>!x.gross).map(x=>x.reason),initial:offers.filter(x=>x.filed===12).map(x=>[x.bank,x.gross]),
     failedIssuers:offers.filter(x=>x.gross&&Number(state.industry?.closed[x.bank])>=0).map(x=>x.bank)}));
   console.log("Industry placements (dollars)",JSON.stringify({attempts:offers.length,filled:offers.filter(o=>o.gross).length,partial:offers.filter(o=>o.gross&&o.gross<o.requested).length,gross:offers.reduce((n,o)=>n+o.gross,0),fees:offers.reduce((n,o)=>n+o.fee,0),issuers:new Set(offers.filter(o=>o.gross).map(o=>o.bank)).size,largest:offers.toSorted((a,b)=>b.gross-a.gross)[0]}));
+  const market = args.industry ? engine.loanMarket(state) : null;
+  if (market) {
+    const m = (dollars: number) => `$${(dollars / 1e6).toFixed(1)}M`;
+    const sum = (rows: typeof market.held) => rows.reduce((n, x) => n + x.own, 0);
+    console.log(`The loan market: ${market.outstanding.titles} loans held by title with ${m(market.outstanding.balance)} owed on them; last month's trades: ${market.trades.map((x) => `${x.count} of ${x.book} (${m(x.face)} at ${(x.price * 100).toFixed(2)})`).join(', ') || 'none'}; ${market.listed.count} on offer to the bank (${m(market.listed.amount)}); it holds ${market.held.length} it bought (${m(sum(market.held))}) and has sold ${market.sold.length} other banks still hold.`);
+    for (const x of market.results) console.log(`  ${x.side === 'buy' ? 'to buy' : 'to sell'} ${x.borrower} (${x.productName}): ${m(x.asked)} asked, ${m(x.filled)} filled${x.price === null ? '' : ` at ${(x.price * 100).toFixed(2)}`}, ${x.reason}`);
+  }
   const totals = industryTotals(engine.industry, state.industry);
   console.log(`${totals.banks} other banks with $${(totals.assets / 1e12).toFixed(2)} trillion of assets, each checked every month.`);
 }

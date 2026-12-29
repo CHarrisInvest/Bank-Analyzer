@@ -137,6 +137,8 @@ export const programsConfigSchema = versioned(1, {
       leads: z.strictObject({ largest: z.number().int().min(1).max(500), nearby: z.number().int().min(1).max(500) }),
       /** What a selling bank is called, before its number, in a game with no other banks. */
       leadLabels: z.strictObject({ largest: sentence, nearby: sentence }),
+      /** How an offer is described where it is a slice of what another bank in the game has for sale, which has no one borrower. */
+      pool: z.strictObject({ borrower: sentence, business: sentence, what: sentence }),
       /** What looking into a loan before buying costs, in dollars, and the share of bad loans it finds. */
       diligence: z.array(z.strictObject({ id, label: sentence, what: sentence, cost: dollars, catches: share })).min(1).refine(unique, 'two levels of diligence share an id'),
       defaultDiligence: id,

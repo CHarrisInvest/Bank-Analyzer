@@ -75,7 +75,9 @@ export function estimate(
   const htm = cap.tangibleEquityAllIn - cap.tangibleEquity;
   const economic = book + htm;
   const cet1 = review?.capital.cet1 ?? cap.cet1;
-  const allIn = cet1 + cap.accumulatedOci - cap.accumulatedOciIncluded + htm;
+  // The marks on an insurer's bonds that the group's regulatory capital leaves out.
+  const insured = review?.capital.subsidiaryOci ?? 0;
+  const allIn = cet1 + cap.accumulatedOci - cap.accumulatedOciIncluded + insured + htm;
   const capital = {
     equity,
     bankEquity: cap.tangibleEquity,
@@ -86,7 +88,7 @@ export function estimate(
     cet1,
     allIn,
     htm,
-    aoci: cap.accumulatedOci,
+    aoci: cap.accumulatedOci + (group?.bonds?.oci ?? 0),
     gap: cet1 - allIn,
   };
   const info = bankInputs(c, s, true);

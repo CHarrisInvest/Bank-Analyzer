@@ -1,15 +1,15 @@
-import {badOrder,type MerchantClose} from './merchant';
+import {badOrder,merchantBar,type MerchantClose} from './merchant';
 import type {MerchantAction} from '@denovo/config';
-import {conflict,type ProgramClose} from './baas';
+import {conflict,conflictBar,type ProgramClose} from './baas';
 import type {ProgramAction} from '@denovo/config';
-import {invalidNdfiOrders,type Ndfi} from './ndfi';
-import {invalidAblOrders,type Abl} from './abl';
+import {invalidNdfiOrders,ndfiBar,type Ndfi} from './ndfi';
+import {ablBar,invalidAblOrders,type Abl} from './abl';
 import type {Instructions} from '@denovo/config';
-import {conflictingRenewal,invalidOrders,type Warehouse} from './warehouse';
+import {conflictingRenewal,invalidOrders,warehouseBar,type Warehouse} from './warehouse';
 import type {NdfiOrders} from '@denovo/config';
 import type {AblOrders} from '@denovo/config';
 import type {WarehouseOrders} from '@denovo/config';
-import {invalidNotice,type Interbank} from './correspondent';
+import {invalidNotice,noticeBar,type Interbank} from './correspondent';
 import type {dealerFlows,Movement} from './dealer';
 import {type Delivery,type DealerReceipt,brokerProgram} from '@denovo/config';
 import type {AgencyClose} from './agency';
@@ -24,6 +24,7 @@ import {
   groupConfig,
   PLATFORM_TIERS,
   serviceEdits,
+  type ServiceEdits,
   serviceRoutes,
   type BusinessCase,
   type ServiceConfig,
@@ -44,6 +45,9 @@ import type { EngineParts } from '../game/month/parts';
 import type { Provider, CountyPool } from './demand';
 import type {CardClose} from './cards';
 import { profile } from './powers';
+import { ANOTHER_MONTH, firstOf, NOT_FILLED_IN, refused } from './refusals';
+import type { Own } from './own-terms';
+import { serviceHanded, takenBack } from './who-decides';
 
 export interface Team {
   producers: number;
@@ -76,6 +80,7 @@ export interface Desk {
   ownership?: { month: number; existing: number | null };
   modules?:Interface[];
   terms?:TreasuryTerms;
+  own?:OwnTerms;
   transfer?:Transfer;
   changed?:number;
   id: number;
@@ -89,6 +94,8 @@ export interface Desk {
   hires: { due: number; team: Team }[];
   history: ServiceClose[];
 }
+/** The player's own terms, each kept beside what a rule had in force while that goes on by hand (`who-decides.ts`): its clients', and the pace or posture that was held. */
+export type OwnTerms = Partial<Readonly<Record<'policy' | 'terms' | 'issuing' | 'brokerage', Own>>>;
 export interface Services {
   advisers?: Provider[];
   desks: Desk[];
@@ -114,70 +121,121 @@ export function startDesk(c: Catalog, b: BusinessCase, month: number, mode: Serv
   };
 }
 
+type ServiceLines = ServiceEdits['lines'];
+const NOT_THAT_FILE = 'One of its files is not open to that order now, or orders for its files are signed this month.';
+
+/** Why the first order for a card processor's agreement that is refused is refused. */
+function merchantWhy(s: GameState, desks: readonly Desk[] | undefined, lines: ServiceLines, month: number): string {
+  for (const { id, merchant: o } of lines) {
+    const d = desks?.find((x) => x.id === id), b = s.businesses.cases.find((x) => x.id === id);
+    if (!o) continue;
+    const why = !b || !d ? 'The bank has no such business set up.' : d.merchant ? 'An order for its agreement with the processor is signed this month already. Withdraw that one to give another.' : b.pending ? 'It is to be closed, raised or started again this month, and takes no other order beside that.' : merchantBar(b, d, o, month);
+    if (why) return why;
+  }
+  return NOT_FILLED_IN;
+}
+export const PROGRAM_SIGNED = 'An order for one of its programs is signed this month already. Withdraw that one to give another.';
+/** The same of an order for an outside program, or of what is spent on finding its customers. */
+function programWhy(s: GameState, desks: readonly Desk[] | undefined, lines: ServiceLines): string {
+  for (const { id, program: o, digital } of lines) {
+    if (!o && digital === undefined) continue;
+    const d = desks?.find((x) => x.id === id);
+    const why = d?.pool !== 'programs' ? 'The program is not open to that order now, or an order for it is signed this month.' : d.completed !== undefined ? 'It has wound down for good.' : !o ? null : d.order ? PROGRAM_SIGNED : conflictBar(s, d, o);
+    if (why) return why;
+  }
+  return NOT_FILLED_IN;
+}
+export const BANKS_SIGNED = 'An order for its client banks is signed this month already. Withdraw that one to give another.';
+/** The same of orders for the client banks. */
+function banksWhy(desks: readonly Desk[] | undefined, lines: ServiceLines, month: number): string {
+  for (const { id, interbank: x } of lines) {
+    if (!x) continue;
+    const d = desks?.find((y) => y.id === id), banks = d?.history.at(-1)?.interbank?.banks;
+    const why = d?.pool !== 'correspondent' ? 'One of the client banks is not open to that order now, or orders for them are signed this month.' : d.instructions ? BANKS_SIGNED : d.completed !== undefined ? 'It has wound down for good.'
+      : x.successor && d.exit === undefined ? 'Its client banks are handed over only while it winds down. Close it first.' : x.notices.map((n) => noticeBar(banks?.find((v) => v.id === n.id), n, month, x.recall)).find((one) => one !== null);
+    if (why) return why;
+  }
+  return NOT_FILLED_IN;
+}
+export const FILES_SIGNED = 'Orders for its borrowers are signed this month already. Withdraw those to give others.';
+/** The same of orders for the borrowers of a lending desk, in the order the three kinds of desk are checked in. */
+function filesWhy(s: GameState, desks: readonly Desk[] | undefined, lines: ServiceLines, month: number): string {
+  for (const pool of ['ndfi', 'abl', 'warehouse'] as const)
+    for (const line of lines) {
+      const o = line[pool], d = desks?.find((x) => x.id === line.id);
+      if (!o) continue;
+      const last = d?.history.at(-1), exit = d?.exit !== undefined;
+      const why = d?.pool !== pool ? NOT_THAT_FILE : d.ndfiOrders ?? d.ablOrders ?? d.warehouseOrders ? FILES_SIGNED : d.completed !== undefined ? 'It has wound down for good.' : conflictingRenewal(s, line.id, o) ? 'The business is to be closed this month and renews no line.'
+        : line.ndfi && pool === 'ndfi' ? ndfiBar(line.ndfi, last?.ndfi?.book, month, exit) : line.abl && pool === 'abl' ? ablBar(line.abl, last?.abl?.book, month, exit) : line.warehouse ? warehouseBar(line.warehouse, last?.warehouse?.book, month, exit) : null;
+      if (why) return why;
+    }
+  return NOT_FILLED_IN;
+}
 export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy['mode']): ValidationResult | null {
   const desks = s.entityBooks?.services?.desks;
   if (desks?.some(d=>d.order&&conflict(s,d,d.order))||desks?.some(d=>d.ndfiOrders&&conflictingRenewal(s,d.id,d.ndfiOrders)) || desks?.some(d=>d.ablOrders&&conflictingRenewal(s,d.id,d.ablOrders)) || desks?.some(d => d.warehouseOrders && conflictingRenewal(s, d.id, d.warehouseOrders)))
-    return { ok: false, issues: [{ control: 'service', code: 'notAllowed' }] };
+    return refused('service', 'It would undo an order signed for one of its contracts this month.');
   const edit = p.service !== undefined ? serviceEdits.safeParse(p.service) : null;
-  if (
-    edit &&
-    (!edit.success ||
-      edit.data.month !== s.meta.monthIndex ||
-      edit.data.lines.some(({id,merchant:o})=>{
+  const month = s.meta.monthIndex;
+  // The checks as they always stood, in their order: the first that fails says why.
+  const why = !edit ? null : !edit.success ? NOT_FILLED_IN : edit.data.month !== month ? ANOTHER_MONTH : firstOf([
+    [() => edit.data.lines.some(({ id }) => !desks?.some((d) => d.id === id)), 'The bank has no such business set up.'],
+    [() => edit.data.lines.some(({id,merchant:o})=>{
         if(!o)return false;
         const d=desks?.find(x=>x.id===id),b=s.businesses.cases.find(x=>x.id===id);
-        return !b||!d||!!d.merchant||badOrder(b,d,o,s.meta.monthIndex);
-      })||
-      edit.data.lines.some(({id,program:o,digital})=>{
+        return !b||!d||!!d.merchant||!!b.pending||badOrder(b,d,o,month);
+      }), merchantWhy(s, desks, edit.data.lines, month)],
+    [() => edit.data.lines.some(({id,program:o,digital})=>{
         if(!o&&digital===undefined)return false;
         const d=desks?.find(d=>d.id===id);
         return d?.pool!=='programs'||d.completed!==undefined||!!o&&(!!d.order||conflict(s,d,o));
-      })||
-      edit.data.lines.some(({id,ndfi:o})=>{
+      }), programWhy(s, desks, edit.data.lines)],
+    [() => edit.data.lines.some(({id,ndfi:o})=>{
         if(!o)return false;
         const d=desks?.find(d=>d.id===id);
         return d?.pool!=='ndfi'||!!d.ndfiOrders||d.completed!==undefined||
-          conflictingRenewal(s,id,o)||invalidNdfiOrders(o,d.history.at(-1)?.ndfi?.book,s.meta.monthIndex,d.exit!==undefined);
-      }) ||
-      edit.data.lines.some(({id,abl:o})=>{
+          conflictingRenewal(s,id,o)||invalidNdfiOrders(o,d.history.at(-1)?.ndfi?.book,month,d.exit!==undefined);
+      }), filesWhy(s, desks, edit.data.lines, month)],
+    [() => edit.data.lines.some(({id,abl:o})=>{
         if(!o)return false;
         const d=desks?.find(d=>d.id===id);
         return d?.pool!=='abl'||!!d.ablOrders||d.completed!==undefined||
-          conflictingRenewal(s,id,o)||invalidAblOrders(o,d.history.at(-1)?.abl?.book,s.meta.monthIndex,d.exit!==undefined);
-      }) ||
-      edit.data.lines.some(({id,warehouse:o})=>{
+          conflictingRenewal(s,id,o)||invalidAblOrders(o,d.history.at(-1)?.abl?.book,month,d.exit!==undefined);
+      }), filesWhy(s, desks, edit.data.lines, month)],
+    [() => edit.data.lines.some(({id,warehouse:o})=>{
         if(!o)return false;
         const d=desks?.find(d=>d.id===id);
         return d?.pool!=='warehouse'||!!d.warehouseOrders||d.completed!==undefined||
-          conflictingRenewal(s,id,o)||invalidOrders(o,d.history.at(-1)?.warehouse?.book,s.meta.monthIndex,d.exit!==undefined);
-      }) ||
-      edit.data.lines.some(({id,interbank:x})=>{
+          conflictingRenewal(s,id,o)||invalidOrders(o,d.history.at(-1)?.warehouse?.book,month,d.exit!==undefined);
+      }), filesWhy(s, desks, edit.data.lines, month)],
+    [() => edit.data.lines.some(({id,interbank:x})=>{
         if(!x)return false;
         const d=desks?.find(d=>d.id===id);
         const last=d?.history.at(-1)?.interbank;
         return d?.pool!=='correspondent'||!!d.instructions||d.completed!==undefined||
           (!!x.successor&&d.exit===undefined)||x.notices.some(n=>{
             const r=last?.banks.find(v=>v.id===n.id);
-            return invalidNotice(r,n,s.meta.monthIndex,x.recall);
+            return invalidNotice(r,n,month,x.recall);
           });
-      }) ||
-      edit.data.lines.some(row=>{
+      }), banksWhy(desks, edit.data.lines, month)],
+    [() => edit.data.lines.some(row=>{
         if(!row.delivery&&!row.receipt)return false;
         const d=desks?.find(d=>d.id===row.id);
         const b=s.businesses.cases.find(b=>b.id===row.id);
         const from=s.businesses.cases.find(b=>b.id===row.delivery?.source);
         return !d||!b?.terms.wealth?.dealer||!!d.delivery||!!d.recovery||
-         (!!row.receipt&&(row.receipt.chargedMonth!==s.meta.monthIndex-1||row.receipt.paid>(d.history.at(-1)?.dealer?.charged??0)))||
+         (!!row.receipt&&(row.receipt.chargedMonth!==month-1||row.receipt.paid>(d.history.at(-1)?.dealer?.charged??0)))||
          (!!row.delivery&&(b.status!=='effective'||b.pending||from?.status!=='effective'||from.pending||
           !from.terms.wealth?.network?.brokerage||from.terms.route.mode!=='partner'||from.terms.route.counterparty!==row.delivery.provider||
           !desks?.some(x=>x.id===from.id&&x.history.at(-1)?.stock)));
-      }) ||
-      edit.data.lines.some(row => row.linkedDeposits !== undefined &&
+      }), 'Accounts are delivered only from the bank’s investment program with an outside broker to its own broker-dealer, both at work, and a recovery only against the last month’s loss.'],
+    [() => edit.data.lines.some(row => row.linkedDeposits !== undefined &&
         (!brokerProgram(s.businesses.cases.find(b => b.id === row.id)?.terms.wealth)?.sweep ||
-          desks?.find(d => d.id === row.id)?.exit !== undefined)) ||
-      edit.data.lines.some((row) => !desks?.some((d) => d.id === row.id && (!row.brokerage || (d.brokerage && d.exit===undefined)) && (!row.issuing || (d.issuing && d.exit===undefined && (!s.businesses.cases.find(b=>b.id===d.id)?.terms.issuing?.coBrand || row.issuing.reward.kind!=='none'))))))
-  )
-    return { ok: false, issues: [{ control: 'service', code: 'notAllowed' }] };
+          desks?.find(d => d.id === row.id)?.exit !== undefined)), 'What clients hold elsewhere counts only for a brokerage that sweeps cash into deposits and is not closing.'],
+    [() => edit.data.lines.some((row) => !desks?.some((d) => d.id === row.id && (!row.brokerage || (d.brokerage && d.exit===undefined)) && (!row.issuing || (d.issuing && d.exit===undefined && (!s.businesses.cases.find(b=>b.id===d.id)?.terms.issuing?.coBrand || row.issuing.reward.kind!=='none'))))),
+      'Its terms for clients cannot be set in that way: it is closing, or its partner’s card must carry a reward.'],
+  ]);
+  if (why) return refused('service', why);
   if (!s.entityBooks?.services || !desks || (!edit && !p.style && !p.modes?.staffing)) return null;
   s.entityBooks = {
     ...s.entityBooks,
@@ -186,7 +244,7 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
       desks: desks.map((d) => {
         const change = edit?.data?.lines.find((l) => l.id === d.id);
         return change
-          ? { ...d, policy: change.policy,
+          ? { ...d, policy: change.policy.mode !== 'manual' && takenBack(s) ? serviceHanded(s, d, 'manual', change.policy) : change.policy,
               ...(change.merchant?{merchant:change.merchant}:{}),...(change.program?{order:change.program}:{}),...(change.digital!==undefined?{digital:change.digital}:{}),
               ...(change.ndfi?{ndfiOrders:change.ndfi}:{}),...(change.abl?{ablOrders:change.abl}:{}),...(change.warehouse?{warehouseOrders:change.warehouse}:{}),
               ...(change.interbank?{instructions:change.interbank}:{}),
@@ -195,7 +253,7 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
               ...(change.linkedDeposits !== undefined ? {ownership:{month:s.meta.monthIndex,existing:change.linkedDeposits}} : {}),
               ...(change.brokerage?{brokerage:change.brokerage}:{}),...(change.issuing?{issuing:change.issuing}:{}) }
           : p.style || p.modes?.staffing
-            ? { ...d, policy: { ...d.policy, mode, producers: null } }
+            ? { ...d, policy: serviceHanded(s, d, mode) }
             : d;
       }),
     },
@@ -203,6 +261,17 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
   return null;
 }
 
+/** The team once those due by the month are in. */
+function arrived(d: Desk, month: number) {
+  const team = { ...d.team };
+  for (const h of d.hires) if (h.due <= month) for (const k of ['producers', 'support', 'managers'] as const) team[k] += h.team[k];
+  return team;
+}
+/** Whether a desk has the people the month will ask for before it hands anybody on (`plan`'s `staffing`), as they stand with those who start in it: for a view of a closing. */
+export function crewed(c: Catalog, d: Desk, b: BusinessCase, month: number): boolean {
+  const t = c.config.service.pools[d.pool], { route } = b.terms, team = arrived(d, month), least = Math.max(t.minimum, 'producers' in route ? route.producers : 0);
+  return isOutsourced(b, d) || (team.producers >= least && team.support >= least * t.supportRatio && team.managers >= least * t.managerRatio);
+}
 export function shift(d: Desk, wanted: Team, month: number, staffLag: number, producerLag: number, freeze: boolean) {
   const cuts = emptyTeam();
   const pending = emptyTeam();
@@ -230,6 +299,13 @@ export function capacity(t: ServiceTemplate, team: Team, ramp: number, productiv
   );
 }
 
+/** Whether an outside company brings the people, so that the bank hires none. */
+export const isOutsourced = (b: BusinessCase, d: Pick<Desk, 'brokerage'>) =>
+  b.terms.route.mode === 'partner' && b.terms.merchant?.model !== 'iso' && !b.terms.platform && !b.terms.ndfi && !b.terms.abl && !b.terms.warehouse && !b.terms.correspondent && !b.terms.trust && !d.brokerage;
+/** Whether what the last month left, or the bank's own standing, has a department head take nobody new. */
+export const isStressed = (s: GameState, b: BusinessCase, last: ServiceClose | undefined) =>
+  !!last?.merchant?.finding || !!last?.agency?.complaints || !!last?.wealth?.attrition || !!(b.terms.trust && last?.trust?.attrition) || !!(last?.queue ?? 0) || !s.bank.capital?.wellCapitalized || !!s.enforcement.held;
+
 export function plan(
   c: Catalog,
   markets: EngineParts['markets'],
@@ -248,11 +324,11 @@ export function plan(
   const last = d.history.at(-1);
   const opening = last?.stock ?? 0,
     backlog = last?.queue ?? 0;
-  const outsourced = partner && b.terms.merchant?.model!=="iso"&& !b.terms.platform&&!b.terms.ndfi&&!b.terms.abl&&!b.terms.warehouse&&!b.terms.correspondent && !b.terms.trust && !d.brokerage;
+  const outsourced = isOutsourced(b, d);
   const minimum = outsourced ? 0 : Math.max(t.minimum, 'producers' in route ? route.producers : 0);
   const running = !!last?.merchant?.outstanding||!!last?.program?.due||!!last?.program?.book.programs.length||!!last?.ndfi?.stock || !!last?.abl?.stock || !!last?.warehouse?.stock || !!last?.interbank?.outstanding || !!last?.issuing?.outstanding || b.status !== 'runoff' || opening > 0 || backlog > 0;
   const authority = b.status === 'effective' && !b.pending;
-  const stressed = !!last?.merchant?.finding||!!last?.agency?.complaints || !!last?.wealth?.attrition || !!(b.terms.trust&&last?.trust?.attrition)||!!backlog || !s.bank.capital?.wellCapitalized || !!s.enforcement.held;
+  const stressed = isStressed(s, b, last);
   const delegated = p.mode === 'delegated';
   const price = p.pricing;
   const growth = authority && (!delegated || !stressed) ? p.growth : 0;
@@ -263,20 +339,12 @@ export function plan(
     outsourced || !running
       ? 0
       : b.status === 'runoff'
-        ? Math.max(b.terms.wealth?minimum:1, d.team.producers)
+        // Those a rule was only keeping until it could pay them off go now.
+        ? Math.max(b.terms.wealth?minimum:1, last && last.goal < last.team.producers ? Math.min(last.goal, d.team.producers) : d.team.producers)
         : authority
           ? target
           : Math.max(d.team.producers, target);
-  const wanted = { producers: goal, support: goal * t.supportRatio, managers: goal * t.managerRatio };
   const hiring = c.config.staffing.hiring;
-  const cuts = shift(
-    d,
-    wanted,
-    month,
-    hiring.staffMonths,
-    lift ? hiring.staffMonths : hiring.producerMonths,
-    !!s.decisions?.staffing.hiringFreeze || (!authority && !b.terms.wealth && !b.terms.trust && !(b.status === 'runoff' && running)) || available <= t.fixed,
-  );
   const assets = totalAssets(c, s.bank.ledger.balances) / 100;
   const index = s.staff.payIndex * wageIndexes(c.config.staffing, markets, s).head;
   const pay = (team: Team) =>
@@ -288,9 +356,28 @@ export function plan(
         100) /
         MONTHS_PER_YEAR,
     );
+  const fixed = running ? roundHalfAway(t.fixed * (partner ? cfg.partnerCost : 1) * s.staff.prices) : 0;
+  const crew = (n: number): Team => ({ producers: n, support: n * t.supportRatio, managers: n * t.managerRatio });
+  // By a rule a company lets nobody go whose severance its own cash does not cover beside the month's people and systems: they are kept until it does. `goal` still says how many it calls for.
+  let staffedAt = goal,
+    wanted = crew(goal);
+  if (!d.bank && p.mode !== 'manual' && authority && running && !outsourced) {
+    const now = arrived(d, month), kinds = ['producers', 'support', 'managers'] as const;
+    const least = (n: number) => { const w = crew(n), out = emptyTeam(), stay = emptyTeam(); for (const k of kinds) { out[k] = Math.max(0, now[k] - w[k]); stay[k] = now[k] - out[k]; } return kinds.some((k) => out[k]) ? pay(stay) + roundHalfAway(pay(out) * hiring.severanceMonths) + fixed : 0; };
+    while (staffedAt < now.producers && least(staffedAt) > Math.max(0, available)) staffedAt++;
+    wanted = crew(staffedAt);
+    if (least(staffedAt) > Math.max(0, available)) for (const k of kinds) wanted[k] = Math.max(wanted[k], now[k]);
+  }
+  const cuts = shift(
+    d,
+    wanted,
+    month,
+    hiring.staffMonths,
+    lift ? hiring.staffMonths : hiring.producerMonths,
+    !!s.decisions?.staffing.hiringFreeze || (!authority && !b.terms.wealth && !b.terms.trust && !(b.status === 'runoff' && running)) || available <= t.fixed,
+  );
   const payroll = pay(d.team),
     severance = roundHalfAway(pay(cuts) * hiring.severanceMonths);
-  const fixed = running ? roundHalfAway(t.fixed * (partner ? cfg.partnerCost : 1) * s.staff.prices) : 0;
   const termination =
     d.exit === month
       ? roundHalfAway(t.fixed * (partner ? cfg.partnerCost : 1) * s.staff.prices * c.config.profit.terminationMonths)

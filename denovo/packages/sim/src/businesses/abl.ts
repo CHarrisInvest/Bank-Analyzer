@@ -1,3 +1,4 @@
+import { interrupted } from '../shocks/interrupted';
 import { type BusinessCase, type AblInput, type AblOrders } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { LoanPlan } from '../bank/demand';
@@ -14,6 +15,7 @@ import type { GameState } from '../game/state';
 import { demandMultiple } from '../markets/loan-demand';
 import { demandInputs } from '../game/credit';
 import type { Desk, Plan } from './service';
+import { ruleHolds } from './who-decides';
 
 export const ablProduct = 'abl';
 const product = (c: Catalog) => c.loans.findIndex(p => p.id === ablProduct);
@@ -21,28 +23,45 @@ interface Facility {
   id: number; borrower: string; pledge: string; expires: number; limit: number; spread: number;
   ar: number[]; inventory: number; mark: number; defect: string; certificate: number; audited: number;
   funded: number; pending: number; deferred: number; late: number; deficiency: number; arrears: number;
+  /** Interest missed since the file stopped accruing, in cents. No asset: it is income when the borrower catches up, and never if the file fails. */
+  missed?: number;
   opened: number; material: boolean; watch: boolean;
   failedAt?: number; estate: number; releaseAt?: number;
   verificationAt?: number; cureAt?: number; proceedsAt?: number; proceeds?: number;
 }
 export interface Book { next: number; lines: Facility[]; pipeline: number; successor?: string }
-export function invalidAblOrders(o: AblOrders, old: Book | undefined, month: number, exit: boolean) {
-  return (!!o.successor && (!exit || !!old?.successor || !old?.lines.length)) || o.notices.some(n => {
-    const f = old?.lines.find(x => x.id === n.id);
-    if (!f || (n.collateral === 'verified' && f.verificationAt !== undefined)) return true;
-    // A dated review can repair a failed file or report an adverse mark
-    // without authorizing another receipt or withdrawing a frozen draw.
-    if (n.status === 'review' && n.failedAt !== undefined)
-      return f.failedAt !== n.failedAt || !f.estate ||
-        (n.mark !== undefined && n.mark > f.mark && n.collateral !== 'verified') ||
-        !(n.collateral || n.hold || n.mark !== undefined || n.dilution !== undefined);
-    if (n.status === 'discharge' || n.status === 'liquidate')
-      return f.failedAt !== n.failedAt || (n.status === 'discharge' ? !f.pending || f.releaseAt !== undefined : !f.estate || f.proceeds !== undefined || Number(n.proceeds) > f.estate);
-    return f.failedAt !== undefined || (n.status === 'renew' && (exit || f.expires !== month)) ||
-      (n.status === 'withdraw' && (!f.pending || f.releaseAt !== undefined)) ||
-      (n.status === 'missed' && !f.funded) || (n.status === 'cure' && (f.cureAt !== undefined || (!f.late && !f.deficiency)));
-  });
+/** Why an order for one borrower would not be taken; null where it would. */
+export function ablNoticeBar(n: AblOrders['notices'][number], old: Book | undefined, month: number, exit: boolean): string | null {
+  const f = old?.lines.find(x => x.id === n.id);
+  if (!f) return 'The business has no such borrower.';
+  if (n.collateral === 'verified' && f.verificationAt !== undefined) return 'Its collateral is being checked already.';
+  // A dated review can repair a failed file or report an adverse mark
+  // without authorizing another receipt or withdrawing a frozen draw.
+  if (n.status === 'review' && n.failedAt !== undefined)
+    return f.failedAt !== n.failedAt ? 'It did not fail in that month.' : !f.estate ? 'Nothing is left to be claimed from that borrower.' :
+      n.mark !== undefined && n.mark > f.mark && n.collateral !== 'verified' ? 'Its stock is worth more only once that is checked.' :
+      !(n.collateral || n.hold || n.mark !== undefined || n.dilution !== undefined) ? 'The review says nothing new.' : null;
+  if (n.status === 'discharge' || n.status === 'liquidate')
+    return f.failedAt === undefined ? 'That borrower has not failed.' : f.failedAt !== n.failedAt ? 'It did not fail in that month.' :
+      n.status === 'discharge' ? (!f.pending ? 'No draw of that borrower’s waits to be paid.' : f.releaseAt !== undefined ? 'Its draw is being released already.' : null) :
+      !f.estate ? 'Nothing is left to be claimed from that borrower.' : f.proceeds !== undefined ? 'What it left is being sold already.' : Number(n.proceeds) > f.estate ? 'It is more than that borrower owes.' : null;
+  if (f.failedAt !== undefined) return 'That borrower has failed. What it owes is settled by a sale or a release alone.';
+  if (n.status === 'renew' && exit) return 'The business is winding down and renews no line.';
+  if (n.status === 'renew' && f.expires !== month) return 'A line can be renewed only in the month it ends.';
+  if (n.status === 'withdraw' && (!f.pending || f.releaseAt !== undefined)) return 'No draw of that borrower’s waits to be paid.';
+  if (n.status === 'missed' && !f.funded) return 'That borrower owes nothing.';
+  if (n.status === 'cure' && (f.cureAt !== undefined || (!f.late && !f.deficiency))) return 'That borrower is neither behind nor short of collateral.';
+  return null;
 }
+export function ablBar(o: AblOrders, old: Book | undefined, month: number, exit: boolean): string | null {
+  if (o.successor) {
+    if (!exit) return 'Its service is handed over only while the business winds down. Close it first.';
+    if (old?.successor) return 'Its service is handed over already.';
+    if (!old?.lines.length) return 'It has no borrowers left to hand over.';
+  }
+  return o.notices.map(n => ablNoticeBar(n, old, month, exit)).find(why => why !== null) ?? null;
+}
+export const invalidAblOrders = (o: AblOrders, old: Book | undefined, month: number, exit: boolean) => ablBar(o, old, month, exit) !== null;
 
 // Underwrite the entire commitment on the prior close. Existing tenders
 // rank ahead of discretionary growth, including after suspension or runoff.
@@ -52,13 +71,14 @@ export function lockAbl(parts: EngineParts, s: GameState, d: Desk, b: BusinessCa
   if (!t) throw Error('Missing abl mandate');
   const cap = s.bank.capital, group = s.organization.parent?.review, chosen = decisionsOf(s);
   const value = cap?.totalCapital ?? 0;
-  const single = Math.floor(value * Math.min(q.house, c.config.material.lendingLimit.shareOfCapital * chosen.material.houseLimitShare));
+  // Capital may stand under nothing in a bank not closed yet (10 §10): the limits are then nothing.
+  const single = Math.max(0, Math.floor(value * Math.min(q.house, c.config.material.lendingLimit.shareOfCapital * chosen.material.houseLimitShare)));
   const prior = d.history.at(-1)?.abl;
-  const disrupted = !!s.incidents.tail;
+  const disrupted = interrupted(s, d.id);
   const authorized = !!(a.authority && a.operational && a.staffing && a.funding && t.reviewed && t.accepted &&
     a.month < t.expires && !disrupted && !s.runs.player.months && cap?.wellCapitalized && !cap.deNovoLeverageShortfall &&
     !s.enforcement.held && s.compliance.strength.length && !(group && (group.restricted || group.plan.deficient || (!group.size.small && !group.capital.minimumMet))) &&
-    t.limit <= single && !(a.policy.mode !== 'manual' && (prior?.deficiency || prior?.charged || prior?.blocked || prior?.late)));
+    t.limit <= single && !(a.policy.mode !== 'manual' && ruleHolds(d.history.at(-1))));
   const deposits = totalDeposits(c, s.bank.ledger.balances);
   const floor = deposits * chosen.minimumCashShareOfDeposits;
   const available = netCash - seniorCash;
@@ -81,7 +101,7 @@ export function lockAbl(parts: EngineParts, s: GameState, d: Desk, b: BusinessCa
   const headroom = Math.min(cet1, total);
   const capital = Math.max(0, headroom);
   const eligible = authorized && cashRoom >= 0 && headroom >= 0 && leverage >= 0;
-  const aggregate = Math.floor(value * q.aggregate);
+  const aggregate = Math.max(0, Math.floor(value * q.aggregate));
   a.room = eligible ? Math.max(0, Math.floor(Math.min(a.room, cash / t.limit, capital / t.limit, aggregate / t.limit - a.opening))) : 0;
   if (disrupted) { a.limit = 0; a.operational = false; }
   if (!a.room) { a.portable = 0; a.transferred = !!d.history.at(-1)?.transferred; }
@@ -249,7 +269,7 @@ export function clearAbl(c: Catalog, b: BusinessCase, a: Plan, old: Book, input:
     }
     if (failure) {
       delete f.cureAt;
-      f.failedAt = month; f.estate = f.funded; charged += f.funded; f.funded = 0; f.arrears = 0;
+      f.failedAt = month; f.estate = f.funded; charged += f.funded; f.funded = 0; f.arrears = 0; delete f.missed;
       yieldFee = f.deferred; f.deferred = 0;
     }
     if (f.failedAt !== undefined) {
@@ -293,9 +313,13 @@ export function clearAbl(c: Catalog, b: BusinessCase, a: Plan, old: Book, input:
         performing += f.funded;
         yieldFee = Math.min(f.deferred, round(f.deferred / Math.max(1, f.expires - month)));
       }
-      if (!accrues) f.arrears = 0;
+      if (!accrues) {
+        // What was accrued comes off income, and joins what the borrower still has to pay before the file is current.
+        f.missed = (f.missed ?? 0) + f.arrears + round(f.funded * rate / 12);
+        f.arrears = 0;
+      }
       if (!held && !f.late && f.cureAt === undefined) {
-        coupon = f.arrears; f.arrears = 0;
+        coupon = f.arrears + (f.missed ?? 0); f.arrears = 0; delete f.missed;
         receipt = !live ? f.funded : Math.min(f.funded, Math.max(collected, curing ? f.funded - pool.available : 0));
         if (!live) refinanced += round(receipt * p.term.refinancedShare);
         f.funded -= receipt;

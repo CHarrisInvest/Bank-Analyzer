@@ -3,6 +3,7 @@
  * channel, what it is aimed at, dollars a month, where and in which months), and each channel's creative:
  * how tired it is, and whether it is refreshed in the coming month.
  */
+import { TableScroll } from '../../components/TableScroll';
 import { MARKETING_CHANNELS, MARKETING_TARGETS, marketingConfig, type ControlMode, type MarketingChannel, type MarketingTarget } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, MarketingView } from '@denovo/sim';
 import { Button, Checkbox, Figure, Figures, Panel, SegmentedControl, Select, TextField, cx, formatMoney } from '@denovo/ui';
@@ -13,7 +14,7 @@ import { NOTED } from '../../components/noted';
 import { RuleStatus } from '../../components/PolicyPanel';
 import { useCountyNames } from '../../data/county-names';
 import type { NetworkScreen } from '../../engine/api';
-import { monthShortAt, share } from '../../figures';
+import { monthNameAt, share } from '../../figures';
 import { MARKETING_CHANNEL_NAMES, MARKETING_ROLE_NAMES, MARKETING_TARGET_NAMES } from '../../labels';
 import { useGame } from '../../state/game';
 import { useDecision, useDraft, useTopics, useWhoDecides } from '../../state/use-decision';
@@ -74,7 +75,8 @@ function PlannerEditor({ decisions, network }: { readonly decisions: DecisionsVi
   const policy = decisions.policies.marketing;
   const own = policy.own;
   const byHand = who.mode === 'manual';
-  const settings = draft.settings ?? (own.mode === 'advanced' ? 'advanced' : 'simple');
+  // Taken back by hand, marketing starts from what was in force: the simple settings, with these lines kept (26 §1).
+  const settings = draft.settings ?? (!who.takenBack && own.mode === 'advanced' ? 'advanced' : 'simple');
   const lines = draft.lines ?? own.lines.map(fromLine);
   const read = lines.map(readLine);
   const bad = read.findIndex((entry) => entry.error !== null);
@@ -83,7 +85,8 @@ function PlannerEditor({ decisions, network }: { readonly decisions: DecisionsVi
   const assets = shell?.totalAssets ?? 0;
   const patch = useMemo<DecisionPatch | null>(() => {
     const marketing: { mode?: 'simple' | 'advanced'; lines?: Line[] } = {};
-    if (byHand && settings !== own.mode) marketing.mode = settings;
+    if (byHand && (who.takenBack || settings !== own.mode)) marketing.mode = settings;
+    if (who.takenBack) marketing.lines = [...own.lines];
     if (byHand && draft.lines !== null && bad < 0) {
       const next = read.map((entry) => entry.line as Line);
       if (JSON.stringify(next) !== JSON.stringify(own.lines)) marketing.lines = next;
@@ -92,17 +95,17 @@ function PlannerEditor({ decisions, network }: { readonly decisions: DecisionsVi
     return Object.keys(next).length > 0 ? next : null;
     // `read` follows the draft's lines, which are listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [who.patch, byHand, settings, draft.lines, bad, own]);
+  }, [who.patch, who.takenBack, byHand, settings, draft.lines, bad, own]);
   const decision = useDecision(patch, reset, { problem });
 
   const setLine = (at: number, change: Partial<LineDraft>) => setDraft((d) => ({ ...d, lines: lines.map((line, i) => (i === at ? { ...line, ...change } : line)) }));
-  const counties = [...new Set([...(network?.counties.map((c) => c.county) ?? []), ...own.focus])];
-  const monthOptions = (open: string) => [{ value: OPEN, label: open }, ...Array.from({ length: AHEAD }, (_, k) => ({ value: String(now.period + k), label: monthShortAt(now, now.period + k) }))];
+  const counties = [...new Set([...(network?.counties.map((c) => c.county) ?? []), ...own.focus, ...own.lines.map((line) => line.county).filter((county) => county >= 0)])];
+  const monthOptions = (open: string) => [{ value: OPEN, label: open }, ...Array.from({ length: AHEAD }, (_, k) => ({ value: String(now.period + k), label: monthNameAt(now, now.period + k) }))];
   const monthly = read.reduce((total, entry) => total + (entry.line?.monthly ?? 0), 0);
   /** Lines that spend the simple settings' budget as its emphasis would: each channel of it aimed at what it fits best. */
   const fromSimple = (): LineDraft[] => {
-    const emphasis = marketingConfig.emphases[own.emphasis];
-    const budget = (own.budget * assets) / 12;
+    const emphasis = marketingConfig.emphases[who.takenBack ? policy.emphasisInForce : own.emphasis];
+    const budget = ((who.takenBack ? policy.budget.inForce : own.budget) * assets) / 12;
     return Object.entries(emphasis.channels).map(([id, weight]) => {
       const channel = id as MarketingChannel;
       const fit = channelConfig[channel].fit as Record<string, number>;
@@ -153,7 +156,7 @@ function PlannerEditor({ decisions, network }: { readonly decisions: DecisionsVi
         {lines.length === 0 ? (
           <p className={table.note}>No line is set. Add one, or start from the simple settings: each channel of the emphasis, aimed at what it suits best, at its share of the budget.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -204,8 +207,8 @@ function PlannerEditor({ decisions, network }: { readonly decisions: DecisionsVi
                           countyName(Number(line.county))
                         )}
                       </td>
-                      <td>{byHand ? <Select aria-label={`${n}: first month`} value={line.from} onValueChange={(from) => setLine(i, { from })} options={monthOptions('Now')} /> : line.from === OPEN ? 'Now' : monthShortAt(now, Number(line.from))}</td>
-                      <td>{byHand ? <Select aria-label={`${n}: last month`} value={line.to} onValueChange={(to) => setLine(i, { to })} options={monthOptions('No end')} /> : line.to === OPEN ? 'No end' : monthShortAt(now, Number(line.to))}</td>
+                      <td>{byHand ? <Select aria-label={`${n}: first month`} value={line.from} onValueChange={(from) => setLine(i, { from })} options={monthOptions('Now')} /> : line.from === OPEN ? 'Now' : monthNameAt(now, Number(line.from))}</td>
+                      <td>{byHand ? <Select aria-label={`${n}: last month`} value={line.to} onValueChange={(to) => setLine(i, { to })} options={monthOptions('No end')} /> : line.to === OPEN ? 'No end' : monthNameAt(now, Number(line.to))}</td>
                       <td>
                         {byHand ? (
                           <Button variant="quiet" aria-label={`Remove line ${String(i + 1)}`} onClick={() => setDraft((d) => ({ ...d, lines: lines.filter((_, at) => at !== i) }))}>
@@ -218,7 +221,7 @@ function PlannerEditor({ decisions, network }: { readonly decisions: DecisionsVi
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         {lines.length > 0 ? <p className={table.note}>
           {`These lines come to ${formatMoney(monthly)} a month, ${formatMoney(monthly * 12)} a year${assets > 0 ? `, ${share((monthly * 12) / assets, 2)} of today’s assets` : ''}. A line runs in its months alone, so a campaign is a line with a first and a last month. Dollars are at each month’s prices; a channel’s price in a market rises as every bank spends more there.`}
@@ -275,7 +278,7 @@ function CampaignsEditor({ view, decisions }: { readonly view: MarketingView; re
       <ModeControl saved={who.saved} area="marketing" value={who.mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       <RuleStatus>{who.mode === 'delegated' && who.inForce ? (policy.refreshes.length > 0 ? `For the coming month the head of marketing refreshes ${policy.refreshes.map((c) => (MARKETING_CHANNEL_NAMES[c] ?? c).toLowerCase()).join(', ')}.` : 'No channel’s creative is tired enough for the head of marketing to refresh it in the coming month.') : null}</RuleStatus>
       <Panel title="Each channel’s creative" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -326,7 +329,7 @@ function CampaignsEditor({ view, decisions }: { readonly view: MarketingView; re
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           {`Creative tires: what a channel brings falls ${share(marketingConfig.fatigue.perMonth)} a month it runs unrefreshed, to ${share(marketingConfig.fatigue.least)} of fresh. A refresh costs about ${formatMoney(cost)} at today’s prices and runs fresh from the coming month. What is still working is spend carried over from the months before, which fades by each channel’s carryover.`}
         </p>
@@ -336,7 +339,7 @@ function CampaignsEditor({ view, decisions }: { readonly view: MarketingView; re
           <Figures className={NOTED}>
             {campaigns.map((line, i) => (
               <Figure key={i} label={`${MARKETING_CHANNEL_NAMES[line.channel] ?? line.channel}, ${line.target ? (MARKETING_TARGET_NAMES[line.target] ?? line.target).toLowerCase() : 'the bank’s own customers'}`} value={`${formatMoney(line.monthly)} a month`}>
-                <span>{`${line.from >= 0 ? monthShortAt(now, line.from) : 'Now'} to ${line.to >= 0 ? monthShortAt(now, line.to) : 'no end'}`}</span>
+                <span>{`${line.from >= 0 ? monthNameAt(now, line.from) : 'Now'} to ${line.to >= 0 ? monthNameAt(now, line.to) : 'no end'}`}</span>
               </Figure>
             ))}
           </Figures>

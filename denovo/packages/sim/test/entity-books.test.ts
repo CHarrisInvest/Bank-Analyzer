@@ -235,7 +235,8 @@ it('does not upstream paid-in capital or create uncollateralized credit', () => 
   expect(request(s, order(s, 'capitalize', $(10000)))).toBe(true);
   play(s);
   for (const action of ['distribute', 'advance'] as const) {
-    expect(request(s, order(s, action, $(10000)))).toBe(true);
+    // 2026-12-25, Stage 34 (U4): what is signed is what settles. Until then both were accepted here and refused at 11a.
+    expect(request(s, order(s, action, $(10000)))).toBe(false);
     play(s);
     expect(engine.entityStatements(s, 3).rows[0]?.order).toBeNull();
     expect(engine.entityStatements(s, 3).cashFlow.closing).toBe($(10000));
@@ -350,11 +351,12 @@ it('rechecks an atomic two-issuer batch and refuses a late rescue even with cash
   play(s, 9);
   expect(engine.submitDecisions(s, { business: { action: 'renew', id: 2, month: s.meta.monthIndex } }).ok).toBe(true);
   play(s);
-  expect(request(s, order(s, 'capitalize', $(100000), 2), order(s, 'advance', $(100000)))).toBe(true);
+  // 2026-12-25, Stage 34 (U4): what is signed is what settles. The batch is refused whole as it is signed, for the advance alone; until then it was refused whole at 11a, and said so in the month's changes.
+  expect(request(s, order(s, 'capitalize', $(100000), 2), order(s, 'advance', $(100000)))).toBe(false);
   play(s);
   expect(s.entityBooks?.children.length).toBe(1);
   expect(engine.entityStatements(s, 3).balance.totalLiabilities).toBe(0);
-  expect(s.changes.filter((v) => v.control.startsWith('business.')).length).toBe(2);
+  expect(s.changes.filter((v) => v.control.startsWith('business.')).length).toBe(0);
   const m = s.meta.monthIndex;
   if (!s.bank.capital) throw Error();
   determineFailure(s, monthIndex(m - 1), s.bank.capital, -1, 3, () => undefined);

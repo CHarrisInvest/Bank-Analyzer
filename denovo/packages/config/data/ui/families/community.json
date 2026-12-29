@@ -1,0 +1,445 @@
+{
+  "schemaVersion": 1,
+  "source": "Words of community development (12 §4.7, ID 37; Stage 35, E12). Every figure the rules hold is named by its place in community.json or credits.json; none is typed.",
+  "how": {
+    "bank": [
+      {
+        "title": "The work",
+        "says": "The desk lends to community development funds and keeps deposits with community development banks, which lend them on in poor places."
+      },
+      {
+        "title": "How offers come",
+        "says": "Funds and small banks ask, about {count:community.flow.monthly} a month. An offer stands for one month and then goes elsewhere."
+      },
+      {
+        "title": "What it earns",
+        "says": "Interest, at rates that are low by design. Loans pay {percent:community.loan.spread.0} to {percent:community.loan.spread.1} a year over what the Treasury pays for the same time, and deposits a little less than the Treasury does."
+      },
+      {
+        "title": "What a promise is",
+        "says": "A loan is paid out at once, or in {count:community.loan.draws.1} payments, one every {months:community.loan.interval}. What is promised is paid whatever happens, and nobody buys it back early."
+      },
+      {
+        "title": "The limit",
+        "says": "What the bank and its own corporation hold and have promised may not pass {percent:community.limit} of the bank’s total capital. An order over it is refused. If capital falls later nothing is sold."
+      },
+      {
+        "title": "Before you sign",
+        "says": "A bank may need its supervisor’s approval well before that limit. The game does not ask for it."
+      },
+      {
+        "title": "What it counts for",
+        "says": "Money at work here counts toward the community development that the Community Reinvestment Act asks of the bank. Only the rest of that is paid for under Compliance."
+      },
+      {
+        "title": "Tax credit funds",
+        "says": "Now and then a fund offers a share of homes or projects that earn tax credits. The bank pays {percent:community.funds.lihtc.price.0} to {percent:community.funds.lihtc.price.1} of the credits for homes, and {percent:community.funds.nmtc.price.0} to {percent:community.funds.nmtc.price.1} for new markets projects. Only you can sign for one."
+      },
+      {
+        "title": "When the credits come",
+        "says": "A homes fund brings its credits evenly over {count:taxCredits.lihtc.years.length} years from the month the homes are in use, with tax losses beside them. A new markets fund brings them once a year on {count:taxCredits.nmtc.years.length} dates."
+      },
+      {
+        "title": "What they pay",
+        "says": "Credits pay up to {percent:taxCredits.limit} of the bank’s federal tax in a year. What is left over is carried for {count:taxCredits.forward} years."
+      },
+      {
+        "title": "The cost of a share",
+        "says": "It is written off in tax expense as the credits and losses come."
+      },
+      {
+        "title": "The paper",
+        "says": "A fund shows a paper for its credits: when they were granted, when the homes are in use, and how poor the county is. Without a good one the share brings no credits. A paper over {months:taxCredits.fresh} old is out of date, and a new markets project has to be where incomes are {percent:taxCredits.lowIncome} of the area’s or less."
+      },
+      {
+        "title": "When a building fails",
+        "says": "Credits already used are taken back in part, and those of the building still to come are lost. A new markets fund is one project, and is lost whole."
+      },
+      {
+        "title": "When a borrower fails",
+        "says": "About {percent:community.loan.failure} of loans fail in a year of an ordinary economy, and more in a slump. {percent:community.loan.severity} of such a loan is lost, give or take, and the rest comes back a year later. A deposit is insured up to {cents:community.deposit.insured}, and part of the rest is lost with its bank."
+      },
+      {
+        "title": "Its people",
+        "says": "Each team takes on {count:community.team.closes} new ones a month and looks after {count:community.team.span}."
+      },
+      {
+        "title": "Its costs",
+        "says": "Pay, {cents:community.platform.own} a month for systems, {cents:community.review} for the monthly review, and {cents:community.monitor} a month for each it holds."
+      },
+      {
+        "title": "Closing it",
+        "says": "Closing takes on nothing new. What it holds is seen out to its end, and what is promised is still paid."
+      }
+    ],
+    "bankSub": [
+      {
+        "title": "The work",
+        "says": "A corporation the bank owns lends to community development funds and keeps deposits with community development banks, out of its own cash."
+      },
+      {
+        "title": "How offers come",
+        "says": "Funds and small banks ask, about {count:community.flow.monthly} a month. An offer stands for one month and then goes elsewhere."
+      },
+      {
+        "title": "What it earns",
+        "says": "Interest, at rates that are low by design. Loans pay {percent:community.loan.spread.0} to {percent:community.loan.spread.1} a year over what the Treasury pays for the same time, and deposits a little less than the Treasury does."
+      },
+      {
+        "title": "What a promise is",
+        "says": "A loan is paid out at once, or in {count:community.loan.draws.1} payments, one every {months:community.loan.interval}. What is promised is paid whatever happens, and nobody buys it back early."
+      },
+      {
+        "title": "The limit",
+        "says": "What the bank and its own corporation hold and have promised may not pass {percent:community.limit} of the bank’s total capital. An order over it is refused. If capital falls later nothing is sold."
+      },
+      {
+        "title": "Before you sign",
+        "says": "A bank may need its supervisor’s approval well before that limit. The game does not ask for it."
+      },
+      {
+        "title": "What it counts for",
+        "says": "Money at work here counts toward the community development that the Community Reinvestment Act asks of the bank. Only the rest of that is paid for under Compliance."
+      },
+      {
+        "title": "Its money",
+        "says": "The bank pays it in, and it counts to the limit once, whichever is larger: what the bank has put in, or what the corporation holds and has promised."
+      },
+      {
+        "title": "When a borrower fails",
+        "says": "About {percent:community.loan.failure} of loans fail in a year of an ordinary economy, and more in a slump. {percent:community.loan.severity} of such a loan is lost, give or take, and the rest comes back a year later. A deposit is insured up to {cents:community.deposit.insured}, and part of the rest is lost with its bank."
+      },
+      {
+        "title": "Its people",
+        "says": "Each team takes on {count:community.team.closes} new ones a month and looks after {count:community.team.span}."
+      },
+      {
+        "title": "Its costs",
+        "says": "Pay, {cents:community.platform.own} a month for systems, {cents:community.review} for the monthly review, and {cents:community.monitor} a month for each it holds."
+      },
+      {
+        "title": "Closing it",
+        "says": "Closing takes on nothing new. What it holds is seen out to its end, and what is promised is still paid, for which its owner may pay in what it lacks."
+      }
+    ],
+    "parentSub": [
+      {
+        "title": "The work",
+        "says": "A corporation of the holding company lends to community development funds and keeps deposits with community development banks, out of its own cash."
+      },
+      {
+        "title": "How offers come",
+        "says": "Funds and small banks ask, about {count:community.flow.monthly} a month. An offer stands for one month and then goes elsewhere."
+      },
+      {
+        "title": "What it earns",
+        "says": "Interest, at rates that are low by design. Loans pay {percent:community.loan.spread.0} to {percent:community.loan.spread.1} a year over what the Treasury pays for the same time, and deposits a little less than the Treasury does."
+      },
+      {
+        "title": "What a promise is",
+        "says": "A loan is paid out at once, or in {count:community.loan.draws.1} payments, one every {months:community.loan.interval}. What is promised is paid whatever happens, and nobody buys it back early."
+      },
+      {
+        "title": "No limit of the bank’s",
+        "says": "The bank’s limit does not reach it, and what it holds does not count for the bank under the Community Reinvestment Act."
+      },
+      {
+        "title": "When a borrower fails",
+        "says": "About {percent:community.loan.failure} of loans fail in a year of an ordinary economy, and more in a slump. {percent:community.loan.severity} of such a loan is lost, give or take, and the rest comes back a year later. A deposit is insured up to {cents:community.deposit.insured}, and part of the rest is lost with its bank."
+      },
+      {
+        "title": "Its people",
+        "says": "Each team takes on {count:community.team.closes} new ones a month and looks after {count:community.team.span}."
+      },
+      {
+        "title": "Its costs",
+        "says": "Pay, {cents:community.platform.own} a month for systems, {cents:community.review} for the monthly review, and {cents:community.monitor} a month for each it holds."
+      },
+      {
+        "title": "Closing it",
+        "says": "Closing takes on nothing new. What it holds is seen out to its end, and what is promised is still paid, for which its owner may pay in what it lacks."
+      }
+    ]
+  },
+  "kinds": {
+    "loan": "Loan to a community development fund",
+    "deposit": "Deposit at a community development bank",
+    "lihtc": "Share of a homes tax credit fund",
+    "nmtc": "Share of a new markets tax credit fund"
+  },
+  "short": {
+    "loan": "Development fund",
+    "deposit": "Development bank",
+    "lihtc": "Homes fund",
+    "nmtc": "New markets fund"
+  },
+  "offer": {
+    "loan": "Pays {rate} for {term}, {over} over the Treasury. {draws}",
+    "deposit": "Pays {rate} for {term}, {over} under the Treasury. {draws}",
+    "fund": "Costs {price} of its credits: {credits} of credits and {losses} of tax losses are due. {draws} The first come in {month}.",
+    "once": "Paid at once.",
+    "parts": "Paid in {draws} equal payments, one every {interval}."
+  },
+  "paper": {
+    "title": "Its paper",
+    "none": "It shows no paper for its credits.",
+    "says": "Credits granted in {allocated}, in use from {service}, signed in {signed}. The county’s median income is {income} of its area’s.",
+    "good": "The paper is good.",
+    "faults": {
+      "No evidence of an allocation": "There is no paper: it would bring no credits.",
+      "Evidence out of date": "The paper is too old: it would bring no credits.",
+      "Allocation lapsed": "The credits were granted too long before: it would bring none.",
+      "Not in a low-income community": "The county is not poor enough: it would bring no credits."
+    }
+  },
+  "verdicts": {
+    "signed": "Signed by you",
+    "policy": "Taken by its rule",
+    "delegated": "Taken by its head",
+    "left": "Left. {why}",
+    "nobody": "Not chosen: you decide alone, so nobody takes it",
+    "none": "Nobody takes it",
+    "yours": "Not chosen: only you can sign for it",
+    "unsetRule": "Left: your bounds are $0, so its rule takes nothing by itself",
+    "unsetHead": "Left: your bounds are $0, so its head takes nothing by itself",
+    "failed": "Not taken after all. {why}"
+  },
+  "refused": "The order would be refused",
+  "reasons": {
+    "Team capacity": "Its people can take on no more this month.",
+    "Below one lot": "The desk’s part would be too small.",
+    "Lending limit for one borrower": "It is more than the bank may lend to one borrower.",
+    "Public welfare limit": "It would pass the limit.",
+    "Cash": "There is too little cash.",
+    "Funded capital restriction": "The bank’s capital would not stand it.",
+    "Draws waiting for cash": "Payments promised before have to be made first."
+  },
+  "holding": {
+    "paying": "Pays {rate} until {month}",
+    "deposit": "Pays {rate}, and comes back in {month}",
+    "late": "Its borrower stopped paying {months} ago",
+    "failed": "Its bank has failed. What is left comes back later",
+    "waiting": "The first credits come in {month}",
+    "bringing": "Has brought {had} of credits. Still to come: {credits}",
+    "next": "{amount} in {month}",
+    "none": "Nothing"
+  },
+  "limit": {
+    "title": "The limit on such holdings",
+    "cap": {
+      "name": "At most",
+      "how": "{share} of the bank’s total capital at the last close."
+    },
+    "direct": {
+      "name": "Held and promised by the bank’s desk",
+      "how": "What its books carry, before anything set aside, and what is still to be paid out."
+    },
+    "within": {
+      "name": "Through the bank’s corporation",
+      "how": "What the bank has paid in, or what the corporation holds and has promised, whichever is more."
+    },
+    "chosen": {
+      "name": "Chosen for the coming month",
+      "how": "The desk’s part of each."
+    },
+    "room": {
+      "name": "Left",
+      "how": "What may still be signed."
+    },
+    "over": "What is chosen passes the limit, and the order would be refused.",
+    "free": "This corporation is the holding company’s: the bank’s limit does not reach it."
+  },
+  "notes": {
+    "missed": "Payments of {amount} it had promised found too little cash last month. They come first, and nothing new is taken on until they are made.",
+    "failed": "What was signed last month was not taken: {why}",
+    "lacks": "Its cash does not cover what it owes and has promised, by {amount}.",
+    "dropped": "The closing signed for this month drops what you signed for, {count}: it comes to nothing.",
+    "none": "Nobody asks for anything for {month}. Others may ask for the month after.",
+    "shut": "What is offered cannot be taken now.",
+    "stopped": "It is stopped, and takes on nothing new until it is started again.",
+    "idle": "With these bounds it takes on nothing by itself.",
+    "unreviewed": "Without a review the desk is stopped as the month is played.",
+    "smaller": "The most of one is more than the most in all, so it is the most in all that binds."
+  },
+  "modes": {
+    "manual": "Only what you sign for is taken on.",
+    "policy": "Beside what you sign for, it takes on what lies inside your bounds, the best paid first. It never signs for a tax credit fund.",
+    "delegated": "Its head takes on what lies inside your bounds with more care than a rule: {percent:community.house.share} of the limit at most, {percent:community.house.each} of it for one, and nothing new while failures are far more likely than usual. The review is always made."
+  },
+  "orders": {
+    "take": {
+      "name": "Take on offers",
+      "sign": "Sign for what is chosen",
+      "says": "Choose what the desk takes on. All of it is taken, or none: where one does not fit, the whole order fails."
+    },
+    "terms": {
+      "name": "Set its terms",
+      "sign": "Set its terms",
+      "says": "These stand from this month until you change them."
+    }
+  },
+  "terms": {
+    "total": "Of all it holds and has promised.",
+    "each": "Of what one borrower or bank gets.",
+    "spread": "Over what the Treasury pays for the same time. For loans alone.",
+    "loans": "Its rule may lend to funds",
+    "deposits": "Its rule may keep deposits",
+    "review": "Have its work reviewed every month"
+  },
+  "months": {
+    "interest": {
+      "name": "Interest",
+      "how": "On loans and deposits."
+    },
+    "losses": {
+      "name": "Lost and set aside",
+      "how": "Loans written off, deposits lost, what is set aside for losses to come, and what tax credit funds were written down."
+    },
+    "costs": {
+      "name": "Its costs",
+      "how": "Pay, systems, review and looking after what it holds."
+    },
+    "result": {
+      "name": "Left before tax",
+      "how": "The sum of the lines over it."
+    },
+    "saved": {
+      "name": "Taken off the bank’s tax",
+      "how": "What credits and tax losses of these shares really saved, or are sure to, less credits taken back. Nothing while the bank has no tax to pay."
+    },
+    "shares": {
+      "name": "Cost of the shares written off",
+      "how": "In the bank’s tax expense, as the credits and losses come, whether they save anything or not."
+    }
+  },
+  "moves": {
+    "opening": {
+      "name": "Held at the start",
+      "how": "On its books, before anything set aside."
+    },
+    "lent": {
+      "name": "Paid out",
+      "how": "Loans, deposits and shares, and payments promised before."
+    },
+    "repaid": {
+      "name": "Paid back",
+      "how": "By borrowers and banks."
+    },
+    "lost": {
+      "name": "Written off",
+      "how": "Of loans and deposits."
+    },
+    "run": {
+      "name": "Shares written off",
+      "how": "As their credits and losses came, or as they failed."
+    },
+    "ending": {
+      "name": "Held at the end",
+      "how": "The sum of the lines over it."
+    }
+  },
+  "carried": {
+    "waits": "Of the credits earned so far {carried} has paid no tax yet, for the bank had none left to pay. It waits for later tax, and lapses {count:taxCredits.forward} years after the year it was earned in.",
+    "counted": "{counted} of it is counted on already, as sure to be used.",
+    "none": "All credits earned so far have been used."
+  },
+  "ahead": {
+    "title": "Tax credits to come",
+    "says": "As things stand, from the shares held now. A building that fails takes its part.",
+    "year": "Year",
+    "credits": "Credits",
+    "losses": "Tax losses"
+  },
+  "people": {
+    "team": "Can take on {places} more in the coming month.",
+    "early": "In the month last closed they could take on nothing. In the coming month they can take on {places}.",
+    "hiring": "They start in {month}.",
+    "leaving": "They leave as the business winds down.",
+    "gone": "They have left. What it holds is looked after from outside until it ends."
+  },
+  "development": "Counts toward the community development the act asks of the bank.",
+  "even": {
+    "never": "At the usual rates no amount of lending covers its costs of {monthly} a month.",
+    "at": "At the usual rates about {balance} of loans would cover its costs of {monthly} a month."
+  },
+  "topics": {
+    "take": {
+      "label": "Take on offers",
+      "what": "Loans, deposits and shares that the desk promises to pay for.",
+      "affects": [
+        "Interest at low rates",
+        "Development that counts under the Community Reinvestment Act",
+        "How much of the limit is left"
+      ],
+      "risks": "What is promised is paid whatever becomes of the bank. Nobody buys it back early.",
+      "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+    },
+    "mode": {
+      "label": "Who decides",
+      "what": "Who takes on offers beside you: nobody, a rule inside your bounds, or the desk’s head.",
+      "affects": [
+        "How much is taken on without you"
+      ],
+      "risks": "Your own orders come first in every mode. A share of a tax credit fund is yours to sign for alone.",
+      "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+    },
+    "total": {
+      "label": "Most held in all",
+      "what": "The most it may hold and have promised when a rule or its head decides.",
+      "affects": [
+        "How much is taken on without you"
+      ],
+      "risks": "With $0 a rule takes on nothing. The limit in law holds beside it.",
+      "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+    },
+    "each": {
+      "label": "Most of one",
+      "what": "The most one borrower or bank may get when a rule or its head decides.",
+      "affects": [
+        "How much is taken on without you",
+        "How much is lost when one fails"
+      ],
+      "risks": "With $0 a rule takes on nothing.",
+      "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+    },
+    "spread": {
+      "label": "Least a loan must pay",
+      "what": "The least over the Treasury’s rate that a rule accepts for a loan.",
+      "affects": [
+        "Interest",
+        "How many offers a rule takes"
+      ],
+      "risks": "Such loans pay little by design: a high bound leaves them all.",
+      "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+    },
+    "bounds": {
+      "label": "What its rule may take",
+      "what": "Loans to funds, deposits at banks, or both.",
+      "affects": [
+        "How much is taken on without you"
+      ],
+      "risks": "Deposits are safer and pay less.",
+      "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+    },
+    "review": {
+      "label": "Monthly review",
+      "what": "An independent look at the desk’s work.",
+      "affects": [
+        "Its costs",
+        "Whether it may go on working"
+      ],
+      "risks": "Without it the desk is stopped as the month is played, and has to be started again.",
+      "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
+    }
+  },
+  "launch": {
+    "people": "It opens with {people}, paid {payroll} a month whatever it holds.",
+    "partner": "The partner brings the offers. The bank keeps {people}, paid {payroll} a month.",
+    "running": "Systems and the monthly review cost {running} a month more.",
+    "capacity": "They can take on {closes} new ones a month and look after {span}.",
+    "bank": "It pays with the bank’s own money, inside the limit of {percent:community.limit} of the bank’s capital.",
+    "bankSub": "It pays with money the bank puts in, inside the limit of {percent:community.limit} of the bank’s capital.",
+    "parentSub": "It pays with money the holding company puts in. The bank’s limit does not reach it.",
+    "never": "The rates are low by design: at the usual ones it does not cover its costs."
+  }
+}

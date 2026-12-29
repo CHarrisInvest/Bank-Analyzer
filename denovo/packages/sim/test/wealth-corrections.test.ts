@@ -10,6 +10,7 @@ function need<T>(v: T | undefined | null) {
   if (v === null || v === undefined) throw Error('Missing close');
   return v;
 }
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 21.42427337, 0.02827078.
 it.each([0, 0.5, 1])('denominates six portable clients in households with large dollar share %s', (large) => {
   const s = portableBook(large, true);
   const d = need(s.entityBooks?.services?.desks[0]);
@@ -22,8 +23,12 @@ it.each([0, 0.5, 1])('denominates six portable clients in households with large 
   expect(h.moved).toBeCloseTo(6 / density, 8);
   expect(w.cross).toBeCloseTo(h.cross * density, 8);
   // Identical household sources in each uncapped contest.
-  expect(w.cross).toBeCloseTo(21.42427337, 6);
-  expect(w.marketingWins).toBeCloseTo(0.02827078, 6);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 20.75205005, 0.02799626; with
+  // repair 1 alone 20.75203656, 0.02799505.
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 20.7519978, 0.02799508.
+  expect(w.cross).toBeCloseTo(20.7534215, 6);
+  expect(w.marketingWins).toBeCloseTo(0.02799697, 6);
   expect(w.attorney + w.cpa).toBeCloseTo(0.16201877, 6);
   expect(w.attorney + w.cpa + w.marketingWins).toBeCloseTo(h.referrals * density, 8);
   expect(w.newClients).toBeCloseTo(h.won * density, 8);

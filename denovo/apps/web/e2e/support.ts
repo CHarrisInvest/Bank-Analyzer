@@ -7,6 +7,8 @@ import { buildFixtureData, buildMarketFixtureData } from '../test/fixture-data';
 
 const files = buildFixtureData();
 const marketFiles = buildMarketFixtureData();
+/** Made where a test asks for them: the same with clients for the businesses that serve them for a fee. */
+let clientFiles: ReturnType<typeof buildMarketFixtureData> | null = null;
 
 export interface Setup {
   readonly theme?: 'vault' | 'ledger';
@@ -15,6 +17,8 @@ export interface Setup {
   readonly noData?: boolean;
   /** Serve the invented data set that has the other banks and the county markets in it: three counties. */
   readonly markets?: boolean;
+  /** With `markets`: the counties have clients for the businesses that serve them for a fee. */
+  readonly clients?: boolean;
 }
 
 /** Serves the invented data set, fixes the page's random numbers, and sets the display. */
@@ -22,7 +26,7 @@ export async function prepare(page: Page, setup: Setup = {}): Promise<void> {
   // The app's data folder only: source files under src/data are left alone.
   await page.route('**/game/de-novo/data/**', async (route) => {
     const path = new URL(route.request().url()).pathname.split('/game/de-novo/data/')[1] ?? '';
-    const file = setup.noData ? undefined : (setup.markets ? marketFiles : files).get(path);
+    const file = setup.noData ? undefined : (setup.markets ? (setup.clients ? (clientFiles ??= buildMarketFixtureData(true)) : marketFiles) : files).get(path);
     if (!file) return route.fulfill({ status: 404, contentType: 'text/html', body: '<!doctype html><title>Not found</title>' });
     return route.fulfill({ status: 200, contentType: file.contentType, body: Buffer.from(file.body) });
   });
@@ -81,6 +85,41 @@ export async function settle(page: Page): Promise<void> {
 /** A section's link in the rail. */
 export const rail = (page: Page, section: string) => page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: new RegExp(`^${section}`) });
 
+/** The heading of the first panel or step of a page: the page has it once it has been drawn. Its level is by what stands over it. */
+export const firstHeading = (page: Page) => page.getByRole('main').locator('section > header > :is(h2, h3), section > h3').first();
+
+/** Every control of the page open now: it has a name, the keyboard can get to it, and with `decides` the guidance panel explains each that sets something. */
+export async function walkPage(page: Page, name: string, decides: boolean): Promise<void> {
+  const guide = page.getByRole('complementary', { name: 'Guidance' });
+  // Everything on the screen that can be worked: it has a name, and the keyboard can get to it.
+  const controls = await page.getByRole('main').evaluate((main) => {
+    const found = [...main.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [role="button"], [role="radio"], [role="combobox"], [role="checkbox"], [role="switch"], [role="slider"], [role="spinbutton"], [role="tab"]')];
+    return found
+      .filter((el) => {
+        const box = el.getBoundingClientRect();
+        return box.width > 0 && box.height > 0 && !(el as HTMLButtonElement).disabled && el.getAttribute('aria-disabled') !== 'true' && el.getAttribute('aria-hidden') !== 'true' && (el as HTMLInputElement).type !== 'hidden';
+      })
+      .map((el, at) => {
+        el.setAttribute('data-walk', String(at));
+        const labelled = (el.getAttribute('aria-labelledby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
+        const name = (el.getAttribute('aria-label') ?? '') || labelled || ((el as HTMLInputElement).labels?.[0]?.textContent ?? '') || (el.textContent ?? '') || el.title;
+        const group = el.closest('[role="radiogroup"], [role="tablist"], [role="toolbar"]');
+        // A table's filter shows and hides rows: it sets nothing of the bank's.
+        const setting = el.matches('input:not([type="search"]), select, textarea, [role="radio"], [role="combobox"], [role="checkbox"], [role="switch"], [role="slider"], [role="spinbutton"]');
+        return { at, tag: `${el.tagName.toLowerCase()}${el.getAttribute('role') ? `[${el.getAttribute('role') ?? ''}]` : ''}`, name: name.trim().slice(0, 80), reachable: el.tabIndex >= 0 || Boolean(group?.querySelector('[tabindex="0"]')), setting };
+      });
+  });
+  expect(controls.filter((control) => control.name === '').map((control) => `${name}: ${control.tag} has no name`)).toEqual([]);
+  expect(controls.filter((control) => !control.reachable).map((control) => `${name}: ${control.name} cannot be reached by keyboard`)).toEqual([]);
+  const unexplained: string[] = [];
+  for (const control of decides ? controls.filter((entry) => entry.setting) : []) {
+    await page.locator(`[data-walk="${control.at}"]`).focus();
+    const explained = (await guide.getByRole('heading', { level: 2 }).count()) === 1 && (await guide.locator('p').first().textContent())?.trim() !== '' && (await guide.getByRole('heading', { name: 'What it affects' }).count()) === 1;
+    if (!explained) unexplained.push(`${name}: ${control.name}`);
+  }
+  expect(unexplained).toEqual([]);
+}
+
 /**
  * Walks a section by keyboard alone: the section from the rail, then each of its tabs. On every
  * tab, everything that can be worked has a name and can be reached (by Tab, or by the arrow keys
@@ -100,37 +139,11 @@ export async function walkSection(page: Page, section: string, tabs: readonly st
     if (decides) {
       await expect(guide).toBeVisible();
     } else {
-      await expect(page.getByRole('main').getByRole('heading', { level: 3 }).first()).toBeVisible();
+      await expect(firstHeading(page)).toBeVisible();
       await expect(guide).toHaveCount(0);
       await expect(page.getByRole('main').getByRole('button', { name: 'Discard changes' })).toHaveCount(0);
     }
-    // Everything on the screen that can be worked: it has a name, and the keyboard can get to it.
-    const controls = await page.getByRole('main').evaluate((main) => {
-      const found = [...main.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [role="button"], [role="radio"], [role="combobox"], [role="checkbox"], [role="switch"], [role="slider"], [role="spinbutton"], [role="tab"]')];
-      return found
-        .filter((el) => {
-          const box = el.getBoundingClientRect();
-          return box.width > 0 && box.height > 0 && !(el as HTMLButtonElement).disabled && el.getAttribute('aria-disabled') !== 'true' && el.getAttribute('aria-hidden') !== 'true' && (el as HTMLInputElement).type !== 'hidden';
-        })
-        .map((el, at) => {
-          el.setAttribute('data-walk', String(at));
-          const labelled = (el.getAttribute('aria-labelledby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
-          const name = (el.getAttribute('aria-label') ?? '') || labelled || ((el as HTMLInputElement).labels?.[0]?.textContent ?? '') || (el.textContent ?? '') || el.title;
-          const group = el.closest('[role="radiogroup"], [role="tablist"], [role="toolbar"]');
-          // A table's filter shows and hides rows: it sets nothing of the bank's.
-          const setting = el.matches('input:not([type="search"]), select, textarea, [role="radio"], [role="combobox"], [role="checkbox"], [role="switch"], [role="slider"], [role="spinbutton"]');
-          return { at, tag: `${el.tagName.toLowerCase()}${el.getAttribute('role') ? `[${el.getAttribute('role') ?? ''}]` : ''}`, name: name.trim().slice(0, 80), reachable: el.tabIndex >= 0 || Boolean(group?.querySelector('[tabindex="0"]')), setting };
-        });
-    });
-    expect(controls.filter((control) => control.name === '').map((control) => `${tab}: ${control.tag} has no name`)).toEqual([]);
-    expect(controls.filter((control) => !control.reachable).map((control) => `${tab}: ${control.name} cannot be reached by keyboard`)).toEqual([]);
-    const unexplained: string[] = [];
-    for (const control of decides ? controls.filter((entry) => entry.setting) : []) {
-      await page.locator(`[data-walk="${control.at}"]`).focus();
-      const explained = (await guide.getByRole('heading', { level: 2 }).count()) === 1 && (await guide.locator('p').first().textContent())?.trim() !== '' && (await guide.getByRole('heading', { name: 'What it affects' }).count()) === 1;
-      if (!explained) unexplained.push(`${tab}: ${control.name}`);
-    }
-    expect(unexplained).toEqual([]);
+    await walkPage(page, tab, decides);
   }
 }
 

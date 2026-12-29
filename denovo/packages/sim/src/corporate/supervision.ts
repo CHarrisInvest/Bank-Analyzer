@@ -1,6 +1,6 @@
 /** 8.4. Pure monthly transition. Neither a notice nor an approval is a posting. */
 import { groupConfig } from '@denovo/config';
-import type { CapitalBasis, CapitalPosition } from '../bank/capital';
+import { measuredAssets, type CapitalBasis, type CapitalPosition } from '../bank/capital';
 import type { Catalog } from '../bank/catalog';
 import { cents } from '../core/money';
 import { MONTHS_PER_QUARTER } from '../core/time';
@@ -34,7 +34,7 @@ export function supportNeed(catalog: Catalog, bank: CapitalPosition) {
     Math.max(minimum.cet1 * rwa - bank.cet1, minimum.tier1 * rwa - bank.tier1, total * rwa - bank.totalCapital);
   const tangible = catalog.config.capital.criticallyUndercapitalizedTangibleEquityRatio;
   const critical = bank.category === 'criticallyUndercapitalized' ?
-    Math.floor((bank.totalAssets * tangible - bank.tangibleEquity) / (1 - tangible)) + 1 : 0;
+    Math.floor((measuredAssets(bank) * tangible - bank.tangibleEquity) / (1 - tangible)) + 1 : 0;
   return cents(Math.max(0, critical, Math.ceil(risk), Math.ceil((leverage * bank.leverageAssets - bank.tier1) / (1 - leverage))));
 }
 

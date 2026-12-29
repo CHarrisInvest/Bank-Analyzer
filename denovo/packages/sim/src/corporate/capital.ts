@@ -1,4 +1,5 @@
 /** HC-R. The parent owns the common equity. Only external claims survive. */
+import { itemPart } from '../businesses/community-book';
 import { groupConfig } from '@denovo/config';
 import { conservationBuffer, regulatoryBase, type CapitalBasis, type CapitalPosition, type CapitalTarget } from '../bank/capital';
 import { periodRecord, type Ledger } from '../accounting/ledger';
@@ -63,27 +64,48 @@ export function requirements(catalog: Catalog, window: Window) {
   return sizeRules(catalog, window.december, window.quarters, average);
 }
 
+/**
+ * The capital the states require of the group's insurers covers policyholders and nobody else, so the
+ * group does not count it (the owner, 23 December 2026: 9.29). Half comes out of Tier 1, all of it common
+ * equity, and half out of Tier 2; what Tier 2 cannot give comes out of Tier 1. An odd cent is Tier 1's.
+ */
+export function insuranceDeduction(required: number, tier2: number) {
+  const second = Math.max(0, Math.min(Math.floor(required / 2), tier2));
+  return { required, tier1: required - second, tier2: second };
+}
+
 export function consolidatedCapital(catalog: Catalog, books: Books, bank: CapitalPosition, basis: CapitalBasis,
   parentDta: CapitalBasis['dta'], averageAssets: number, targets: Targets) {
   const rules = catalog.config.capital;
   const { consolidated: group, advance } = books;
-  const common = group.equity - (books.preferred??0) - bank.accumulatedOci + bank.accumulatedOciIncluded;
+  // An insurer's bonds are treated as the bank's own are: marks on them count only where the bank's do.
+  const optOut = rules.aociOptOut && !bank.mandatoryOci, bonds = books.bonds, unsettled = optOut ? bonds?.oci ?? 0 : 0, unmarked = optOut ? bonds?.marks ?? 0 : 0;
+  const insured = (bonds?.items ?? []).map(({ value, ...x }) => optOut ? x : { ...x, exposure: value });
+  const common = group.equity - (books.preferred??0) - bank.accumulatedOci + bank.accumulatedOciIncluded - unsettled;
   const dta = { lossCarryforward: basis.dta.lossCarryforward + parentDta.lossCarryforward, timing: basis.dta.timing + parentDta.timing };
   const cash = group.cash - books.bank.cash - (bank.items.find(i => i.id === "operatingCash")?.exposure ?? 0);
   const financial = bank.items.find(i => i.id === "financialSubsidiaries")?.grossInvestment ?? 0;
-  const other = financial + group.assets - bank.totalAssets - cash - parentDta.lossCarryforward - parentDta.timing;
-  const base = regulatoryBase(rules, common, dta, basis.allowance, (_, kept) => bank.items.filter(item => item.id !== "financialSubsidiaries").map(item => {
+  // What the bank's own companies owe is in the difference of the balance sheets already: what the bank's other assets add for it comes off (`businesses/books.ts`, `companyDebts`).
+  const other = financial + group.assets - bank.totalAssets - cash - parentDta.lossCarryforward - parentDta.timing - (bank.companyDebts?.owed ?? 0) - (bank.companyDebts?.allowance ?? 0);
+  // A dealer subsidiary's unsold bonds, and an insurer's, come out of the other assets, where the difference of the balance sheets puts them.
+  const unsold = [...(books.underwriting ?? []), ...insured, ...(books.community ?? [])], held = unsold.reduce((n, x) => n + ('offBalance' in x && x.offBalance ? 0 : x.exposure), 0) + unmarked;
+  // The companies' allowance joins the bank's in Tier 2, and their loans are weighed before it, as the bank's are.
+  const below = books.allowance ?? 0, allowance = basis.allowance + below;
+  const base = regulatoryBase(rules, common, dta, allowance, (_, kept) => [...bank.items.filter(item => item.id !== "financialSubsidiaries").map(item => {
     if (item.id === 'deferredTaxAssets') return { ...item, exposure: kept };
     if (item.id === 'cash') return { ...item, exposure: item.exposure + cash };
     // The bank carried affiliate advances in other assets. The external balance
     // delta already removes the whole receivable on consolidation.
-    if (item.id === 'otherAssets') return { ...item, exposure: item.exposure + other };
+    if (item.id === 'otherAssets') return { ...item, exposure: item.exposure + other + below - held };
     return item;
-  }),books.preferred,books.subordinated,catalog.config.instruments.aggregate);
-  const { items, riskWeightedAssets: rwa, tier1, cet1, tier2, totalCapital, deducted, deductedTimingDta } = base;
-  const leverageAssets = averageAssets - deducted;
+  }), ...unsold],books.preferred,books.subordinated,catalog.config.instruments.aggregate);
+  const { items, riskWeightedAssets: rwa, deducted, deductedTimingDta } = base;
+  const insurance = insuranceDeduction(books.insurance ?? 0, base.tier2);
+  const cet1 = base.cet1 - insurance.tier1, tier1 = base.tier1 - insurance.tier1, tier2 = base.tier2 - insurance.tier2, totalCapital = tier1 + tier2;
+  // The insurers' own assets stay in the exposures and are weighed like any others. What leaves Tier 1 leaves the leverage ratio's assets too.
+  const leverageAssets = averageAssets - deducted - insurance.tier1;
   const exposures = items.reduce((sum,i) => sum + (i.offBalance ? 0 : i.exposure),0);
-  if (exposures !== group.assets + basis.allowance - basis.excludedFromAssets - deducted ||
+  if (exposures !== group.assets + allowance - basis.excludedFromAssets - unmarked - deducted ||
       group.equity !== books.parent.equity+(books.bankPreferred??0) || advance < 0) throw new Error('HC-R does not reconcile');
   const cet1Ratio = rwa > 0 ? cet1 / rwa : null;
   const tier1Ratio = rwa > 0 ? tier1 / rwa : null;
@@ -97,7 +119,7 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
     (id === 'leverage' ? leverageRatio : id === 'cet1' ? cet1Ratio ?? Infinity : totalRatio ?? Infinity) < targets[id]);
   return { period: bank.period, totalAssets: group.assets, tangibleEquity: group.equity,
     tangibleEquityRatio: group.assets > 0 ? group.equity / group.assets : null, common, accumulatedOciIncluded: bank.accumulatedOciIncluded,
-    deductedLossCarryforwardDta: dta.lossCarryforward, deductedTimingDta, ...(base.deductedInvestments?{deductedInvestments:base.deductedInvestments}:{}), allowance: basis.allowance,
+    deductedLossCarryforwardDta: dta.lossCarryforward, deductedTimingDta, ...(base.deductedInvestments?{deductedInvestments:base.deductedInvestments}:{}), ...(insurance.required?{insurance}:{}), ...(unsettled?{subsidiaryOci:unsettled}:{}), allowance,
     cet1, tier1, tier2, totalCapital, items, riskWeightedAssets: rwa, leverageAssets, cet1Ratio, tier1Ratio, totalRatio, leverageRatio,
     buffer, minimumMet: (buffer === null || buffer >= 0) && leverageRatio >= minimum.leverage, targets, missed };
 }
@@ -124,7 +146,7 @@ export function capitalPlan(catalog: Catalog, size: ReturnType<typeof sizeRules>
   let stress = interval ? prior : null;
   if (interval && (!stress || capital.period >= stress.next || stress.next - stress.month !== interval)) {
     const rwa = capital.riskWeightedAssets;
-    const late = capital.items.reduce((v,i) => v + (i.id.startsWith('pastDue:') ? i.exposure : 0),0);
+    const late = capital.items.reduce((v,i) => v + (i.id.startsWith('pastDue:') || itemPart(i.id) === 'late' ? i.exposure : 0),0);
     const losses = Math.round(rwa * r.stressLoss + late * r.stressLate);
     const trough = rwa > 0 ? (capital.cet1 - losses) / (rwa * (1 + r.stressRwaGrowth)) : null;
     const decline = (capital.cet1Ratio ?? 0) - (trough ?? 0);

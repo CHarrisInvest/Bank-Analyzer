@@ -1,12 +1,13 @@
+import { TableScroll } from '../components/TableScroll';
 import { SPARE_CASH_USES, playerDefaults, type ControlMode, type SpareCashUse } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, FundingView, WholesaleView } from '@denovo/sim';
-import { Button, Checkbox, Field, Figure, Figures, Panel, Select, TextField, cx, formatBps, formatMoney, formatMoneyFull } from '@denovo/ui';
+import { Button, Checkbox, Field, Figure, Figures, Panel, Select, TextField, cx, formatBps, formatMoney, formatMoneyFull, formatShareSet } from '@denovo/ui';
 import { useMemo, useState } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { ModeControl } from '../components/ModeControl';
-import { NumberField, readPercent } from '../components/NumberField';
+import { NumberField, asPercent, readPercent } from '../components/NumberField';
 import { PolicyPanel, RuleStatus } from '../components/PolicyPanel';
-import { asBps, dollarsOf, monthShortAt, rate, readBps, readMillions, share, termText } from '../figures';
+import { asBps, dollarsOf, monthNameAt, rate, readBps, readMillions, share, termText } from '../figures';
 import { CAPITAL_CATEGORY_NAMES, FUNDING_STEP_NAMES, SPARE_CASH_NAMES } from '../labels';
 import { useGame } from '../state/game';
 import { useDecision, useDraft, useTopics, useWhoDecides, type ModePatch } from '../state/use-decision';
@@ -65,7 +66,7 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
   const bank = funding.homeLoanBank;
   const [ticket, setTicket] = useState({ amount: '', term: String(bank.quotes.find((quote) => quote.termMonths === 12)?.termMonths ?? bank.quotes[0]?.termMonths ?? 12) });
 
-  const text = draft.minimum ?? (view.minimumCashShareOfDeposits * 100).toFixed(1);
+  const text = draft.minimum ?? asPercent(view.minimumCashShareOfDeposits, 1);
   const minimum = readPercent(text, { min: 0, max: 100 });
   const minimumError = mode !== 'delegated' && minimum === null ? 'Enter a share between 0% and 100%.' : undefined;
   const spare = draft.spare ?? funding.spareCash.use;
@@ -144,7 +145,7 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
   const reads =
     mode === 'manual' || !who.inForce || !signals
       ? null
-      : `As last month closed, liquid assets were ${signals.liquidityRatio === null ? 'not yet measured' : share(signals.liquidityRatio)} of assets against the ${share(signals.liquidityFloor)} the board asks for, the bank would last ${Math.round(signals.survivalDays)} days of its stress scenario against ${Math.round(signals.survivalLimit)}, and it owed ${formatMoney(dollarsOf(signals.borrowedOvernight))} overnight.`;
+      : `As last month closed, liquid assets were ${signals.liquidityRatio === null ? 'not yet measured' : share(signals.liquidityRatio)} of assets against the ${formatShareSet(signals.liquidityFloor)} the board asks for, the bank would last ${Math.round(signals.survivalDays)} days of its stress scenario against ${Math.round(signals.survivalLimit)}, and it owed ${formatMoney(dollarsOf(signals.borrowedOvernight))} overnight.`;
   const would: string[] = [];
   if (calls?.join) would.push('join the Federal Home Loan Bank');
   if (calls?.network) would.push('place large balances through a reciprocal network');
@@ -152,7 +153,7 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
   if (calls && calls.certificates > 0) would.push(`sell ${formatMoney(dollarsOf(calls.certificates))} of brokered certificates for ${termText(calls.certificateMonths)}`);
   const status = reads === null ? null : `${reads} ${would.length > 0 ? `Were the coming month decided now, the rule would ${would.join(', and ')}.` : 'The rule calls for nothing more now.'}`;
   const now = shell?.month ?? { period: 0, year: 2026, monthOfYear: 7 };
-  const dueSoon = bank.due.flatMap((amount, k) => (amount > 0 && k < 24 ? [`${formatMoney(amount)} in ${monthShortAt(now, now.period + k)}`] : []));
+  const dueSoon = bank.due.flatMap((amount, k) => (amount > 0 && k < 24 ? [`${formatMoney(amount)} in ${monthNameAt(now, now.period + k)}`] : []));
   const step = (id: FundingView['waterfall'][number]['id']) => funding.waterfall.find((entry) => entry.id === id);
   const lenders = [
     { name: 'Other banks, overnight (federal funds)', owed: funding.fedFunds.owed, rate: funding.fedFunds.rate, room: step('fedFunds')?.room ?? 0, interest: funding.fedFunds.interestLastMonth, note: funding.fedFunds.line < funding.fedFunds.ordinaryLine - 0.5 ? `Lines of ${formatMoney(funding.fedFunds.line)}, cut from ${formatMoney(funding.fedFunds.ordinaryLine)}` : `Lines of ${formatMoney(funding.fedFunds.line)}` },
@@ -185,7 +186,7 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
         <div className={table.stack} onFocus={() => setTopic('fundingRule')}>
           <Checkbox checked={rule.joinHomeLoanBank} onCheckedChange={(checked) => setDraft((d) => ({ ...d, rule: { ...d.rule, joinHomeLoanBank: checked } }))} label="Join the Federal Home Loan Bank once the bank has had to borrow overnight, or stands short of a limit" />
           <Checkbox checked={rule.useNetwork} onCheckedChange={(checked) => setDraft((d) => ({ ...d, rule: { ...d.rule, useNetwork: checked } }))} label="Place large balances through a reciprocal network when the bank is short of its days of survival or over its limit on concentration" />
-          <Checkbox checked={rule.bidForPublicFunds} onCheckedChange={(checked) => setDraft((d) => ({ ...d, rule: { ...d.rule, bidForPublicFunds: checked } }))} label={`Bid for local governments’ deposits while loans are more than ${share(view.funding.band.high)} of deposits and capital, and stop once they are under ${share(view.funding.band.low)}`} />
+          <Checkbox checked={rule.bidForPublicFunds} onCheckedChange={(checked) => setDraft((d) => ({ ...d, rule: { ...d.rule, bidForPublicFunds: checked } }))} label={`Bid for local governments’ deposits while loans are more than ${formatShareSet(view.funding.band.high)} of deposits and capital, and stop once they are under ${formatShareSet(view.funding.band.low)}`} />
           <p className={table.muted}>
             Whatever is ticked, the rule raises money for a term when liquid assets fall under the board’s floor or the bank would not last the days the board asks for: an advance or brokered certificates, whichever your contingency plan turns to first. The limits
             themselves are set under Bank, Liquidity.
@@ -216,7 +217,7 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
       </Panel>
 
       <Panel title="What the bank owes its lenders" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -250,7 +251,7 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>What is owed overnight is set afresh each month: the bank borrows what it is short, from the first step of its contingency plan that will lend, and repays the last first. What each lender would still lend counts what the lenders before it have lent.</p>
       </Panel>
 
@@ -323,7 +324,7 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
       </Panel>
 
       <Panel title="Deposits raised in Treasury" flush>
-        <div className={table.scroll} onFocus={() => setTopic('wholesaleCertificates')}>
+        <TableScroll onFocus={() => setTopic('wholesaleCertificates')}>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -363,7 +364,7 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         {firstSaleError ? (
           <p className={cx(table.note, table.error)} role="alert">
             {firstSaleError}

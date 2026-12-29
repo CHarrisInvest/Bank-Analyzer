@@ -5,6 +5,7 @@ import type { Catalog } from './catalog';
 import { createCalendar } from '../core/time';
 import { monthIndex } from '../core/ids';
 import { roundHalfAway } from '../core/money';
+import { restrictCredits, type CreditLimit } from './tax-credits';
 
 type Pool = { carry: number; opening: number; deficit: number; priorUse: number; used: number };
 export type Limit = {
@@ -16,10 +17,13 @@ export type Limit = {
   blocked: number;
   federal: Pool;
   state: Pool;
+  /** Federal credits held at the change, where the return has any (§383). They use what is left of the federal room after losses. */
+  credits?: CreditLimit;
 };
 export function restrict(c: Catalog, t: TaxState, m: number, value: number) {
   const annual = roundHalfAway(value * c.config.common.taxExemptRate);
-  const months = 13 - createCalendar(c.config.game.startDate).monthOfYear(monthIndex(m));
+  const calendar = createCalendar(c.config.game.startDate);
+  const months = 13 - calendar.monthOfYear(monthIndex(m));
   const pool = (opening: number, loss: number, ytd: number) => {
     const deficit = Math.max(0, -ytd);
     return { carry: 0, opening, deficit, priorUse: opening + deficit - loss, used: 0 };
@@ -33,6 +37,7 @@ export function restrict(c: Catalog, t: TaxState, m: number, value: number) {
     blocked: t.limits?.at(-1)?.blocked ?? 0,
     federal: pool(t.nolAtYearStart, t.nol, t.ytdTaxableIncome),
     state: pool(t.stateNolAtYearStart, t.stateNol, t.stateYtdTaxableIncome),
+    ...(t.credits ? { credits: restrictCredits(t.credits.rows, calendar.year(monthIndex(m))) } : {}),
   };
   (t.limits ??= []).push(limit);
   return structuredClone(limit);
@@ -88,6 +93,11 @@ export function roll(t: Pick<TaxState, 'limits' | 'ytdTaxableIncome' | 'stateYtd
       minimum[key] = p.opening = Math.max(p.opening, minimum[key]);
       p.carry = Math.max(0, p.carry + l.available - Math.max(0, p.used - p.priorUse));
       p.used = p.priorUse = p.deficit = 0;
+    }
+    // What credits used of the year's room is not carried on.
+    if (l.credits) {
+      l.federal.carry = Math.max(0, l.federal.carry - (l.credits.spent ?? 0));
+      l.credits = { ...l.credits, held: l.credits.rest, prior: 0, used: 0, spent: 0 };
     }
     l.available = l.annual;
   }

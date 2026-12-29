@@ -3,6 +3,7 @@
  * over assets and an emphasis), the counties marketing reaches beside the bank's own, who decides, and the
  * ceiling a policy holds the budget to on what a customer won at the margin takes to pay back.
  */
+import { TableScroll } from '../../components/TableScroll';
 import { MARKETING_EMPHASES, marketingConfig, type ControlMode, type MarketingEmphasis } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, MarketingView } from '@denovo/sim';
 import { Button, Field, Figure, Figures, Panel, SegmentedControl, Select, cx, formatMoney } from '@denovo/ui';
@@ -10,7 +11,7 @@ import { useMemo, useState } from 'react';
 import { DecisionPage } from '../../components/DecisionPage';
 import { ModeControl } from '../../components/ModeControl';
 import { NOTED } from '../../components/noted';
-import { NumberField } from '../../components/NumberField';
+import { NumberField, asPercent, heldShare, readPercent } from '../../components/NumberField';
 import { PolicyPanel, RuleStatus } from '../../components/PolicyPanel';
 import { useCountyNames } from '../../data/county-names';
 import { useGameData } from '../../data/use-game-data';
@@ -42,6 +43,7 @@ interface Draft {
 const EMPTY: Draft = { mode: null, settings: null, budget: null, emphasis: null, focus: null, ceiling: null };
 /** The county list with none chosen. */
 const NONE = 'none';
+const NOWHERE: readonly number[] = [];
 const { lowest, highest } = marketingConfig.budget;
 /** A budget over assets as a field shows it: 0.0015 as "0.15". */
 const asBudget = (value: number) => String(Math.round(value * 10_000) / 100);
@@ -59,12 +61,13 @@ function Editor({ view, decisions, network }: { readonly view: MarketingView; re
   const own = policy.own;
   const [adding, setAdding] = useState<string>(NONE);
   // Taken back by hand, the budget starts from what was in force (26 §1: no reset).
-  const budgetText = draft.budget ?? asBudget(who.takenBack ? policy.budget.inForce : own.budget);
-  const budgetValue = Number(budgetText);
-  const budget = budgetText.trim() !== '' && Number.isFinite(budgetValue) && budgetValue / 100 >= lowest - 1e-12 && budgetValue / 100 <= highest + 1e-12 ? budgetValue / 100 : null;
+  const budgetBase = who.takenBack ? policy.budget.inForce : own.budget;
+  const budgetText = draft.budget ?? asPercent(budgetBase);
+  const budget = heldShare(readPercent(budgetText, { min: lowest * 100, max: highest * 100 }), budgetBase);
   const emphasis = draft.emphasis ?? (who.takenBack ? policy.emphasisInForce : own.emphasis);
-  const settings = draft.settings ?? (own.mode === 'advanced' ? 'advanced' : 'simple');
-  const focus = draft.focus ?? own.focus;
+  // A policy and a department head run the simple settings alone, and a department head reaches no county beside the bank's own.
+  const settings = draft.settings ?? (!who.takenBack && own.mode === 'advanced' ? 'advanced' : 'simple');
+  const focus = mode === 'delegated' ? NOWHERE : (draft.focus ?? (who.takenBack && who.saved === 'delegated' ? NOWHERE : own.focus));
   const ceilingText = draft.ceiling ?? String(policy.rule.paybackCeiling);
   const ceiling = /^\d+$/.test(ceilingText.trim()) && Number(ceilingText) >= policy.ceilingRange.lowest && Number(ceilingText) <= policy.ceilingRange.highest ? Number(ceilingText) : null;
   const hand = mode !== 'delegated';
@@ -74,19 +77,21 @@ function Editor({ view, decisions, network }: { readonly view: MarketingView; re
   const problem = budgetError ?? ceilingError ?? null;
 
   const patch = useMemo<DecisionPatch | null>(() => {
-    const next: ModePatch & { marketing?: { mode?: 'simple' | 'advanced'; budget?: number; emphasis?: MarketingEmphasis; focus?: readonly number[] }; marketingPolicy?: { paybackCeiling: number } } = { ...who.patch };
+    const next: ModePatch & { marketing?: { mode?: 'simple' | 'advanced'; budget?: number; emphasis?: MarketingEmphasis; focus?: readonly number[]; lines?: typeof own.lines }; marketingPolicy?: { paybackCeiling: number } } = { ...who.patch };
     if (hand) {
       const marketing: NonNullable<typeof next.marketing> = {
-        ...(mode === 'manual' && settings !== own.mode ? { mode: settings } : {}),
-        ...(budget !== null && Math.abs(budget - own.budget) > 1e-12 ? { budget } : {}),
-        ...(emphasis !== own.emphasis ? { emphasis } : {}),
-        ...(JSON.stringify(focus) !== JSON.stringify(own.focus) ? { focus } : {}),
+        // Taken back, all of it is sent as shown, and the lines as they are kept: the last month's may be others (26 §1).
+        ...(who.takenBack || (mode === 'manual' && settings !== own.mode) ? { mode: settings } : {}),
+        ...(who.takenBack ? { lines: own.lines } : {}),
+        ...(budget !== null && (who.takenBack || Math.abs(budget - own.budget) > 1e-12) ? { budget } : {}),
+        ...(who.takenBack || emphasis !== own.emphasis ? { emphasis } : {}),
+        ...(who.takenBack || JSON.stringify(focus) !== JSON.stringify(own.focus) ? { focus } : {}),
       };
       if (Object.keys(marketing).length > 0) next.marketing = marketing;
     }
     if (mode === 'policy' && ceiling !== null && ceiling !== policy.rule.paybackCeiling) next.marketingPolicy = { paybackCeiling: ceiling };
     return Object.keys(next).length > 0 ? next : null;
-  }, [who.patch, hand, mode, settings, own, budget, emphasis, focus, ceiling, policy.rule.paybackCeiling]);
+  }, [who.patch, who.takenBack, hand, mode, settings, own, budget, emphasis, focus, ceiling, policy.rule.paybackCeiling]);
   const decision = useDecision(patch, reset, { problem });
 
   const house = policy.house;
@@ -200,7 +205,7 @@ function Editor({ view, decisions, network }: { readonly view: MarketingView; re
               </table>
             ) : null}
             {hand ? (
-              <div className={table.orderForm}>
+              <div className={table.addCounty}>
                 <Select aria-label="A county to reach beside the bank’s own" value={adding} onValueChange={setAdding} options={[{ value: NONE, label: 'Choose a county' }, ...candidates.map((c) => ({ value: String(c.idx), label: `${c.name}, ${c.state}` }))]} />
                 <Button
                   disabled={adding === NONE || focus.length >= most}
@@ -220,7 +225,7 @@ function Editor({ view, decisions, network }: { readonly view: MarketingView; re
       )}
 
       <Panel title="By what it is aimed at, last month" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -253,7 +258,7 @@ function Editor({ view, decisions, network }: { readonly view: MarketingView; re
                 ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>Each new customer is credited to the last campaign it touched, which flatters the channels that close a sale and claims some who would have come anyway: Results and attribution has the rest.</p>
       </Panel>
     </DecisionPage>

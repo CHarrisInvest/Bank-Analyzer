@@ -667,7 +667,8 @@ export function buildCatalog(config: BankConfig): Catalog {
     pipelineSlots: longest + 1 + config.funnel.pipeline.patienceMonths,
     tiers: config.tiers.labels.length,
     loans: config.loanProducts,
-    loanLeaves: [...new Set(config.loanProducts.map(p => leafOf(chart,p.ledger.balance)))],
+    // Loans to community development funds are no product of the bank's, and loans all the same.
+    loanLeaves: [...new Set([...config.loanProducts.map(p => p.ledger.balance), config.community.accounts.loans].map(code => leafOf(chart,code)))],
     depositLeaves: [...new Set(config.depositProducts.filter(p=>p.id!=="commercial_sweep").map(p => leafOf(chart,p.ledger.balance)))],
     loanTermMonths: Float64Array.from(config.loanProducts, (p) => p.term.amortMonths),
     loanSmm: Float64Array.from(config.loanProducts, (p) => (p.prepayment.model === 'constantSmm' ? p.prepayment.smm : smmFromCpr(p.prepayment.cpr))),

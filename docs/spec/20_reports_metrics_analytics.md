@@ -90,6 +90,7 @@ for sale (1810). Nonaccruals remain in gross principal. Exclude vault cash, nega
 cash on closure, accrued interest, loan fee and hedge basis adjustments, derivative
 marks and notionals. Securities valuation affects carrying amounts, never interest
 income by itself. Use the total assets of the statement for returns and costs.
+23 December 2026: also count underwriting inventory (1350) here and its exempt coupons (4227) in the TE adjustment. Its taxable coupons (4228) are ordinary interest.
 
 **Comparable column.** Match both sides to the available peer records. Use ordinary
 book NII in margin and efficiency, and annualized net losses over ending loans. Use
@@ -327,6 +328,11 @@ decisions changed after the forecast, (e) events, (f) residual.
 Direct costs assigned to products/businesses/branches; shared costs allocated by drivers
 (accounts, transactions, FTE, loans originated, square footage); corporate overhead allocated
 by revenue or RWA (player can switch method; results show sensitivity).
+
+**9.34.49–53, 26 December 2026.** Every company of the group at work, whoever owns it, weighs each shared pool by its
+own people and work, and its line's row at the bank carries the share. Its own row, books, tax and capital do
+not move. A right to repay early is charged on what can be repaid early alone. Since 29 December 2026 the accounts
+and transactions a processor hosts for other banks weigh nothing (9.36.49).
 
 ### 5.3 Capital allocation and RAROC
 

@@ -7,6 +7,8 @@ import styles from './charts.module.css';
 export interface ChartTable {
   readonly columns: readonly string[];
   readonly rows: readonly (readonly string[])[];
+  /** More columns than fit beside each other: their names wrap, and the first column stays in sight as the others are read. */
+  readonly wide?: boolean;
 }
 
 export interface LegendItem {
@@ -61,8 +63,8 @@ export function ChartFrame({ label, legend = [], table, note, className, childre
         {children}
       </div>
       {/* Always in the page for screen readers; shown to everyone on request. */}
-      <div id={tableId} className={view === 'table' ? styles.tableWrap : styles.srOnly}>
-        <table className={styles.table}>
+      <div id={tableId} className={view === 'table' ? styles.tableWrap : styles.srOnly} {...(view === 'table' ? { role: 'region', 'aria-label': `${label}, data table`, tabIndex: 0 } : {})}>
+        <table className={cx(styles.table, table.wide && styles.wide)}>
           <caption className={styles.srOnly}>{label}</caption>
           <thead>
             <tr>

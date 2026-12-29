@@ -1,12 +1,13 @@
+import { TableScroll } from '../components/TableScroll';
 import type { ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, LoanAction, LoanActionKind, LoanStage, MaterialLoansView, MaterialLoanView } from '@denovo/sim';
-import { Button, Checkbox, DataTable, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatMonthShort, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
+import { Button, Checkbox, DataTable, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatMonth, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
 import { useMemo, useState } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { ModeControl } from '../components/ModeControl';
 import { NumberField, asPercent, readPercent } from '../components/NumberField';
 import { PolicyPanel } from '../components/PolicyPanel';
-import { LOAN_GRADE_NAMES, loanGradePhrase } from '../labels';
+import { LOAN_GRADE_NAMES, loanGradePhrase, monthsAgo } from '../labels';
 import { useDecision, useDraft, useTopics, useWhoDecides, type ModePatch } from '../state/use-decision';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
@@ -47,7 +48,7 @@ const ACTION_NOTES: Record<LoanActionKind, string> = {
 const TOPICS = {
   materialLoans: 'Loans kept one by one',
   loanReviewProgram: 'Loan review program',
-  lendingLimit: 'The bank’s limit on one loan',
+  lendingLimit: 'The bank’s limit on one borrower',
   materialRule: 'What is done about a loan by its grade',
   mode: 'Who looks after the loans kept one by one',
 } as const;
@@ -83,7 +84,7 @@ const COLUMNS: readonly DataColumn<Row>[] = [
   { id: 'due', header: 'Due in', kind: 'number', value: (row) => row.dueInMonths, format: (v) => (v === null ? 'Pays down' : `${String(v)} months`), width: 110, description: 'Months until what is left of the loan comes due. A loan that pays down to nothing has no such day.' },
   { id: 'stage', header: 'Status', value: (row) => stageName(row), width: 170, tone: (_, row) => (row.stage === 'paying' ? undefined : 'caution') },
   { id: 'rating', header: 'Grade on file', value: (row) => row.rating, width: 150, description: 'What the loan’s last review made of it: the five grades loans are made at, then special mention, substandard and doubtful.' },
-  { id: 'reviewed', header: 'Reviewed', kind: 'number', value: (row) => row.reviewedMonthsAgo, format: (v) => ((v as number) === 0 ? 'This month' : `${String(v)} months ago`), width: 130 },
+  { id: 'reviewed', header: 'Reviewed', kind: 'number', value: (row) => row.reviewedMonthsAgo, format: (v) => ((v as number) === 0 ? 'This month' : monthsAgo(v as number)), width: 130 },
   { id: 'madeAt', header: 'Grade when made', value: (row) => row.madeAt, width: 150 },
   { id: 'loanToValue', header: 'Loan to value when made', kind: 'number', value: (row) => row.loanToValue, format: (v) => (v === null ? '' : share(v)), width: 190 },
   { id: 'debtService', header: 'Debt service cover when made', kind: 'number', value: (row) => row.debtService, format: (v) => (v === null ? '' : `${(v as number).toFixed(2)}x`), width: 220, description: 'The borrower’s cash flow over its payments the day the loan was made.' },
@@ -148,9 +149,9 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
     }
     // The limit and the review program are the department head's while the loans are delegated.
     if (mode !== 'delegated' && Object.keys(material).length > 0) next.material = material;
-    if (!sameQueue(queue, saved)) next.loanActions = queue;
+    if (!sameQueue(queue, saved)) next.loanActions = [...queue, ...view.titleSales];
     return Object.keys(next).length > 0 ? next : null;
-  }, [mode, who.patch, draft.rule, policy.rule, program, houseShare, participate, queue, saved, own.program, own.houseLimitShare, own.participate]);
+  }, [mode, who.patch, draft.rule, policy.rule, program, houseShare, participate, queue, saved, view.titleSales, own.program, own.houseLimitShare, own.participate]);
   const limitError = mode === 'delegated' ? undefined : houseError;
   const decision = useDecision(patch, reset, { problem: limitError });
 
@@ -189,8 +190,8 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
           <Figures>
             <Figure label="Loans kept one by one" value={`${String(view.loans.length)}, owing ${formatMoney(view.total)} (${formatPercent(view.shareOfLoans, { kind: 'ratio' })} of loans)`} />
             <Figure label="A loan is kept one by one from" value={formatMoney(view.threshold)} title={formatMoneyFull(view.threshold)} />
-            <Figure label="Legal lending limit, one borrower" value={formatMoney(view.legalLimit)} title={formatMoneyFull(view.legalLimit)} />
-            <Figure label="The bank’s own limit" value={formatMoney(view.houseLimit)} title={formatMoneyFull(view.houseLimit)} />
+            <Figure label="The law’s limit on one borrower" value={formatMoney(view.legalLimit)} title={formatMoneyFull(view.legalLimit)} />
+            <Figure label="The bank’s own limit on one borrower" value={formatMoney(view.houseLimit)} title={formatMoneyFull(view.houseLimit)} />
             <Figure label="Sold to other banks at closing, last month" value={formatMoney(view.month.participated)} />
             <Figure label="Turned away for the limit, last month" value={formatMoney(view.month.overLimit)} />
             <Figure label="Charged off on these loans, last month" value={formatMoney(view.month.chargedOff)} />
@@ -228,7 +229,7 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
       {mode === 'delegated' ? (
         <Panel title="Limit and review">
           <Figures>
-            <Figure label="The bank’s own limit on one loan" value={`${share(house.houseLimitShare)} of the legal limit`} />
+            <Figure label="The bank’s own limit on one borrower" value={`${share(house.houseLimitShare)} of the legal limit`} />
             <Figure label="A loan over the limit" value={house.participate ? 'Made, and what is over the limit sold to other banks' : 'Turned away'} />
             <Figure label="Review program" value={houseProgram?.label ?? ''} />
           </Figures>
@@ -239,7 +240,7 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
           <div className={table.fields}>
             <div onFocus={() => setTopic('lendingLimit')}>
               <NumberField
-                label="The bank’s own limit on one loan"
+                label="The bank’s own limit on one borrower"
                 hint={houseShare === null || houseError ? 'A share of the legal limit.' : `A share of the legal limit: ${formatMoney(view.legalLimit * houseShare)} today.`}
                 error={houseError}
                 suffix="%"
@@ -307,11 +308,11 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
         <Panel title={loan.borrower}>
           <div className={table.stack} onFocus={() => setTopic('materialLoans')}>
             <Figures>
-              <Figure label="Loan" value={`${loan.productName}, made ${formatMonthShort({ year: loan.made.year, month: loan.made.monthOfYear })}`} />
+              <Figure label="Loan" value={`${loan.productName}, made ${formatMonth({ year: loan.made.year, month: loan.made.monthOfYear })}`} />
               <Figure label={loan.family === 'cre' || loan.family === 'residential' ? 'Property' : 'Line of business'} value={loan.county ? `${loan.kind}, ${loan.county}` : loan.kind} />
               <Figure label="Owed" value={`${formatMoney(loan.balance)} of ${formatMoney(loan.lent)} lent, at ${formatPercent(loan.rate)}`} title={formatMoneyFull(loan.balance)} />
               <Figure label="Status" value={stageName(loan)} />
-              <Figure label="Grade on file" value={`${loan.rating}, reviewed ${loan.reviewedMonthsAgo === 0 ? 'this month' : `${String(loan.reviewedMonthsAgo)} months ago`} (made as ${loan.madeAt})`} />
+              <Figure label="Grade on file" value={`${loan.rating}, reviewed ${loan.reviewedMonthsAgo === 0 ? 'this month' : monthsAgo(loan.reviewedMonthsAgo)} (made as ${loan.madeAt})`} />
               {loan.loanToValue !== null ? <Figure label="Loan to value when made" value={share(loan.loanToValue)} /> : null}
               {loan.debtService !== null ? <Figure label="Debt service cover when made" value={`${loan.debtService.toFixed(2)}x`} /> : null}
               <Figure label="Comes due" value={loan.dueInMonths === null ? 'Pays down to nothing' : `In ${String(loan.dueInMonths)} months${loan.exit ? ', and will not be renewed' : ''}`} />
@@ -354,7 +355,7 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
 
       {view.loans.length > 0 ? (
         <Panel title="By grade on file" flush>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.table}>
               <thead>
                 <tr>
@@ -381,7 +382,7 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           <p className={table.note}>
             By line of business or kind of property:{' '}
             {view.byKind

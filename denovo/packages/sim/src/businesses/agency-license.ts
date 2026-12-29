@@ -14,7 +14,7 @@ type Filing = Extract<BusinessCommand, { action: 'relicense' }>;
 
 // Keep the original contract immutable. A replacement document cannot
 // change jurisdiction, products, producer classes, client consent or carriers.
-function terms(c: Catalog, b: BusinessCase, r: Review): Proposal {
+export function terms(c: Catalog, b: BusinessCase, r: Review): Proposal {
   const p = profile(c, b.terms.line);
   return {
     kind: p.entity === 'fhc_sub' ? 'fhcActivity' : 'business',
@@ -41,13 +41,20 @@ function minute(c: Catalog, s: GameState, b: BusinessCase, r: Review) {
       JSON.stringify(m.proposal) === expected,
   );
 }
+/** The state license a line holds: an agency's classes, or an insurer's one for property and casualty cover. */
+const licenseOf = (b: BusinessCase) =>
+  b.terms.agency ?? (b.terms.insurer && { licenses: ['casualty'] as const, expires: b.terms.insurer.expires }) ??
+  (b.terms.titleCompany && { licenses: ['title'] as const, expires: b.terms.titleCompany.expires });
+/** An agency also needs a carrier to sell for. An insurer is one. */
+const represented = (b: BusinessCase, month: number) =>
+  !b.terms.agency || !!appointments(b.terms.agency, month).length;
 function validEvidence(b: BusinessCase, e: Filing['evidence']) {
-  const t = b.terms.agency;
+  const t = licenseOf(b);
   return (
     t &&
     e.state === b.jurisdiction &&
     e.licenses.length === t.licenses.length &&
-    e.licenses.every((k) => t.licenses.includes(k))
+    e.licenses.every((k) => t.licenses.some((x) => x === k))
   );
 }
 function quote(c: Catalog, b: BusinessCase, filed: number, extended: boolean) {
@@ -59,14 +66,15 @@ export function submitLicense(c: Catalog, regional: RegionalModel | null, s: Gam
   const { month, id, evidence } = request,
     b = s.businesses.cases.find((r) => r.id === id);
   if (
-    !b?.terms.agency ||
+    !b ||
+    !licenseOf(b) ||
     b.status !== 'suspended' ||
     b.pending ||
     s.entityBooks?.pending.some((o) => o.id === id) ||
     month < licenseExpiry(b, month) ||
     !validEvidence(b, evidence) ||
     s.setup.homeState !== b.jurisdiction ||
-    !appointments(b.terms.agency, month).length ||
+    !represented(b, month) ||
     powers(c, regional, s, profile(c, b.terms.line)).length
   )
     return false;
@@ -79,7 +87,7 @@ export function submitLicense(c: Catalog, regional: RegionalModel | null, s: Gam
   const extended =
     restrictionsOf(c, s, month).action === 'informal' || !!s.organization.parent?.review?.order;
   const q = quote(c, b, month, extended);
-  if (!q || !q.cost || evidence.expires <= q.due + 1 || !appointments(b.terms.agency, q.due + 1).length)
+  if (!q || !q.cost || evidence.expires <= q.due + 1 || !represented(b, q.due + 1))
     return false;
   const r: Review = {
     evidence,
@@ -125,8 +133,8 @@ export function reviewLicense(
   const valid =
     b.status === 'suspended' &&
     b.pending !== 'runoff' &&
-    b.terms.agency &&
-    appointments(b.terms.agency, m).length &&
+    licenseOf(b) &&
+    represented(b, m) &&
     !powers(c, regional, s, profile(c, b.terms.line)).length &&
     vote &&
     currentConsent(c, s, vote, terms(c, b, r));
@@ -136,7 +144,7 @@ export function reviewLicense(
   return r.granted ? 'replacement license granted, explicit restart required' : 'replacement license refused';
 }
 export function invalidLicenses(c: Catalog, s: GameState, b: BusinessCase, next: number, ids: Set<number>) {
-  let expiry = b.terms.agency?.expires ?? 0;
+  let expiry = licenseOf(b)?.expires ?? 0;
   for (const r of b.relicensing ?? []) {
     const q = quote(c, b, r.filed, r.extended),
       vote = minute(c, s, b, r);
@@ -177,28 +185,4 @@ export function invalidLicenses(c: Catalog, s: GameState, b: BusinessCase, next:
   }
   const latest = b.relicensing?.at(-1);
   return !!latest && b.status === 'effective' && latest.restarted === null;
-}
-export function discharged(s: GameState, b: BusinessCase, month: number) {
-  if(b.terms.syndication&&b.status==='runoff'){
-    const d=s.entityBooks?.syndications?.find(x=>x.id===b.id);
-    return d?d.completed!==undefined&&d.completed<month:b.effective!==null&&b.effective<month;
-  }
-  if(b.terms.swap&&b.status==='runoff'){
-    const d=s.entityBooks?.swaps?.find(x=>x.id===b.id);
-    return d?d.completed!==undefined&&d.completed<month:b.effective!==null&&b.effective<month;
-  }
-  if(b.terms.arranger&&b.status==='runoff'){
-    const d=s.entityBooks?.trusts?.find(x=>x.id===b.id);
-    return d?d.completed!==undefined&&d.completed<month:b.effective!==null&&b.effective<month;
-  }
-  if (b.terms.lease && b.status === 'runoff') {
-    const desk = s.entityBooks?.leases?.find(d=>d.id===b.id);
-    // An uncommitted mandate cannot accrue obligations or a desk close.
-    if(!desk&&!s.entityBooks?.children.some(x=>x.scope===b.id&&x.committed!==null))return b.effective!==null&&b.effective<month;
-    const close = desk?.completed;
-    return close !== undefined && close < month;
-  }
-  if ((!b.terms.merchant&&!b.terms.agency&&!b.terms.ndfi&&!b.terms.abl&&!b.terms.warehouse&&!b.terms.correspondent) || b.status !== 'runoff') return false;
-  const desk = s.entityBooks?.services?.desks.find((d) => d.id === b.id);
-  return !!desk?.completed && desk.completed < month;
 }

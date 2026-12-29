@@ -1,17 +1,20 @@
-import { CRA_TESTS, craConfig, type CraMeasure, type CraRating } from '@denovo/config';
+import { CRA_TESTS, craConfig, lineProductsUi, type CraMeasure, type CraRating } from '@denovo/config';
 import type { CraView, DecisionPatch, DecisionsView } from '@denovo/sim';
-import { Figure, Figures, Panel, cx, formatMoney, formatMultiple, formatNumber } from '@denovo/ui';
+import { Figure, Figures, Panel, cx, formatMoney, formatMultiple, formatNumber, formatShareSet } from '@denovo/ui';
 import { useMemo } from 'react';
 import { DecisionPage } from '../../components/DecisionPage';
 import { NOTED } from '../../components/noted';
 import { NumberField, asPercent, readPercent } from '../../components/NumberField';
 import { RuleStatus } from '../../components/PolicyPanel';
-import { monthNameAt, monthShortAt, share } from '../../figures';
+import { monthNameAt, share } from '../../figures';
 import { CRA_MEASURES, CRA_SIZE_NAMES, CRA_TEST_LABELS, craRatingName, scoreText, testRatingFor } from '../../regulation';
 import { CRA_SIZE_PHRASES } from '../../labels';
 import { useGame } from '../../state/game';
 import { useDecision, useDraft, useTopics } from '../../state/use-decision';
 import { useView } from '../../state/use-view';
+import lines from '../businesses/Businesses.module.css';
+import { catalogLink, lineName } from '../businesses/words';
+import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 
 const TOPICS = {
@@ -28,6 +31,63 @@ const EMPTY: Draft = { outreach: null, development: null };
 const { lowest, highest } = craConfig.programs.level;
 const range = { min: lowest * 100, max: highest * 100 };
 const RATINGS: readonly CraRating[] = ['outstanding', 'satisfactory', 'needsToImprove', 'substantialNoncompliance'];
+
+/** The level of community development set beside what is on the books, and what of the two counts. Pure, so that its words are tested. */
+export function Development({ programs }: { readonly programs: CraView['programs'] }) {
+  const { development: set, standard, developmentBooked: booked, bookedLevel, developmentLevel: counts, developmentExpected: expected, developmentCost: cost } = programs;
+  const { lines: count, outside } = lineProductsUi.development;
+  const rows = [
+    { what: 'The level set, in force', asked: true, level: set, amount: (set / standard) * expected },
+    { what: 'On the books: loans, deposits and tax credit funds', level: bookedLevel, amount: booked },
+    { what: 'What counts for the rating', level: counts, amount: (counts / standard) * expected },
+  ];
+  return (
+    <div>
+      <table className={cx(table.table, table.wrapHead)}>
+        <caption className={lines.caption}>Community development: what is set beside what is on the books</caption>
+        <thead>
+          <tr>
+            <th scope="col">
+              <span className="sr-only">What is measured</span>
+            </th>
+            <th scope="col" className={table.num}>
+              Of what is expected
+            </th>
+            <th scope="col" className={table.num}>
+              In dollars
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ what, asked, level, amount }) => (
+            <tr key={what}>
+              <th scope="row" className={table.wrap}>
+                {what}
+              </th>
+              <td className={table.num}>{asked ? formatShareSet(level) : share(level)}</td>
+              <td className={table.num}>{formatMoney(amount)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className={table.note}>
+        {bookedLevel >= set && booked > 0
+          ? `What is on the books covers the level set, so nothing more is paid for it${counts > set ? `, and lifts what counts over it${bookedLevel > counts ? `, to ${share(counts)}, the most that counts` : ''}` : ''}. `
+          : `What is on the books counts first. The rest of the level set costs ${formatMoney(cost)} a year. `}
+        {'Such loans, deposits and funds come with two lines of business: '}
+        {count.map((line, i) => (
+          <span key={line}>
+            {i > 0 ? ' and ' : ''}
+            <a className={lines.link} href={catalogLink(line)}>
+              {lineName(line)}
+            </a>
+          </span>
+        ))}
+        {`. What the ${lineName(outside).toLowerCase()} holds is not the bank’s, and does not count.`}
+      </p>
+    </div>
+  );
+}
 
 function Editor({ view, decisions }: { readonly view: CraView; readonly decisions: DecisionsView }) {
   const shell = useGame((s) => s.shell);
@@ -82,7 +142,7 @@ function Editor({ view, decisions }: { readonly view: CraView; readonly decision
 
       <Panel title={`An evaluation today, on the record of ${String(view.months)} ${view.months === 1 ? 'month' : 'months'}`} flush>
         {result ? (
-          <div className={table.scroll}>
+          <TableScroll plain label="An evaluation today, sideways">
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -119,7 +179,7 @@ function Editor({ view, decisions }: { readonly view: CraView; readonly decision
                 ])}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
         <p className={table.note}>
           {result
@@ -129,7 +189,7 @@ function Editor({ view, decisions }: { readonly view: CraView; readonly decision
       </Panel>
 
       <Panel title="The assessment area" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="The assessment area, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -167,7 +227,7 @@ function Editor({ view, decisions }: { readonly view: CraView; readonly decision
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>{`The area is the bank’s home county and every county where it has a branch. Its households in low- and moderate-income geographies come to ${share(view.areaLowModerate)}: lending there and to such borrowers is set against that.`}</p>
       </Panel>
 
@@ -185,16 +245,14 @@ function Editor({ view, decisions }: { readonly view: CraView; readonly decision
             </div>
           )}
           <Figures className={NOTED}>
-            <Figure label="Outreach, in force" value={`${share(programs.outreach)} of what is expected`}>
+            <Figure label="Outreach, in force" value={`${formatShareSet(programs.outreach)} of what is expected`}>
               <span>{`Costs ${formatMoney(programs.outreachCost)} a year`}</span>
             </Figure>
             <Figure label="What outreach does to lending" value={formatMultiple(programs.lean)}>
               <span>The pace at which the bank’s lending reaches such neighborhoods and borrowers, against the market’s</span>
             </Figure>
-            <Figure label="Community development, in force" value={`${share(programs.development)} of what is expected`}>
-              <span>{`Costs ${formatMoney(programs.developmentCost)} a year; ${formatMoney(programs.developmentHeld)} held in community development loans and investments`}</span>
-            </Figure>
           </Figures>
+          <Development programs={programs} />
           <p className={table.muted}>At what is expected, the cost is already in the bank’s operating costs; more or less moves them. Both are kept with the compliance programs, and decided as compliance is.</p>
         </div>
       </Panel>
@@ -212,7 +270,7 @@ function Editor({ view, decisions }: { readonly view: CraView; readonly decision
             <tbody>
               {view.history.map((entry) => (
                 <tr key={entry.month}>
-                  <th scope="row">{monthShortAt(now, entry.month)}</th>
+                  <th scope="row">{monthNameAt(now, entry.month)}</th>
                   <td>{CRA_SIZE_NAMES[entry.size]}</td>
                   <td>{craRatingName(entry.ratings.rating)}</td>
                 </tr>

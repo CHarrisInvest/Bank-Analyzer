@@ -1,4 +1,18 @@
+import { savedArrearsProblem } from '../bank/arrears';
+import { commitmentsProblem } from '../bank/commitments';
+import { LATE } from '../kernels/loan-grid';
+import { loanRecordsProblem } from './loan-records';
+import type { ShockModel } from '../shocks/disasters';
+import { shocksProblem } from '../shocks/shocks-validation';
 import { businessProblem } from '../businesses/validation';
+import { keptProblem } from '../game/kept';
+import { coverOffered } from '../businesses/insurer';
+import { nearOf } from '../businesses/insurer-storms';
+import { monthIndex } from '../core/ids';
+import { createCalendar, MONTHS_PER_YEAR } from '../core/time';
+import { stormProblem } from '../businesses/insurer-validation';
+import { outsideMarket } from '../businesses/insurer-policies';
+import { elsewhere } from '../businesses/title-company';
 import { commonProblem } from '../corporate/common-validation';
 import { valuationProblem } from '../corporate/valuation-validation';
 import {financeProblem} from '../corporate/instrument-validation';
@@ -40,6 +54,8 @@ import type { Catalog } from '../bank/catalog';
 import { fingerprint } from '../core/hash';
 import type { GameState } from '../game/state';
 import type { IndustryModel } from '../industry/model';
+import { createIndustryBusinesses, type BusinessParts, type IndustryBusinesses } from '../industry/businesses';
+import { costsBuilt } from '../industry/costs';
 import { industryFailures, industryStateProblem } from '../industry/state';
 import { settingsProblem } from '../game/decisions';
 import { programsProblem } from '../game/programs';
@@ -231,12 +247,22 @@ function layoutMismatch(saved: unknown, fresh: unknown, path: string): string | 
   return null;
 }
 
+/** The banks' businesses as filed are the model's: reckoned once for all the saves read on it. */
+const businesses = new WeakMap<IndustryModel, { markets: MarketModel | null; made: IndustryBusinesses }>();
+function businessesOf(model: IndustryModel, parts: BusinessParts): IndustryBusinesses {
+  const known = businesses.get(model);
+  if (known && known.markets === parts.markets) return known.made;
+  const made = createIndustryBusinesses(model, parts);
+  businesses.set(model, { markets: parts.markets, made });
+  return made;
+}
+
 /**
  * What a save's product ids cannot show: a product whose term, a security whose longest maturity,
  * or a tier or vintage count that has changed since the save was written, and a state whose own
  * parts disagree. Returns what is wrong, or null.
  */
-function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, regional: RegionalModel | null, industry: IndustryModel | null, markets: MarketModel | null): { code: SaveErrorCode; message: string } | null {
+function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, regional: RegionalModel | null, industry: IndustryModel | null, markets: MarketModel | null, shocks: ShockModel | null): { code: SaveErrorCode; message: string } | null {
   const fresh = createPlayerBank(catalog, state.bank.name);
   const moved = layoutMismatch(state.bank.loans, fresh.loans, 'loans') ?? layoutMismatch(state.bank.deposits, fresh.deposits, 'deposits') ?? layoutMismatch(state.bank.securities, fresh.securities, 'securities') ?? layoutMismatch(state.bank.fees, fresh.fees, 'fees') ?? layoutMismatch(state.bank.borrowings, fresh.borrowings, 'borrowings') ?? layoutMismatch(state.bank.rateRisk, fresh.rateRisk, 'rateRisk') ?? layoutMismatch(state.bank.hedges, fresh.hedges, 'hedges');
   if (moved) return { code: 'incompatible', message: `this save was made with products of a different shape (${moved})` };
@@ -272,7 +298,7 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   if (planWrong) return { code: 'incompatible', message: planWrong };
   const applicationsWrong = applicationsStateProblem(state.applications);
   if (applicationsWrong) return { code: 'corrupt', message: applicationsWrong };
-  const issue = businessProblem(catalog,state,!!header.projection) ?? commonProblem(catalog,state,!!header.projection) ?? valuationProblem(catalog,state,!!header.projection) ?? financeProblem(catalog,state,industry,!!header.projection) ?? ratingProblem(state,header.projection) ?? organizationProblem(catalog, state, header.projection) ?? governanceProblem(catalog, state, header.projection, false, markets) ?? distributionProblem(catalog,state,header.projection);
+  const issue = keptProblem(state) ?? businessProblem(catalog,state,!!header.projection) ?? commonProblem(catalog,state,!!header.projection) ?? valuationProblem(catalog,state,!!header.projection) ?? financeProblem(catalog,state,industry,!!header.projection) ?? ratingProblem(state,header.projection) ?? organizationProblem(catalog, state, header.projection) ?? governanceProblem(catalog, state, header.projection, false, markets) ?? distributionProblem(catalog,state,header.projection);
   if (issue) return { code: 'corrupt', message: issue };
   const insuranceWrong = insuranceStateProblem(state.insurance) ?? thresholdsStateProblem(state.thresholds);
   if (insuranceWrong) return { code: 'corrupt', message: insuranceWrong };
@@ -294,6 +320,19 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
     if (!industry) return { code: 'incompatible', message: 'this save has other banks in it, and the game was started here without their data' };
     const wrong = industryStateProblem(industry, state.industry);
     if (wrong) return { code: 'incompatible', message: wrong };
+    // A game that has built the banks' costs has had their businesses since the same month.
+    const { industryBusinesses, service, staffing, resolution, game } = catalog.config;
+    const calendar = createCalendar(game.startDate);
+    const january = calendar.nextOccurrence(monthIndex(0), 1);
+    const played = state.meta.monthIndex - january;
+    const business = businessesOf(industry, { config: industryBusinesses, service, markets, severanceMonths: staffing.hiring.severanceMonths }).problem(state.industry, {
+      expected: industryBusinesses.on && costsBuilt(state.industry),
+      months: state.meta.monthIndex,
+      januaries: played > 0 ? Math.floor((played - 1) / MONTHS_PER_YEAR) + 1 : 0,
+      sinceJanuary: played > 0 ? ((played - 1) % MONTHS_PER_YEAR) + 1 : 0,
+      failuresKept: resolution.historyKept,
+    });
+    if (business) return { code: 'corrupt', message: business };
     const untied = industryFailures(industry, state.industry, 1);
     if (untied.length > 0) return { code: 'corrupt', message: `the save does not tie out: ${untied[0]}` };
   }
@@ -305,6 +344,18 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
     const untied = marketFailures(markets, industry, state.markets, state.industry, 1, state.franchise);
     if (untied.length > 0) return { code: 'corrupt', message: `the save does not tie out: ${untied[0]}` };
   }
+  if (!header.projection && outsideMarket(markets?.assets, state)) return { code: 'corrupt', message: 'the insurer of the save covers another market' };
+  if (!header.projection && elsewhere(markets, catalog, state)) return { code: 'corrupt', message: 'the title company of the save works in other states than its bank' };
+  if (state.entityBooks?.insurers?.some((d) => d.pending?.cover && !coverOffered(catalog, regional, nearOf(markets), state, d, d.pending.cover))) return { code: 'corrupt', message: 'the insurer of the save has signed a cover nobody offers' };
+  if (stormProblem({ config: catalog.config, regional, markets, calendar: createCalendar(catalog.config.game.startDate) }, state)) return { code: 'corrupt', message: 'the insurer of the save faces other storms than its counties have' };
+  const shocksWrong = shocksProblem(shocks, catalog.config.shocks, createCalendar(catalog.config.game.startDate), state, !!header.projection);
+  if (shocksWrong) return { code: 'corrupt', message: shocksWrong };
+  const loansWrong = loanRecordsProblem(catalog, state, industry, markets, !!header.projection);
+  if (loansWrong) return { code: 'corrupt', message: loansWrong };
+  const missedWrong = savedArrearsProblem(state.bank.loans.grid, state.bank.loans.material, state.meta.monthIndex);
+  const drawnWrong = commitmentsProblem(catalog.credit, state.bank.loans.grid, state.bank.loans.material, state.meta.monthIndex, LATE.liquidation);
+  if (drawnWrong) return { code: 'corrupt', message: drawnWrong };
+  if (missedWrong) return { code: 'corrupt', message: missedWrong };
   if (state.franchise) {
     if (!markets) return { code: 'incompatible', message: 'this save has the bank in the county markets, and the game was started here without their data' };
     const S = markets.segments.length;
@@ -344,7 +395,17 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   return null;
 }
 
-export function decodeSave(catalog: Catalog, bytes: Uint8Array, regional: RegionalModel | null, industry: IndustryModel | null, markets: MarketModel | null, identity: SaveIdentity, forecast = false): GameState {
+/** Why a save of the game as it stands would not be opened, or null: the checks of `decodeSave`, without the file. */
+export function gameProblem(catalog: Catalog, state: GameState, identity: SaveIdentity, regional: RegionalModel | null, industry: IndustryModel | null, markets: MarketModel | null, shocks: ShockModel | null): string | null {
+  try {
+    const header = { ...headerOf(catalog, state, null, identity), stateHash: '' };
+    return stateProblem(catalog, header, state, regional, industry, markets, shocks)?.message ?? checkBank(catalog, state.bank)[0] ?? null;
+  } catch {
+    return 'the game is not complete';
+  }
+}
+
+export function decodeSave(catalog: Catalog, bytes: Uint8Array, regional: RegionalModel | null, industry: IndustryModel | null, markets: MarketModel | null, identity: SaveIdentity, forecast = false, shocks: ShockModel | null = null): GameState {
   const { header, compressed } = split(bytes);
   if (header.saveVersion > SAVE_VERSION) throw new SaveError('newerVersion', 'this save was written by a newer version of the game');
   if (header.saveVersion < SAVE_VERSION) throw new SaveError('olderVersion', OLDER);
@@ -404,7 +465,7 @@ export function decodeSave(catalog: Catalog, bytes: Uint8Array, regional: Region
       for (const record of periods) restored[record.period + 1] = record;
       state.bank.ledger.periods = restored;
     }
-    problem = stateProblem(catalog, header, state, regional, industry, markets);
+    problem = stateProblem(catalog, header, state, regional, industry, markets, shocks);
     failures = problem ? [] : checkBank(catalog, state.bank,header.projection);
   } catch {
     throw new SaveError('corrupt', 'the save does not hold a complete game');

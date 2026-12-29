@@ -56,7 +56,7 @@ export function SaveList({ saves, onOpen, onDelete, busy, currentGame }: SaveLis
           const month = monthName(saveMonth({ year: save.year, monthOfYear: save.monthOfYear, period: save.monthIndex }, save.status));
           // Imported files can have exactly the same bank, month and time as the original.
           const label = save.kind === 'auto' ? 'Autosave' : save.name || 'Named save';
-          const here = save.gameId === currentGame ? ' · This game' : '';
+          const here = save.gameId === currentGame ? ', this game' : '';
           const point = `${label} #${save.id}${here}`;
           return (
             <tr key={save.id}>

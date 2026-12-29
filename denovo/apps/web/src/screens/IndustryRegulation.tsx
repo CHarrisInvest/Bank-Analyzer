@@ -1,9 +1,11 @@
 /** Industry > Failures and Industry > Supervision: what the regulators do to the other banks, which is public (10_capital_and_regulation.md §6, §8, §10, §13). */
+import { TableScroll } from '../components/TableScroll';
 import { ASSESSMENT_PRICINGS, ENFORCEMENT_ACTIONS, PCA_CATEGORIES, RESOLUTION_KINDS, type CraRating } from '@denovo/config';
 import type { CapitalView, CraView, EnforcementView, FailuresView, InsuranceView, SupervisionView, ThresholdsView } from '@denovo/sim';
 import { DataTable, Figure, Figures, Panel, formatMoney, formatNumber, type DataColumn } from '@denovo/ui';
 import { NOTED } from '../components/noted';
-import { monthShortAt, share } from '../figures';
+import { LIST_HEIGHT } from '../components/table-room';
+import { monthNameAt, share } from '../figures';
 import { CAPITAL_CATEGORY_NAMES } from '../labels';
 import { ACTION_NAMES, FAILURE_REASON_NAMES, PRICING_NAMES, RESOLUTION_NAMES, craRatingName } from '../regulation';
 import { useGame } from '../state/game';
@@ -26,10 +28,10 @@ type Closed = FailuresView['latest'][number] & { readonly when: string; readonly
 function Failures({ view }: { readonly view: FailuresView }) {
   const shell = useGame((s) => s.shell);
   const now = shell?.month ?? { period: 0, year: 2026, monthOfYear: 7 };
-  const rows: Closed[] = view.latest.map((entry) => ({ ...entry, when: monthShortAt(now, entry.month), buyerName: entry.buyer?.name ?? '' }));
+  const rows: Closed[] = view.latest.map((entry) => ({ ...entry, when: monthNameAt(now, entry.month), buyerName: entry.buyer?.name ?? '' }));
   const columns: readonly DataColumn<Closed>[] = [
     { id: 'name', header: 'Bank', value: (row) => row.name, width: 240, hideable: false },
-    { id: 'when', header: 'Closed', value: (row) => row.month, render: (row) => row.when, exportValue: (row) => row.when, width: 104 },
+    { id: 'when', header: 'Closed', value: (row) => row.month, render: (row) => row.when, exportValue: (row) => row.when, width: 136 },
     { id: 'reason', header: 'For want of', value: (row) => FAILURE_REASON_NAMES[row.reason], width: 120 },
     { id: 'assets', header: 'Assets', kind: 'number', value: (row) => row.assets, format: (v) => formatMoney(v as number), width: 112 },
     { id: 'kind', header: 'Resolved', value: (row) => `${RESOLUTION_NAMES[row.kind]}${row.lossShare ? ', with loss share' : ''}${row.systemic ? ', under the exception' : ''}`, width: 230 },
@@ -64,7 +66,7 @@ function Failures({ view }: { readonly view: FailuresView }) {
 
       {view.byYear.length > 0 ? (
         <Panel title="By year" flush>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.table}>
               <thead>
                 <tr>
@@ -91,16 +93,14 @@ function Failures({ view }: { readonly view: FailuresView }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </Panel>
       ) : null}
 
       <Panel title="The latest closures" flush>
         {rows.length ? <p className={table.note}>Scroll across for resolution costs or use the arrow keys in the table. End moves to the payoff estimate.</p> : null}
         {rows.length > 0 ? (
-          <div className={styles.tableBox}>
-            <DataTable label="Banks closed" rows={rows} columns={columns} rowId={(row) => `${String(row.bank)}-${String(row.month)}`} defaultView={{ sort: [{ id: 'when', desc: true }], hidden: [], filter: '' }} filterPlaceholder="Filter by bank" exportName="closed-banks" emptyText="No bank matches the filter." height="100%" />
-          </div>
+          <DataTable label="Banks closed" rows={rows} columns={columns} rowId={(row) => `${String(row.bank)}-${String(row.month)}`} defaultView={{ sort: [{ id: 'when', desc: true }], hidden: [], filter: '' }} filterPlaceholder="Filter by bank" exportName="closed-banks" emptyText="No bank matches the filter." height={LIST_HEIGHT} />
         ) : (
           <p className={table.note}>No bank has been closed. A bank critically undercapitalized for three month ends running, with no tangible equity left, or that cannot repay what it borrowed in an emergency, is closed and marketed to the banks in or beside its counties.</p>
         )}
@@ -134,11 +134,11 @@ function Supervision({ supervision, enforcement, capital, cra, insurance, thresh
   const shell = useGame((s) => s.shell);
   const now = shell?.month ?? { period: 0, year: 2026, monthOfYear: 7 };
   const actions = enforcement.industry;
-  const rows: PublicAction[] = (actions?.public ?? []).map((entry) => ({ ...entry, when: monthShortAt(now, entry.since) }));
+  const rows: PublicAction[] = (actions?.public ?? []).map((entry) => ({ ...entry, when: monthNameAt(now, entry.since) }));
   const columns: readonly DataColumn<PublicAction>[] = [
     { id: 'name', header: 'Bank', value: (row) => row.name, width: 260, hideable: false },
     { id: 'action', header: 'Action', value: (row) => ACTION_NAMES[row.action], width: 180 },
-    { id: 'since', header: 'Since', value: (row) => row.since, render: (row) => row.when, exportValue: (row) => row.when, width: 112 },
+    { id: 'since', header: 'Since', value: (row) => row.since, render: (row) => row.when, exportValue: (row) => row.when, width: 136 },
     { id: 'assets', header: 'Assets', kind: 'number', value: (row) => row.assets, format: (v) => formatMoney(v as number), width: 120 },
   ];
   const fund = insurance.fund;
@@ -179,9 +179,7 @@ function Supervision({ supervision, enforcement, capital, cra, insurance, thresh
           <p className={table.muted}>A memorandum of understanding is private; formal agreements and consent orders are made public, and are listed here. A bank under one turns around: tighter credit, no growth and no dividends, its costs cut toward its peers’.</p>
         </div>
         {rows.length > 0 ? (
-          <div className={styles.tableBox}>
-            <DataTable label="Public enforcement actions" rows={rows} columns={columns} rowId={(row) => String(row.bank)} defaultView={{ sort: [{ id: 'assets', desc: true }], hidden: [], filter: '' }} filterPlaceholder="Filter by bank" exportName="enforcement-actions" emptyText="No bank matches the filter." height="100%" />
-          </div>
+          <DataTable label="Public enforcement actions" rows={rows} columns={columns} rowId={(row) => String(row.bank)} defaultView={{ sort: [{ id: 'assets', desc: true }], hidden: [], filter: '' }} filterPlaceholder="Filter by bank" exportName="enforcement-actions" emptyText="No bank matches the filter." height={LIST_HEIGHT} />
         ) : (
           <p className={table.note}>No bank is under a formal agreement or a consent order.</p>
         )}

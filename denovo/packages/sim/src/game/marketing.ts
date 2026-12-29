@@ -1,3 +1,4 @@
+import { endsIn } from '../businesses/agreement';
 import {equipmentOffer} from '../businesses/equipment';
 /**
  * Marketing and brand (11_customers_satisfaction_marketing.md §4-§6; 05 §4.3, §5; appendix B §8;
@@ -406,7 +407,7 @@ export function planMarketing(parts: MarketingParts, state: GameState, decided: 
   if (desk) {
     work.cardLeads=new Map();
     work.cardCosts={id:desk.id,media:0,disclosure:0,level};
-    offered[cardTarget]=mandate?.status==='effective' && !mandate.pending && month<(mandate.terms.cards?.expires??mandate.terms.issuing?.expires??0);
+    offered[cardTarget]=mandate?.status==='effective' && !mandate.pending && month<(endsIn(mandate)??0);
   }
   plannedSpend(config, decided, totalAssets(catalog, state.bank.ledger.balances) / CENTS, month, work.spend, pinned, offered);
   if(!offered[cardTarget]) {

@@ -1,8 +1,9 @@
+import { TableScroll } from '../../components/TableScroll';
 import { CAMELS_COMPONENTS, EXAM_METRICS, examsConfig } from '@denovo/config';
 import type { FindingView, SupervisionView } from '@denovo/sim';
 import { Figure, Figures, Panel, cx, formatMoney, formatNumber } from '@denovo/ui';
 import { NOTED } from '../../components/noted';
-import { monthNameAt, monthShortAt } from '../../figures';
+import { monthNameAt } from '../../figures';
 import { FINDING_NAMES } from '../../labels';
 import { COMPONENT_NAMES, EXAMINER_NAMES, FINDING_STATUS, METRICS, ratingText, scoreText } from '../../regulation';
 import { useGame } from '../../state/game';
@@ -25,11 +26,11 @@ function FindingRows({ findings, now }: { readonly findings: readonly FindingVie
             {findingName(finding.kind)}
           </th>
           <td className={finding.status === 'pastDue' ? table.outside : undefined}>{FINDING_STATUS[finding.status]}</td>
-          <td>{finding.opened !== null ? monthShortAt(now, finding.opened) : monthShortAt(now, finding.found)}</td>
-          <td>{finding.deadline !== null ? monthShortAt(now, finding.deadline) : ''}</td>
+          <td>{finding.opened !== null ? monthNameAt(now, finding.opened) : monthNameAt(now, finding.found)}</td>
+          <td>{finding.deadline !== null ? monthNameAt(now, finding.deadline) : ''}</td>
           <td className={table.prose}>
             {finding.status === 'met' && finding.closed !== null
-              ? `Met in ${monthShortAt(now, finding.closed)}`
+              ? `Met in ${monthNameAt(now, finding.closed)}`
               : finding.holdsNow
                 ? finding.needsMonths > 1
                   ? `Holds: ${String(finding.heldMonths)} of the ${String(finding.needsMonths)} months it must`
@@ -77,7 +78,7 @@ function Exams({ view }: { readonly view: SupervisionView }) {
       </Panel>
 
       <Panel title="Ratings" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -91,7 +92,7 @@ function Exams({ view }: { readonly view: SupervisionView }) {
                   .slice(-4)
                   .map((report) => (
                     <th key={report.month} scope="col" className={table.num}>
-                      {`Exam of ${monthShortAt(now, report.month)}`}
+                      {`Exam of ${monthNameAt(now, report.month)}`}
                     </th>
                   ))}
               </tr>
@@ -114,7 +115,7 @@ function Exams({ view }: { readonly view: SupervisionView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           Ratings run from 1, the strongest, to 5. Examiners start from what the figures score, lean on the bank’s last ratings, and use their judgment. The composite is never much better than the worst of capital, asset quality and management. The ratings are confidential; what follows from them is
           not: the FDIC’s list of problem banks, the rate the bank pays for deposit insurance, and the odds of its applications.
@@ -123,7 +124,7 @@ function Exams({ view }: { readonly view: SupervisionView }) {
 
       <Panel title="Findings" flush>
         {findings.standing.length + findings.met.length > 0 ? (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -139,7 +140,7 @@ function Exams({ view }: { readonly view: SupervisionView }) {
                 <FindingRows findings={findings.met} now={now} />
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
         <p className={table.note}>
           {findings.wouldFind.length > 0
@@ -151,7 +152,7 @@ function Exams({ view }: { readonly view: SupervisionView }) {
 
       {today ? (
         <Panel title="What an exam today would measure" flush>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -183,7 +184,7 @@ function Exams({ view }: { readonly view: SupervisionView }) {
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           <p className={table.note}>
             {today.figures.deNovo ? 'The bank is in its de novo period and keeping its capital: its losses are judged against its plan, and its growth and efficiency are not judged. ' : ''}
             {today.figures.emergency ? 'It borrows in an emergency or at the discount window, which caps how well its liquidity can score. ' : ''}

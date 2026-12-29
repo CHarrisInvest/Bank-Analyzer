@@ -148,6 +148,16 @@ main > .line {
   padding: var(--space-2) var(--space-7);
   font-size: var(--text-legend);
 }
-main > .line a {
-  color: var(--brass);
+/* On the ground of the page brass is under 4.5:1 in the light theme: the line under the link carries it. */
+main > .line a,
+.page > .line a {
+  color: var(--ink);
+  text-decoration-color: var(--brass);
+}
+
+/* Who owns whom: each owner over what it owns. */
+.tree ul {
+  margin: 0;
+  padding-left: var(--space-5);
+  border-left: 1px solid var(--rule);
 }

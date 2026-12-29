@@ -1,11 +1,15 @@
 import type { CountyHazards, DisasterTable } from '@denovo/sim';
 import { ColumnChart, DataTable, Field, Panel, Select, formatNumber, type DataColumn } from '@denovo/ui';
 import { useEffect, useMemo, useState } from 'react';
+import { TALL_LIST_HEIGHT } from '../../components/table-room';
 import type { Place } from '../../data/assets';
 import { useGameData } from '../../data/use-game-data';
 import { useGame } from '../../state/game';
 import { useView } from '../../state/use-view';
 import styles from './Economy.module.css';
+import { hazardName } from './hazards';
+import { TableScroll } from '../../components/TableScroll';
+import { Storms } from './Storms';
 import { Guidance, MONTH_NAMES, Unavailable, note, share } from './shared';
 
 interface Row {
@@ -13,18 +17,6 @@ interface Row {
   readonly name: string;
   readonly state: string;
 }
-
-const HAZARD_NAMES: Record<string, string> = {
-  hurricane: 'Hurricane',
-  coastalFlood: 'Coastal flooding',
-  inlandFlood: 'Inland flooding',
-  tornado: 'Tornado',
-  hail: 'Hail',
-  wildfire: 'Wildfire',
-  earthquake: 'Earthquake',
-  winterWeather: 'Winter weather',
-};
-const hazardName = (id: string) => HAZARD_NAMES[id] ?? id;
 
 /** A chance: under a tenth of a percent is said so, not rounded to nothing. */
 const chance = (value: number | null | undefined) => (value === null || value === undefined ? '—' : value > 0 && value < 0.001 ? 'Under 0.1%' : share(value));
@@ -59,7 +51,7 @@ function CountyDetail({ place, view, monthOfYear }: { readonly place: Place; rea
   const hazard = view.hazards.find((h) => h.id === hazardId) ?? ranked[0];
   return (
     <Panel title={`${place.name}, ${place.state}`}>
-      <div className={styles.scroll}>
+      <TableScroll plain label="Hazards of the county, sideways">
         <table className={styles.ledger}>
           <thead>
             <tr>
@@ -80,7 +72,7 @@ function CountyDetail({ place, view, monthOfYear }: { readonly place: Place; rea
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       {hazard ? (
         <Guidance title="Through the year">
           <Field label="Hazard">{(props) => <Select {...props} value={hazard.id} onValueChange={setHazardId} options={view.hazards.map((h) => ({ value: h.id, label: hazardName(h.id) }))} />}</Field>
@@ -114,6 +106,7 @@ export function DisastersScreen() {
   const [monthOfYear, setMonthOfYear] = useState<number | null>(null);
   const month = monthOfYear ?? shell?.month.monthOfYear ?? 1;
   const answer = useView(async (engine) => ({ table: await engine.disasters(month) }), [month]);
+  const struck = useView(async (engine) => ({ shocks: await engine.shocks(), partnerships: await engine.partnerships(), network: await engine.network() }), []);
   const [selected, setSelected] = useState<number | null>(null);
   const home = useMemo(() => (places && shell ? places.findIndex((place) => place.name === shell.countyName && place.state === shell.homeState) : -1), [places, shell]);
   const index = selected ?? (home >= 0 ? home : 0);
@@ -128,6 +121,7 @@ export function DisastersScreen() {
   const place = places[index];
   return (
     <div className={styles.page}>
+      {struck && shell ? <Storms shocks={struck.shocks} partnerships={struck.partnerships} offices={struck.network?.offices ?? []} places={places} now={shell.month} /> : null}
       <div className={styles.controls}>
         <Field label="Month">{(props) => <Select {...props} value={String(month)} onValueChange={(value) => setMonthOfYear(Number(value))} options={MONTH_NAMES.map((name, i) => ({ value: String(i + 1), label: name }))} />}</Field>
         <p className={styles.small}>The month about to be played is {MONTH_NAMES[(shell?.month.monthOfYear ?? 1) - 1]}.</p>
@@ -159,26 +153,24 @@ export function DisastersScreen() {
           <p className={styles.prose}>
             A damaging event costs at least {share(table.damagingLossShare, { decimals: 2 })} of the value of a county's buildings. The federal risk index counts events of any size, most of them small; the chances here are for the damaging ones only.
           </p>
-          <p className={styles.warning}>These are odds only. No disaster strikes yet, and nothing on this screen affects the bank until events are added to the game.</p>
+          <p className={styles.warning}>These are odds. When one strikes a county where the bank has an office, the month’s alerts say so, and what it still does is told at the top of this page.</p>
         </Panel>
       </div>
       <div className={styles.split}>
         <Panel title={`Chance of a damaging event by county, ${monthName}`} flush>
-          <div className={styles.tableBox}>
-            <DataTable
-              label="Disaster chances by county"
-              rows={rows}
-              columns={tableColumns}
-              rowId={(row) => String(row.index)}
-              selectedId={String(index)}
-              onSelect={(_, row) => setSelected(row.index)}
-              defaultView={{ sort: [{ id: 'anyMonth', desc: true }], hidden: ['hail', 'winterWeather', 'coastalFlood'], filter: '' }}
-              filterPlaceholder="Filter by county or state"
-              exportName="disaster-chances"
-              emptyText="No county matches the filter."
-              height="100%"
-            />
-          </div>
+          <DataTable
+            label="Disaster chances by county"
+            rows={rows}
+            columns={tableColumns}
+            rowId={(row) => String(row.index)}
+            selectedId={String(index)}
+            onSelect={(_, row) => setSelected(row.index)}
+            defaultView={{ sort: [{ id: 'anyMonth', desc: true }], hidden: ['hail', 'winterWeather', 'coastalFlood'], filter: '' }}
+            filterPlaceholder="Filter by county or state"
+            exportName="disaster-chances"
+            emptyText="No county matches the filter."
+            height={TALL_LIST_HEIGHT}
+          />
         </Panel>
         {place && detail?.view ? <CountyDetail place={place} view={detail.view} monthOfYear={month} /> : null}
       </div>

@@ -1,3 +1,4 @@
+import { issuingDesk } from './card-desks';
 import { MARKETING_CHANNELS, MARKETING_TARGETS, type IssuePolicy, type Processor } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { Closings } from '../bank/loan-book';
@@ -45,6 +46,8 @@ export function economics(c: Catalog, t: Processor, p: IssuePolicy, net: number,
     brand: t.coBrand ? round(net * q.coBrand) : 0,
   };
 }
+/** Its terms in a line of the change list. */
+export const issueSays = (p: IssuePolicy) => 'Issue up to tier ' + p.tier + ', prime + ' + (100 * p.spread).toFixed(2) + '%, ' + p.review + ' lines, ' + p.reward.kind + ' rewards';
 export function lockIssue(c: Catalog, p: IssuePolicy, mode: string, pricing: string, last?: ServiceClose) {
   const q = c.config.issuing;
   const defensive = !!last?.queue || !!last?.issuing?.books.some((b) => b.chargedOff > b.balance * q.step);
@@ -212,10 +215,17 @@ export function requestedSpend(
 }
 
 function current(s: GameState) {
-  const desk = s.entityBooks?.services?.desks.find((d) => d.issuing);
+  const desk = issuingDesk(s.entityBooks?.services?.desks);
   const h = desk?.history.at(-1);
   const t = desk && s.businesses.cases.find((b) => b.id === desk.id)?.terms.issuing;
-  return h?.issuing && t ? { h, r: h.issuing, t } : null;
+  return h?.issuing && t ? { desk, h, r: h.issuing, t } : null;
+}
+/** The statement of cards of the bank's own that are over, and have others after them. */
+function idle(c: Catalog, s: GameState, r: IssuingClose | undefined, stress: number) {
+  if (!r) return;
+  r.prime = s.rates.prime;
+  r.stress = stress;
+  for (const b of r.books) b.apr = Math.max(0, r.prime + cardSpread(c, r.policy, b.id));
 }
 // Submit purchases before the shared growth and cash constraints. No
 // ordinary loan pipeline, material file or loan officer commission.
@@ -225,6 +235,9 @@ export function authorize(c: Catalog, s: GameState, x: Closings, calendarMonth: 
   const { h, r, t } = live,
     q = c.config.issuing,
     a = c.config.cards;
+  // Of cards that are over nothing is drawn: their month's statement has the rates and no more.
+  for (const old of s.entityBooks?.services?.desks ?? [])
+    if (old.issuing && old !== live.desk) idle(c, s, old.history.at(-1)?.issuing, stress);
   const { weights } = underwriting(c, r.policy);
   const g = s.bank.loans.grid;
   const width = g.tiers * g.buckets;

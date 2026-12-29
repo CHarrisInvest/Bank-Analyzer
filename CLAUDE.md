@@ -592,6 +592,20 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      (`customers/marketing.json`, `check`), its efficiency and costs over assets to its size's quartiles as filed from $100
      million and its fifth year, and a leased branch's break-even in a county at the median price of space (`costs/operations.json`,
      `check`): a change to marketing, to costs or to what draws deposits is checked there, its tables showing each year.
+   - A screen keeps its last answer until the engine has answered for the new month (`useView`, `useKept`): a browser test that reads a page right
+     after a month leaves it and comes back first (`drawnAnew` in `e2e/journeys.spec.ts`). A list moves the focus a moment after each key and as
+     it closes, and an outer window hears Escape a moment after the inner one has gone: a test waits for the focus before its next key.
+   - What a page tells of the months ahead is played on a copy first, and claims no more than that play showed ("As things stand"): each round of
+     Stage 35's corrections found its next fault in a sentence made more exact. The same judgment is asked from one place by every screen that
+     tells it: `payIn` with `verdictOf` for a company's unpaid bills, `minuteText` for the board's, `limitName` for a line's limits.
+   - A figure of a read model is held by a test that reckons it from the ledger, the contracts or the config (`apps/web/test/figures-*.test`,
+     `record-figures*.test.ts`), never by the view's own helpers: a wrong unit or row passes every other test.
+   - `apps/web`'s worker loads words and never a component: number formats come from `@denovo/ui/format` (`worker-imports.test.ts`).
+   - The bank's ledger is never replaced by another object within a month: a step that works on a copy puts it
+     back with `adoptLedger` (`corporate/books.ts`). The month's loan trades hold on to the ledger and the desk they locked
+     (`game/loan-purchases.ts`), and a replaced one stops the game at the settlement.
+   - The other banks trade loans with one another in every game (`industry/loan-market.json`). To see whether a figure moved
+     because of it, set `smallestCents` above any slice: no bank then lists a loan, and Stage 26's figures return.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

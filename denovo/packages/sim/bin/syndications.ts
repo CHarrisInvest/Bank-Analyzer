@@ -303,7 +303,7 @@ export function rows(led: ReturnType<typeof lead>) {
     const report = engine.profitability(s, { span, method }), line = need(report.health.find((x) => x.name === 'syndications'));
     const months = new Set(line.monthly.map((x) => x.month)), mine = closes.filter((x) => months.has(x.month));
     return { span, method, months: line.monthly.map((x) => x.month), line: { ...line, monthly: undefined },
-      desk: { fees: mine.reduce((a, x) => a + x.fee - x.partner + x.skim, 0), costs: mine.reduce((a, x) => a + x.cost, 0) + (months.has(desk(s).paid) ? commitment(terms) : 0) },
+      desk: { fees: mine.reduce((a, x) => a + x.fee - (x.passed ?? 0) - x.partner - (x.deferred ?? []).reduce((n, y) => n + y.amount, 0) + x.skim, 0), costs: mine.reduce((a, x) => a + x.cost, 0) + (months.has(desk(s).paid) ? commitment(terms) : 0) },
       totals: { net: report.totals.net, pretax: report.totals.pretax, ftp: report.totals.ftp, allocated: report.totals.allocated, overhead: report.totals.overhead } };
   }));
 }

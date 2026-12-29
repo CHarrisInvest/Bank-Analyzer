@@ -4,6 +4,8 @@ import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import { activeInsurance, annuityRoute, licenseExpiry, appointments, insuranceClose } from './agency';
 import type { Desk, ServiceClose } from './service';
+import { lastMonth } from '../shocks/disasters';
+import { struckOf } from '../shocks/effects';
 import { invalidRelease } from './trust-validation';
 
 export function invalidAgency(
@@ -108,12 +110,15 @@ export function invalidAgency(
     h.payout !== v.payout
   )
     return true;
-  const source = s.businesses.cases.find(
-    (o) => brokerProgram(o.terms.wealth)?.annuity?.agencyId === d.id && o.effective !== null,
+  // The counties said to have been struck are those of the record, for as long as it goes back.
+  if (x.struck && (!Array.isArray(x.struck) || !x.struck.length || new Set(x.struck).size !== x.struck.length || x.struck.some((k) => !x.counties.some((y) => y.county === k)))) return true;
+  if (!packet && h.month >= s.meta.monthIndex - 1 - lastMonth(c.config.shocks) && struckOf(s, h.month, x.counties).join() !== (x.struck ?? []).join()) return true;
+  // Of several that sell its annuities one after another, the last that closed this month.
+  const closed = (id: number) => s.entityBooks?.services?.desks.find((a) => a.id === id)?.history.findLast((a) => a.month === h.month);
+  const source = s.businesses.cases.findLast(
+    (o) => brokerProgram(o.terms.wealth)?.annuity?.agencyId === d.id && o.effective !== null && closed(o.id),
   );
-  const network = s.entityBooks?.services?.desks
-    .find((a) => a.id === source?.id)
-    ?.history.findLast((a) => a.month === h.month)?.wealth;
+  const network = source && closed(source.id)?.wealth;
   const broker = network?.broker;
   const election = brokerProgram(source?.terms.wealth)?.annuity;
   const placing = election && activeInsurance(h) ? annuityRoute(t, election, h.month) : null;

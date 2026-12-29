@@ -1,10 +1,19 @@
 import { Briefing } from './corporate/Briefing';
-import type { HomeView, MonthPoint } from '@denovo/sim';
+import { homeUi } from '@denovo/config';
+import type { HomeView, LineResult, MonthPoint, MonthRef } from '@denovo/sim';
 import { Delta, Figure, Figures, Panel, Sparkline, cx, formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
 import { ChangeList } from '../components/ChangeList';
-import { alertText, monthName, monthShort } from '../labels';
+import { monthNameAt } from '../figures';
+import { alertLines, billsWait, waitingOf, type Owing } from '../home-words';
+import { monthName, monthsText } from '../labels';
 import { useGame } from '../state/game';
+import { useAsk } from '../state/use-ask';
 import { useView } from '../state/use-view';
+import { rowsOf, withinTexts } from './businesses/ActiveBusinesses';
+import business from './businesses/Businesses.module.css';
+import { pageLink, type BusinessesView } from './businesses/words';
+import { TableScroll } from '../components/TableScroll';
+import table from './decision-table.module.css';
 import styles from './Home.module.css';
 import { PlanStanding, PostMortem } from './PlanStanding';
 
@@ -19,7 +28,7 @@ function Trend({ history, pick, baseline, format = formatMoneyFull }: { format?:
   if (values.filter(value => value !== null).length < 2) return <span>Too little history</span>;
   const points = history.slice(-SPARK_MONTHS).map((month, index) => {
     const value = values[index];
-    return `${monthShort(month.month)} ${value === null || value === undefined ? 'unavailable' : format(value)}`;
+    return `${monthName(month.month)} ${value === null || value === undefined ? 'unavailable' : format(value)}`;
   });
   return <Sparkline label={points.join(', ')} values={values} {...(baseline === undefined ? {} : { baseline })} />;
 }
@@ -76,10 +85,101 @@ function Opening({ view }: { readonly view: HomeView }) {
   );
 }
 
+/** What goes on only when the player signs, and the dates ahead of every business. */
+export function WaitsForYou({ view, now, owing }: { readonly view: BusinessesView; readonly now: MonthRef; /** What can be done about the bills that wait for an owner; without it they are only told of. */ readonly owing?: Owing | undefined }) {
+  const { answers, dates } = waitingOf(view, owing), { waits } = homeUi;
+  return (
+    <Panel title={waits.title} className={cx(styles.wide)}>
+      {answers.length > 0 ? (
+        <>
+          <p className={styles.says}>{waits.says}</p>
+          <ul className={styles.waits}>
+            {answers.map((one) => (
+              <li key={`${String(one.id)}${one.what}`}>
+                <span>
+                  <strong>{one.name}.</strong> {one.what}.
+                </span>
+                <a href={one.link}>{waits.go.replace('{name}', one.name)}</a>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : dates.length > 0 ? (
+        <p>{waits.nothing}</p>
+      ) : null}
+      {dates.length > 0 ? (
+        <>
+          <h3 className={styles.dates}>{waits.dates}</h3>
+          <ul className={styles.waits}>
+            {dates.slice(0, DATES).map((one) => (
+              <li key={`${String(one.id)}${one.what}${String(one.month)}`}>
+                <span>
+                  <strong>{monthNameAt(now, one.month)}.</strong> {`${one.name}: ${one.what.replace(/^./, (first) => first.toLowerCase())}.`}
+                </span>
+                <a href={one.link}>{waits.go.replace('{name}', one.name)}</a>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {answers.length + dates.length === 0 ? <p>{waits.none}</p> : null}
+    </Panel>
+  );
+}
+/** Dates shown on Home: the nearest ones. The page of a business has all of its own. */
+const DATES = 5;
+
+/** Each business with where it stands and what its line earned. */
+export function YourBusinesses({ view, results, now }: { readonly view: BusinessesView; readonly results: readonly LineResult[]; readonly now: MonthRef }) {
+  const rows = rowsOf(view, [], results, now), money = (value: number | null) => (value === null ? 'None yet' : formatMoney(value));
+  return (
+    <Panel title={homeUi.businesses.title} className={cx(styles.wide)} flush>
+      <TableScroll plain label={`${homeUi.businesses.title}, sideways`}>
+        <table className={table.table}>
+          <thead>
+            <tr>
+              <th scope="col">Business</th>
+              <th scope="col">Where it stands</th>
+              <th scope="col" className={table.num}>
+                Earned last month
+              </th>
+              <th scope="col" className={table.num}>
+                Over 12 months
+              </th>
+              <th scope="col">Next date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id}>
+                <th scope="row" className={table.lead}>
+                  <a className={business.link} href={pageLink(Number(row.id))}>
+                    {row.name}
+                  </a>
+                </th>
+                <td className={table.prose}>{row.stage}</td>
+                <td className={table.num}>{money(row.month)}</td>
+                <td className={table.num}>{money(row.year)}</td>
+                <td className={table.prose}>{row.next}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
+      <p className={table.note}>
+        After tax, with each line’s share of the bank’s common costs.{withinTexts(rows)} <a href="#/play/businesses/active">{homeUi.businesses.all}</a>
+      </p>
+    </Panel>
+  );
+}
+
 export function HomeScreen() {
   const shell = useGame((s) => s.shell);
   const view = useView((engine) => engine.home(), []);
   const plan = useView((engine) => engine.plan(), []);
+  const businesses = useView((engine) => engine.businesses(), []), results = useView((engine) => engine.lineResults(), []);
+  // Found by playing each company forward: until it is, Home says that its bills wait and no more.
+  const owing = useAsk((engine) => engine.owing(), businesses && billsWait(businesses).length > 0 ? 'owing' : '', 0).value ?? undefined;
   const postMortem = useView(async (engine) => ({ view: await engine.postMortem() }), []);
   if (!shell || !view) return null;
   const { history } = view;
@@ -87,7 +187,7 @@ export function HomeScreen() {
   if (!last) return <Opening view={view} />;
   const before = history[history.length - 2];
   const automated = shell.changes.filter((c) => c.mode !== 'manual');
-  const month = monthShort(last.month);
+  const month = monthName(last.month), open = businesses?.cases.some((c) => !c.standing.finished) ?? false, alerts = alertLines(shell.alerts, businesses, owing);
 
   return (
     <div className={styles.grid}>
@@ -95,15 +195,20 @@ export function HomeScreen() {
       {shell.alerts.length > 0 ? (
         <Panel title={`Alerts in ${monthName(last.month)}`} className={cx(styles.wide)}>
           <ul className={styles.alerts}>
-            {shell.alerts.map((alert, i) => (
-              <li key={i} data-severity={alert.severity}>
-                <span className={styles.severity}>{alert.severity === 'red' ? 'Serious' : 'Notice'}</span>
-                {alertText(alert)}
+            {alerts.map((alert, i) => (
+              <li key={i} data-kind={alert.kind}>
+                <span className={styles.severity}>{homeUi.alerts[alert.kind]}</span>
+                <span>
+                  {alert.says} {alert.link ? <a href={alert.link.to}>{homeUi.waits.go.replace('{name}', alert.link.name)}</a> : null}
+                </span>
               </li>
             ))}
           </ul>
         </Panel>
       ) : null}
+      {/* One that is over still waits for its owner while money is left in it. */}
+      {businesses && (open || waitingOf(businesses, owing).answers.length > 0) ? <WaitsForYou view={businesses} owing={owing} now={shell.month} /> : null}
+      {businesses && open ? <YourBusinesses view={businesses} results={results ?? []} now={shell.month} /> : null}
 
       {history.length < SPARK_MONTHS ? (
         <p className={cx(styles.wide, styles.context)}>
@@ -149,7 +254,7 @@ export function HomeScreen() {
             </Figure>
           )}
           <Figure label="Capital category" value={last.wellCapitalized ? 'Well capitalized' : 'Not well capitalized'} />
-          {view.capital.deNovoMonthsLeft > 0 ? <Figure label="New-bank period" value={`${view.capital.deNovoMonthsLeft} months left`} /> : null}
+          {view.capital.deNovoMonthsLeft > 0 ? <Figure label="New-bank period" value={`${monthsText(view.capital.deNovoMonthsLeft)} left`} /> : null}
           <Figure label="Cash to deposits" value={ratio(view.liquidity.cashToDeposits)}>
             <span>Minimum {ratio(view.liquidity.minimumCashToDeposits)}</span>
           </Figure>

@@ -17,7 +17,8 @@ realistic economy that evolves through cycles of varying severity.
 ## How to use this pack with Claude Code
 
 Start with [STATUS.md](STATUS.md) for the current build, next work and requests for the owner.
-[OWNER_DECISIONS.md](OWNER_DECISIONS.md) records decisions already taken. For the authorized stabilization
+[OWNER_DECISIONS.md](OWNER_DECISIONS.md) records decisions already taken. How a phase is run with several
+sessions and GitHub is in [RUNNING_A_PHASE.md](RUNNING_A_PHASE.md). For the authorized stabilization
 work before Phase 8, read [the development assessment](27_development_assessment.md) together with
 [its independent validation](28_assessment_validation.md). See [Phase 7.5 in the roadmap](23_roadmap.md#phase-75--stabilization-and-financial-integrity) for the plan.
 For the comparison with Stage 7 and browser profiling, see the [Stage 8 measurements](phase_75_stage_8.md).
@@ -27,7 +28,8 @@ Read the [independent validation](phase_75_independent_validation.md) with the
 [financial integrity closeout](phase_75_financial_closeout.md) for the
 tax and deposit findings and reconciliation. See the [Phase 8 assessment](phase_8_acceptance.md)
 and [current schedule](STATUS.md#owed-on-the-owners-machine) for verification
-and the revised reference deadlines under 8.15.11.
+and the revised reference deadlines under 8.15.11. The latest record is the
+[Phase 9 assessment](phase_9_acceptance.md).
 
 1. Unzip the pack at the root of an empty repo. It already has the repo layout: `CLAUDE.md` at
    the root, this spec under `docs/spec/`, and empty `data/raw/` folders for the data files.

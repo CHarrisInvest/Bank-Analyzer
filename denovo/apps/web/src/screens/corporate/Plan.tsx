@@ -1,9 +1,13 @@
 import { Button, Panel } from '@denovo/ui';
 import { useState } from 'react';
+import { companyText } from '../../business-words';
 import { askForecaster } from '../../engine/forecast-client';
+import { RATIO_NAMES } from '../../regulation';
 import { useGame } from '../../state/game';
 import { useProjection } from '../../state/use-ask';
-import { Await, cash, css, Detail, entityName, Facts, Grid, pct, Pick, useDate, words } from './display';
+import { bridgeTables, indicationTables, pendingTables } from './record-tables';
+import { Records } from './Records';
+import { Await, cash, css, entityName, Facts, Grid, pct, Pick, useDate, WHY, words } from './display';
 
 export function Plan() {
   const [horizon, set] = useState('12');
@@ -68,19 +72,19 @@ export function Plan() {
                         Applied orders only. Select a month to inspect constraints and sources. Exposure room assumes a fixed
                         capital mix and grants no permission to grow.
                       </p>
-                      {series.failure !== null ? <p className={css.warn}>Bank closure · {at(series.failure)}</p> : null}
+                      {series.failure !== null ? <p className={css.warn}>Bank closure: {at(series.failure)}</p> : null}
                       <Grid
                         title="Capital path"
                         rows={series.months.map((m) => ({
                           Month: m.month,
-                          'Binding bank': m.bank.binding.id,
+                          'Binding bank': RATIO_NAMES[m.bank.binding.id],
                           'Bank gap': m.bank.shortfall,
                           'Group gap': m.group?.shortfall,
                           Assets: m.assets,
                           Growth: m.growth,
                           'CET1 change': m.change,
                           Support: m.support,
-                          Action: m.actions.join(', '),
+                          Action: m.actions.map(companyText).join(' '),
                         }))}
                         units={{
                           Month: 'date',
@@ -91,6 +95,7 @@ export function Plan() {
                           'CET1 change': 'money',
                           Support: 'money',
                         }}
+                        wide={{ Action: WHY }}
                         selected={index}
                         select={select}
                       />
@@ -98,13 +103,13 @@ export function Plan() {
                         <>
                           <div className={css.line}>
                             <h3>
-                              {selected || !v.current ? 'Projected' : 'Current'} · {at(row.month)}
+                              {selected || !v.current ? 'Projected' : 'Current'}, {at(row.month)}
                             </h3>
                             {v.current ? <Button onClick={() => select(-1)}>Show current</Button> : null}
                           </div>
                           <Facts
                             items={{
-                              'Binding bank': words(row.bank.binding.id),
+                              'Binding bank': RATIO_NAMES[row.bank.binding.id],
                               'Bank shortfall': cash(row.bank.shortfall),
                               'Group CET1': cash(row.groupCapital),
                               'Double leverage': pct(row.debt?.doubleLeverage),
@@ -113,7 +118,7 @@ export function Plan() {
                             }}
                           />
                           <p>
-                            {selected?.actions.join('. ') ||
+                            {selected?.actions.map(companyText).join(' ') ||
                               'Check the binding ratio and payment restrictions before committing funds.'}
                           </p>
                           <Grid
@@ -121,7 +126,7 @@ export function Plan() {
                             rows={[row.bank, row.group].flatMap((g, i) =>
                               g
                                 ? g.constraints.map((x) => ({
-                                    Ratio: (i ? 'Group ' : 'Bank ') + x.id.toUpperCase(),
+                                    Ratio: `${i ? 'Group' : 'Bank'} ${RATIO_NAMES[x.id].replace(/ ratio$/, '').toLowerCase()}`,
                                     Actual: x.ratio,
                                     Minimum: x.required,
                                     Unrestricted: x.unrestricted,
@@ -188,7 +193,7 @@ export function Plan() {
                           />
                           {row.scopes.map((s) => (
                             <p key={s.entity}>
-                              {entityName(s.entity)} · {s.restrictions.join(', ') || 'Amount test still required'}{' '}
+                              {entityName(s.entity)}: {s.restrictions.join(', ') || 'Amount test still required'}
                               {s.nonObjection ? '. Non-objection required' : ''}
                             </p>
                           ))}
@@ -207,16 +212,13 @@ export function Plan() {
                               }}
                             />
                           ) : null}
-                          <Detail title="Full bridge, marks, deductions and residual" data={row} />
+                          <Records title="Behind the ratios, and the holding company’s debt" tables={() => bridgeTables(row)} />
                         </>
                       ) : null}
                     </>
                   )}
-                  <Detail
-                    title="Pending commitments and applications"
-                    data={{ orders: v.options.authorized, instruments: v.options.instruments }}
-                  />
-                  <h3>Hypothetical financing · excluded from paths</h3>
+                  <Records title="Orders waiting" tables={() => pendingTables(v.options)} />
+                  <h3>Hypothetical financing, excluded from paths</h3>
                   <Grid
                     title="Financing alternatives"
                     rows={v.options.issues.map((o) => ({
@@ -235,7 +237,7 @@ export function Plan() {
                     <a href="#/play/corporate/dividends">Conserve earnings</a>
                     <a href="#/play/bank/capital">Set targets</a>
                   </div>
-                  <Detail title="Common indications" data={v.options.common} />
+                  <Records title="What common stock might fetch" tables={() => indicationTables(v.options.common)} />
                 </>
               );
             }}

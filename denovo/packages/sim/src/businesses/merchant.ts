@@ -1,3 +1,4 @@
+import { interrupted } from '../shocks/interrupted';
 import {capitalRoom} from '../bank/capital';
 import {totalDeposits,classTotal} from '../bank/measures';
 import {merchantAction,type MerchantAction,type BusinessCase,type BankConfig} from '@denovo/config';
@@ -6,6 +7,8 @@ import type {Catalog} from '../bank/catalog';
 import type {GameState} from '../game/state';
 import {roundHalfAway as round} from '../core/money';
 import type {Rng} from '../core/rng';
+import {NOT_FILLED_IN} from './refusals';
+import {ruleHolds} from './who-decides';
 
 interface Lot {
   due:number;
@@ -96,15 +99,25 @@ export function acquiringClose(c:BankConfig,b:BusinessCase,h:ServiceClose,prior:
     received,paid,reserve,restricted,monitoring,cost,finding,outstanding:!!(restricted||lots.length||estate||held)};
 }
 
-export function badOrder(b:BusinessCase,d:Desk,o:MerchantAction,month:number){
+/** Why a desk may not be given this order, by the first thing that stands against it; null where it may. A restart, or a runoff after a reconciliation, signed after it in the same month takes nothing from it. */
+export function merchantBar(b:BusinessCase,d:Desk,o:MerchantAction,month:number):string|null{
   const x=d.history.at(-1)?.merchant,t=b.terms.merchant;
-  if(!t||!x||b.pending||d.completed!==undefined||!merchantAction.safeParse(o).success)return true;
-  if(o.action==='transfer')return d.exit===undefined||!d.history.at(-1)?.stock||x.carry.held||o.counterparty===t.processor;
-  if(o.processor!==t.processor)return true;
-  if(o.action==='reconcile')return !x.carry.held||o.held!==x.restricted;
-  return d.exit!==undefined||x.carry.held||o.expires<=Math.max(month,x.carry.expires);
+  if(!t||!x)return 'It has not closed a month on this agreement yet. Orders for it can be given once it has.';
+  if(d.completed!==undefined)return 'It has wound down, and takes no more orders.';
+  if(!merchantAction.safeParse(o).success)return NOT_FILLED_IN;
+  if(o.action==='transfer')return d.exit===undefined?'Its merchants are handed over only while it winds down. Close it first.':!d.history.at(-1)?.stock?'It has no merchants left to hand over.':
+    x.carry.held?'The processor’s last statement is held. Settle it first.':o.counterparty===t.processor?'Its merchants are handed to another company than the processor they have.':null;
+  if(o.processor!==t.processor)return 'The agreement is with the card processor that signed it, and with no other.';
+  if(o.action==='reconcile')return !x.carry.held?'The processor’s last statement is settled: there is nothing to put right.':o.held!==x.restricted?'The sum does not agree with what the bank’s own records say is held.':null;
+  return d.exit!==undefined?'It is winding down, and its agreement is not made longer.':x.carry.held?'The processor’s last statement is held. Settle it first.':o.expires<=Math.max(month,x.carry.expires)?'The agreement has to run longer than it does now.':null;
 }
+export const badOrder=(b:BusinessCase,d:Desk,o:MerchantAction,month:number)=>merchantBar(b,d,o,month)!==null;
 
+/** The month its agreement with the processor ends in, as the month to be played reads it. One renewed in its last month carries a business at work on; signed earlier, or for one that is stopped, the renewal counts once its month has closed. */
+export function processorEnds(b:BusinessCase,d:Desk|undefined,month:number):number{
+  const ends=d?.history.at(-1)?.merchant?.carry.expires??b.terms.merchant?.expires??Infinity;
+  return b.status==='effective'&&ends===month&&d?.merchant?.action==='renew'?d.merchant.expires:ends;
+}
 export function merchantResources(c:Catalog,s:GameState,d:Desk,available:number){
   const choices=s.decisions??s.settings;
   const sub=s.entityBooks?.children.find(x=>x.scope===d.id);
@@ -119,8 +132,7 @@ export function merchantResources(c:Catalog,s:GameState,d:Desk,available:number)
 export function lockMerchant(c:Catalog,d:Desk,a:Plan,b:BusinessCase,s:GameState,available:number){
   const q=c.config.merchant,x=d.history.at(-1)?.merchant;
   const t=b.terms.merchant,own=t?.model==='own';
-  const expires=x?.carry.expires??t?.expires??Infinity;
-  if(s.incidents.tail||x?.carry.held||a.month>=expires){
+  if(interrupted(s, b.id)||x?.carry.held||a.month>=processorEnds(b,d,a.month)){
     a.operational=false;a.room=0;
   }
   const extra=own&&a.fixed?q.pci:0;
@@ -142,12 +154,12 @@ export function lockMerchant(c:Catalog,d:Desk,a:Plan,b:BusinessCase,s:GameState,
     if(!a.funding||s.runs.player.months||x?.finding)a.growth=0;
     a.room=Math.min(a.room,a.growth);
   }
-  if(x?.finding&&a.policy.mode!=='manual')a.room=0;
+  if(a.policy.mode!=='manual'&&ruleHolds(d.history.at(-1)))a.room=0;
   a.room=Math.max(0,Math.min(a.room,q.maximumGrowth,funds/((q.monitor+q.review+team.each)*a.prices)));
   if(!a.room){a.portable=0;a.transferred=!!d.history.at(-1)?.transferred;}
   if(d.merchant?.action==='transfer'){
     const o=d.merchant;
-    if(!s.incidents.tail&&!s.runs.player.months&&!a.backlog&&!d.history.at(-1)?.unpaid&&o.cost<=funds)
+    if(!interrupted(s, b.id)&&!s.runs.player.months&&!a.backlog&&!d.history.at(-1)?.unpaid&&o.cost<=funds)
       a.handoff={...o,id:d.id,month:a.month};
   }
   return needed+round(a.room*(q.monitor+q.review)*a.prices)+(a.handoff?.cost??0);

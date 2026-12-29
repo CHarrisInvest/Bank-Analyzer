@@ -8,10 +8,12 @@ import { collateralPosition } from '../../bank/pledging';
 import type { SecurityDesignation } from '../../bank/catalog';
 import { investmentBreaches, investmentLimitIds, investmentMeasure, ladderPurchases, ladderRungs, portfolioMeasures, portfolioValue } from '../../bank/investing';
 import { accrueSecuritiesInterest, buySecurities, heldToMaturityOpen, lotsMarketValue, markSecurities, securitiesCost, sellSecurities, taintHeldToMaturity, taintsHeldToMaturity, transferToHeldToMaturity } from '../../bank/securities-book';
+import { fallingDue } from '../../businesses/community';
 import { brokeredAllowed, planWholesale } from '../../bank/wholesale';
 import { closeHedge, HEDGE_ITEM, hedgeTotals, hedgingOpen, markHedges, openHedge, settleCollateral, settleHedges, undesignateHedges } from '../../bank/hedges';
 import { hedgedItems, ratePositions } from '../../bank/rate-positions';
 import { ASSUMPTIONS, checkAssumptions, rateLimitIds, rateRiskStanding } from '../../bank/rate-risk';
+import { ownedPositions } from '../../businesses/owned-rates';
 import { roundHalfAway } from '../../core/money';
 import { payReserveDividend, settleReserveStock } from '../charter';
 import { productWeights } from '../franchise';
@@ -210,7 +212,8 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
           advanceMonths: decisions.fundingTerms.advanceMonths,
           brokeredMonths: decisions.fundingTerms.brokeredMonths,
           spareCash: decisions.spareCash,
-          targetCash: roundHalfAway(totalAssets(catalog, balances) * (policy ? policy.targetCashShareOfAssets : decisions.cashTargetShareOfAssets)),
+          // What the bank has promised and must soon pay out is no spare cash: it stays beside the cash the bank means to keep.
+          targetCash: Math.max(minimumCash, roundHalfAway(totalAssets(catalog, balances) * (policy ? policy.targetCashShareOfAssets : decisions.cashTargetShareOfAssets))) + fallingDue(catalog, state, ctx.month),
           autoInvest: policy,
           // What the rule buys is held to the investment policy, and to the size the portfolio is meant to be (26 §2).
           ...(policy ? { investmentLimits: decisions.investmentLimits } : {}),
@@ -263,7 +266,7 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const { bank } = state;
         const decisions = decisionsOf(state);
         const positions = ratePositions(catalog, bank, state.rates, ctx.month + 1, decisions.depositAssumptions, decisions.autoInvest?.maturityMonths ?? catalog.config.player.securitiesPolicy.maturityMonths);
-        const standing = rateRiskStanding(catalog, bank, positions, state.rates, decisions.rateRiskLimits,state.entityBooks?.servicing);
+        const standing = rateRiskStanding(catalog, bank, [...positions, ...ownedPositions(catalog, state, ctx.month + 1)], state.rates, decisions.rateRiskLimits,state.entityBooks?.servicing);
         standing.outside.forEach((outside, at) => {
           if (outside && !bank.rateRisk.breached[at]) state.alerts.push({ kind: 'rateRiskLimitBreached', severity: 'amber', month: ctx.month, policy: rateLimits[at] ?? '', ratio: standing.change[at] ?? 0 });
           bank.rateRisk.breached[at] = outside ? 1 : 0;

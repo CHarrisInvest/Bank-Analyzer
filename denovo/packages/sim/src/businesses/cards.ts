@@ -179,10 +179,7 @@ export function closeCards(
 }
 export type CardClose = ReturnType<typeof closeCards>;
 export function cardReceivable(book: Services | undefined, month: number) {
-  return (
-    book?.desks.find((d) => d.pool === 'cards')?.history.findLast((h) => h.month === month)?.cards
-      ?.receivable ?? 0
-  );
+  return (book?.desks ?? []).reduce((all, d) => all + (d.history.findLast((h) => h.month === month)?.cards?.receivable ?? 0), 0);
 }
 export function cardCAC(c: CardConfig, spend: number, wins: number) {
   const cac = wins > 0 ? spend / 100 / wins : null;

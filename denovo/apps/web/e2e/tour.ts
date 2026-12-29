@@ -84,7 +84,7 @@ await shot('home-opening');
 const visit = async (hash: string, name: string) => {
   await page.goto(`${base}#${hash}`);
   // A screen is drawn once the engine has answered: its first panel is the sign of it. While a save of every bank is being written the engine answers late.
-  await page.getByRole('main').getByRole('heading', { level: 3 }).first().waitFor({ timeout: 20_000 }).catch(() => undefined);
+  await page.getByRole('main').locator('section > header > :is(h2, h3), section > h3').first().waitFor({ timeout: 20_000 }).catch(() => undefined);
   await page.waitForTimeout(300);
   await shot(name);
 };
@@ -157,6 +157,8 @@ await visit('/play/lending/workouts', 'lending-workouts');
 await visit('/play/lending/sales', 'lending-sales');
 await visit('/play/lending/programs', 'lending-programs');
 await visit('/play/lending/participations', 'lending-participations');
+for (const tab of ['catalog', 'active', 'add-ons', 'partnerships', 'performance', 'health']) await visit(`/play/businesses/${tab}`, `businesses-${tab}`);
+await visit('/play/businesses/start/treasury', 'businesses-start');
 await visit('/play/settings/saves', 'saves');
 await visit('/play/settings/display', 'display');
 
@@ -175,6 +177,7 @@ await chart('/play/economy/regional', 'economy-regional');
 await chart('/play/economy/disasters', 'economy-disasters');
 
 // The county markets, the bank's offices and the other banks.
+await visit('/play/markets/map', 'markets-map');
 await visit('/play/markets/list', 'markets');
 await page.getByRole('heading', { name: 'Who holds the deposits' }).scrollIntoViewIfNeeded();
 await shot('markets-county');
@@ -184,6 +187,7 @@ await visit('/play/network/offices', 'network');
 await visit('/play/network/planner', 'network-planner');
 await visit('/play/network/facilities', 'network-facilities');
 await visit('/play/network/atms', 'network-atms');
+await visit('/play/network/boxes', 'network-boxes');
 await visit('/play/marketing/overview', 'marketing-overview');
 await visit('/play/marketing/planner', 'marketing-planner');
 await visit('/play/marketing/campaigns', 'marketing-campaigns');
@@ -201,6 +205,7 @@ await visit('/play/operations/incidents', 'operations-incidents');
 await visit('/play/bank/kpis', 'bank-kpis');
 await visit('/play/industry/competitors', 'industry-competitors');
 await visit('/play/industry/peers', 'industry-peers');
+await visit('/play/industry/businesses', 'industry-businesses');
 await visit('/play/industry/runs', 'industry-runs');
 await visit('/play/industry/failures', 'industry-failures');
 await visit('/play/industry/supervision', 'industry-supervision');

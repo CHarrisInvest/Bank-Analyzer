@@ -49,7 +49,7 @@ console.log(remote.progress.stage, remote.progress.status, remote.candidate)
 JS
 ```
 
-The official stage commit deliberately says PENDING. Its DONE receipt travels in the next checkpoint's `files/docs/spec/STATUS.md` and is carried into the following stage commit. Check the exact official SHA and six Actions jobs before advancing. If a merge to `de-novo` also ran checks, the branch and event matter. Use the **phase-9 workflow_dispatch** run. Never infer approval from a green push on another branch.
+The official stage commit deliberately says PENDING. Its DONE receipt travels in the next checkpoint's `files/docs/spec/STATUS.md` and is carried into the following stage commit. Check the exact official SHA and six Actions jobs before advancing. If a merge to `de-novo` also ran checks, the branch and event matter. Use the run that the **push to `phase-9`** started (since 23 December 2026; Stage 26's was a workflow_dispatch run). Never infer approval from a green push on another branch.
 
 ## Resume exactly once
 

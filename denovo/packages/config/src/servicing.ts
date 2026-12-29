@@ -78,6 +78,8 @@ const cohort = z.strictObject({
   trouble: n,
   sixty: n,
   ninety: n,
+  // Principal times the months missed, in cents, of the loans in each late stage. Absent when nobody has missed a month.
+  missed: z.tuple([n, n, n, n]).optional(),
   basis: n,
   right: n,
   value: n,

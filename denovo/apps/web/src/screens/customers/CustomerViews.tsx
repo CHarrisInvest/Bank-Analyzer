@@ -3,7 +3,7 @@
  * and why, who they are and what they hold, and how much of what the bank offers each kind is sold to
  * them. What is decided about customers is on Fees and features, Marketing and Operations.
  */
-import { satisfactionConfig } from '@denovo/config';
+import { lineProductsUi, satisfactionConfig } from '@denovo/config';
 import type { CustomersView, MarketingView, SatisfactionView, TechnologyView } from '@denovo/sim';
 import { Figure, Figures, Panel, Sparkline, cx, formatMoney, formatNumber } from '@denovo/ui';
 import { NOTED } from '../../components/noted';
@@ -11,6 +11,10 @@ import { useCountyNames } from '../../data/county-names';
 import { share } from '../../figures';
 import { HOLDING_NAMES, SATISFACTION_BAND_TEXT, SATISFACTION_DRIVER_NAMES, SCORE_NAMES, pointsText, timesText } from '../../labels';
 import { useView } from '../../state/use-view';
+import { lineName, pageLink, type BusinessesView } from '../businesses/words';
+import { standingIn } from '../businesses/catalog-words';
+import lines from '../businesses/Businesses.module.css';
+import { TableScroll } from '../../components/TableScroll';
 import table from '../decision-table.module.css';
 import styles from '../Markets.module.css';
 
@@ -48,7 +52,7 @@ function Satisfaction({ view }: { readonly view: SatisfactionView }) {
         </div>
       </Panel>
       <Panel title="What sets each score’s target" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="What sets each score’s target, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -102,11 +106,11 @@ function Satisfaction({ view }: { readonly view: SatisfactionView }) {
               </tr>
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>Points past {String(satisfactionConfig.mostInFull)} above the average count at half. Larger businesses weigh rates and service more, and convenience at half.</p>
       </Panel>
       <Panel title="What the scores do to customers" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="What the scores do to customers, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -131,7 +135,7 @@ function Satisfaction({ view }: { readonly view: SatisfactionView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       <Panel title="Runs, complaints and fraud">
         <Figures className={NOTED}>
@@ -156,10 +160,42 @@ export function SatisfactionScreen() {
 type Kind = CustomersView['kinds'][number];
 /** The kinds with anyone counted, or anything the bank offers them. */
 const present = (view: CustomersView): Kind[] => view.kinds.filter((kind) => kind.customers >= 0.5 || kind.holdings.some((h) => h.offered));
+/** A product a kind of customer is offered, or holds from a line of business though the bank offers it to nobody by itself. */
+const holds = (held: Kind['holdings'][number] | undefined): held is Kind['holdings'][number] => held !== undefined && (held.offered || held.holders >= 0.5);
 /** What the bank offers any kind, in the order a customer's holdings are kept. */
-const offeredHoldings = (kinds: readonly Kind[]): string[] => (kinds[0]?.holdings ?? []).map((h) => h.id).filter((id) => kinds.some((kind) => kind.holdings.find((h) => h.id === id)?.offered));
+const offeredHoldings = (kinds: readonly Kind[]): string[] => (kinds[0]?.holdings ?? []).map((h) => h.id).filter((id) => kinds.some((kind) => holds(kind.holdings.find((h) => h.id === id))));
 
-function Segments({ view }: { readonly view: CustomersView }) {
+/** Of the columns shown, those that count the customers of lines of business the bank has, with a link to each. */
+export function LineCustomers({ kinds, businesses }: { readonly kinds: readonly Kind[]; readonly businesses: Pick<BusinessesView, 'cases'> | null }) {
+  const told = lineProductsUi.holdings.flatMap(({ holding, lines: of, says }) => {
+    const own = businesses && kinds.some((kind) => (kind.holdings.find((h) => h.id === holding)?.holders ?? 0) >= 0.5) ? of.flatMap((line) => {
+      const at = standingIn(businesses.cases, line);
+      return at?.standing.opened ? [{ line, id: at.id }] : [];
+    }) : [];
+    return own.length > 0 ? [{ holding, says, own }] : [];
+  });
+  if (told.length === 0) return null;
+  return (
+    <p className={table.note}>
+      {told.map(({ holding, says, own }) => (
+        <span key={holding}>
+          {`${says} `}
+          {own.map(({ line, id }, i) => (
+            <span key={line}>
+              {i > 0 ? ' and of ' : ''}
+              <a className={lines.link} href={pageLink(id)}>
+                {lineName(line)}
+              </a>
+            </span>
+          ))}
+          {'. '}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+function Segments({ view, businesses }: { readonly view: CustomersView; readonly businesses: BusinessesView | null }) {
   const countyName = useCountyNames();
   const kinds = present(view);
   const holdings = offeredHoldings(kinds);
@@ -179,7 +215,7 @@ function Segments({ view }: { readonly view: CustomersView }) {
         </Figures>
       </Panel>
       <Panel title="By kind of customer" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="By kind of customer, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -226,14 +262,14 @@ function Segments({ view }: { readonly view: CustomersView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           Customers are counted from the bank’s balances at what each kind of customer keeps on average, and follow the month’s flows: a customer won opens its products at once, one lost takes them all. A customer’s margin is what its deposits earn over the overnight rate and its loans over it, and what its
           accounts are charged, less what they cost to keep; what it is worth is that margin over the years a customer of its kind stays, discounted.
         </p>
       </Panel>
       <Panel title="What they hold" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="What they hold, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -253,7 +289,7 @@ function Segments({ view }: { readonly view: CustomersView }) {
                     const held = kind.holdings.find((h) => h.id === id);
                     return (
                       <td key={id} className={table.num}>
-                        {held?.offered ? whole(held.holders) : 'Not offered'}
+                        {holds(held) ? whole(held.holders) : 'Not offered'}
                       </td>
                     );
                   })}
@@ -261,12 +297,13 @@ function Segments({ view }: { readonly view: CustomersView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>Customers holding each product. A product not offered to a kind of customer is one the bank’s business model or its products leave out for them.</p>
+        <LineCustomers kinds={kinds} businesses={businesses} />
       </Panel>
       {view.counties ? (
         <Panel title="In the bank’s counties" flush>
-          <div className={table.scroll}>
+          <TableScroll plain label="In the bank’s counties, sideways">
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -303,7 +340,7 @@ function Segments({ view }: { readonly view: CustomersView }) {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           <p className={table.note}>The other banks’ customers are read from their balances in each county at what each kind of customer keeps on average.</p>
         </Panel>
       ) : (
@@ -315,10 +352,11 @@ function Segments({ view }: { readonly view: CustomersView }) {
 
 export function SegmentsScreen() {
   const view = useView((engine) => engine.customers(), []);
-  return view ? <Segments view={view} /> : null;
+  const businesses = useView((engine) => engine.businesses(), []);
+  return view ? <Segments view={view} businesses={businesses} /> : null;
 }
 
-function CrossSell({ view, satisfaction, marketing, technology }: { readonly view: CustomersView; readonly satisfaction: SatisfactionView; readonly marketing: MarketingView; readonly technology: TechnologyView }) {
+function CrossSell({ view, satisfaction, marketing, technology, businesses }: { readonly businesses: BusinessesView | null; readonly view: CustomersView; readonly satisfaction: SatisfactionView; readonly marketing: MarketingView; readonly technology: TechnologyView }) {
   const kinds = present(view).filter((kind) => kind.customers >= 0.5);
   const holdings = offeredHoldings(kinds);
   const retail = satisfaction.scores.find((entry) => entry.id === 'retail');
@@ -349,7 +387,7 @@ function CrossSell({ view, satisfaction, marketing, technology }: { readonly vie
         </div>
       </Panel>
       <Panel title="By kind of customer" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="By kind of customer, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -384,11 +422,11 @@ function CrossSell({ view, satisfaction, marketing, technology }: { readonly vie
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>Against a customer with the products of the reference relationship. A customer with fewer products than that leaves faster and minds a rate gap more; one for whom the bank is primary stays longest.</p>
       </Panel>
       <Panel title="What each kind holds of what it is offered" flush>
-        <div className={table.scroll}>
+        <TableScroll plain label="What each kind holds of what it is offered, sideways">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -408,8 +446,8 @@ function CrossSell({ view, satisfaction, marketing, technology }: { readonly vie
                     const held = kind.holdings.find((h) => h.id === id);
                     return (
                       <td key={id} className={cx(table.num, table.figure)}>
-                        {held?.offered ? share(held.holders / Math.max(kind.customers, 1)) : 'Not offered'}
-                        {held?.offered && held.sold >= 0.5 ? <span className={table.under}>{`${whole(held.sold)} sold last month`}</span> : null}
+                        {holds(held) ? share(held.holders / Math.max(kind.customers, 1)) : 'Not offered'}
+                        {holds(held) && held.sold >= 0.5 ? <span className={table.under}>{`${whole(held.sold)} sold last month`}</span> : null}
                       </td>
                     );
                   })}
@@ -417,7 +455,8 @@ function CrossSell({ view, satisfaction, marketing, technology }: { readonly vie
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
+        <LineCustomers kinds={kinds} businesses={businesses} />
       </Panel>
     </div>
   );
@@ -428,5 +467,6 @@ export function CrossSellScreen() {
   const satisfaction = useView((engine) => engine.satisfaction(), []);
   const marketing = useView((engine) => engine.marketing(), []);
   const technology = useView((engine) => engine.technology(), []);
-  return view && satisfaction && marketing && technology ? <CrossSell view={view} satisfaction={satisfaction} marketing={marketing} technology={technology} /> : null;
+  const businesses = useView((engine) => engine.businesses(), []);
+  return view && satisfaction && marketing && technology ? <CrossSell businesses={businesses} view={view} satisfaction={satisfaction} marketing={marketing} technology={technology} /> : null;
 }

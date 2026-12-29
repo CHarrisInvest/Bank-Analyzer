@@ -1,12 +1,14 @@
+import { businessesUi, linesBeyondUi } from '@denovo/config';
 import type { FanFigure, FanView, ForecastEconomySeries, ForecastView, MonthPoint, ScenarioId } from '@denovo/sim';
 import { Button, DataTable, Field, Panel, SegmentedControl, Select, TimeSeriesChart, formatMoney, formatMoneyFull, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
 import { useMemo, useState } from 'react';
 import { askForecaster } from '../engine/forecast-client';
-import { monthName, monthShort } from '../labels';
+import { monthName } from '../labels';
 import { useGame } from '../state/game';
 import { useAsk, useProjection } from '../state/use-ask';
 import styles from './economy/Economy.module.css';
 import { Guidance, note, rate, share } from './economy/shared';
+import { ForecastLines } from './ForecastLines';
 
 const SCENARIOS: readonly { readonly value: ScenarioId; readonly label: string; readonly text: string }[] = [
   { value: 'consensus', label: 'Consensus', text: 'What the consensus survey expects, with no recession it does not already see.' },
@@ -122,7 +124,7 @@ function MetricView({ metric, forecast, history, fan, fanPending }: { readonly m
       {plot ? (
         <TimeSeriesChart
           label={`${metric.label}: the last ${past.length} months and the forecast`}
-          x={[...past.map((point) => monthShort(point.month)), ...dates.map(monthShort)]}
+          x={[...past.map((point) => monthName(point.month)), ...dates.map(monthName)]}
           series={[{ label: metric.label, slot: 0, values: [...before, ...dates.map((_, i) => ahead[i] ?? null)] }, ...(band ? [{ label: 'Median of open banks', slot: 1, values: pad(band.p50), dashed: true }] : [])]}
           {...(band ? { band: { label: 'Middle 80% of the random economies with the bank still open', slot: 1, low: pad(band.p10), high: pad(band.p90) } } : {})}
           format={(v) => show(metric, v)}
@@ -246,6 +248,7 @@ export function ForecastScreen() {
               <p className={styles.muted}>{pending ? 'Calculating.' : active ? 'No months to show.' : 'Nothing to forecast.'}</p>
             </Panel>
           )}
+          {forecast && forecast.months.length > 0 ? <ForecastLines lines={forecast.lines} periods={forecast.periods} now={shell.month} /> : null}
           {forecast?.economy && steps.length > 0 ? (
             <Panel title="The economy this forecast runs on">
               <div className={styles.scroll}>
@@ -255,7 +258,7 @@ export function ForecastScreen() {
                       <th scope="col">Figure</th>
                       {steps.map((h) => (
                         <th key={h} scope="col">
-                          {monthShort((forecast.months[h] as MonthPoint).month)}
+                          {monthName((forecast.months[h] as MonthPoint).month)}
                         </th>
                       ))}
                     </tr>
@@ -293,6 +296,9 @@ export function ForecastScreen() {
           </Guidance>
           <Guidance title="Horizon">
             <p>{note('horizon')}</p>
+          </Guidance>
+          <Guidance title={linesBeyondUi.forecast.left}>
+            <p>{businessesUi.projection}</p>
           </Guidance>
           <Guidance title="Range of outcomes">
             <p>{note('fan')}</p>

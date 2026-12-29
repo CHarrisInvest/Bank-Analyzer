@@ -401,11 +401,14 @@ it('refuses a processor decline and prices Buy without creating receivables', ()
   }
 });
 
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 135252, 145688, 74457.
 it.each([true, false])('ends renewals, keeps earned fees and pays prior rewards (expiry %s)', (expiry) => {
   const s = feeExit(expiry);
   const history = desk(s).history;
-  expect(history.slice(0, 2).map((h) => h.issuing?.annual)).toEqual([135252, 145688]);
-  expect(history[2]?.issuing?.settled).toBe(74457);
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 131698, 141750, 72449.
+  expect(history.slice(0, 2).map((h) => h.issuing?.annual)).toEqual([131725, 141788]);
+  expect(history[2]?.issuing?.settled).toBe(72466);
   expect(s.businesses.cases[0]?.status).toBe(expiry ? 'suspended' : 'runoff');
   for (const h of history.slice(2)) {
     expect(h.authority).toBe(false);
@@ -438,26 +441,31 @@ it('skips a disrupted renewal without later catch-up or losing the prior payable
   expect(row(s).annual).toBe(Math.round(need(row(s).anniversaries[1]) * 5000));
 });
 
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 1.48985203175, 2.56383145147, 156036463, 173373848, 214810, 3725, 810, 9530, 9535, 0.001045178955.
 it('caps payables-only checking, earnings credit, billing and relationship value at active business cards', () => {
   const s = payablesFixture();
   const h = need(s.entityBooks?.services?.desks[0]?.history.at(-1));
   const t = need(h.treasury);
-  expect(h.commercialCards).toBeCloseTo(1.48985203175, 9);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 1.48800793624, 2.50334618499,
+  // 173159251, 173159251, 155843326; with repair 1 alone 1.48800801669, 2.50332625715, 173159260, 173159260, 155843334.
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 1.4880079672, 2.50334185397, 173159254, 155843329.
+  expect(h.commercialCards).toBeCloseTo(1.488007906, 9);
   expect(t.clients).toBe(h.commercialCards);
-  expect(t.payablesBase?.accounts).toBeCloseTo(2.56383145147, 9);
+  expect(t.payablesBase?.accounts).toBeCloseTo(2.50333779794, 9);
   expect(t.basis).toBe(Math.round((298352665 * t.clients) / 2.563831451472402));
   expect(t).toMatchObject({
-    basis: 173373848,
-    retained: 173373848,
-    eligible: 156036463,
-    credit: 214810,
-    basic: 9535,
-    offset: 9530,
+    basis: 173159247,
+    retained: 173159247,
+    eligible: 155843322,
+    credit: 214544,
+    basic: 9523,
+    offset: 9518,
     basicNet: 5,
-    collected: 3725,
-    processing: 810,
+    collected: 3720,
+    processing: 809,
   });
-  expect(t.value).toBeCloseTo(0.001045178955, 10);
+  expect(t.value).toBeCloseTo(0.001044106138, 10);
   expect(t.uses[0]?.units).toBeCloseTo(t.clients * 100, 9);
   const loaded = engine.load(engine.save(s));
   const packet = engine.loadForecast(engine.forecastPacket(loaded));
@@ -466,6 +474,7 @@ it('caps payables-only checking, earnings credit, billing and relationship value
   expect(() => engine.load(engine.save(s))).toThrow();
 });
 
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 298352656, 369659, 0.006220099590103659.
 it('keeps non-card ACH attachment and weights only the delivered commercial-card share', () => {
   const s = payablesFixture(true);
   const h = need(s.entityBooks?.services?.desks[0]?.history.at(-1));
@@ -474,9 +483,13 @@ it('keeps non-card ACH attachment and weights only the delivered commercial-card
   expect(t.clients).toBeGreaterThan(cards);
   expect(t.uses[0]?.units).toBeCloseTo(cards * 100, 9);
   expect(t.uses[1]?.units).toBeCloseTo(t.clients * 200, 9);
-  expect(t.basis).toBe(298352656);
-  expect(t.credit).toBe(369659);
-  expect(t.value).toBeCloseTo((0.006220099590103659 * (1 + cards / t.clients)) / 2, 11);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 291313992, 360938,
+  // 0.006058702777991751; with repair 1 alone 291311673, 360935, 0.006058648893997.
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 291313490, 0.006058691110097.
+  expect(t.basis).toBe(291313016);
+  expect(t.credit).toBe(360937);
+  expect(t.value).toBeCloseTo((0.0060586800999 * (1 + cards / t.clients)) / 2, 11);
   const copy = engine.load(engine.save(s));
   sign(copy, { business: { action: 'runoff', id: 2, month: 33 } });
   play(copy);
@@ -486,6 +499,7 @@ it('keeps non-card ACH attachment and weights only the delivered commercial-card
   expect(after.interfaces).toBe(20000);
 });
 
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 148668, 3770946, 67187, 7540857.
 it('rejects erased, shifted or overstated grace in either product and preserves valid payments', () => {
   const s = start();
   play(s, 4);
@@ -509,9 +523,13 @@ it('rejects erased, shifted or overstated grace in either product and preserves 
   play(s);
   play(copy);
   expect(engine.hash(copy)).toBe(engine.hash(s));
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): the second was 3668471, and with
+  // repair 1 alone still is; with repair 1 alone the first is 7335940.
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 144633, 7335938, 65365, 3668472.
   expect(row(copy).books.map((b) => [b.interest, b.payments])).toEqual([
-    [148668, 7540857],
-    [67187, 3770946],
+    [144675, 7338083],
+    [65384, 3669543],
   ]);
 });
 

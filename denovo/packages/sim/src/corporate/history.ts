@@ -2,6 +2,7 @@
 import { isBalanceSheetClass, leafOf } from '../accounting/coa';
 import { entriesBetween, openPeriod, periodRecord, type Ledger } from '../accounting/ledger';
 import { securityLadder, type Catalog } from '../bank/catalog';
+import { titledLoans } from '../bank/loan-book';
 import { hedgeTotals } from '../bank/hedges';
 import type { ReturnSchedule } from '../bank/tax';
 import { createCalendar, MONTHS_PER_QUARTER } from '../core/time';
@@ -11,10 +12,14 @@ import { undrawnByProduct } from '../credit/draws';
 import type { GameState } from '../game/state';
 import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
 import { parentCatalog } from './books';
+import { communityFigures } from '../businesses/community';
+import { heldApart } from '../businesses/held-apart';
 
-const loanInvestment = new Set(['trust.sale','trust.principal','equipment.invest','loans.matured', 'loans.originated', 'loans.drawn', 'loans.principalRepaid',
-  'loans.sold', 'loans.recovered', 'loans.collateralSold', 'loans.poolSold', 'loans.soldInDefault', 'property.sold']);
-const investments = new Set(['trust.distribution','correspondent.placement', 'securities.purchased', 'securities.sold', 'securities.matured', 'securities.principalRepaid',
+const loanInvestment = new Set(['community.loan','community.recovered',
+  'trust.sale','trust.principal','equipment.invest','loans.matured', 'loans.originated', 'loans.drawn', 'loans.principalRepaid',
+  'loans.sold', 'loans.matchedPurchase', 'loans.recovered', 'loans.collateralSold', 'loans.poolSold', 'loans.soldInDefault', 'property.sold']);
+const investments = new Set(['community.deposit','community.fund',
+  'trust.distribution','correspondent.placement', 'securities.purchased', 'securities.sold', 'securities.matured', 'securities.principalRepaid',
   'fedFundsSold.lent', 'fedFundsSold.returned', 'homeLoanBank.joined', 'homeLoanBank.stockBought',
   'homeLoanBank.stockRedeemed', 'reserveBank.stockBought', 'reserveBank.stockRedeemed']);
 const facilities = new Set(['premises.bought', 'software.bought', 'premises.sold', 'premises.closed']);
@@ -62,6 +67,13 @@ export function cashMovements(catalog: Catalog, ledger: Ledger, period: number) 
     if (source === 'agent.to.authority') f.agencyPaid -= money;
     if (source === 'agent.from.authority') f.agencyRefunded += money;
 
+    if (source === 'loans.matchedService') {
+      // One receipt of a title held: what was earned is operating, and the rest of the cash is the loan's coming back.
+      const earned = lines.reduce((n, x) => x.dims?.kind === 'interest' || x.dims?.kind === 'servicing' ? n - x.amount : n, 0);
+      investing.loans += money - earned;
+      adj.other += operating - (money - earned);
+      continue;
+    }
     if (source==='dealer.principal'||loanInvestment.has(source)) investing.loans += money;
     else if (investments.has(source)) investing.securitiesAndPlacements += money;
     else if (facilities.has(source)) {
@@ -74,7 +86,7 @@ export function cashMovements(catalog: Catalog, ledger: Ledger, period: number) 
     } else if (funding.has(source) || source.endsWith('.borrowed') || source.endsWith('.repaid')) financing.borrowings += money;
     else if (equity.has(source) || source === 'entity.equity') financing.capitalAndDistributions += money;
     else {
-      if (source === 'loans.provision' || source === 'equipment.provision'||source==='trust.provision') adj.provision += operating;
+      if (source === 'loans.provision' || source === 'loans.matchedProvision' || source === 'equipment.provision'||source==='trust.provision'||source==='community.provision') adj.provision += operating;
       else if (source === 'operations.paid') adj.depreciation += operating;
       else if (source === 'tax.deferred') adj.deferred += operating;
       else if (source === 'parent.equityMethod' || source === 'entity.pickup') adj.equityMethod += operating;
@@ -102,13 +114,6 @@ function bankDetail(catalog: Catalog, state: GameState) {
   const { grid } = loans;
   const undrawn = undrawnByProduct(grid, 0, new Float64Array(catalog.loans.length));
   const credit = catalog.loans.map((p,i) => {
-    if(loans.equipment&&p.id==='equipment_lease'){
-      const desks=state.entityBooks?.leases?.filter(d=>!state.entityBooks?.children.some(x=>x.scope===d.id))??[];
-      const late=(i:number)=>desks.reduce((v,d)=>v+d.cohorts.reduce((w,x)=>w+Number(x.late[i]),0),0);
-      const sum=(key:'chargeOff'|'recovered'|'provision')=>desks.reduce((v,d)=>v+(d.history.at(-1)?.[key]??0),0);
-      return {id:p.id,days30:late(0),days60:late(1),days90:0,nonaccrual:late(2),undrawn:0,
-       chargedOff:sum('chargeOff'),recovered:sum('recovered'),provision:sum('provision'),allowance:loans.equipment.acl,unfunded:0};
-    }
     const stages = new Float64Array(LATE_SLOTS);
     const width = grid.tiers * grid.buckets;
     if (grid.late) for (let cell = i * width; cell < (i+1) * width; cell++) {
@@ -120,6 +125,7 @@ function bankDetail(catalog: Catalog, state: GameState) {
         const k=r.nonaccrual?LATE.liquidation:r.late>=3?LATE.days90:r.late===2?LATE.days60:r.late?LATE.missed:-1;
         if(k>=0)stages[k]=Number(stages[k])+r.amount;
       }
+    stages[LATE.days90] = (stages[LATE.days90] as number) + titledLoans(loans, i).late;
     const stops = catalog.credit.nonaccrualAt90[i] === 1;
     const late = stages[LATE.days90] as number;
     return { id: p.id, days30: (stages[LATE.missed] as number) + (stages[LATE.troubled] as number),
@@ -128,28 +134,22 @@ function bankDetail(catalog: Catalog, state: GameState) {
       undrawn: undrawn[i] as number, chargedOff: loans.chargedOff[i] as number, recovered: loans.recovered[i] as number,
       provision: loans.provision[i] as number, allowance: loans.allowance[i] as number, unfunded: loans.unfunded[i] as number };
   });
-  // Segregated collateral backing debt remains bank credit. Sold pools
+  // Leases, and collateral that backs a trust's debt, remain bank credit. Sold pools
   // contribute no loan arrears or ACL, even without capital relief.
-  for(const d of state.entityBooks?.trusts??[]){
-    const h=d.history.at(-1);
-    if(!h||h.month!==state.meta.monthIndex)continue;
-    const add=(id:string,acl:number,late:number,provision:number,charged=0,recovered=0)=>{
-      const row=credit.find(x=>x.id===id);
-      if(!row)throw Error('Missing pool product');
-      row.days30+=late;row.allowance+=acl;row.provision+=provision;
-      row.chargedOff+=charged;row.recovered+=recovered;
-    };
-    const p=h.placed?.result.pool;
-    if(p&&!p.sale)add(p.t.product,p.acl,0,p.acl);
-    for(const {flow:f} of h.receipts)if(!f.pool.sale)
-      add(f.pool.t.product,f.pool.acl,f.pool.late,f.provision,f.f.defaults,f.f.recovery);
+  for (const x of heldApart(catalog, state, state.meta.monthIndex)) {
+    const row = credit[x.product];
+    if (!row) throw Error('Missing pool product');
+    for (const key of ['days30', 'days60', 'nonaccrual', 'chargedOff', 'recovered', 'provision', 'allowance'] as const) row[key] += x[key];
   }
   // summarize has already totaled the closing ladders.
   const holdings = catalog.securities.map((s,i) => ({ id: s.id, afs: securities.par[securityLadder(i,'afs')] as number,
     htm: securities.par[securityLadder(i,'htm')] as number }));
   const face=state.bank.finance.holdings.reduce((v,h)=>v+h.par,0);
   if(face)holdings.push({id:'sub_debt_banks',afs:face,htm:0});
-  return { credit, holdings, hedges: hedgeTotals(hedges), capital: structuredClone(capital), assessment: state.insurance.monthAssessed };
+  // What the bank itself holds in community development stands beside the products: it is none of them.
+  const x = state.bank.community;
+  const community = x && communityFigures(x);
+  return { ...(community ? { community } : {}), credit, holdings, hedges: hedgeTotals(hedges), capital: structuredClone(capital), assessment: state.insurance.monthAssessed };
 }
 
 /** Settlement belongs to the prior estimate. April also clears frozen December

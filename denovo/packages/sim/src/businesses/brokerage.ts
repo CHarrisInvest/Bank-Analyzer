@@ -21,6 +21,8 @@ export const facilities = [
   'annuity',
 ] as const;
 type Facility = (typeof facilities)[number];
+/** Its terms in a line of the change list. */
+export const brokerSays = (p: BrokeragePolicy) => 'Sweep ' + p.rate + ', credit LTV ' + p.ltv + ', research ' + (p.free ? 'free' : 'paid');
 export interface BrokerInputs {
   owned?: { cash: number; liquid?: number; equity?: number; receipt?: DealerReceipt };
   settlingOnly?: boolean;

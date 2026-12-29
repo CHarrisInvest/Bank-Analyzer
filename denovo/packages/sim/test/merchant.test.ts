@@ -1,4 +1,5 @@
-import {it,expect} from 'vitest';
+import {companyBench,lineOf} from '../bin/company-lines';
+import {describe,it,expect} from 'vitest';
 import {engine,install,play,row,desk,models,competing} from '../bin/merchant';
 
 it.each(models)('funds %s through open books',model=>{
@@ -23,7 +24,12 @@ it.each([true,false])('competes with parent route %s',parent=>{
       expect(r.totals.net).toBe(r.statement.income.totals.netIncome);
       expect(r.totals.ftp).toBe(0);
       const child=r.health.find(f=>f.name===(parent?'merchantCompany':'merchantSub'));
-      if(scope==='bank'||scope==='parent')expect(child).toBeUndefined();
+      // 2026-12-25, Stage 34 (C5): at the bank there was nothing of it. Now its line has a row there that bears its share of the common costs, and earns and spends nothing.
+      if(scope==='parent')expect(child).toBeUndefined();
+      else if(scope==='bank'){
+        expect(child).toMatchObject({fees:0,direct:0,provision:0,ftp:0,rwa:0});
+        expect(child?.allocated).toBeGreaterThan(0);
+      }
       else expect(child?.fees).toBe(need(d[1]).history.filter(h=>h.month>=r.from&&h.month<=r.to).reduce((v,h)=>v+h.revenue,0));
     }
     const r=engine.profitability(s,{entity:need(s.entityBooks?.children[0]).id,method,span,dimension:'product'});
@@ -76,7 +82,11 @@ it('holds the full failed settlement until an exact reconciliation and a separat
   const s=adverseOpening('ACQUIRE-2162');
   play(s,13);
   const held=merchant(s).restricted;
-  expect(held).toBe(322270861);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 322270861; with repair 1 alone
+  // 322270527.
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 322270630.
+  expect(held).toBe(322443154);
   expect(merchant(s)).toMatchObject({volume:0,paid:0,input:{provider:true}});
   expect(s.businesses.cases[0]?.status).toBe('suspended');
   expect(engine.submitDecisions(s,command(s,'restart')).ok).toBe(false);
@@ -95,10 +105,14 @@ it('holds the full failed settlement until an exact reconciliation and a separat
 it('settles an adjudicated charge after transfer, receives the estate once, then discharges',()=>{
   const r=installation('own',true,true);
   const tape=r.months.map(m=>need(m.h.merchant));
-  expect(tape[12]?.defaulted).toBe(98453009);
-  expect(tape[14]?.loss).toBe(15260217);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 98453009, 15260217, 3052043;
+  // with repair 1 alone 98452960, 15260209, 3052042.
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 98453052, 15260223, 3052045.
+  expect(tape[12]?.defaulted).toBe(98507562);
+  expect(tape[14]?.loss).toBe(15268672);
   expect(tape[14]?.outstanding).toBe(true);
-  expect(tape.reduce((v,x)=>v+x.recovered,0)).toBe(3052043);
+  expect(tape.reduce((v,x)=>v+x.recovered,0)).toBe(3053734);
   expect(tape.at(-1)?.outstanding).toBe(false);
   expect(r.events.filter(e=>e.message.includes('duties discharged'))).toHaveLength(1);
 });
@@ -205,11 +219,15 @@ it('retains obligations during simultaneous interruption, runoff and delayed def
   sign(s,command(s,'runoff'));
   s.incidents.tail=2;play(s,2);
   expect(merchant(s).carry.held).toBe(true);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 15260217; with repair 1 alone
+  // 15260209.
   expect(merchant(s).loss).toBe(0);
   expect(merchant(s).restricted).toBeGreaterThan(0);
   order(s,{action:'reconcile',processor:'atlas',verified:true,held:merchant(s).restricted});
   play(s);
-  expect(merchant(s).loss).toBe(15260217);
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 15260223.
+  expect(merchant(s).loss).toBe(15268672);
   engine.load(engine.save(s));
 });
 
@@ -228,4 +246,83 @@ it('detects both crossings around the staff step and denies payback without exte
   expect(empty.paths[2]?.funded).toBeNull();
   expect(empty.paths[2]?.suspended).toBe(1);
   expect(empty.paths[2]?.cashGap).toBeGreaterThan(0);
+});
+
+describe('an agreement renewed in its last month',()=>{
+  const END=20,MORE=60;
+  const month=(s:GameState)=>s.meta.monthIndex,one=(s:GameState)=>need(s.businesses.cases[0]);
+  const opened=(model:Parameters<typeof quote>[0])=>{const t=quote(model),s=opening({...t,merchant:{...need(t.merchant),expires:END}},true);while(month(s)<END-1)play(s);return s;};
+  const renew=(s:GameState,expires=MORE)=>{order(s,{action:'renew',processor:'atlas',expires,verified:true});};
+  it.each(models)('carries the business on without a stop, as one signed for so long from the start: %s',model=>{
+    const s=opened(model),long=structuredClone(s),left=structuredClone(s);
+    play(s);
+    expect([month(s),one(s).status]).toEqual([END,'effective']);
+    renew(s);
+    expect(engine.businesses(s).cases[0]?.bars).not.toContain('processor expired');
+    expect(engine.familyView(s,1)).toMatchObject({expires:MORE});
+    const copy=engine.load(engine.save(s)),packet=engine.loadForecast(engine.forecastPacket(s));
+    const ahead=engine.forecast(s,{months:3});
+    expect(engine.forecast(packet,{months:3})).toEqual(ahead);
+    // Renewed a month earlier, it is as it was: the renewal has counted since that month closed.
+    renew(long);play(long);
+    for(let n=0;n<6;n++){
+      play(s);play(copy);play(long);
+      expect(engine.hash(copy)).toBe(engine.hash(s));
+      const books=(x:GameState)=>({status:one(x).status,...x.entityBooks?.services,balances:[...x.bank.ledger.balances]});
+      const plain=(x:GameState)=>JSON.parse(JSON.stringify(books(x),(key,value:unknown)=>['expires','order'].includes(key)?undefined:value)) as object;
+      expect(plain(s)).toEqual(plain(long));
+    }
+    expect(one(s).status).toBe('effective');
+    expect(row(s)?.operational).toBe(true);
+    expect(s.businesses.events.some(e=>e.message.includes('suspended'))).toBe(false);
+    // Not renewed, it stops in that month.
+    play(left,2);
+    expect(one(left).status).toBe('suspended');
+  });
+  it('is as if it was never signed once it is withdrawn, and starts nothing that has stopped',()=>{
+    const s=opened('iso');play(s);
+    const before=engine.hash(s);
+    renew(s);
+    const [signed]=engine.signedOrders(s);
+    expect(engine.withdraw(s,{key:need(signed).key,action:need(signed).action,id:need(signed).id}).ok).toBe(true);
+    expect(engine.hash(s)).toBe(before);
+    play(s);
+    expect(one(s).status).toBe('suspended');
+    // The month after, it is renewed and started again a month later, as before.
+    renew(s);
+    const restart=()=>engine.submitDecisions(structuredClone(s),{business:{action:'restart',id:1,month:month(s)}}).ok;
+    expect(restart()).toBe(false);
+    play(s);
+    expect(one(s).status).toBe('suspended');
+    expect(restart()).toBe(true);
+  });
+  it('lets its company be given capital in that month, as the other families do',()=>{
+    const s=competing(),now=month(s),capital=()=>engine.submitDecisions(structuredClone(s),{entityOrders:[{id:2,month:now,action:'capitalize',amount:1000000}]}).ok;
+    const carry=need(s.entityBooks?.services?.desks.find(d=>d.id===2)?.history.at(-1)?.merchant).carry;
+    expect(capital()).toBe(true);
+    carry.expires=now;
+    expect(capital()).toBe(false);
+    const d=need(s.entityBooks?.services?.desks.find(x=>x.id===2));
+    sign(s,{service:{month:now,lines:[{id:2,policy:d.policy,merchant:{action:'renew',processor:'atlas',expires:MORE,verified:true}}]}});
+    expect(capital()).toBe(true);
+  });
+  it('and goes on taking it past the month it was first signed to, once renewed',()=>{
+    const b=companyBench(),s=b.opening(),x=lineOf('merchantSub'),ends=month(s)+16;
+    const id=need(b.authorize(s,{...x,terms:{...x.terms,merchant:{...need(x.terms.merchant),expires:ends}}})[0]);
+    b.form(s,id);b.open(s,id);b.play(s,2);
+    const d=need(s.entityBooks?.services?.desks.find(y=>y.id===id));
+    b.sign(s,{service:{month:month(s),lines:[{id,policy:d.policy,merchant:{action:'renew',processor:need(x.terms.merchant).processor,expires:ends+40,verified:true}}]}});
+    while(month(s)<=ends+1)b.play(s);
+    expect(b.caseOf(s,id).status).toBe('effective');
+    b.sign(s,b.batch(s,[id,'capitalize',1000000]));b.play(s);
+    expect(b.settled(s,id)).toMatchObject({action:'capitalize',amount:1000000});
+  });
+  it('does not start a business that an incident had stopped in the month its agreement ends',()=>{
+    const s=opened('iso');play(s);
+    one(s).status='suspended';
+    renew(s);
+    expect(engine.submitDecisions(structuredClone(s),{business:{action:'restart',id:1,month:month(s)}}).ok).toBe(false);
+    play(s);
+    expect([one(s).status,row(s)?.operational]).toEqual(['suspended',false]);
+  });
 });

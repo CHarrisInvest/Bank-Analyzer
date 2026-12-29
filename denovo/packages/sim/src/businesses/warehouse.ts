@@ -1,3 +1,4 @@
+import { interrupted } from '../shocks/interrupted';
 import { type BusinessCase, type WarehouseInput, type WarehouseOrders, type NdfiOrders, type AblOrders } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { monthIndex } from '../core/ids';
@@ -12,12 +13,15 @@ import type { GameState } from '../game/state';
 import { demandMultiple, nonbankMultiple } from '../markets/loan-demand';
 import { demandInputs } from '../game/credit';
 import type { Desk, Plan } from './service';
+import { ruleHolds } from './who-decides';
 
 export const warehouseProduct = 'ndfi_warehouse';
 const product = (c: Catalog) => c.loans.findIndex(p => p.id === warehouseProduct);
 interface Parcel {
   id: string; face: number; amount: number; age: number; days: number; spread: number;
   pending: boolean; waiting: number; ineligible?: true; releaseAt?: number; late: number; deferred: number;
+  /** Interest missed while late, in cents: income when the takeout is made good, and never if the line fails. */
+  missed?: number;
 }
 interface Facility {
   id: number; expires: number; failedAt?: number; parcels: Parcel[]; estate: number; collateral: number;
@@ -26,17 +30,28 @@ export interface Book { successor?: string; next: number; lines: Facility[] }
 export function conflictingRenewal(s: GameState, id: number, orders: WarehouseOrders | AblOrders | NdfiOrders) {
   return orders.notices.some(n => n.status === 'renew') && s.businesses.cases.some(b => b.id === id && b.pending === 'runoff');
 }
-export function invalidOrders(o: WarehouseOrders, old: Book | undefined, month: number, exit: boolean) {
-  return (!!o.successor && (!exit || !!old?.successor || !old?.lines.length)) || o.notices.some(n => {
-    const f = old?.lines.find(f => f.id === n.id);
-    if (n.status === 'discharge') return !f || n.failedAt !== f.failedAt || !f.parcels.some(r => r.pending && r.releaseAt === undefined);
-    if (n.status === 'withdraw') return !f || f.failedAt !== undefined ||
-      !f.parcels.some(r => r.id === n.parcel && r.pending && r.releaseAt === undefined);
-    return !f || f.failedAt !== undefined || (n.status === 'renew' && (exit || f.expires !== month)) ||
-      (n.status === 'cure' && !f.parcels.some(p => p.late)) ||
-      (n.status === 'missed' && !f.parcels.some(p => !p.pending));
-  });
+/** Why an order for one lender would not be taken; null where it would. */
+export function warehouseNoticeBar(n: WarehouseOrders['notices'][number], old: Book | undefined, month: number, exit: boolean): string | null {
+  const f = old?.lines.find(x => x.id === n.id);
+  if (!f) return 'The business has no such borrower.';
+  if (n.status === 'discharge') return f.failedAt === undefined ? 'That borrower has not failed.' : n.failedAt !== f.failedAt ? 'It did not fail in that month.' : !f.parcels.some(r => r.pending && r.releaseAt === undefined) ? 'No draw of that borrower’s waits to be paid.' : null;
+  if (f.failedAt !== undefined) return 'That borrower has failed. What it owes is settled by a sale or a release alone.';
+  if (n.status === 'withdraw') return !f.parcels.some(r => r.id === n.parcel && r.pending && r.releaseAt === undefined) ? 'No draw of that borrower’s waits to be paid.' : null;
+  if (n.status === 'renew' && exit) return 'The business is winding down and renews no line.';
+  if (n.status === 'renew' && f.expires !== month) return 'A line can be renewed only in the month it ends.';
+  if (n.status === 'cure' && !f.parcels.some(p => p.late)) return 'That borrower is not behind.';
+  if (n.status === 'missed' && !f.parcels.some(p => !p.pending)) return 'That borrower owes nothing.';
+  return null;
 }
+export function warehouseBar(o: WarehouseOrders, old: Book | undefined, month: number, exit: boolean): string | null {
+  if (o.successor) {
+    if (!exit) return 'Its service is handed over only while the business winds down. Close it first.';
+    if (old?.successor) return 'Its service is handed over already.';
+    if (!old?.lines.length) return 'It has no borrowers left to hand over.';
+  }
+  return o.notices.map(n => warehouseNoticeBar(n, old, month, exit)).find(why => why !== null) ?? null;
+}
+export const invalidOrders = (o: WarehouseOrders, old: Book | undefined, month: number, exit: boolean) => warehouseBar(o, old, month, exit) !== null;
 
 // Underwrite the entire commitment on the prior close. Existing tenders
 // rank ahead of discretionary growth, including after suspension or runoff.
@@ -46,13 +61,14 @@ export function lockWarehouse(parts: EngineParts, s: GameState, d: Desk, b: Busi
   if (!t) throw Error('Missing warehouse mandate');
   const cap = s.bank.capital, group = s.organization.parent?.review, chosen = decisionsOf(s);
   const value = cap?.totalCapital ?? 0;
-  const single = Math.floor(value * Math.min(q.house, c.config.material.lendingLimit.shareOfCapital * chosen.material.houseLimitShare));
+  // Capital may stand under nothing in a bank not closed yet (10 §10): the limits are then nothing.
+  const single = Math.max(0, Math.floor(value * Math.min(q.house, c.config.material.lendingLimit.shareOfCapital * chosen.material.houseLimitShare)));
   const prior = d.history.at(-1)?.warehouse;
-  const disrupted = !!s.incidents.tail;
+  const disrupted = interrupted(s, d.id);
   const authorized = !!(a.authority && a.operational && a.staffing && a.funding && t.reviewed && t.accepted &&
     a.month < t.expires && !disrupted && !s.runs.player.months && cap?.wellCapitalized && !cap.deNovoLeverageShortfall &&
     !s.enforcement.held && s.compliance.strength.length && !(group && (group.restricted || group.plan.deficient || (!group.size.small && !group.capital.minimumMet))) &&
-    t.limit <= single && !(a.policy.mode !== 'manual' && (prior?.deficiency || prior?.charged || prior?.pending)));
+    t.limit <= single && !(a.policy.mode !== 'manual' && ruleHolds(d.history.at(-1))));
   const deposits = totalDeposits(c, s.bank.ledger.balances);
   const floor = deposits * chosen.minimumCashShareOfDeposits;
   const available = netCash - seniorCash;
@@ -75,7 +91,7 @@ export function lockWarehouse(parts: EngineParts, s: GameState, d: Desk, b: Busi
   const headroom = Math.min(cet1, total);
   const capital = Math.max(0, headroom);
   const eligible = authorized && cashRoom >= 0 && headroom >= 0 && leverage >= 0;
-  const aggregate = Math.floor(value * q.aggregate);
+  const aggregate = Math.max(0, Math.floor(value * q.aggregate));
   a.room = eligible ? Math.max(0, Math.floor(Math.min(a.room, cash / t.limit, capital / t.limit, aggregate / t.limit - a.opening))) : 0;
   if (disrupted) { a.limit = 0; a.operational = false; }
   if (!a.room) { a.portable = 0; a.transferred = !!d.history.at(-1)?.transferred; }
@@ -196,7 +212,8 @@ export function clearWarehouse(c: Catalog, b: BusinessCase, a: Plan, old: Book, 
         const takeout = !held && !past && status !== 'delay' && due <= monthDays - start;
         days = takeout ? due : monthDays - start;
         exposureDays += r.amount * days;
-        if (!past) { coupon = round(r.amount * rate * days / 360); performingDays += r.amount * days; }
+        const owed = round(r.amount * rate * days / 360), missed = r.missed ?? 0;
+        if (!past) { coupon = owed + missed; performingDays += r.amount * days; }
         interest += coupon;
         const unearned = r.deferred + fee;
         yieldFee = takeout ? unearned : past ? 0 : Math.min(unearned, round(unearned * days / Math.max(1, due)));
@@ -204,7 +221,8 @@ export function clearWarehouse(c: Catalog, b: BusinessCase, a: Plan, old: Book, 
           action = funding ? 'turn' : 'repay'; paid += r.amount; released += r.face;
         } else {
           action = funding ? 'draw' : past ? 'delinquent' : 'carry';
-          const end = { ...r, pending: false, age: r.age + days, late: past ? r.late + 1 : 0, deferred: unearned - yieldFee };
+          const end: Parcel = { ...r, pending: false, age: r.age + days, late: past ? r.late + 1 : 0, deferred: unearned - yieldFee };
+          if (past) end.missed = missed + owed; else delete end.missed;
           out.parcels.push(end);
           deferred += end.deferred;
           if (end.late) late += r.amount;

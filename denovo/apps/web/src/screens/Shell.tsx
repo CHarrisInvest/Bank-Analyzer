@@ -1,15 +1,20 @@
+import { Introduction, IntroductionButton } from './businesses/Introduction';
 import { IssuerSelection } from './corporate/EntityChoice';
 import { Briefing, Related } from './corporate/Briefing';
 import { saveMonth } from '../figures';
+import { homeUi } from '@denovo/config';
 import type { AdvanceRequest } from '@denovo/sim';
-import { Button, ChevronDownIcon, CountBadge, Delta, Dialog, Menu, MenuItem, ModeBadge, Seal, cx, formatMoney, formatPercent } from '@denovo/ui';
+import { Button, ChevronDownIcon, CountBadge, Delta, Dialog, Menu, MenuCheckboxItem, MenuItem, MenuSeparator, ModeBadge, Seal, cx, formatMoney, formatPercent } from '@denovo/ui';
 import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChangeList } from '../components/ChangeList';
+import { SignedOrders } from '../components/SignedOrders';
 import type { RecapPoint } from '../engine/api';
-import { AREA_NAMES, alertText, monthName, monthShort, STOP_TEXT } from '../labels';
-import { SECTIONS, sectionOf } from '../sections';
+import { AREA_NAMES, alertText, monthName, STOP_TEXT } from '../labels';
+import { SECTIONS, isUnder, sectionOf } from '../sections';
 import { useGame } from '../state/game';
+import { useIntroduction } from '../state/introduction';
+import { usePrefs } from '../state/prefs';
 import styles from './Shell.module.css';
 
 const AUTOSAVE_TEXT = { idle: '', saving: 'Saving', saved: 'Saved' } as const;
@@ -17,6 +22,8 @@ const ONE_MONTH: AdvanceRequest = { target: { months: 1 }, stopOn: [] };
 const APP_NAME = 'De Novo';
 
 const counted = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+/** What a request to play on plays, as its menu says it. */
+const playedBy = (request: AdvanceRequest | null, month: string) => (!request ? month : 'until' in request.target ? 'to the quarter end' : request.target.months === 1 ? month : `${String(request.target.months)} months`);
 /** A change in a ratio, in percentage points. */
 const points = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value * 100).toFixed(1)} pts`;
 
@@ -41,12 +48,21 @@ export function Shell() {
   const advance = useGame((s) => s.advance);
   const dismissFounding = useGame((s) => s.dismissFounding);
   const dismissRecap = useGame((s) => s.dismissRecap);
+  const answerStop = usePrefs((s) => s.answerStop), setAnswerStop = usePrefs((s) => s.setAnswerStop), stops: AdvanceRequest['stopOn'] = answerStop ? ['redAlert', 'businessAnswer'] : ['redAlert'];
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const [changesOpen, setChangesOpen] = useState(false);
   const [closedSeen, setClosedSeen] = useState(false);
   /** A request to play on that is waiting for the player to decide about changes not yet applied. */
   const [held, setHeld] = useState<AdvanceRequest | null>(null);
+  /** Playing disables the button that was pressed, which loses the focus: it has it again once the month has closed. */
+  const pressed = useRef<HTMLElement | null>(null), more = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (advancing) return;
+    const button = pressed.current;
+    pressed.current = null;
+    if (document.activeElement === document.body && !document.querySelector('[role="dialog"]')) button?.focus();
+  }, [advancing]);
   const section = sectionOf(pathname);
   const active = shell?.status === 'active';
   const bankName = shell?.bankName;
@@ -85,12 +101,16 @@ export function Shell() {
     return () => window.removeEventListener('keydown', onKey);
   }, [requestAdvance, navigate]);
 
+  // The Businesses section says what a business is on the first of its pages opened in this browser.
+  const visit = useIntroduction((s) => s.visit), told = section?.id === 'businesses';
+  useEffect(() => visit(told ? pathname : null), [visit, told, pathname]);
+
   // The browser tab and its history name the page that is open.
   useEffect(() => {
     if (!bankName) return;
-    const tab = section?.tabs.find((t) => t.to === pathname);
+    const tab = section?.tabs.find((t) => isUnder(t, pathname));
     const page = section ? (tab && section.tabs.length > 1 ? `${tab.label}, ${section.label}` : section.label) : '';
-    document.querySelector('main nav a[aria-current="page"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+    document.querySelector('main nav a[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
     document.title = [page, bankName, APP_NAME].filter(Boolean).join(' – ');
     return () => {
       document.title = APP_NAME;
@@ -127,7 +147,7 @@ export function Shell() {
             <dd>{shell.leverageRatio === null ? 'After the first month' : formatPercent(shell.leverageRatio, { kind: 'ratio' })}</dd>
           </div>
           <div>
-            <dt>{shell.lastMonth ? `Net income, ${monthShort(shell.lastMonth.month)}` : 'Net income'}</dt>
+            <dt>{shell.lastMonth ? `Net income, ${monthName(shell.lastMonth.month)}` : 'Net income'}</dt>
             <dd>{shell.lastMonth ? formatMoney(shell.lastMonth.netIncome) : 'After the first month'}</dd>
           </div>
         </dl>
@@ -147,15 +167,22 @@ export function Shell() {
             <CountBadge count={shell.changes.length} label={`${counted(shell.changes.length, 'change', 'changes')} last month`} className={cx(styles.count)} />
           </Button>
           <div className={styles.continue}>
-            <Button variant="primary" disabled={!active || advancing || switching} onClick={() => requestAdvance(ONE_MONTH)} title={active ? `Play ${monthName(shell.month)} (Ctrl+Enter)` : undefined}>
+            <Button variant="primary" disabled={!active || advancing || switching} onClick={(event) => { pressed.current = event.currentTarget; requestAdvance(ONE_MONTH); }} title={active ? `Play ${monthName(shell.month)} (Ctrl+Enter)` : undefined}>
               Continue
             </Button>
             <Menu
               align="end"
-              trigger={<Button variant="primary" disabled={!active || advancing || switching} aria-label="More ways to continue" icon={<ChevronDownIcon size={14} />} className={styles.continueMore} />}
+              trigger={<Button ref={more} variant="primary" disabled={!active || advancing || switching} aria-label="More ways to continue" icon={<ChevronDownIcon size={14} />} className={styles.continueMore} />}
             >
-              <MenuItem onSelect={() => requestAdvance({ target: { until: 'quarterEnd' }, stopOn: ['redAlert'] })}>Play to the quarter end</MenuItem>
-              <MenuItem onSelect={() => requestAdvance({ target: { months: 12 }, stopOn: ['redAlert'] })}>Play 12 months</MenuItem>
+              <MenuItem onSelect={() => requestAdvance({ target: { until: 'quarterEnd' }, stopOn: stops })}>Play to the quarter end</MenuItem>
+              <MenuItem onSelect={() => requestAdvance({ target: { months: 12 }, stopOn: stops })}>Play 12 months</MenuItem>
+              <MenuSeparator />
+              <MenuCheckboxItem checked={answerStop} onCheckedChange={setAnswerStop}>
+                <span className={styles.stop}>
+                  {homeUi.stop.setting}
+                  <span className={styles.stopSays}>{homeUi.stop.says}</span>
+                </span>
+              </MenuCheckboxItem>
             </Menu>
           </div>
         </div>
@@ -186,17 +213,19 @@ export function Shell() {
             {section.tabs.length > 1 ? (
               <nav aria-label={`${section.label} pages`} className={styles.tabs}>
                 {section.tabs.map((tab) => (
-                  <a key={tab.to} href={`#${tab.to}`} className={cx(styles.tab, pathname === tab.to && styles.tabCurrent)} aria-current={pathname === tab.to ? 'page' : undefined}>
+                  <a key={tab.to} href={`#${tab.to}`} className={cx(styles.tab, isUnder(tab, pathname) && styles.tabCurrent)} aria-current={pathname === tab.to ? 'page' : isUnder(tab, pathname) ? 'true' : undefined}>
                     {tab.label}
                   </a>
                 ))}
               </nav>
             ) : null}
+            {told ? <IntroductionButton /> : null}
           </div>
         ) : null}
         <Related section={section?.id??""}/>
         <IssuerSelection key={gameId}>
           <div key={pathname} className={styles.content}>
+            {told ? <Introduction /> : null}
             <Outlet />
           </div>
         </IssuerSelection>
@@ -207,18 +236,20 @@ export function Shell() {
         onOpenChange={setChangesOpen}
         width="wide"
         title={shell.lastMonth ? `Changes in ${monthName(shell.lastMonth.month)}` : 'Changes'}
-        description="Every setting that changed and every action taken, and who made it."
+        description="Every setting that changed and every action taken, and who made it. An order for your businesses signed for the month to come can be withdrawn here until you continue."
         footer={<Button onClick={() => setChangesOpen(false)}>Close</Button>}
       >
         <Briefing />
+        {active ? <SignedOrders /> : null}
         <ChangeList changes={shell.changes} emptyText="Nothing has changed yet. After each month, this lists what you, your policies and your department heads changed." />
       </Dialog>
 
       <Dialog
         open={held !== null}
         onOpenChange={(open) => (open ? undefined : setHeld(null))}
-        title="Changes on this screen are not in force"
-        description={`${pendingDraft ? `Select ${pendingDraft} to put them in force. ` : ''}Continuing now plays ${monthName(shell.month)} without them.`}
+        // The changes may go while the question stands: applied, discarded, or left behind with their screen. It then says no more than that none waits.
+        title={pendingDraft ? 'Changes on this screen are not in force' : 'No changes on this screen wait to be applied'}
+        description={`${pendingDraft ? `Select ${pendingDraft} to put them in force. ` : ''}Continuing now plays ${playedBy(held, monthName(shell.month))}${pendingDraft ? ', with only what you have applied' : ''}.`}
         width="narrow"
         footer={
           <>
@@ -229,10 +260,10 @@ export function Shell() {
                 if (request) void advance(request);
               }}
             >
-              Continue without them
+              {pendingDraft ? 'Continue anyway' : 'Continue'}
             </Button>
             <Button variant="primary" onClick={() => setHeld(null)}>
-              Go back to the changes
+              {pendingDraft ? 'Go back to the changes' : 'Go back to the screen'}
             </Button>
           </>
         }
@@ -240,9 +271,10 @@ export function Shell() {
 
       <Dialog
         open={recapUnread && recap !== null}
+        returnTo={more}
         onOpenChange={(open) => (open ? undefined : dismissRecap())}
-        title={recap ? `${recap.months} months played` : ''}
-        description={recap ? `${monthName(recap.from)} to ${monthName(recap.to)}. ${recap.stoppedBy ? STOP_TEXT[recap.stoppedBy] : ''}`.trim() : ''}
+        title={recap ? `${counted(recap.months, 'month', 'months')} played` : ''}
+        description={recap ? `${recap.months > 1 ? `${monthName(recap.from)} to ` : ''}${monthName(recap.to)}. ${recap.stoppedBy ? STOP_TEXT[recap.stoppedBy] : ''}`.trim() : ''}
         footer={
           <Button variant="primary" onClick={dismissRecap}>
             Close
@@ -251,6 +283,23 @@ export function Shell() {
       >
         {recap ? (
           <div className={styles.recap}>
+            {recap.answers.length > 0 ? (
+              <div>
+                <h3>{homeUi.stop.title}</h3>
+                <ul className={styles.recapAnswers}>
+                  {recap.answers.map((one) => (
+                    <li key={`${String(one.id)}${one.what}`}>
+                      <span>
+                        <strong>{one.name}.</strong> {one.what}.
+                      </span>
+                      <a href={one.link} onClick={dismissRecap}>
+                        {homeUi.waits.go.replace('{name}', one.name)}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             <table className={styles.recapTable}>
               <thead>
                 <tr>
@@ -284,14 +333,19 @@ export function Shell() {
                 </tr>
               </tbody>
             </table>
+            <p className={styles.recapNote}>
+              {recap.automatedChanges > 0
+                ? `Your policies and department heads made ${counted(recap.automatedChanges, 'change', 'changes')}. The last month’s are under Changes.`
+                : 'Your policies and department heads changed nothing.'}
+            </p>
             <div>
               <h3>Alerts</h3>
               {recap.alerts.length > 0 ? (
                 <ul className={styles.recapAlerts}>
                   {recap.alerts.map((a, i) => (
                     <li key={i}>
-                      <span className={styles.recapWhen}>{monthShort(a.when)}</span>
-                      {alertText(a)}
+                      <span className={styles.recapWhen}>{monthName(a.when)}</span>
+                      {a.says}
                     </li>
                   ))}
                 </ul>
@@ -299,11 +353,6 @@ export function Shell() {
                 <p className={styles.recapNote}>No alerts were raised.</p>
               )}
             </div>
-            <p className={styles.recapNote}>
-              {recap.automatedChanges > 0
-                ? `Your policies and department heads made ${counted(recap.automatedChanges, 'change', 'changes')}. The last month's are under Changes.`
-                : 'Your policies and department heads changed nothing.'}
-            </p>
           </div>
         ) : null}
       </Dialog>

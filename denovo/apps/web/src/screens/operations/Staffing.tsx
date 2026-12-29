@@ -3,6 +3,7 @@
  * calls for, its posture and pay; the lenders by kind of loan, what they can close and any held by hand;
  * a hiring freeze; who decides; and the policy that runs a bank losing money past its de novo years lean.
  */
+import { TableScroll } from '../../components/TableScroll';
 import { STAFF_FUNCTIONS, STAFF_POSTURES, type ControlMode, type LoanFamily, type StaffFunction, type StaffPosture } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, StaffView } from '@denovo/sim';
 import { Checkbox, Figure, Figures, Panel, Select, TextField, cx, formatMoney, formatMoneyFull } from '@denovo/ui';
@@ -136,7 +137,7 @@ function Editor({ view, decisions }: { readonly view: StaffView; readonly decisi
           ) : undefined
         }
       >
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -185,7 +186,7 @@ function Editor({ view, decisions }: { readonly view: StaffView; readonly decisi
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           What each function’s work calls for follows the bank’s size, its books and accounts, its offices and its platforms, at a standard posture; lean takes it lower, generous higher. People are hired over months and leave by turnover where there are too many, or are let go with severance where there are far too many. A
           function held short of its work for long makes for errors and slower service, which customers and examiners notice.
@@ -198,7 +199,7 @@ function Editor({ view, decisions }: { readonly view: StaffView; readonly decisi
       ) : null}
 
       <Panel title="Lenders" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -252,7 +253,7 @@ function Editor({ view, decisions }: { readonly view: StaffView; readonly decisi
                 })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>What the bank’s lenders can close bounds what closes each month: loans that wait for a lender go elsewhere in time. Better platforms and automated underwriting let each close more. Held by hand, a kind of loan keeps that many lenders whatever borrowers ask.</p>
       </Panel>
     </DecisionPage>

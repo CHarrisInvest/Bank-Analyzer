@@ -1,4 +1,9 @@
+import { issuingDesk } from './card-desks';
+import {found,upheld,type Finding} from './findings';
+import { interrupted } from '../shocks/interrupted';
+import {takenBack} from './who-decides';
 import {totalDeposits} from '../bank/measures';
+import {ANOTHER_MONTH,firstOf,NOT_FILLED_IN,refused} from './refusals';
 import {serviceTrust,type Rights} from './trust-service';
 import {absOrder,absPolicy,poolOrder,type AbsOrder,type BusinessCase,type PoolOrder} from '@denovo/config';
 import {credit,debit,post,openPeriod,periodRecord,type Ledger} from '../accounting/ledger';
@@ -21,6 +26,7 @@ import {probabilityAt} from '../credit/model';
 import {assemble,inventory,type Assignment} from './trust-inventory';
 import {exposure,originate,waterfall,collections,type Pool,type Tape,type Market} from './trust-pool';
 
+const NO_POOLS='The bank has no securitization business set up.';
 export interface Deal {rights?:Rights;issued:number;order:PoolOrder;pool:Pool}
 type Flow=ReturnType<typeof waterfall>;
 type Result=ReturnType<typeof originate>;
@@ -39,26 +45,60 @@ export function trustDesk(b:BusinessCase,paid:number,mode:Desk['policy']['mode']
  if(!b.terms.arranger)throw Error('Missing trust mandate');
  return {id:b.id,paid,expires:b.terms.arranger.expires,seats:0,policy:{mode,review:true,utilization:1,override:false},deals:[],history:[]};
 }
+/** How much of its team's room the office may fill: by hand the player's share; by a rule never over the house's once a deal has gone wrong or a department head decides. */
+const paceOf=(c:Catalog,p:Desk['policy'],adverse:boolean)=>p.mode==='manual'||p.override?p.utilization:Math.min(p.utilization,p.mode==='delegated'||adverse?c.config.securitization.limit:1);
+/** Its terms once `mode` decides (`who-decides.ts`). Taken back by hand it keeps the pace and the review in force. */
+export function handedTo(c:Catalog,_s:unknown,d:Pick<Desk,'policy'|'history'>,mode:Desk['policy']['mode'],terms?:Desk['policy']):Desk['policy']{
+ const h=d.history.at(-1),was=terms??(h?{...h.policy,override:false}:d.policy);
+ if(!h||mode!=='manual'||was.mode==='manual')return {...was,mode};
+ const prior=d.history.at(-2),adverse=h.receipts.some(r=>r.opening.pool.grade!=='AAA')||!!prior?.failed;
+ return {...was,mode,utilization:h.policy.override?was.utilization:paceOf(c,{...was,mode:h.policy.mode},adverse),review:was.review||h.policy.mode==='delegated'&&!h.policy.override};
+}
+/** What the coming month runs on: the order signed for it, as the hand has it where staffing was taken back this month, or its standing terms. */
+const signedTerms=(c:Catalog,s:GameState,d:Desk)=>{const p=d.pending?.policy;return !p?d.policy:p.mode!=='manual'&&takenBack(s)?handedTo(c,s,d,'manual',p):p;};
+/** What stops its intake at the lock: no review, weak compliance, a bill unpaid or an incident. */
+const findingsOf=(c:Catalog,s:GameState,d:Desk,p:Desk['policy'])=>found({review:!(p.mode==='delegated'&&!p.override||p.review),compliance:!(s.compliance.strength.length&&upheld(s.compliance.strength,c.config.service.compliance)),unpaid:d.history.at(-1)?.unpaid,interrupted:interrupted(s, d.id)});
+const findingOf=(c:Catalog,s:GameState,d:Desk,p:Desk['policy'])=>findingsOf(c,s,d,p).length>0;
+/** The same asked as an order is signed, with what is signed beside it. */
+export function stopsOf(c:Catalog,s:GameState,id:number):Finding[]{
+ const d=s.entityBooks?.trusts?.find(x=>x.id===id);
+ return !d||d.completed!==undefined?[]:[...findingsOf(c,s,d,signedTerms(c,s,d)),...found({expired:s.meta.monthIndex>=(d.pending?.renew?.expires??d.expires)})];
+}
+export const POOL_SIGNED='An order of its own is signed this month already. Withdraw that one to give another.';
+/** Why an order for a securitization desk would not be taken; null where it would. The checks as they always stood: the first that fails says why. */
+export function trustBar(c:Catalog,s:GameState,d:Desk,o:AbsOrder):string|null{
+ const b=s.businesses.cases.find(x=>x.id===d.id),t=b?.terms.arranger;
+ if(!b||!t)return NO_POOLS;
+ return firstOf([
+  [()=>o.month!==s.meta.monthIndex,ANOTHER_MONTH],
+  [()=>d.pending,POOL_SIGNED],
+  [()=>b.pending,'It is to be closed, handed over or started again this month, and takes no order beside that.'],
+  [()=>d.completed,'It has wound down for good.'],
+  [()=>o.successor&&!d.exit,'Its loans are handed to another company to collect only while it winds down. Close it first.'],
+  [()=>o.successor&&d.successor,'Another company collects its loans already.'],
+  [()=>o.successor&&!d.deals.length,'It has no issue left to hand over.'],
+  [()=>o.successor&&d.deals.some(x=>x.pool.late&&!o.successor?.acceptsArrears),'Some of the loans are behind. The other company has to take those too.'],
+  [()=>o.renew&&d.exit,'It is winding down, and its agreement is not renewed.'],
+  [()=>o.renew&&badRenewal(t.trustee,o,d.expires),'It is renewed with the trustee it has, and to a later month than it runs to now.'],
+  [()=>!o.successor&&!o.renew&&d.exit,'It is winding down, and sells nothing more.'],
+  [()=>o.issue&&b.status!=='effective','It is not at work, and cannot sell loans.'],
+  [()=>o.issue&&!assemble(c,s,o.issue),'The bank does not hold these loans free to be sold, or too many of them are of the weakest credit it may sell.'],
+  [()=>o.issue&&s.entityBooks?.trusts?.some(x=>x.pending?.issue?.product===o.issue?.product),'Loans of this kind are signed for another issue this month.'],
+  [()=>o.issue&&o.issue.trustee!==t.trustee,'The issue has to name the trustee of its agreement.'],
+  [()=>o.issue?.servicing==='retained'&&pools[o.issue.product]==='mortgage'&&!s.entityBooks?.servicing?.some(x=>x.history.at(-1)?.retain),'The bank can go on collecting home loans only with a mortgage servicing business that keeps loans it sells.'],
+ ]);
+}
 export function submitTrust(c:Catalog,s:GameState,order:AbsOrder):ValidationResult|null{
- const reject:ValidationResult={ok:false,issues:[{control:'securitization',code:'notAllowed'}]};
  const parsed=absOrder.safeParse(order);
- if(!parsed.success||!s.entityBooks?.trusts)return reject;
- const o=parsed.data,d=s.entityBooks.trusts.find(x=>x.id===o.id),b=s.businesses.cases.find(x=>x.id===o.id);
- if(!d||!b?.terms.arranger||o.month!==s.meta.monthIndex||d.pending||b.pending||d.completed)return reject;
- if(o.successor){
-  if(!d.exit||d.successor||!d.deals.length||d.deals.some(x=>x.pool.late&&!o.successor?.acceptsArrears))return reject;
- }else if(o.renew){
-  if(d.exit||o.renew.expires<=Math.max(o.month,d.expires)||o.renew.trustee!==b.terms.arranger.trustee)return reject;
- }else if(d.exit||o.issue&&b.status!=='effective')return reject;
- if(o.issue){
-  const tape=assemble(c,s,o.issue);
-  if(!tape||s.entityBooks.trusts.some(x=>x.pending?.issue?.product===o.issue?.product)||
-     o.issue.trustee!==b.terms.arranger.trustee||
-     tape.t.kind==='mortgage'&&o.issue.servicing==='retained'&&!s.entityBooks.servicing?.some(x=>x.history.at(-1)?.retain))return reject;
- }
+ if(!parsed.success)return refused('securitization',NOT_FILLED_IN);
+ const o=parsed.data,d=s.entityBooks?.trusts?.find(x=>x.id===o.id);
+ const why=!d?NO_POOLS:trustBar(c,s,d,o);
+ if(why||!d||!s.entityBooks?.trusts)return refused('securitization',why??NO_POOLS);
  s.entityBooks={...s.entityBooks,trusts:s.entityBooks.trusts.map(x=>x===d?{...d,pending:o}:x)};
  return null;
 }
+/** A renewal is by the trustee the mandate names, and to a later date than the one in force. */
+const badRenewal=(trustee:string,o:AbsOrder,expires:number)=>!!o.renew&&(o.renew.trustee!==trustee||o.renew.expires<=Math.max(o.month,expires));
 function contract(s:GameState,d:Desk){
  const b=s.businesses.cases.find(b=>b.id===d.id);
  if(!b?.terms.arranger)throw Error('Missing trust authority');
@@ -73,28 +113,26 @@ export function lockTrusts(c:Catalog,s:GameState){
   if(o?.policy)d.policy=o.policy;
   if(o?.renew)d.expires=o.renew.expires;
   if(o?.successor)d.successor=o.successor.name;
-  const {mode,utilization,override}=d.policy;
+  const {mode,override}=d.policy;
   if(!d.seats&&b.status==='effective'&&!decisionsOf(s).staffing.hiringFreeze){
    d.hire??=month+(r.mode==='partner'?0:c.config.staffing.hiring.producerMonths);
    if(month>=d.hire)d.seats='producers' in r?r.producers:1;
   }
   const review=mode==='delegated'&&!override||d.policy.review;
-  const oversight=s.compliance.strength.length&&s.compliance.strength.every(x=>x>=c.config.service.compliance);
-  const finding=!review||!oversight||!!prior?.unpaid||!!s.incidents.tail;
+  const finding=findingOf(c,s,d,d.policy);
   if((finding||month>=d.expires)&&b.status==='effective'){
    b.status='suspended';log(s,b,'Trust intake suspended. Remedy monitoring or renew the mandate and restart explicitly.',true);
   }
   const ramp='rampMonths' in r?Math.min(1,(month-d.paid)/r.rampMonths):1;
   const tech=Number(technologyEffects(c,s.technology).lenders[Number(c.loanFamily[c.loans.findIndex(l=>l.id==='auto_direct')])]);
   const physical=Math.floor(d.seats*q.capacity*tech*ramp);
-  const automatic=mode!=='manual'&&!override;
   const adverse=d.deals.some(x=>x.pool.grade!=='AAA')||!!prior?.failed;
-  const pace=automatic?Math.min(utilization,mode==='delegated'||adverse?q.limit:1):utilization;
+  const pace=paceOf(c,d.policy,adverse);
   const reason=b.status!=='effective'?b.status:!t.accepted||!t.approved?'External approval':
    !d.seats?'Hiring':s.runs.player.months?'Funding interruption':!s.bank.capital?.wellCapitalized?'Capital':'';
   const capacity=reason?0:Math.floor(physical*pace);
   const seats=d.seats,monitor=d.deals.length*q.monitor;
-  const cost=(d.exit===undefined||d.exit===month?q.fixed+seats*q.specialist*(d.exit===month?2:1):0)+monitor+
+  const cost=(d.exit===undefined||d.exit===month?q.fixed+seats*q.specialist*(d.exit===month?1+c.config.profit.leavingMonths:1):0)+monitor+
    (d.exit===undefined&&review?q.review:0)+(d.deals.length>seats?q.step:0);
   if(d.exit!==undefined)d.seats=0;
   d.history.push({month,seats,mode,policy:{...d.policy},physical,capacity,reason,queue:0,stock:0,cost,paid:0,unpaid:0,
@@ -120,7 +158,7 @@ export function costTrusts(c:Catalog,s:GameState){
   const sub=s.entityBooks?.children.find(x=>x.scope===d.id),owed=h.cost+(d.history.at(-2)?.unpaid??0);
   h.paid=sub?Math.max(0,Math.min(owed,deskCash(c,s,d)+(d.history.at(-2)?.unpaid??0))):owed;
   h.unpaid=owed-h.paid;
-  const payroll=h.seats*c.config.securitization.specialist*(d.exit===h.month?2:1);
+  const payroll=h.seats*c.config.securitization.specialist*(d.exit===h.month?1+c.config.profit.leavingMonths:1);
   journal(c,(sub??s.bank).ledger,d,h,'opex')('trust.office',[
     ['8110',payroll],[c.config.authority.books.expense,h.cost-payroll],[c.roles.cash,-h.paid],[c.roles.accruedExpenses,h.paid-h.cost]]);
  }
@@ -148,7 +186,7 @@ function remove(c:Catalog,s:GameState,a:Assignment){
   b.deferredFees[p]=Number(b.deferredFees[p])-t.fees;
   b.sales.deferredCosts[p]=Number(b.sales.deferredCosts[p])-t.costs;
   if(t.kind==='card'){
-   const r=s.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1)?.issuing;
+   const r=issuingDesk(s.entityBooks?.services?.desks)?.history.at(-1)?.issuing;
    const line=r?.books.find(x=>x.id===t.product);
    if(!line||!r)throw Error('Missing issuer');
    line.assigned=(line.assigned??0)+t.amount;line.balance-=t.amount;
@@ -169,7 +207,7 @@ export function position(id:number,x:Deal){
 }
 export function syncPositions(c:Catalog,s:GameState){
  const positions=s.bank.trustPositions=(s.entityBooks?.trusts??[]).flatMap(d=>d.deals.map(x=>position(d.id,x)));
- const desk=s.entityBooks?.services?.desks.find(d=>d.issuing),h=desk?.history.at(-1);
+ const desk=issuingDesk(s.entityBooks?.services?.desks),h=desk?.history.at(-1);
  if(h?.issuing)for(const b of h.issuing.books){
   const pooled=positions.reduce((n,x)=>n+(x.product===b.id?x.stock:0),0);
   if(!pooled&&!b.assigned)continue;
@@ -251,7 +289,7 @@ export function trustCash(c:Catalog,s:GameState,share:number){
 }
 function execute(c:Catalog,s:GameState,d:Desk,h:Close,o:PoolOrder,market:Market){
  const q=c.config.securitization,b=contract(s,d),route=b.terms.route;
- if(h.reason||h.unpaid||s.incidents.tail||s.runs.player.months||b.status!=='effective')return h.reason||'Interrupted';
+ if(h.reason||h.unpaid||interrupted(s, d.id)||s.runs.player.months||b.status!=='effective')return h.reason||'Interrupted';
  const a=assemble(c,s,o,true);
  if(!a)return 'Collateral changed';
  if(a.t.amount>h.capacity){h.queue=a.t.amount-h.capacity;return 'Capacity';}
@@ -309,7 +347,7 @@ export function settleTrusts(c:Catalog,s:GameState,draw:(()=>number)|null){
   const active:Deal[]=[];
   for(const x of d.deals){
    const market={stress,base,noise:0},p=x.pool;
-   const stop=!!h.reason||!!d.exit||!!h.unpaid||!!s.incidents.tail;
+   const stop=!!h.reason||!!d.exit||!!h.unpaid||interrupted(s, d.id);
    const f=collections(q,p,market);
    const a=p.revolving&&!stop?replenish(c,s,x,f.scheduled+f.prepaid):undefined;
    const flow=waterfall(q,p,market,a?.t.amount,stop);
@@ -375,7 +413,7 @@ export function invalidTrusts(c:Catalog,s:GameState,packet:boolean,tick:boolean)
   const b=contract(s,d),t=need(b.terms.arranger);
   if(!t.accepted||!t.approved||b.effective===null||d.paid<=b.effective||d.paid>=next||!absPolicy.safeParse(d.policy).success||
     (b.status==='runoff')!==(d.exit!==undefined)||d.completed!==undefined&&(!d.exit||d.completed<d.exit||d.completed>=next||d.deals.length)||
-    d.pending&&(!absOrder.safeParse(d.pending).success||d.pending.id!==d.id||d.pending.month!==next||
+    d.pending&&(!absOrder.safeParse(d.pending).success||d.pending.id!==d.id||d.pending.month!==next||badRenewal(t.trustee,d.pending,d.expires)||
      d.pending.issue&&(d.pending.issue.trustee!==t.trustee||!assemble(c,s,d.pending.issue)||b.status!=='effective'))||
     !packet&&d.history.length!==(d.completed??next-1)-d.paid)return true;
   let prior:Deal[]|undefined=packet||tick?undefined:[];
@@ -385,12 +423,12 @@ export function invalidTrusts(c:Catalog,s:GameState,packet:boolean,tick:boolean)
    if(m!==(d.completed??next-1)+i+1-closes.length||h.capacity<0||h.capacity>h.physical||
       h.order&&(!absOrder.safeParse(h.order).success||h.order.id!==d.id||h.order.month!==m)||
       (prev||m===d.paid+1)&&(h.unpaid!==(prev?.unpaid??0)+h.cost-h.paid||
-      h.expires!==(h.order?.renew?.expires??prev?.expires??t.expires)||h.successor!==(h.order?.successor?.name??prev?.successor??'')))return true;
+      h.order&&badRenewal(t.trustee,h.order,prev?.expires??t.expires)||h.expires!==(h.order?.renew?.expires??prev?.expires??t.expires)||h.successor!==(h.order?.successor?.name??prev?.successor??'')))return true;
    if(h.order?.successor&&(d.exit===undefined||d.exit>=m||prev?.successor||!h.receipts.length||
       h.receipts.some(r=>r.opening.pool.late&&!h.order?.successor?.acceptsArrears)))return true;
    const review=h.policy.mode==='delegated'&&!h.policy.override||h.policy.review;
    const monitor=h.receipts.length*q.monitor;
-   const payroll=h.seats*q.specialist*(d.exit===m?2:1);
+   const payroll=h.seats*q.specialist*(d.exit===m?1+c.config.profit.leavingMonths:1);
    const expense=(d.exit===undefined||d.exit>=m?q.fixed+payroll:0)+monitor+
     ((d.exit===undefined||m<d.exit)&&review?q.review:0)+(h.receipts.length>h.seats?q.step:0);
    if(h.mode!==h.policy.mode||!absPolicy.safeParse(h.policy).success||!review&&!h.finding||

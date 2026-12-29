@@ -1,10 +1,12 @@
 import { Button, DataTable, formatMoneyFull, tableHeight, useUi, type DataColumn } from '@denovo/ui';
 import { useState, type ReactNode } from 'react';
+import { companyText } from '../../business-words';
 import type { EngineApi } from '../../engine/api';
-import { monthShortAt, share } from '../../figures';
+import { monthNameAt, share } from '../../figures';
 import { useGame } from '../../state/game';
 import type { Answer } from '../../state/use-ask';
 import css from './Corporate.module.css';
+import { columnWidth } from './report-words';
 export { css };
 export type View<K extends keyof EngineApi> = ReturnType<EngineApi[K]>;
 export type Entity = 1 | 2;
@@ -21,7 +23,7 @@ export const words = (v: string) =>
         .replace(/^./, (x) => x.toUpperCase());
 export function useDate() {
   const now = useGame((s) => s.shell?.month);
-  return (m?: number | null) => (m === -1 ? 'Opening' : now && typeof m === 'number' ? monthShortAt(now, m) : '—');
+  return (m?: number | null) => (m === -1 ? 'Opening' : now && typeof m === 'number' ? monthNameAt(now, m) : '—');
 }
 export function Await<T>({ answer, children }: { answer: Answer<T>; children: (v: NonNullable<T>) => ReactNode }) {
   return answer.failed ? (
@@ -47,16 +49,18 @@ export function Facts({ items }: { items: Record<string, ReactNode> }) {
   );
 }
 export function counterText(v: string | null) {
-  if (!v?.startsWith('{')) return v;
+  if (!v?.startsWith('{')) return v ? companyText(v) : v;
   try {
     const changes: Record<string, unknown> = JSON.parse(v);
     return Object.entries(changes)
       .map(([k, value]) => words(k) + ' ' + (typeof value === 'number' ? pct(value) : String(value)))
-      .join(' · ');
+      .join('; ') + '.';
   } catch {
     return v;
   }
 }
+/** The width of a column of sentences that say why. */
+export const WHY = 420;
 type Cell = string | number | null | undefined;
 type Row = Record<string, Cell>;
 type Units = 'money' | 'percent' | 'date' | 'number' | 'text';
@@ -68,6 +72,8 @@ export function Grid({
   select,
   empty,
   selected,
+  most = 10,
+  wide = {},
 }: {
   title: string;
   rows: Row[];
@@ -76,6 +82,10 @@ export function Grid({
   select?: (i: number) => void;
   selected?: number;
   empty?: string;
+  /** Rows shown before the table scrolls. */
+  most?: number;
+  /** Room for a column whose words, or whose heading, are longer than most, in px. */
+  wide?: Readonly<Record<string, number>>;
 }) {
   const at = useDate();
   const { density } = useUi();
@@ -85,16 +95,7 @@ export function Grid({
     return {
       id: key,
       header: key,
-      width:
-        key === 'Field'
-          ? 410
-          : key === 'Value' || key === 'Line'
-            ? 330
-            : kind === 'text'
-              ? 208
-              : kind === 'money'
-                ? 175
-                : 128,
+      width: columnWidth(key, kind, wide),
       kind: kind === 'text' || kind === 'date' ? 'text' : 'number',
       value: (r) => r[key] ?? null,
       ...(kind === 'money'
@@ -126,56 +127,12 @@ export function Grid({
       rowId={(r) => String(r._row)}
       label={title}
       exportName={title}
-      height={tableHeight(Math.min(rows.length, 10) + (totals.length ? 1 : 0), density) + 20}
+      height={tableHeight(Math.min(rows.length, most) + (totals.length ? 1 : 0), density) + 20}
       {...(select ? { onSelect: (id: string) => select(Number(id)), selectedId: String(selected) } : {})}
     />
   );
 }
 
-// The detailed audit trail preserves source precision. Build it only on demand.
-function lines(data: unknown, path = '', out: Row[] = []) {
-  if (typeof data === 'string' && (data.startsWith('{') || data.startsWith('['))) {
-    try {
-      data = JSON.parse(data);
-    } catch {
-      /* Preserve the original free text. */
-    }
-  }
-  if (data !== null && typeof data === 'object') {
-    for (const [k, v] of Object.entries(data)) lines(v, path ? path + ' / ' + words(k) : words(k), out);
-  } else if (data !== undefined && data !== null)
-    out.push({ Field: path, Value: typeof data === 'number' ? data : String(data) });
-  return out;
-}
-export function Detail({
-  title,
-  data,
-  basis = 'Source units · money in cents, rates as fractions, dates as month numbers from opening.',
-}: {
-  title: string;
-  data: unknown;
-  basis?: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const [index, select] = useState(0);
-  const rows = open ? lines(data) : [];
-  return (
-    <details onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>{title}</summary>
-      {open ? (
-        <div className={css.stack}>
-          <p className={css.muted}>{basis}</p>
-          <Grid title={title} rows={rows} units={{ Value: 'text' }} select={select} selected={index} />
-          {rows[index] ? (
-            <p>
-              {rows[index].Field} · {rows[index].Value}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-    </details>
-  );
-}
 export function Pick<T extends string>({
   label,
   value,

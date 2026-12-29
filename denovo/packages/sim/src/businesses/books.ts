@@ -1,6 +1,15 @@
+import { companyAllowance } from './company-allowance';
 import type {Desk as SwapDesk} from './swaps';
+import type {Desk as UnderwritingDesk} from './capital-markets';
+import type {Desk as InsurerDesk} from './insurer';
+import type {Desk as CommunityDesk} from './community';
+import type {Desk as TitleCompanyDesk} from './title-company';
+import {owedAt} from './title-company';
+import {INSURANCE} from './insurer-capital';
+import {servicesCharge,servicesCharges,servicesClaim,servicesClaims,servicesCredit,servicesOwed,type Desk as ServicesDesk} from './data-services';
 import type {Desk as SyndicationDesk} from './syndications';
 import type {Desk as TrustDesk} from './securitization';
+import {exemptCoupons} from './capital-markets';
 import {heldByBank} from './merchant';
 import type {LeaseDesk} from "./equipment";
 export function trustAssets(books:EntityBooks,m:number){
@@ -42,7 +51,7 @@ import {
 } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
 import { classTotal } from '../bank/measures';
-import { accrueEntityTax, createTaxState, type ReturnSchedule, type TaxState } from '../bank/tax';
+import { accrueEntityTax, createTaxState, type ReturnSchedule, type TaxDue, type TaxState } from '../bank/tax';
 import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_QUARTER, type Calendar } from '../core/time';
 import { monthIndex } from '../core/ids';
@@ -54,6 +63,8 @@ export interface EntityClose {
   period: number;
   tax: ReturnSchedule;
   settlement: Record<'federal' | 'state', { paid: number; refunded: number }>;
+  /** Tax that was due and has to wait for cash, where there is any. */
+  late?: TaxDue;
   flows: Flows;
   order: EntityOrder | null;
   rate: number;
@@ -78,6 +89,11 @@ export interface EntityBooks {
   insuredReceivables?: {month:number;amount:number}[];
   servicing?: Servicer[];
   swaps?:SwapDesk[];
+  underwriters?:UnderwritingDesk[];
+  insurers?:InsurerDesk[];
+  communities?:CommunityDesk[];
+  titleCompanies?:TitleCompanyDesk[];
+  dataServices?:ServicesDesk[];
   syndications?:SyndicationDesk[];
   trusts?:TrustDesk[];
   leases?:LeaseDesk[];
@@ -109,6 +125,11 @@ export function compactEntities(b: EntityBooks, keep: number): EntityBooks {
     pending: b.pending,
     ...(b.boxes?{boxes:b.boxes.map(x=>({...x,history:x.history.slice(-keep)}))}:{}),
     ...(b.swaps?{swaps:b.swaps.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
+    ...(b.underwriters?{underwriters:b.underwriters.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
+    ...(b.insurers?{insurers:b.insurers.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
+    ...(b.communities?{communities:b.communities.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
+    ...(b.titleCompanies?{titleCompanies:b.titleCompanies.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
+    ...(b.dataServices?{dataServices:b.dataServices.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.syndications?{syndications:b.syndications.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.trusts?{trusts:b.trusts.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.leases?{leases:b.leases.map(d=>({...d,history:d.history.slice(-keep),evidence:d.evidence.slice(-keep-101)}))}:{}),
@@ -159,6 +180,23 @@ export function details(x: Subsidiary, m: number) {
   return row;
 }
 
+/** The tax a subsidiary has to pay in month `m`: at the start of a quarter all it owes, in the other months what had to wait. */
+export function taxDue(x: Subsidiary, m: number, quarter = m % MONTHS_PER_QUARTER === 0): TaxDue {
+  const row = m > x.since ? x.history.find((h) => h.period === m - 1) : undefined;
+  const of = (key: 'federal' | 'state') => row ? Math.min(quarter ? Infinity : (row.late?.[key] ?? 0), Math.max(0, row.tax[key].unpaid)) : 0;
+  return { federal: of('federal'), state: of('state') };
+}
+/** Tax that stood unpaid past its due date at the close of `m`. */
+export const taxLate = (x: Subsidiary | undefined, m: number) => { const due = x && taxDue(x, m + 1, false); return due ? due.federal + due.state : 0; };
+/** Whether what a subsidiary's next payment starts from is other than its last return left: at a year's end a claim on either authority becomes one refund. */
+export function taxMoved(x: Subsidiary, yearEnd: boolean) {
+  const end = x.history.at(-1), { federalUnpaid, stateUnpaid, refundDue } = x.tax;
+  return !!end && ([[federalUnpaid, end.tax.federal.unpaid], [stateUnpaid, end.tax.state.unpaid]].some(([now, was]) => now !== (yearEnd ? Math.max(0, Number(was)) : was)) ||
+    refundDue !== end.tax.receivable + Math.min(0, federalUnpaid) + Math.min(0, stateUnpaid));
+}
+/** Whether its state has ended this insurer: its refund went with all it had, and none comes any more. */
+const refundGone = (b: EntityBooks, scope: number) => b.insurers?.find((d) => d.id === scope)?.history.at(-1)?.estate !== undefined;
+
 export function closeEntities(c: Catalog, s: GameState, calendar: Calendar, m: number) {
   if (!s.entityBooks) return;
   const { investment, pickup, mark } = c.config.authority.books;
@@ -168,12 +206,12 @@ export function closeEntities(c: Catalog, s: GameState, calendar: Calendar, m: n
     const month = monthIndex(m);
     const row = details(x, m);
     const n = calendar.monthOfYear(month);
+    const due = taxDue(x, m), gone = refundGone(s.entityBooks, x.scope);
     for (const key of ['federal', 'state'] as const) {
-      const prior = m > x.since ? details(x, m - 1).tax[key] : null;
       const december = m - n >= x.since ? details(x, m - n).tax[key] : null;
       row.settlement[key] = {
-        paid: prior && (n - 1) % MONTHS_PER_QUARTER === 0 ? Math.max(0, prior.unpaid) : 0,
-        refunded: december && n === c.config.tax.refundMonth ? Math.max(0, -december.unpaid) : 0,
+        paid: due[key] - (row.late?.[key] ?? 0),
+        refunded: december && !gone && n === c.config.tax.refundMonth ? Math.max(0, -december.unpaid) : 0,
       };
     }
     const balance = (code: string) => Number(x.ledger.balances[leafOf(c.chart, code)]);
@@ -184,6 +222,8 @@ export function closeEntities(c: Catalog, s: GameState, calendar: Calendar, m: n
       { quarterEnd: calendar.isQuarterEnd(month), yearEnd: calendar.isYearEnd(month) },
       leaseTiming(s.entityBooks,x.scope,m)-balance(c.roles.allowance) - balance(c.roles.unfundedReserve),
       balance(c.config.securities.ledger.unrealized),
+      exemptCoupons(s.entityBooks,x.scope,m),
+      estateIn(s.entityBooks,x.scope,m),
     );
     closePeriod(c.chart, x.ledger);
     const r = periodRecord(x.ledger, m);
@@ -214,6 +254,38 @@ export function closeEntities(c: Catalog, s: GameState, calendar: Calendar, m: n
   }
   if (operating || s.bank.operatingCash) s.bank.operatingCash = operating;
   if (deduction || s.bank.financialInvestment) s.bank.financialInvestment = deduction;
+  const debts = recentDebts(c, s.entityBooks, m);
+  if (debts) s.bank.companyDebts = debts;
+  else delete s.bank.companyDebts;
+}
+
+/**
+ * What the bank's own books leave out of the assets its capital ratios are measured against, at the close of `period`, cents. The
+ * bank carries a company it owns at its worth: its assets, after the allowance on its loans, less what it owes. What it owes is added
+ * back, so that all the company has counts as if the bank held it (12 CFR 324.32, 324.10(b)(4)); total assets are after an allowance, so
+ * that is added where loans are weighed before it, and there alone (`companyAllowance`). An advance of the bank's own is
+ * an asset of the bank's already, and is not counted again. A financial subsidiary is taken out at its worth and nothing of it is
+ * weighed: what it lacks, where it is worth less than nothing, comes back.
+ */
+export function companyDebts(c: Catalog, books: EntityBooks | undefined, period: number): number {
+  let owed = 0;
+  for (const x of books?.children ?? []) {
+    if (x.owner !== 1 || x.since > period) continue;
+    const { closing } = periodRecord(x.ledger, period);
+    if (x.kind === 'financial_sub') {
+      owed += Math.max(0, -classTotal(c, closing, 'equity'));
+      continue;
+    }
+    const { order } = details(x, period);
+    owed += classTotal(c, closing, 'liability') - (order?.action === 'advance' ? order.amount : 0);
+  }
+  return owed;
+}
+/** What they owed at the last three closes, which a quarter's average assets may need; undefined where none of them owed anything and no loan of theirs has an allowance. */
+export function recentDebts(c: Catalog, books: EntityBooks | undefined, through: number): GameState['bank']['companyDebts'] {
+  const owed = Array.from({ length: Math.min(MONTHS_PER_QUARTER, through + 1) }, (_, k) => companyDebts(c, books, through - k));
+  const allowance = companyAllowance(c, books, through, 'bank');
+  return allowance || owed.some((n) => n !== 0) ? { through, owed, ...(allowance ? { allowance } : {}) } : undefined;
 }
 
 export function interests(c: Catalog, books: EntityBooks | undefined, period: number, owner: 1 | 2) {
@@ -248,13 +320,15 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
   const { investment, pickup, expense, mark } = c.config.authority.books;
   const closing = record.closing.slice(),
     activity = record.activity.slice();
-  const register: Covered[] = [];
+  const register: Covered[] = servicesCredit(books, record.period);
   const bank = interests(c, books, record.period, 1);
   const parent = interests(c, books, record.period, 2);
   const at = (code: string) => leafOf(c.chart, code);
   if (
-    closing[at(investment)] !== trustAssets(books,record.period)+(books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===record.period)?.right??0),0) + heldByBank(books.services,record.period) + trustClaims(books.services,record.period) + cardReceivable(books.services,record.period) + servicingAssets(books.servicing,record.period) + bank.carrying + parent.carrying + bank.claims + (books.insuredReceivables?.findLast(x=>x.month===record.period)?.amount??0) ||
-    activity[at(pickup)] !== -bank.pickup - parent.pickup - bank.fee - external(books.services, record.period)-rentIncome(books.boxes,record.period)-leaseGain(books,record.period)
+    closing[at(investment)] !== servicesClaims(books,record.period) +
+      trustAssets(books,record.period)+(books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===record.period)?.right??0),0) + heldByBank(books.services,record.period) + trustClaims(books.services,record.period) + cardReceivable(books.services,record.period) + servicingAssets(books.servicing,record.period) + bank.carrying + parent.carrying + bank.claims + (books.insuredReceivables?.findLast(x=>x.month===record.period)?.amount??0) ||
+    activity[at(pickup)] !== -servicesCharges(books,record.period)
+      -bank.pickup - parent.pickup - bank.fee - external(books.services, record.period)-rentIncome(books.boxes,record.period)-leaseGain(books,record.period)
   )
     throw Error('Unmatched subsidiary investment or pickup');
   for (const x of books.children) {
@@ -262,12 +336,17 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
     const r = periodRecord(x.ledger, record.period);
     const { order, fee, capital, collateral, rate } = details(x, record.period);
     const loan = order?.action === 'advance' ? order.amount : 0;
+    // The bank's charge for shared people and platform, and what of it stands unpaid: on both books in full, and in none of the group's.
+    const charge = servicesCharge(books, x.scope, record.period), claim = servicesClaim(books, x.scope, record.period);
     if (
       r.closing[at(c.roles.accruedExpenses)] !==
-        -loan - (books.swaps?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.trusts?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.services?.desks.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.merchant?.restricted??0) - (books.leases?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
+        -loan - (books.communities?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
+          owedAt(books, x.scope, record.period) -
+          servicesOwed(books, x.scope, record.period) -
+          (books.insurers?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.underwriters?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.swaps?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.trusts?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.services?.desks.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.merchant?.restricted??0) - (books.leases?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
           (books.services?.desks.find((d) => d.id === x.scope)?.history.findLast((h) => h.month === record.period)
             ?.unpaid ?? 0) ||
-      Number(r.activity[at(expense)]) < fee
+      Number(r.activity[at(expense)]) < fee + charge
     )
       throw Error('Unmatched subsidiary claim or charge');
     if (loan) {
@@ -290,13 +369,38 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
     const adjust = (values: Float64Array, code: string, amount: number) => {
       values[at(code)] = cents(Number(values[at(code)]) + amount);
     };
-    adjust(closing, investment, -classTotal(c, r.closing, 'equity') - loan);
-    adjust(closing, c.roles.accruedExpenses, loan);
-    adjust(activity, pickup, r.netIncome + fee);
-    adjust(activity, expense, -fee);
+    adjust(closing, investment, -classTotal(c, r.closing, 'equity') - loan - claim);
+    adjust(closing, c.roles.accruedExpenses, loan + claim);
+    adjust(activity, pickup, r.netIncome + fee + charge);
+    adjust(activity, expense, -fee - charge);
     adjust(activity, mark, r.otherComprehensiveIncome);
   }
+  // The commission the group's insurer pays the group's agency is nobody's income and nobody's cost, and what it still owes is no claim on anybody outside.
+  const { commission, claim } = commissions(books, record.period);
+  const shift = (values: Float64Array, code: string, amount: number) => {
+    values[at(code)] = cents(Number(values[at(code)]) + amount);
+  };
+  if (commission) {
+    shift(activity, pickup, commission);
+    shift(activity, INSURANCE.commissions, -commission);
+  }
+  if (claim) {
+    shift(closing, investment, -claim);
+    shift(closing, INSURANCE.due, claim);
+  }
   return { ...record, closing, activity };
+}
+
+/** What the group's insurers paid the group's agencies in a month, and what of it is still owed at its end. */
+export function commissions(books: EntityBooks | undefined, period: number) {
+  let commission = 0,
+    claim = 0;
+  for (const d of books?.insurers ?? []) {
+    const w = d.history.findLast((h) => h.month === period)?.work;
+    commission += w?.group.commission ?? 0;
+    claim += w?.group.claim ?? 0;
+  }
+  return { commission, claim };
 }
 
 export function bankPickup(b: EntityBooks | undefined, m: number) {
@@ -306,6 +410,11 @@ export function bankPickup(b: EntityBooks | undefined, m: number) {
       0,
     ) ?? 0
   );
+}
+
+/** What handing an insurer over to its state came to: neither a cost nor an income of its tax returns. */
+export function estateIn(books: EntityBooks | undefined, scope: number, month: number) {
+  return books?.insurers?.find((d) => d.id === scope)?.history.findLast((h) => h.month === month)?.estate ?? 0;
 }
 
 export function coverage(c: Catalog, x: Subsidiary, amount: number, collateral: number): Covered {

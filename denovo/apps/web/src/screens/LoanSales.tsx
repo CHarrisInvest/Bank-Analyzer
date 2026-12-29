@@ -1,6 +1,7 @@
+import { TableScroll } from '../components/TableScroll';
 import type { ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, LoanSalesView, MortgageSaleView, NoteSaleView, PoolSaleView } from '@denovo/sim';
-import { Checkbox, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
+import { Checkbox, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatPercent, formatShareSet } from '@denovo/ui';
 import { useMemo } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { ModeControl } from '../components/ModeControl';
@@ -149,7 +150,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
               onChange={(cap) => setDraft((d) => ({ ...d, cap }))}
             />
           </div>
-          <Checkbox checked={whenShort} onCheckedChange={(checked) => setDraft((d) => ({ ...d, whenShort: checked }))} label={`Also sell every new mortgage while loans are more than ${share(band.band.high)} of deposits and capital, the top of your band`} />
+          <Checkbox checked={whenShort} onCheckedChange={(checked) => setDraft((d) => ({ ...d, whenShort: checked }))} label={`Also sell every new mortgage while loans are more than ${formatShareSet(band.band.high)} of deposits and capital, the top of your band`} />
         </div>
       </PolicyPanel>
       <RuleStatus>{status}</RuleStatus>
@@ -173,7 +174,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
         {offered.length === 0 ? (
           <p className={table.note}>The bank offers no mortgage that buyers take. Thirty-year and fifteen-year fixed mortgages, and FHA and VA mortgages, can be made to be sold: add them under Products.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -220,7 +221,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
                     <td className={table.num} title={product.owed > 0 ? `${formatMoneyFull(product.owed)} owed on them.` : undefined}>
                       {formatMoney(product.carried)}
                     </td>
-                    <td className={cx(table.num, table.figure)} title={product.month.marked !== 0 ? `Loans still held were written ${product.month.marked > 0 ? 'down' : 'up'} by ${formatMoney(Math.abs(product.month.marked))}.` : undefined}>
+                    <td className={cx(table.num, table.figure)} title={Math.abs(product.month.marked) >= 0.5 ? `Loans still held were written ${product.month.marked > 0 ? 'down' : 'up'} by ${formatMoney(Math.abs(product.month.marked))}.` : undefined}>
                       {formatMoney(product.month.sold)}
                       {product.month.sold > 0 || product.month.marked !== 0 ? <span className={table.under}>{gainText(product.month.gain - product.month.marked)}</span> : null}
                     </td>
@@ -228,7 +229,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>What a buyer pays is a share of what is owed on a loan made today at the bank’s rate. The fee the bank takes on the loan comes into the gain when it is sold. A change applies to loans that close from the coming month.</p>
         <div className={table.noteBlock} onFocus={() => setTopic('mortgageForward')}>
@@ -243,7 +244,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
           )}
           <p className={table.muted}>
             {view.forward.sold > 0 ? `${formatMoney(view.forward.sold)} of the loans held for sale is sold forward, at ${price(view.forward.price)} of what is owed. ` : ''}
-            {view.forward.month.delivered > 0 ? `Last month ${formatMoney(view.forward.month.delivered)} was delivered into forward sales, for ${formatMoney(Math.abs(view.forward.month.gain))} ${view.forward.month.gain < 0 ? 'less' : 'more'} than the day’s price would have brought, their cost counted.` : 'Nothing was delivered into a forward sale last month.'}
+            {view.forward.month.delivered > 0 ? `Last month ${formatMoney(view.forward.month.delivered)} was delivered into forward sales, for ${Math.abs(view.forward.month.gain) < 0.5 ? 'what' : `${formatMoney(Math.abs(view.forward.month.gain))} ${view.forward.month.gain < 0 ? 'less' : 'more'} than`} the day’s price would have brought, their cost counted.` : 'Nothing was delivered into a forward sale last month.'}
           </p>
         </div>
       </Panel>
@@ -267,7 +268,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
         {view.pools.length === 0 ? (
           <p className={table.note}>The bank has no paying loans to sell yet.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -322,7 +323,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>
           A pool sells for what its loans are worth at the rate new loans like them pay today, less what a buyer takes off for the trouble and for losses he expects beyond the ordinary. A sale is made once, when the month is played, at that month’s prices. Loans kept one by
@@ -349,7 +350,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
         {view.notes.length === 0 ? (
           <p className={table.note}>The bank has no loans 90 days late or written down. When it has, they can be sold here to a buyer of loans in default, for less than they should bring if the bank worked them out itself.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -399,7 +400,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>A buyer of loans in default pays {share(1 - market.noteDiscount)} of what they should still bring. What was owed beyond that is charged off against the allowance when they are sold.</p>
       </Panel>

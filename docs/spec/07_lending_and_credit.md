@@ -202,6 +202,9 @@ collateral_value_at_default = original_value × HPI/CRE index path (local) × di
 Unsecured LGD 75–90%; auto via used-vehicle index; ag via farmland values; C&I via collateral
 type. Recoveries for unsecured arrive over 6–24 months post charge-off.
 
+**9.33.11 and 34, 25 December 2026.** A storm takes 40% of the share destroyed off the collateral of loans on
+real property, a pool by the share of its loans in the county and a loan kept one by one in its own county.
+
 ### 7.3 Exposure at default
 
 Term loans: amortized balance. Revolvers: `drawn + CCF × undrawn` with CCF rising in stress
@@ -223,6 +226,15 @@ States: Current → 30–59 DPD → 60–89 DPD → 90+ DPD (accruing or nonaccr
 Foreclosure / OREO, with cure transitions back to current. Monthly roll rates derive from PD
 so that cumulative defaults match the hazard, with product-specific cure rates (higher for
 mortgages with forbearance; low for cards past 60 days).
+
+**9.33.13–14, 25 December 2026.** Of the loans still paying in a struck county some miss a payment: 3% of
+those on real property for each 1% destroyed, half that of others, a quarter at most. A tenth of them are in
+trouble; the rest catch up.
+
+**9.34.3, 12, 15 and 16, 26 December 2026.** A loan behind earns nothing. What it would have earned is kept, month
+by month at that month's rate, and paid in full when its borrower catches up: income then, and shared with
+whoever holds a part. A loan charged off, sold, foreclosed or put on new terms never pays it. Cards pay the
+whole months they missed.
 
 ### 8.2 Charge-off timing (FFIEC retail policy, simplified)
 
@@ -268,6 +280,8 @@ Provision = ACL_t − ACL_{t−1} + net charge-offs_t
 - Reasonable-and-supportable period: 8 quarters using the consensus macro path (player may
   choose the bank's "economic forecast" source: consensus, internal baseline, or a weighted
   scenario blend), then straight-line reversion to long-run loss rates over 4 quarters.
+- A loan that has only missed a payment is reserved like one that pays, for its remaining life (9.34.2, 26
+  December 2026). One in trouble carries what a default loses now, times its stage's odds of charge-off.
 - Day-1 effect: new originations immediately add lifetime expected losses, so fast growth
   raises provision now, especially in lower tiers and longer-lived products.
 - Q-factor overlay: player slider −20% to +50%; examiners review: if ACL coverage falls below
@@ -291,6 +305,10 @@ the engine generates **individual loan records** above a materiality threshold
 loans). Each record: borrower (fictional name, industry/property type, county), amount,
 commitment, rate/type, maturity, LTV/DSCR/leverage at origination and current, guarantor
 strength, risk rating, payment status, covenant status, relationship deposits, profitability.
+
+**9.34.3 and 14, 26 December 2026.** A home construction loan's record holds what is lent beside its commitment, of
+which it draws a twelfth in each month it pays. Limits, this threshold and the sale of a part read the
+commitment; losses, the allowance and late loans read what is lent.
 
 Player actions: review (reveals updated financials; may trigger rating change), require
 additional collateral/guarantee (risk down, attrition risk up), restructure, place on watch,

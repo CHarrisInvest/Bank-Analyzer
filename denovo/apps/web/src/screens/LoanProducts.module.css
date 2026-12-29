@@ -1,26 +1,43 @@
 /* Every group's table keeps the same columns, so the groups read as one list. */
 .products {
   table-layout: fixed;
+  min-width: 48em;
 }
 
 .name {
-  width: 33%;
+  width: 28%;
 }
 
 .rate {
-  width: 22%;
+  width: 20%;
 }
 
 .term {
-  width: 18%;
+  width: 17%;
 }
 
 .balance {
-  width: 9%;
+  width: 11%;
 }
 
 .standing {
+  width: 18%;
+}
+
+.brief {
+  width: 30%;
+}
+
+.amount {
   width: 12%;
+}
+
+.narrow {
+  width: 15%;
+}
+
+.line {
+  width: 28%;
 }
 
 .offer {

@@ -59,6 +59,8 @@ another's same-month decisions).
 | 21 | Invariants & autosave | Assertions (dev/test); autosave |
 
 Notes:
+- Phase 1 draws the month's storms for the whole nation, before the regional variables move, and then the outside
+  companies that fail (9.33.9, 9.33.20, 25 December 2026). A forecast and a game on a given economy draw neither.
 - Average-balance accrual: phases 5–8 change balances; accrual in phase 10 uses
   `(begin + end) / 2` per account class, which is accurate enough monthly.
 - Day count: actual/365 for consumer and most commercial; 30/360 for securities where

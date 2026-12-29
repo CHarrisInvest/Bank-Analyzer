@@ -1,0 +1,182 @@
+{
+  "schemaVersion": 1,
+  "source": "The words of Corporate > Structure for the group's companies and its money (13 §2; 12 §§1, 3; STATUS items 119, 121, 127 and 135; Stage 35, F1b). What there is, what the game takes and why not are the engine's; no save digests this file. Under `reckoned` stand first values by judgment, for what the page looks up and never for a result: a year is followed, since a year is what the orders are drawn up for; an order for the holding company’s cash is drawn up for a twentieth more than it needs, since prices and rates move; a sale of shares goes in lots of 1,000 and is made half as large again, six times at most, until it does; what is signed or held is enough for the page to ask for no more where it lasts six months; the most of an order is looked for from $1 (100 cents) up, ten times as much at each step, and then in 14 halvings.",
+  "reckoned": {
+    "room": { "least": 100, "climb": 10, "steps": 14 },
+    "ways": { "followed": 12, "tries": 6, "larger": 1.5, "lasting": 6, "lot": 1000, "cushion": 0.05 }
+  },
+  "group": {
+    "title": "The companies of the group",
+    "says": "Each keeps books of its own. What it earns is its owner’s, and its money goes home only by an order.",
+    "bank": "The bank",
+    "parent": "The holding company",
+    "holders": "The shareholders",
+    "none": "The group has no company beside these. One is formed from the catalog of businesses.",
+    "owes": {
+      "bills": "{amount} of bills",
+      "tax": "{amount} of tax",
+      "lent": "{amount} to the bank, lent for a month",
+      "missed": "{amount} missed on its {kind}",
+      "nothing": "Nothing"
+    },
+    "bankOwes": "See its balance sheet",
+    "unformed": "Not formed yet",
+    "early": "No month closed yet"
+  },
+  "standing": {
+    "title": "What holds the group’s money back",
+    "says": "Nothing moves between the holding company, the bank and their companies while this lasts, but for what is left in a company that has wound down, which may go home:",
+    "waits": "{company}: {amount} waits there. {why}",
+    "lost": "The group has lost its standing as a financial holding company, since {month}. {lines} may take on nothing new until every one of these is put right: {reasons}.",
+    "due": "Its supervisor gives it until {month} to restore capital and management.",
+    "noLines": "Its companies that need that standing",
+    "reasons": {
+      "capital": "the bank is under well capitalized",
+      "management": "examiners rate the bank or its management under satisfactory",
+      "cra": "its rating under the Community Reinvestment Act is under satisfactory, or it has none",
+      "restricted": "an enforcement action bars new activities",
+      "parentCapital": "the group is under well capitalized",
+      "parentRestricted": "its supervisor restricts the holding company"
+    }
+  },
+  "owed": {
+    "title": "What the holding company owes past its date",
+    "clear": "The holding company owes nothing past its date. In the year ahead it has to pay about {year}, out of its own cash of {cash}.",
+    "reaches": "Its cash does not reach that far: more has to come from the bank, its companies or its shareholders before it runs out.",
+    "year": {
+      "bills": "{amount} of bills",
+      "interest": "{amount} of interest",
+      "principal": "{amount} of loans and notes that come due",
+      "dividends": "{amount} of dividends it has declared"
+    },
+    "bills": "{amount} of bills have found no cash since {month}. The coming month adds about {monthly}.",
+    "missed": "A payment of {amount} on its {kind} was missed in {month}.",
+    "kinds": {
+      "term": "bank loan",
+      "line": "credit line",
+      "senior": "senior notes",
+      "sub": "subordinated notes",
+      "perpetual": "perpetual notes",
+      "preferred": "preferred stock"
+    },
+    "over": "They are past their date.",
+    "bars": "Its supervisor restricts it for that, and its companies may take on nothing new.",
+    "soon": "If they stay unpaid its supervisor restricts it, and its companies may then take on nothing new.",
+    "how": "They are paid by themselves, the oldest first, as soon as the holding company has the cash: so what pays them is an order that brings it cash. {needs} would pay what it owes now and what falls due in the year ahead, about {year}.",
+    "holds": "It holds {cash} of that.",
+    "clears": "As things stand, following this order alone it owes nothing past its date and is free again from {month}.",
+    "lapses": "As things stand, following this order alone it is free again from {month}, but something is unpaid again from {again}: it takes more.",
+    "unclear": "As things stand, following this order alone it is not free again within the {count} months followed here.",
+    "besides": "As things stand, with this order beside what is signed it owes nothing past its date and is free again from {month}.",
+    "besideLapses": "As things stand, with this order beside what is signed it is free again from {month}, but something is unpaid again from {again}: it takes more.",
+    "besideUnclear": "As things stand, with this order beside what is signed it is not free again within the {count} months followed here.",
+    "signed": {
+      "company": "Signed: {company} sends {amount} home.",
+      "dividend": "Signed: the bank pays it a dividend of {amount}.",
+      "stock": "Signed: it offers {shares} new shares at {price} each, {amount} before fees if all of them find a buyer.",
+      "debt": "Signed: it borrows or raises {amount}.",
+      "comes": "The cash is due as {month} is played.",
+      "never": "As things stand, no cash comes of it in the {count} months followed here.",
+      "settles": "With what is signed it pays its own debts: as things stand, it owes nothing past its date and is free again from {month}.",
+      "covers": "With what is signed it pays its own debts: as things stand, it owes nothing past its date in the {count} months followed here.",
+      "held": "It has the cash for its own debts by now: as things stand, it is free again from {month}.",
+      "lapses": "As things stand, it is free again from {month}, but something is unpaid again from {again} unless more cash comes by then.",
+      "lasts": "As things stand, its cash lasts until {again}, unless more comes by then.",
+      "stays": "More has to come before that: with what is signed alone, it is free, and stays so, only from {month}.",
+      "short": "As things stand, with what is signed alone it is not free again within the {count} months followed here."
+    },
+    "ways": {
+      "company": {
+        "name": "{company} sends money home",
+        "sign": "Order it sent home"
+      },
+      "dividend": {
+        "name": "The bank pays it a dividend",
+        "shut": "The bank may pay it nothing now: what it has earned, its capital and its examiners set the limit, which stands under Dividends."
+      },
+      "stock": {
+        "name": "It sells new shares to a few investors",
+        "shut": "No price for its shares is to be had now.",
+        "says": "{shares} shares offered at {price} each: {amount} before fees if all of them find a buyer."
+      }
+    },
+    "dry": "As things stand, it would bring no cash.",
+    "choose": "How it is to get the cash",
+    "none": "None of these is open this month. Each is tried again every month. What it could borrow, or raise by notes and preferred stock, stands under Debt."
+  },
+  "money": {
+    "title": "Money for the businesses",
+    "says": "The orders for one month go together: choose for as many businesses as you like, and sign them in one. The board votes on each, and if one falls as the month is played they all fall.",
+    "aside": "Nothing is set aside when you sign. The money goes as the month is played, if it is still there then.",
+    "spare": "To spare now: the bank {bank}, over its bills and the liquid assets its board keeps.",
+    "parentSpare": "The holding company {parent}, over its own bills of the month.",
+    "signed": "The orders for the group’s money are signed for this month. To add one, withdraw them and sign all of them together again.",
+    "none": "No business of the group can be given money, or give any, now.",
+    "acts": {
+      "none": "Nothing",
+      "capitalize": "Pay capital in",
+      "form": "Form it on its first capital",
+      "commit": "Pay to set it up",
+      "advance": "Lend it money for a month",
+      "distribute": "Send money home"
+    },
+    "column": {
+      "business": "Business",
+      "now": "What is open now",
+      "order": "Order",
+      "amount": "Amount"
+    },
+    "room": {
+      "capitalize": "{owner} may pay in up to {most} at once.",
+      "form": "{owner} may form it on up to {most} at once.",
+      "commit": "{amount} sets it up, exactly as signed.",
+      "advance": "The bank may lend it up to {most}, which it pays back the month after with a month’s interest.",
+      "distribute": "Up to {most} may go home."
+    },
+    "shut": {
+      "capitalize": "No capital can go in now.",
+      "form": "It cannot be formed now.",
+      "commit": "It cannot be set up now.",
+      "advance": "The bank can lend it nothing now.",
+      "distribute": "Nothing can go home now."
+    },
+    "more": "More than the board lets go at once takes several orders, one a month: at most {share} of what the owner is worth in one, and less while the board’s confidence in you is low.",
+    "wrong": "Enter an amount over $0 and up to {most}.",
+    "least": "Enter {least} or more.",
+    "short": "It can sign no issue its clients bring: {amount} more, and its costs of the months ahead beside that, would carry the smallest.",
+    "over": "Together these take {sum} from {owner}, which has {spare} to spare.",
+    "sign": "Sign the orders",
+    "label": "{business}: order",
+    "sum": "{business}: amount"
+  },
+  "filings": {
+    "structures": {
+      "standalone": "a bank of its own",
+      "bhc": "owned by a bank holding company",
+      "fhc": "owned by a financial holding company",
+      "restrictedFhc": "owned by a financial holding company that has lost its standing"
+    },
+    "kinds": {
+      "bhc": "A bank holding company",
+      "fhc": "Standing as a financial holding company"
+    },
+    "queued": {
+      "bhc": "The application for a bank holding company is signed, and is filed as the month is played.",
+      "fhc": "The application for standing as a financial holding company is signed, and is filed as the month is played.",
+      "none": "No application is signed for the month to come."
+    },
+    "cases": {
+      "pending": "Under review",
+      "approved": "Granted, and not in force yet",
+      "denied": "Refused",
+      "effective": "In force",
+      "lapsed": "Lapsed"
+    },
+    "form": "Forming a holding company takes {amount} in all: {filing} to file and {formation} to form it. The review takes about {months} months, and is granted {odds} of the time for a bank in its condition.",
+    "elect": "Standing as a financial holding company is given {days} days after it is asked for, and costs nothing to file.",
+    "open": "The bank may form a holding company.",
+    "shut": "No holding company can be formed now: an application is under review, was refused not long ago, or the bank’s regulator restricts it.",
+    "since": "The holding company has stood as a financial holding company since {month}. There is nothing left to ask for.",
+    "barred": "It may ask to become a financial holding company once the bank is well capitalized and well rated, its community rating is satisfactory, and nothing restricts the holding company."
+  }
+}

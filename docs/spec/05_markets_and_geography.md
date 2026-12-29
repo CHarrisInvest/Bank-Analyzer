@@ -37,6 +37,10 @@ stock_dep_c,t = stock_dep_c,t-1 * (1 + g_sys_t * w_c + g_local_c,t) + disaster_i
 g_sys  = system deposit growth (national macro, incl. QT/QE, MMF competition)
 g_local = county income/population growth deviation from national (regional factor model)
 ```
+`disaster_inflows` (9.33.16, 25 December 2026): half of what insurers pay and federal aid of a tenth of the
+damage, in equal parts over months 1 to 9 after a storm, then out in equal parts over months 10 to 36, by
+what each kind of account holds. Every holder of deposits in the county gets its part.
+
 Monthly "deposit dollars in motion" (the contestable flow) =
 `stock × churn_rate_segment` (accounts closing/moving, CD maturities shopping, new households,
 new businesses) + net growth. Default annual contestable fraction: consumer transaction 8%,

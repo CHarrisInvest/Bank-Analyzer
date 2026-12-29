@@ -72,3 +72,49 @@ export function beforeSyndications(s: GameState) {
   return {...s,bank:{...s.bank,ledger:{...ledger,balances:shrink(ledger.balances),
     periods:ledger.periods.map(p=>({...p,activity:shrink(p.activity),closing:shrink(p.closing)}))}}};
 }
+
+// 23 December 2026, 9.28. Prove all five underwriting columns idle: inventory, coupons exempt and taxable, fees, gains.
+// They stand just before the two of the syndication desk, which stay the chart's last.
+export function beforeUnderwriting(s: GameState) {
+  const shrink=(v:Float64Array)=>{
+    const at=v.length-7,out=new Float64Array(v.length-5);
+    if(v.slice(at,at+5).some(n=>n!==0))throw Error('Nonzero underwriting ledger');
+    out.set(v.slice(0,at));out.set(v.slice(at+5),at);
+    return out;
+  };
+  if(s.entityBooks?.underwriters||s.bank.underwriting)throw Error('Unexpected underwriting desk');
+  const {ledger}=s.bank;
+  return {...s,bank:{...s.bank,ledger:{...ledger,balances:shrink(ledger.balances),
+    periods:ledger.periods.map(p=>({...p,activity:shrink(p.activity),closing:shrink(p.closing)}))}}};
+}
+
+// 24 December 2026, 9.29. Prove all eleven insurance columns idle: what agents, reinsurers and prepaid cover owe, premiums not earned,
+// reserves, what reinsurers are owed, premiums earned and ceded, claims and what reinsurers bear of them, commissions.
+// They stand just before the five of the capital markets desks.
+export function beforeInsurance(s: GameState) {
+  const shrink=(v:Float64Array)=>{
+    const at=v.length-18,out=new Float64Array(v.length-11);
+    if(v.slice(at,at+11).some(n=>n!==0))throw Error('Nonzero insurance ledger');
+    out.set(v.slice(0,at));out.set(v.slice(at+11),at);
+    return out;
+  };
+  if(s.entityBooks?.insurers)throw Error('Unexpected insurer');
+  const {ledger}=s.bank;
+  return {...s,bank:{...s.bank,ledger:{...ledger,balances:shrink(ledger.balances),
+    periods:ledger.periods.map(p=>({...p,activity:shrink(p.activity),closing:shrink(p.closing)}))}}};
+}
+
+// 25 December 2026, 9.30. Prove the seven community development columns idle: deposits at such banks, loans to such funds, shares of tax credit funds with their impairment and amortization, and the interest on the first two.
+// They stand just before the eleven of the insurer: apply this first.
+export function beforeCommunity(s: GameState) {
+  const shrink=(v:Float64Array)=>{
+    const at=v.length-25,out=new Float64Array(v.length-7);
+    if(v.slice(at,at+7).some(n=>n!==0))throw Error('Nonzero community development ledger');
+    out.set(v.slice(0,at));out.set(v.slice(at+7),at);
+    return out;
+  };
+  if(s.entityBooks?.communities||s.bank.community)throw Error('Unexpected community development desk');
+  const {ledger}=s.bank;
+  return {...s,bank:{...s.bank,ledger:{...ledger,balances:shrink(ledger.balances),
+    periods:ledger.periods.map(p=>({...p,activity:shrink(p.activity),closing:shrink(p.closing)}))}}};
+}

@@ -1,3 +1,4 @@
+import { issuingDesk } from '../businesses/card-desks';
 import {merchantAppeal} from '../businesses/merchant';
 import {treasuryEffect} from '../businesses/treasury';
 /**
@@ -32,7 +33,8 @@ import { DEPOSIT_MARKET, depositOffices, DM, officeWeight, type Guest } from '..
 import { BANK, type MarketModel } from '../markets/model';
 import { craRatingsFrom } from '../bank/cra';
 import { brandBeyond } from './marketing';
-import { atmSites } from './premises';
+import { atmSites, openWorth } from './premises';
+import { shutOffices } from '../shocks/offices';
 import { technologyEffects, tierOf } from './technology';
 import type { PlayerDecisions } from './decisions';
 import type { Alert, GameState } from './state';
@@ -370,11 +372,15 @@ export function measureSatisfaction(catalog: Catalog, markets: MarketModel | nul
   if (guest && markets) {
     const average = averageOffices(catalog, markets);
     const entrant = catalog.config.marketDynamics.entrant;
+    const closed = shutOffices(catalog.config.shocks, state, state.meta.monthIndex);
+    const shut = new Set(state.premises.offices.flatMap((office) => (closed.has(office.id) ? [office.county] : [])));
     let held = 0;
     let sum = 0;
     guest.counties.forEach((county, k) => {
       // Its offices that take deposits as they have aged, and its ATM sites at their small weight.
-      const own = officeWeight(entrant, depositOffices(guest, k, entrant.limitedOfficeWeight) + catalog.config.offices.atmWeight * atmSites(state, county), 0);
+      // In a county where a storm has shut any, all count as when they were open: what a shut office costs is one shock, and leaving its county out would flatter a bank that has few there.
+      const offices = shut.has(county) ? openWorth(catalog, state, county, state.meta.monthIndex) : depositOffices(guest, k, entrant.limitedOfficeWeight);
+      const own = officeWeight(entrant, offices + catalog.config.offices.atmWeight * atmSites(state, county), 0);
       const usual = average[county] as number;
       if (!(own > 0) || !(usual > 0)) return;
       let money = 0;
@@ -428,7 +434,7 @@ export function measureSatisfaction(catalog: Catalog, markets: MarketModel | nul
     put(r, 'rate', scaled >= 0 ? scaled * drivers.rate.most : -scaled * drivers.rate.least);
     const weight = feeWeight[r] as number;
     put(r, "fees",(weight > 0 ? (feePoints[r] as number) / weight : 0)+(r===RETAIL?0:treasuryEffect(state)*catalog.config.treasury.points));
-    const own=state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1)?.issuing;
+    const own=issuingDesk(state.entityBooks?.services?.desks)?.history.at(-1)?.issuing;
     const issued=own?.books[r];
     const impact=own&&issued?.active?catalog.config.issuing.points*Math.min(1,issued.active/Math.max(1,Number(counted[r])))*
       (Number(own.policy.reward.kind!=='none')-Number(own.disrupted)-Number(own.policy.annual>0)-Number(issued.requested>issued.purchases+catalog.tiers)):0;

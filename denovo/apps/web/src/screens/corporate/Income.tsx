@@ -1,13 +1,15 @@
 import { governanceConfig, instruments, type DividendCommand, type InstrumentCommand, type Issue } from '@denovo/config';
 import { Panel } from '@denovo/ui';
 import { useState } from 'react';
+import { companyText } from '../../business-words';
 import { useAsk } from '../../state/use-ask';
+import { changeTables, coded, decisionTables, holderTables, holdingTables, issueTables, journalTables, limitTables, mandateTables, notes, payoutTables, serviceTables } from './record-tables';
+import { Records } from './Records';
 import {
   Await,
   cash,
   count,
   css,
-  Detail,
   entityName,
   Facts,
   Grid,
@@ -17,6 +19,7 @@ import {
   useFields,
   words,
   type View,
+  WHY,
 } from './display';
 import type { Context } from './Workspace';
 import { Ticket } from './Ticket';
@@ -80,7 +83,7 @@ function Distribution({ ctx, action, v }: { ctx: Context; action: DividendComman
         : undefined;
   return (
     <Ticket
-      title={words(action) + ' · common dividends'}
+      title={words(action) + ', common dividends'}
       topic="Dividend"
       reset={reset}
       problem={blocked}
@@ -91,7 +94,7 @@ function Distribution({ ctx, action, v }: { ctx: Context; action: DividendComman
         Instruction: words(action),
         ...(prior?.action === 'policy'
           ? {
-              'Current policy': words(prior.mode) + ' · ' + words(prior.policy.kind),
+              'Current policy': words(prior.mode) + ', ' + words(prior.policy.kind).toLowerCase(),
               'Current ceiling': cash(prior.limit),
               'Current lag': prior.lag + (prior.lag === 1 ? ' month' : ' months'),
               ...(prior.policy.kind === 'fixed'
@@ -188,7 +191,7 @@ export function Dividends(ctx: Context) {
                   policy cancels outstanding ordinary requests before declaration. Payment lag may be 0–
                   {governanceConfig.distributions.maxLag} months.
                 </p>
-                <Detail title="Current terms and entitled blocks" data={applied} />
+                <Records title="What is signed, and on which shares" tables={() => mandateTables(applied)} />
                 {ctx.active ? (
                   <Pick
                     label="Dividend instruction"
@@ -212,22 +215,23 @@ export function Dividends(ctx: Context) {
                   title="Distribution limits"
                   rows={v.limits.map((l) => ({
                     Entity: entityName(l.entity),
-                    Available: l.available,
+                    'Free cash': l.available,
                     Retained: l.retained,
                     Board: l.board,
                     Statutory: l.statutory,
                     Buffer: l.allowance,
                     Review: l.nonObjection ? 'Required' : '—',
-                    Restrictions: l.reasons.join(', '),
+                    Restrictions: l.reasons.map(companyText).join(' '),
                   }))}
-                  units={{ Available: 'money', Retained: 'money', Board: 'money', Statutory: 'money', Buffer: 'money' }}
+                  units={{ 'Free cash': 'money', Retained: 'money', Board: 'money', Statutory: 'money', Buffer: 'money' }}
+                  wide={{ Restrictions: WHY }}
                 />
                 {v.limits.map((l) => (
                   <p key={l.entity}>
-                    {entityName(l.entity)} · {l.reasons.join(', ') || 'Amount and payment dates still subject to review.'}
+                    {entityName(l.entity)}: {l.reasons.map(companyText).join(' ') || 'Amount and payment dates still subject to review.'}
                   </p>
                 ))}
-                <Detail title="Capital, statutory window and reserves" data={v.limits} />
+                <Records title="How each limit is reached" note={notes.limits} tables={() => limitTables(v.limits)} />
               </div>
             </Panel>
             <Panel title="Declaration and settlement history">
@@ -236,18 +240,19 @@ export function Dividends(ctx: Context) {
                   title="Distributions"
                   rows={orders.toReversed().map((o) => ({
                     Order: o.id,
-                    Status: o.status,
+                    Status: coded(o.status),
                     Amount: o.amount,
                     Requested: o.requested,
-                    Review: o.review?.result,
+                    Review: o.review ? coded(o.review.result) : null,
                     Declared: o.declared,
                     Due: o.due,
                     Paid: o.paid,
-                    Reason: o.reason,
+                    Reason: companyText(o.reason),
                   }))}
                   units={{ Amount: 'money', Requested: 'date', Declared: 'date', Due: 'date', Paid: 'date' }}
+                  wide={{ Reason: WHY }}
                 />
-                <Detail title="Approval dates and record entitlements" data={orders} />
+                <Records title="Reviews and who was paid" tables={() => payoutTables(orders)} />
                 <Grid
                   title="Annual distributions"
                   rows={h.years.map((y) => ({
@@ -261,8 +266,8 @@ export function Dividends(ctx: Context) {
                   }))}
                   units={{ Ordinary: 'money', Special: 'money', Paid: 'money', Retained: 'money', Payout: 'percent' }}
                 />
-                <Detail title="Cuts, suspensions and resumptions" data={h.events} />
-                <Detail title="Continuing shareholder history" data={v.company} />
+                <Records title="Changes of the quarterly dividend" tables={() => changeTables(h.events)} />
+                <Records title="What shareholders were paid by year" tables={() => holderTables(v.company)} />
               </div>
             </Panel>
           </>
@@ -469,7 +474,7 @@ export function Debt(ctx: Context) {
                   .filter((o) => o.status === 'pending')
                   .map((o) => (
                     <p key={o.id}>
-                      Pending #{o.id} ({words(o.command.action)}). {o.reason}
+                      Waiting: {coded(o.command.action).toLowerCase()}. {companyText(o.reason)}
                     </p>
                   ))}
                 {active ? (
@@ -510,7 +515,7 @@ export function Debt(ctx: Context) {
                   title="Contracts"
                   rows={issues.map((i) => ({
                     Contract: i.id,
-                    Kind: i.terms.kind,
+                    Kind: coded(i.terms.kind),
                     Face: i.par,
                     Coupon: i.coupon,
                     Eligible: i.eligible,
@@ -533,24 +538,25 @@ export function Debt(ctx: Context) {
                     Retired: 'date',
                   }}
                 />
-                <Detail title="Pricing, resets and missed service" data={issues} />
-                {entity === 1 ? <Detail title="Bank notes, marks, duration and convexity" data={v.holdings} /> : null}
+                <Records title="How each was priced, and what it owes" tables={() => issueTables(issues)} />
+                {entity === 1 ? <Records title="Notes of other banks it holds" tables={() => holdingTables(v.holdings)} /> : null}
                 <Grid
                   title="Financing decisions"
                   rows={orders.toReversed().map((o) => ({
                     Order: o.id,
-                    Instruction: o.command.action,
+                    Instruction: coded(o.command.action),
                     Filed: o.filed,
                     Due: o.due,
                     Amount: o.command.amount,
-                    Status: o.status,
-                    Reason: o.reason,
+                    Status: coded(o.status),
+                    Reason: companyText(o.reason),
                   }))}
                   units={{ Filed: 'date', Due: 'date', Amount: 'money' }}
+                  wide={{ Reason: WHY }}
                 />
-                <Detail title="Orders, pricing and terms" data={orders} />
-                <Detail title="Service events" data={v.events} />
-                <Detail title="Financing journal" data={v.postings.filter((x) => x.entity === entity)} />
+                <Records title="Terms of each decision" tables={() => decisionTables(orders)} />
+                <Records title="What happened to each contract" tables={() => serviceTables(v.events)} />
+                <Records title="What each contract booked" note={notes.journal} tables={() => journalTables(v.postings.filter((x) => x.entity === entity))} />
               </div>
             </Panel>
           </>

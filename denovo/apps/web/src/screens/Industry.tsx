@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import type { PeerFigure, RunsView } from '@denovo/sim';
 import { DataTable, Figure, Figures, Panel, formatMoney, formatNumber, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
 import { useMemo } from 'react';
@@ -9,6 +10,7 @@ import table from './decision-table.module.css';
 import styles from './Markets.module.css';
 import { IndustryCostsPanel } from '../components/IndustryCosts';
 import { NOTED } from '../components/noted';
+import { LIST_HEIGHT } from '../components/table-room';
 
 interface Row extends CompetitorRow {
   readonly based: string;
@@ -66,19 +68,17 @@ export function CompetitorsScreen() {
         </Figures>
       </Panel>
       <Panel title="Banks" flush>
-        <div className={styles.tableBox}>
-          <DataTable
-            label="Banks"
-            rows={rows}
-            columns={COLUMNS}
-            rowId={(row) => String(row.bank)}
-            defaultView={{ sort: [{ id: 'assets', desc: true }], hidden: ['loansToDeposits', 'chargeOffs', 'pastDue', 'noncurrent', 'standards', 'income'], filter: '' }}
-            filterPlaceholder="Filter by bank or place"
-            exportName="banks"
-            emptyText="No bank matches the filter."
-            height="100%"
-          />
-        </div>
+        <DataTable
+          label="Banks"
+          rows={rows}
+          columns={COLUMNS}
+          rowId={(row) => String(row.bank)}
+          defaultView={{ sort: [{ id: 'assets', desc: true }], hidden: ['loansToDeposits', 'chargeOffs', 'pastDue', 'noncurrent', 'standards', 'income'], filter: '' }}
+          filterPlaceholder="Filter by bank or place"
+          exportName="banks"
+          emptyText="No bank matches the filter."
+          height={LIST_HEIGHT}
+        />
       </Panel>
       <p className={table.muted}>Book results cover twelve months. Net losses use ending loans and include expected recoveries immediately. Until a year has been played, the months before the game began are as the bank last reported them.</p>
     </div>
@@ -113,7 +113,7 @@ export function PeersScreen() {
         </Figures>
       </Panel>
       <Panel title="Where you stand" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={table.table}>
             <thead>
               <tr>
@@ -149,7 +149,7 @@ export function PeersScreen() {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       <p className={table.muted}>
         Peers are the banks whose assets put them in the same size group today; a bank that grows moves up a group. A quarter of them are below the lower quarter and a quarter above the upper one. Their figures are their latest twelve months; yours are the months

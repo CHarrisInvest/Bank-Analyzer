@@ -4,8 +4,9 @@
  * over the insurance limit. What is decided about deposits is on Products and rates, Customers > Fees and features, and
  * Treasury > Funding.
  */
+import { TableScroll } from '../components/TableScroll';
 import type { DecisionsView, DepositsView, FundingView, RunsView, WholesaleView } from '@denovo/sim';
-import { ColumnChart, Figure, Figures, Panel, cx, formatBps, formatMoney, formatMoneyFull, formatNumber } from '@denovo/ui';
+import { ColumnChart, Figure, Figures, Panel, cx, formatBps, formatMoney, formatMoneyFull, formatNumber, formatShareSet } from '@denovo/ui';
 import { monthNameAt, rate, share, shareOrNone, termText } from '../figures';
 import { depositKindName } from '../labels';
 import { useGame } from '../state/game';
@@ -54,7 +55,7 @@ function Survey({ decisions, wholesale }: { readonly decisions: DecisionsView; r
     <div className={styles.page}>
       <Panel title="What the banks of your markets pay" flush>
         {surveyed ? (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -95,7 +96,7 @@ function Survey({ decisions, wholesale }: { readonly decisions: DecisionsView; r
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : (
           <p className={table.note}>The bank is in no county market, so there are no banks beside it to survey. Its accounts are set beside the market’s rate for each, below.</p>
         )}
@@ -105,7 +106,7 @@ function Survey({ decisions, wholesale }: { readonly decisions: DecisionsView; r
         </p>
       </Panel>
       <Panel title="Account by account" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -134,7 +135,7 @@ function Survey({ decisions, wholesale }: { readonly decisions: DecisionsView; r
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           The market rate of an account is the survey’s figure by balances for its kind, at its own term for a certificate. Where pricing is not by hand, what is added to or taken from a posture’s rate is the policy’s offset and what the bank’s need for funding calls for: more
           while loans have outgrown its funding, less while it has funding to spare. Rates and postures are set on Products and rates.
@@ -142,7 +143,7 @@ function Survey({ decisions, wholesale }: { readonly decisions: DecisionsView; r
       </Panel>
       {terms.length > 0 ? (
         <Panel title="Certificates sold across the country" flush>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -171,7 +172,7 @@ function Survey({ decisions, wholesale }: { readonly decisions: DecisionsView; r
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           <p className={table.note}>
             What a certificate sold through brokers, or listed on a rate board, would pay today. Either raises money in a month that a branch takes years to gather, at close to what the Treasury pays, and it leaves when it comes due unless it is sold again. They are sold in
             Treasury, under Funding.
@@ -211,7 +212,7 @@ function Composition({ view }: { readonly view: DepositsView }) {
         </div>
       </Panel>
       <Panel title="By kind of depositor" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -252,7 +253,7 @@ function Composition({ view }: { readonly view: DepositsView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       {held.length > 0 ? (
         <Panel title="Deposits by kind of depositor">
@@ -263,7 +264,7 @@ function Composition({ view }: { readonly view: DepositsView }) {
         {held.length === 0 ? (
           <p className={table.note}>The bank holds no deposits yet.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -294,7 +295,7 @@ function Composition({ view }: { readonly view: DepositsView }) {
                   ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>An account is for some kinds of depositor and not others: a kind of depositor the bank offers no account for brings it none of that money.</p>
       </Panel>
@@ -302,7 +303,7 @@ function Composition({ view }: { readonly view: DepositsView }) {
         {flows.length === 0 ? (
           <p className={table.note}>No month has been played yet.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -340,7 +341,7 @@ function Composition({ view }: { readonly view: DepositsView }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>
           As rates rise, customers move money from checking that pays nothing into accounts that pay, and from those into certificates, without leaving the bank; as rates fall some of it moves back. When money market funds pay well over the bank’s savings and money market
@@ -383,7 +384,7 @@ function Betas({ view }: { readonly view: DepositsView }) {
         </div>
       </Panel>
       <Panel title="By account" flush>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -424,7 +425,7 @@ function Betas({ view }: { readonly view: DepositsView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           What is paid on an account’s balances differs from the rate offered where rates differ by balance, where new money or relationship customers are paid more, and on certificates, which keep the rate they were opened at. A quarter point added to an account’s rate
           is paid on every dollar already in it: that is what growth bought with rate costs, beyond the new money itself.
@@ -434,7 +435,7 @@ function Betas({ view }: { readonly view: DepositsView }) {
         {segments.length === 0 ? (
           <p className={table.note}>The bank holds no deposits yet.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -465,7 +466,7 @@ function Betas({ view }: { readonly view: DepositsView }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>What each kind of depositor comes to be paid of a move at a bank that prices as most do. Money that came for the rate is paid nearly all of a move, whoever holds it.</p>
       </Panel>
@@ -494,7 +495,7 @@ function Uninsured({ view, funding, runs, wholesale }: { readonly view: Deposits
             <Figure label="Of it, what nothing secures: what a run could reach" value={formatMoney(runs.exposed)} />
             <Figure label="What the worst run would take of that in its first month" value={formatMoney(runs.worstFirstMonth)} />
             <Figure label="With the two kinds of depositor that hold the largest accounts" value={shareOrNone(view.largeAccountShare)}>
-              {limit ? <span className={limit.breached ? table.outside : undefined}>{limit.breached ? `Over the board’s limit of ${share(limit.limit)}` : `The board’s limit is ${share(limit.limit)}`}</span> : null}
+              {limit ? <span className={limit.breached ? table.outside : undefined}>{limit.breached ? `Over the board’s limit of ${formatShareSet(limit.limit)}` : `The board’s limit is ${formatShareSet(limit.limit)}`}</span> : null}
             </Figure>
           </Figures>
           <p className={table.muted}>
@@ -507,7 +508,7 @@ function Uninsured({ view, funding, runs, wholesale }: { readonly view: Deposits
         {segments.length === 0 ? (
           <p className={table.note}>The bank holds no deposits yet.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -542,14 +543,14 @@ function Uninsured({ view, funding, runs, wholesale }: { readonly view: Deposits
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Panel>
       <Panel title="By account" flush>
         {products.length === 0 ? (
           <p className={table.note}>The bank holds no deposits yet.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.table}>
               <thead>
                 <tr>
@@ -576,7 +577,7 @@ function Uninsured({ view, funding, runs, wholesale }: { readonly view: Deposits
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Panel>
       {network ? (

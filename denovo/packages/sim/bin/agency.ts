@@ -20,7 +20,8 @@ export const mandate: AgencyContract = {
   disclosures: true,
   accepted: true,
   annuities: true,
-  alternate: { carrier: 'second', share: 0.25, end: 170 },
+  // Its name is its draw (2026-12-25, Stage 33): `second` fails in month 35 of this seed, in the middle of the scenes that need it; `other` in none of 200 months.
+  alternate: { carrier: 'other', share: 0.25, end: 170 },
   mix: [
     { product: 'personal', share: 0.4 },
     { product: 'commercial', share: 0.3 },

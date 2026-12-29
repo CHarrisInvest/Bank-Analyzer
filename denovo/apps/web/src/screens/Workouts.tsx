@@ -1,7 +1,8 @@
+import { monthsAgo } from '../labels';
 import { TableScroll } from '../components/TableScroll';
 import type { ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, PropertyView, WorkoutProductView, WorkoutsView } from '@denovo/sim';
-import { Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatMonthShort, formatPercent } from '@denovo/ui';
+import { Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatMonth, formatPercent } from '@denovo/ui';
 import { useMemo } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { ModeControl } from '../components/ModeControl';
@@ -445,7 +446,7 @@ function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly dec
                         {property.county ? <span className={table.under}> {property.county}</span> : null}
                       </th>
                       <td>{property.productName}</td>
-                      <td>{`${formatMonthShort({ year: property.taken.year, month: property.taken.monthOfYear })}, ${property.monthsHeld === 0 ? 'this month' : `${String(property.monthsHeld)} months ago`}`}</td>
+                      <td>{`${formatMonth({ year: property.taken.year, month: property.taken.monthOfYear })}, ${property.monthsHeld === 0 ? 'this month' : monthsAgo(property.monthsHeld)}`}</td>
                       <td className={table.num}>{formatMoney(property.booked)}</td>
                       <td className={table.num}>{formatMoney(property.carrying)}</td>
                       <td className={table.num}>{formatMoney(property.worth)}</td>

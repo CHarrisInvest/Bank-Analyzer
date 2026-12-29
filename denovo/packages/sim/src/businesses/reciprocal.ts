@@ -42,11 +42,15 @@ export function reciprocal(tape: Ticket[], rate: number, lending: number, placem
     const cumulative = Math.round((before * rate + after * rate) * (1 / 12 / 2));
     const accrual = o.accrued + cumulative - expense - f.coupon;
     expense = cumulative;
-    const due = (end?.nonaccrual || f.defaulted ? 0 : o.loanDue + Math.round(loan * lending / 12)) - f.collected;
+    const coming = Math.round(loan * lending / 12);
+    // What it stopped paying is owed in full until it pays, and is due for as long as it has not failed.
+    const missed = f.defaulted || o.failed ? 0 : (o.missed ?? 0) + (end?.nonaccrual ? o.loanDue + coming : 0);
+    const caught = f.collected ? missed : 0;
+    const due = (end?.nonaccrual || f.defaulted ? 0 : o.loanDue + coming) + caught - f.collected;
     const coupon = (f.defaulted ? 0 : o.placementDue + Math.round(placed * placement / 12)) - f.receivedInterest;
     if (f.id !== o.id || balance !== (end?.dueTo ?? 0) || placed !== (end?.dueFrom ?? 0) || loan !== (end?.drawn ?? 0) ||
       wait !== (end?.pending ?? 0) || limit !== (end?.limit ?? 0) || accrual !== (end?.accrued ?? 0) ||
-      coupon !== (end?.placementDue ?? 0) || due !== (end?.loanDue ?? 0) ||
+      coupon !== (end?.placementDue ?? 0) || due !== (end?.loanDue ?? 0) || missed - caught !== (end?.missed ?? 0) ||
       (o.placementClaim + (f.defaulted ? o.dueFrom : 0) - f.placementReceipt) !== (end?.placementClaim ?? 0) ||
       (o.claim + (f.defaulted ? o.drawn : 0) - f.receipt) !== (end?.claim ?? 0) ||
       Math.min(wait, balance, placed, loan, limit - loan - wait, coupon, due, accrual) < 0)

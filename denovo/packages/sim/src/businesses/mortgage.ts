@@ -1,3 +1,4 @@
+import { stopReason } from '../shocks/interrupted';
 import {
   mortgageBook,
   mortgageOrder,
@@ -24,6 +25,8 @@ import { loanAddable } from '../game/programs';
 import { decisionsOf } from '../game/month/parts';
 import { fundingStandingOf, saleMarketOf } from '../game/sales';
 import { past } from '../macro/state';
+import { atWorkBar, DESK_CLOSING, DESK_SIGNED, NO_DESK } from './desk-bar';
+import { ANOTHER_MONTH, firstOf, NOT_FILLED_IN, refused } from './refusals';
 
 type Params = Catalog['config']['mortgage'];
 type Route = DeskPolicy['execution'];
@@ -78,25 +81,33 @@ function allowed(b: BusinessCase, p: DeskPolicy) {
   );
 }
 export function submitMortgage(c: Catalog, s: GameState, input: MortgageOrder): ValidationResult | null {
-  const reject: ValidationResult = { ok: false, issues: [{ control: 'mortgage', code: 'notAllowed' }] };
   const parsed = mortgageOrder.safeParse(input);
-  if (!parsed.success || parsed.data.month !== s.meta.monthIndex || !s.mortgages) return reject;
+  if (!parsed.success) return refused('mortgage', NOT_FILLED_IN);
   const o = parsed.data,
-    d = s.mortgages.find((x) => x.id === o.id);
-  if (!d || d.pending) return reject;
-  const b = mandate(s, d),
-    p = o.policy ?? d.policy;
-  if (
-    !allowed(b, p) ||
-    b.status !== 'effective' ||
-    b.pending ||
-    issuerBars(c, s, b).length ||
-    (o.purchase && (p.channel !== 'correspondent' || o.purchase > p.limit || d.history.at(-1)?.locked))
-  )
-    return reject;
+    d = s.mortgages?.find((x) => x.id === o.id);
+  const why = o.month !== s.meta.monthIndex ? ANOTHER_MONTH : d ? mortgageBar(c, s, d, o) : NO_DESK;
+  if (why !== null || !d || !s.mortgages) return refused('mortgage', why ?? NO_DESK);
   s.mortgages = s.mortgages.map((x) => (x === d ? { ...d, pending: o } : x));
   return null;
 }
+/** Why a desk would not take such an order, whatever month it is made out for: the first of its checks that fails. */
+export function mortgageBar(c: Catalog, s: GameState, d: MortgageDesk, o: Pick<MortgageOrder, 'policy' | 'purchase'>): string | null {
+  const b = mandate(s, d),
+    p = o.policy ?? d.policy,
+    bars = issuerBars(c, s, b);
+  return firstOf([
+    [() => d.pending, DESK_SIGNED],
+    [() => b.terms.route.mode === 'partner' && p.channel === 'correspondent', PARTNER_BUYS],
+    [() => !allowed(b, p), 'Its agreement does not let it sell its loans that way.'],
+    [() => b.status !== 'effective', atWorkBar(b) ?? ''],
+    [() => b.pending, DESK_CLOSING],
+    [() => bars.length, bars[0] ?? ''],
+    [() => o.purchase && p.channel !== 'correspondent', 'It buys loans only while its loans come from other lenders. Set that first, or with the order.'],
+    [() => o.purchase && o.purchase > p.limit, 'It is more than the most it may take on in a month.'],
+    [() => o.purchase && d.history.at(-1)?.locked, d.policy.channel === 'correspondent' ? 'Loans it promised its own borrowers are still to be made. It can buy the month after.' : 'Loans it has promised its own borrowers are still to be made, and while it serves them it promises more each month. Set its loans to come from other lenders first: it can buy the month after.'],
+  ]);
+}
+const PARTNER_BUYS = 'An outside company runs the business. Only a desk of the bank’s own buys loans from other lenders.';
 
 // Pull only from the applications already awarded by the market. The S
 // curve changes the mix and acceptance of those leads, never county TAM.
@@ -181,9 +192,11 @@ export function lockMortgage(c: Catalog, s: GameState) {
     h.sell = Number(chosen.loanSales.mortgageShare[p]);
     h.hedge = hedgingOpen(c, fundingStandingOf(c, s)) ? (mode === 'delegated' ? 1 : pol.hedge) : 0;
     const constrained = mode !== 'manual' && (!s.bank.capital?.wellCapitalized || s.runs.player.months > 0);
+    const halt = stopReason(s, d.id);
     if (!live) h.reason = b.status;
     else if (!chosen.loanOffered[p]) h.reason = 'Product closed';
     else if (constrained) h.reason = 'Capital or run';
+    else if (halt !== null) h.reason = halt;
     else if (!h.processors) h.reason = 'Waiting for processing';
     else if (pol.channel === 'correspondent' && (!request?.purchase || h.sell !== 1))
       h.reason = 'Dated purchase and sale authority required';

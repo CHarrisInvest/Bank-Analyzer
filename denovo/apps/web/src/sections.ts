@@ -5,6 +5,8 @@ import type { DecisionArea } from '@denovo/config';
 export interface SectionTab {
   readonly to: string;
   readonly label: string;
+  /** Where the pages opened from this tab begin: the tab stays marked on them. */
+  readonly under?: string;
 }
 
 export interface Section {
@@ -82,6 +84,19 @@ export const SECTIONS: readonly Section[] = [
     ],
   },
   {
+    id: 'businesses',
+    label: 'Businesses',
+    area: 'staffing',
+    tabs: [
+      { to: '/play/businesses/catalog', label: 'Catalog', under: '/play/businesses/start' },
+      { to: '/play/businesses/active', label: 'Active businesses', under: '/play/businesses/line' },
+      { to: '/play/businesses/add-ons', label: 'Add-ons' },
+      { to: '/play/businesses/partnerships', label: 'Partnerships' },
+      { to: '/play/businesses/performance', label: 'Performance' },
+      { to: '/play/businesses/health', label: 'Business health' },
+    ],
+  },
+  {
     id: 'network',
     label: 'Network',
     area: 'branchNetwork',
@@ -90,6 +105,7 @@ export const SECTIONS: readonly Section[] = [
       { to: '/play/network/planner', label: 'Expansion planner' },
       { to: '/play/network/facilities', label: 'Facilities and HQ' },
       { to: '/play/network/atms', label: 'ATMs' },
+      { to: '/play/network/boxes', label: 'Safe boxes' },
     ],
   },
   {
@@ -163,6 +179,7 @@ export const SECTIONS: readonly Section[] = [
     tabs: [
       { to: '/play/industry/competitors', label: 'Competitors' },
       { to: '/play/industry/peers', label: 'Peer group' },
+      { to: '/play/industry/businesses', label: 'Businesses' },
       { to: '/play/industry/runs', label: 'Deposit runs' },
       { to: '/play/industry/failures', label: 'Failures' },
       { to: '/play/industry/supervision', label: 'Supervision' },
@@ -181,6 +198,9 @@ export const SECTIONS: readonly Section[] = [
   },
 ];
 
+/** Whether a page is a tab's own or one opened from it. */
+export const isUnder = (tab: SectionTab, pathname: string): boolean => [tab.to, tab.under].some((path) => path !== undefined && (pathname === path || pathname.startsWith(`${path}/`)));
+
 export function sectionOf(pathname: string): Section | undefined {
-  return SECTIONS.find((s) => s.tabs.some((t) => pathname === t.to || pathname.startsWith(`${t.to}/`)));
+  return SECTIONS.find((s) => s.tabs.some((t) => isUnder(t, pathname)));
 }

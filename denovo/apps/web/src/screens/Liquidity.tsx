@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import { liquidityConfig, type LiquidityLimit, type RunTerm } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, FundingView, RunsView } from '@denovo/sim';
 import { Figure, Figures, Panel, TextField, cx, formatMoney, formatMoneyFull, formatMultiple, formatNumber } from '@denovo/ui';
@@ -112,7 +113,7 @@ function Editor({ decisions, funding, runs }: { readonly decisions: DecisionsVie
           </div>
         }
       >
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -155,7 +156,7 @@ function Editor({ decisions, funding, runs }: { readonly decisions: DecisionsVie
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           The limits are the board’s, and yours to set whoever decides funding. The bank is told in the month it goes outside one.{' '}
           {binds
@@ -193,7 +194,7 @@ function Editor({ decisions, funding, runs }: { readonly decisions: DecisionsVie
             ) : null}
           </Figures>
         </div>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -219,7 +220,7 @@ function Editor({ decisions, funding, runs }: { readonly decisions: DecisionsVie
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           Depositors read the bank’s capital when it reports, each quarter’s end; the rest month by month. Over the level at which a run may begin, one begins by chance, more likely the higher the score. A run takes a share of what is over the insurance limit in its
           first month, half as much in each month after, and a little of what is insured; money that came for the rate goes first. It ends when depositors are calm again.

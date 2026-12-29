@@ -1,7 +1,7 @@
 /** The open game as the UI holds it: the shell read model, a revision counter, and the actions. */
-import type { AdvanceRequest, DecisionPatch, ShellView, ValidationResult } from '@denovo/sim';
+import type { AdvanceRequest, DecisionPatch, OrderRef, ValidationResult, WithdrawResult } from '@denovo/sim';
 import { create } from 'zustand';
-import type { LoadFailure, NewGameRequest, RecapView, Snapshot } from '../engine/api';
+import type { LoadFailure, NewGameRequest, RecapView, Shell, Snapshot } from '../engine/api';
 import { gameDataIfAvailable } from '../data/use-game-data';
 import { engine, onEngineFailure } from '../engine/client';
 import { forgetForecastGame } from '../engine/forecast-client';
@@ -13,7 +13,7 @@ export type SaveState = 'idle' | 'deleted' | 'saving' | 'saved' | 'failed';
 
 interface GameStore {
   readonly gameId: string | null;
-  readonly shell: ShellView | null;
+  readonly shell: Shell | null;
   readonly revision: number;
   /** A month is being played. */
   readonly advancing: boolean;
@@ -38,6 +38,8 @@ interface GameStore {
   removeSave(id: number): Promise<void>;
   advance(request: AdvanceRequest): Promise<void>;
   submit(patch: DecisionPatch, expectedRevision?: number): Promise<ValidationResult>;
+  /** Takes back an order signed for the month about to be played. A refusal is the caller's to show; null where the engine did not answer. */
+  withdraw(order: OrderRef): Promise<WithdrawResult | null>;
   save(kind: 'auto' | 'manual', name?: string): Promise<boolean>;
   exportFile(): Promise<{ bytes: Uint8Array; fileName: string }>;
   dismissFounding(): void;
@@ -190,17 +192,18 @@ export const useGame = create<GameStore>((set, get) => {
       }
     });
   }
-  let stopped = false;
+  /** What is said once the engine has stopped, and said again to whatever is asked of it after: nothing else can be done until the page is reloaded. */
+  let stopped: string | null = null;
   onEngineFailure(() => {
-    stopped = true;
     cancelTimer();
     const committed = get().savedId !== null;
+    stopped = committed
+      ? 'The game engine stopped. Reload the page to reopen your last saved position. The interrupted action was not saved.'
+      : 'The game engine stopped. Reload the page to open an earlier save if available. Unsaved changes may be lost.';
     set({
       advancing: false,
       autosave: committed ? 'saved' : 'failed',
-      problem: committed
-        ? 'The game engine stopped. Reload the page to reopen your last saved position. The interrupted action was not saved.'
-        : 'The game engine stopped. Reload the page to open an earlier save if available. Unsaved changes may be lost.',
+      problem: stopped,
     });
   });
 
@@ -271,10 +274,13 @@ export const useGame = create<GameStore>((set, get) => {
           if (get().revision === decisionRevision && get().savedId === null) await checkpoint();
           const { recap, snapshot } = await engine().advance(request);
           changed(snapshot);
-          set({ recap, recapUnread: recap.months > 1, founding: false });
+          set({ recap, recapUnread: recap.months > 1 || recap.answers.length > 0, founding: false });
         } catch (error) {
           // A terminated worker cannot load a recovery point. Keep the committed slot.
-          if (stopped) return;
+          if (stopped) {
+            set({ problem: stopped });
+            return;
+          }
           const said = `The month could not be played. ${reasonOf(error)}`.trim();
           const restored = await restoreAutosave();
           if (stopped) return;
@@ -303,8 +309,28 @@ export const useGame = create<GameStore>((set, get) => {
           if (!result.ok) set({ problem: `The change was not accepted. ${refusalText(result.issues) ?? 'A value is outside what the bank allows. Check the entries on the screen and apply them again.'}` });
           return result;
         } catch (error) {
-          if (!stopped) set({ problem: `The change could not be made. ${reasonOf(error)}`.trim() });
+          set({ problem: stopped ?? `The change could not be made. ${reasonOf(error)}`.trim() });
           return { ok: false, issues: [] };
+        } finally {
+          submitting--;
+        }
+      });
+    },
+
+    withdraw({ key, action, id }) {
+      if (get().switching || !get().shell) return Promise.resolve(null);
+      submitting++;
+      return enqueue(async () => {
+        try {
+          const { result, snapshot } = await engine().withdraw({ key, action, id });
+          if (result.ok) {
+            decisionRevision = snapshot.revision;
+            changed(snapshot);
+          }
+          return result;
+        } catch (error) {
+          set({ problem: stopped ?? `The order could not be withdrawn. ${reasonOf(error)}`.trim() });
+          return null;
         } finally {
           submitting--;
         }
@@ -336,7 +362,7 @@ export const useGame = create<GameStore>((set, get) => {
     dismissFounding: () => set({ founding: false }),
     dismissRecap: () => set({ recapUnread: false }),
     dismissProblem: () => set({ problem: null }),
-    report: (problem) => set({ problem }),
+    report: (problem) => set({ problem: stopped ?? problem }),
     setPendingDraft: (applyLabel) => set({ pendingDraft: applyLabel }),
   };
 });

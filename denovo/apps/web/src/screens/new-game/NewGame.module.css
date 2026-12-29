@@ -68,6 +68,8 @@
 }
 
 .body {
+  /* Holds what is there for screen readers alone, which would otherwise lengthen the page. */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
@@ -158,8 +160,9 @@
   font-weight: 500;
 }
 
+/* Side by side while the text leaves room for two. */
 .choicesWide {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24em), 1fr));
   gap: var(--space-5);
 }
 
@@ -297,6 +300,11 @@
 .countyTable {
   flex: 1;
   min-height: 320px;
+}
+
+/* With larger text the list is as tall as its rows ask, and the step scrolls. */
+.countyStep:has([data-grown]) {
+  flex: none;
 }
 
 .countyCard {

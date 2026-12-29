@@ -133,7 +133,7 @@ describe('who decides the treasury', () => {
     expect(refused(frozen, game, patch)).toEqual([]);
     frozen.advance(game, { target: { months: 3 }, stopOn: [] });
     const reopened = frozen.load(frozen.save(game));
-    expect(SAVE_VERSION).toBe(109); // 2026-12-21 9.26 Syndication desks, led credits and agent loans.
+    expect(SAVE_VERSION).toBe(121); // 2026-12-29, what the desk put off of its fee for the pieces it kept, there only where it put some off. No account is new. 120 was, the same day, item 155: what a syndications desk paid on out of its fee, there only where it paid some. No account is new. 119 was, 2026-12-27, the pieces before Stage 36’s acceptance: the renewals of a business’s own agreement, there only once one is signed. No account is new. 118 was, 2026-12-26, the rest of Stage 34: the other banks’ businesses, interest missed at the desks, the allowance of owned companies. No account is new. 117 was its four repairs.
     expect(frozen.hash(reopened)).toBe(frozen.hash(game));
     expect(reopened.settings.depositPolicy).toEqual(game.settings.depositPolicy);
     expect(reopened.settings).toMatchObject({ fundingPolicy: { joinHomeLoanBank: false, useNetwork: policiesConfig.funding.house.useNetwork, bidForPublicFunds: true }, rateRiskPolicy: { hedgeBand: { low: 0.1, high: 0.5 }, swapMonths: 60 }, securitiesPolicy: { targetShareOfAssets: 0.3, heldToMaturityShare: 0.25 } });
