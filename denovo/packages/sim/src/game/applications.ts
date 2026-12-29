@@ -1,4 +1,4 @@
-import { authorizedFiling, consentFor, currentConsent } from '../governance/consent';
+import { authorizedFiling, consentFor, currentConsent, entryConsent, filingTerms, promised } from '../governance/consent';
 /**
  * Applications (10_capital_and_regulation.md §5, §7, §11, §13): one engine for everything the
  * bank asks of its regulators and lenders. A branch; an approval to lend under a government
@@ -295,7 +295,7 @@ function settle(catalog: Catalog, state: GameState, application: Application, gr
       const at = opening.findIndex((office) => BRANCH_KINDS.includes(office.kind) && office.county === Number(application.target) && office.started === application.filed && office.approved < 0);
       if (at < 0) return;
       if (granted && application.stateEntry) {
-        const mandate = consentFor(state, 'stateEntry', application.filed);
+        const mandate = entryConsent(state, application.filed);
         const office = opening[at];
         const terms = JSON.parse(mandate?.proposal.terms ?? '[]') as { county: number; kind: string; tenure?: string }[];
         const same = terms.some(t => t.county === office?.county && t.kind === office.kind && (t.tenure ?? 'lease') === office.tenure);
@@ -333,8 +333,8 @@ function settle(catalog: Catalog, state: GameState, application: Application, gr
       return;
     case 'charter':
       if (granted && (CHARTERS as readonly string[]).includes(application.target)) {
-        const m = consentFor(state, 'charter', application.filed);
-        const terms = JSON.stringify({ kind: 'charter', charter: application.target });
+        const terms = filingTerms({ kind: 'charter', charter: application.target });
+        const m = consentFor(state, { kind: 'charter', terms }, application.filed);
         if (m && month < m.expires && authorizedFiling(catalog, state, 'charter', application.filed, terms)) {
           m.effective = state.meta.monthIndex;
           state.setup.charter = application.target as Charter;
@@ -474,7 +474,7 @@ export function filingStanding(catalog: Catalog, state: GameState): NonNullable<
   const category = lendersCategory(state.bank.capital);
   const waiver = category === 'wellCapitalized' ? 'notNeeded' : category !== 'adequatelyCapitalized' ? 'undercapitalized' : waiverHeld(state, month) ? 'held' : busy.includes('brokeredWaiver') ? 'busy' : 'open';
   const review = state.organization.parent?.review;
-  const support = review?.request && canRespond(review.request) ? Math.min(review.capacity,review.request.need) : null;
+  const support = review?.request && canRespond(review.request) ? Math.min(Math.max(0, review.capacity - promised(state).contribution), review.request.need) : null;
   return { busy, waiver, support, bhc: canFile(catalog, state, 'bhc', month), fhc: canFile(catalog, state, 'fhc', month), charter: state.setup.charter, planOpen: planAmendable(catalog, state), restricted: restrictionsOf(catalog, state, month).activitiesBarredBy !== null };
 }
 

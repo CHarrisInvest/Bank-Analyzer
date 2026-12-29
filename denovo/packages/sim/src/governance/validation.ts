@@ -4,7 +4,7 @@ import { roundHalfAway } from '../core/money';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import { ownersAt, sharesAt } from '../corporate/register';
-import { constituency, consentFor, lockMandates } from './consent';
+import { constituency, consentFor, entryConsent, filingTerms, lockMandates } from './consent';
 import { appetite } from './model';
 import { escalation } from './performance';
 import type { MarketModel } from '../markets/model';
@@ -84,7 +84,7 @@ export function governanceProblem(
       return invalid;
     }
   }
-  if (g.proposal && consentFor(state, 'budget', next)?.proposal.terms !== JSON.stringify(g.proposal)) return invalid;
+  if (g.proposal && !consentFor(state, { kind: 'budget', terms: JSON.stringify(g.proposal) }, next)) return invalid;
   for (const m of g.minutes) {
     if (
       !m ||
@@ -139,15 +139,15 @@ export function governanceProblem(
   }
   if (projection) return null;
   for (const f of state.applications.pending) {
-    if (f.stateEntry && !consentFor(state, 'stateEntry', f.filed)) return invalid;
+    if (f.stateEntry && !entryConsent(state, f.filed)) return invalid;
     if (
       APPLICATION_KINDS[f.kind] === 'charter' &&
-      consentFor(state, 'charter', f.filed)?.proposal.terms !== JSON.stringify({ kind: 'charter', charter: f.target })
+      !consentFor(state, { kind: 'charter', terms: filingTerms({ kind: 'charter', charter: f.target }) }, f.filed)
     )
       return invalid;
   }
   for (const f of state.organization.cases) {
-    const m = consentFor(state, f.kind, f.filed);
+    const m = consentFor(state, { kind: f.kind, terms: filingTerms({ kind: f.kind }) }, f.filed);
     if (!m || m.effective !== (f.status === 'effective' ? f.effective : null)) return invalid;
   }
   for (const [i, q] of g.quarters.entries()) {

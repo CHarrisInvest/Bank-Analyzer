@@ -45,6 +45,26 @@ export interface Proposal {
   shareholderVote?: boolean;
   issuer?: 1 | 2;
 }
+/** What a filing puts to the board: its terms, which with its kind are how its consent is known from any other of the month. */
+export const filingTerms = (filing: { readonly kind: 'bhc' | 'fhc' } | { readonly kind: 'support'; readonly amount: number } | { readonly kind: 'charter'; readonly charter: string }) => JSON.stringify(filing);
+const answers = (p: Proposal) => p.kind === 'support' && p.terms === filingTerms({ kind: 'support', amount: p.amount ?? 0 });
+/**
+ * What the holding company has promised the bank and not yet paid: in answer to a request for support, signed this month or with
+ * the Federal Reserve, and as a contribution of its own. One purse pays for both, so each is held to what the other leaves.
+ */
+export function promised(state: GameState) {
+  const request = state.organization.parent?.review?.request;
+  const signed = state.governance.minutes.findLast(m => m.month === state.meta.monthIndex && answers(m.proposal) && m.accepted && !m.withdrawn && m.effective === null);
+  return {
+    answer: signed?.proposal.amount ?? (request && ['pending', 'approved'].includes(request.status) ? request.amount : 0),
+    contribution: state.bank.finance.orders.reduce((sum, o) => sum + (o.status === 'pending' && o.command.action === 'contribute' ? o.command.amount : 0), 0),
+  };
+}
+/** What of the holding company's free cash at the last close the other promise leaves this one. An answer the Federal Reserve has approved is paid first. */
+function supportRoom(state: GameState, p: Proposal) {
+  const review = state.organization.parent?.review, { answer, contribution } = promised(state);
+  return (review?.capacity ?? 0) - (answers(p) ? (review?.request?.status === 'approved' ? 0 : contribution) : answer);
+}
 export function requiresBoard(catalog: Catalog, p: Proposal, equity: number) {
   return p.kind !== 'raise' || p.amount === undefined || p.amount > catalog.config.governance.majorRaise * equity;
 }
@@ -92,7 +112,7 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
   if (!authorized || state.status !== 'active' || !Number.isSafeInteger(cost) || cost < 0 || !p.terms || (equity <= 0 && !home)) {
     decision = 'refused';
     reason = 'No valid player mandate or positive capital';
-  } else if (kind === 'support' && (p.amount ?? 0) > (review?.capacity ?? 0)) {
+  } else if (kind === 'support' && (p.amount ?? 0) > supportRoom(state, p)) {
     decision = 'refused';
     reason = 'Lacks unencumbered parent cash';
   } else if (!corrective && ((!p.common || kind!=='raise') && ((stressed && kind !== 'bhc' && !relief) || (review?.restricted && !home)) || sentiment < hurdle || (!paid && cost > capacity))) {
@@ -188,17 +208,16 @@ function relaxes(before: PlayerSettings, after: PlayerSettings) {
     SECURITY_SECTORS.some((k) => b.sectors[k] > a.sectors[k])
   );
 }
-const filingKinds = ['bhc', 'fhc', 'charter', 'support'];
 function commitments(catalog: Catalog, markets: MarketModel | null, state: GameState, next: PlayerSettings) {
   const out: Proposal[] = [];
   const rules = catalog.config.applications;
   const price = priceLevel(catalog, state.meta.monthIndex);
   for (const f of next.filings) {
-    if (f.kind === 'support' && f.amount > 0) out.push({ kind: 'support', terms: JSON.stringify(f), amount: f.amount, cost: 0 });
+    if (f.kind === 'support' && f.amount > 0) out.push({ kind: 'support', terms: filingTerms(f), amount: f.amount, cost: 0 });
     if (f.kind === 'bhc' || f.kind === 'fhc' || f.kind === 'charter')
       out.push({
         kind: f.kind,
-        terms: JSON.stringify(f),
+        terms: filingTerms(f),
         cost: fromDollars(
           ((f.kind === 'fhc' ? 0 : rules.kinds[f.kind].cost) + (f.kind === 'bhc' ? rules.organization.formationCost : 0)) * price,
         ),
@@ -263,7 +282,7 @@ export function submitBoard(
   if (!patch.offices) {
     for (const item of agenda) {
       if (item.kind !== 'stateEntry') continue;
-      const m = consentFor(state, item.kind, month);
+      const m = consentFor(state, item, month);
       if (!m || !currentConsent(catalog, proposed, m, item)) return reject('offices');
     }
   }
@@ -275,8 +294,8 @@ export function submitBoard(
     if (p.kind === 'stateEntry') {
       if (patch.offices) requests.push(p);
     } else if (patch.filings) {
-      const prior = consentFor(state, p.kind, month);
-      if (prior && JSON.stringify(prior.proposal) === JSON.stringify(p)) {
+      const prior = consentFor(state, p, month);
+      if (prior) {
         if (!currentConsent(catalog, proposed, prior, p)) return reject('filings');
         retained.add(prior);
       } else requests.push(p);
@@ -338,11 +357,15 @@ export function submitBoard(
     return reject('board.' + veto.proposal.kind);
   }
   if (!minutes.length && !patch.offices && !patch.filings) return null;
+  // Of the filings signed before, those changed or taken back. No other consent is a filing's, whatever its kind.
+  const dropped = new Set(
+    !patch.filings ? [] : commitments(catalog, markets, state, state.settings).flatMap((p) => (p.kind === 'stateEntry' ? [] : (consentFor(state, p, month) ?? []))).filter((m) => !retained.has(m)),
+  );
   const prior = g.minutes.map((m) =>
     m.month === month &&
     m.effective === null &&
     m.accepted &&
-    ((patch.filings && !retained.has(m) && filingKinds.includes(m.proposal.kind)) ||
+    (dropped.has(m) ||
       (patch.offices && m.proposal.kind === 'stateEntry') ||
       (b && m.proposal.kind === 'budget'))
       ? { ...m, withdrawn: true }
@@ -352,12 +375,15 @@ export function submitBoard(
   state.governance = { ...g, minutes: [...prior, ...minutes], creditLimit, proposal: b ? { ...b } : g.proposal };
   return null;
 }
-export function consentFor(state: GameState, kind: Action, month: number) {
-  return state.governance.minutes.findLast((m) => m.month === month && m.proposal.kind === kind && m.accepted && !m.withdrawn);
+/** The consent the board gave in a month to exactly this: two proposals of one kind may stand side by side, each on its own. */
+export function consentFor(state: GameState, { kind, terms }: Pick<Proposal, 'kind' | 'terms'>, month: number) {
+  return state.governance.minutes.findLast((m) => m.month === month && m.proposal.kind === kind && m.proposal.terms === terms && m.accepted && !m.withdrawn);
 }
+/** The month's consent to enter new states: there is one, for all its offices together, and a new set of offices takes its place. */
+export const entryConsent = (state: GameState, month: number) => state.governance.minutes.findLast((m) => m.month === month && m.proposal.kind === 'stateEntry' && m.accepted && !m.withdrawn);
 export function lockMandates(catalog: Catalog, markets: MarketModel | null, state: GameState, validate = false) {
   for (const p of commitments(catalog, markets, state, state.settings)) {
-    const m = consentFor(state, p.kind, state.meta.monthIndex);
+    const m = consentFor(state, p, state.meta.monthIndex);
     if (!m || !currentConsent(catalog, state, m, p)) throw Error('Missing or stale board consent for ' + p.kind);
     if (!validate && p.kind === 'stateEntry' && !state.settings.offices.some((o) => o.kind !== 'lpo' && o.kind !== 'atm'))
       m.effective = state.meta.monthIndex;
@@ -370,6 +396,6 @@ export function authorizedFiling(
   filed: number,
   terms: string,
 ) {
-  const m = consentFor(state, kind, filed);
+  const m = consentFor(state, { kind, terms }, filed);
   return !!m && currentConsent(catalog, state, m, { ...m.proposal, kind, terms });
 }
