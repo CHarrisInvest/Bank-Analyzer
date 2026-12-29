@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { readSaveHeader } from '@denovo/sim';
 import { expect, test, type Page } from '@playwright/test';
 import { foundBank, openSave, playMonth, prepare, rail } from './support';
+import { stopAt, wired } from './wire';
 
 /** Saves where the browser, or the site the game is on, gives less than it should (the review of Phase 9, finding 4.2): each wait ends, and the game goes on. */
 const banner = (page: Page) => page.getByRole('banner');
@@ -99,5 +100,66 @@ test('storage that comes back is used again', async ({ page }) => {
   await foundBank(page);
   await expect(banner(page)).toContainText('Not saved');
   await page.evaluate(() => window.dispatchEvent(new Event('storage-answers')));
+  await playMonth(page);
+});
+
+test('without storage a file is offered before the first month, once, and an engine that stops goes back to the last month checked', async ({ page }) => {
+  await prepare(page);
+  await wired(page);
+  await page.addInitScript(() => {
+    IDBFactory.prototype.open = () => { throw new DOMException('Not allowed', 'SecurityError'); };
+  });
+  await foundBank(page);
+  await expect(banner(page)).toContainText('Not saved');
+  const offer = page.getByRole('dialog', { name: 'This browser is not keeping your game' });
+  const next = page.getByRole('button', { name: 'Continue', exact: true });
+  await next.click();
+  await expect(offer).toBeVisible();
+  // Put aside, nothing is played.
+  await page.keyboard.press('Escape');
+  await expect(banner(page)).toContainText('July 2026');
+  await next.click();
+  const file = page.waitForEvent('download');
+  await offer.getByRole('button', { name: 'Download a file and play' }).click();
+  expect(readSaveHeader(new Uint8Array(await readFile(await (await file).path()))).monthIndex).toBe(0);
+  await expect(page.getByRole('status').filter({ hasText: 'July 2026 closed' })).toBeVisible();
+  await expect(banner(page)).toContainText('Not saved');
+  // Not asked again.
+  await next.click();
+  await expect(page.getByRole('status').filter({ hasText: 'August 2026 closed' })).toBeVisible();
+  await expect(offer).toHaveCount(0);
+  await expect(banner(page)).toContainText('Not saved');
+  await stopAt(page, 'advance', true);
+  await next.click();
+  const told = page.getByRole('dialog', { name: 'Something went wrong' });
+  await expect(told).toContainText('The game has been returned to September 2026, the last position that was checked.');
+  await page.keyboard.press('Escape');
+  await expect(banner(page)).toContainText('September 2026');
+  await next.click();
+  await expect(page.getByRole('status').filter({ hasText: 'September 2026 closed' })).toBeVisible();
+});
+
+test('an old save played on goes back to its own line when the engine stops, and a second stop in the same month says that it is the last', async ({ page }) => {
+  await prepare(page);
+  await wired(page);
+  await foundBank(page);
+  for (let i = 0; i < 2; i++) await playMonth(page);
+  await rail(page, 'Settings').click();
+  await page.getByRole('button', { name: /^Load Quarry Lane Bank, July 2026/ }).click();
+  await expect(banner(page)).toContainText('July 2026');
+  const next = page.getByRole('button', { name: 'Continue', exact: true }), told = page.getByRole('dialog');
+  await stopAt(page, 'advance', true);
+  await next.click();
+  await expect(told).toContainText('returned to its last autosave, of July 2026');
+  await page.keyboard.press('Escape');
+  await expect(banner(page)).toContainText('July 2026');
+  await stopAt(page, 'advance', false);
+  await next.click();
+  await expect(told).toContainText('The game engine stopped again, so it was not started a third time. Reload the page to reopen your last saved position.');
+  await page.keyboard.press('Escape');
+  await expect(next).toBeDisabled();
+  await page.reload();
+  await page.getByRole('button', { name: /^Load Quarry Lane Bank, September 2026/ }).click();
+  await expect(banner(page)).toContainText('September 2026');
   await playMonth(page);
 });

@@ -253,7 +253,7 @@ export function createHost(options: HostOptions): EngineApi & {
       });
     },
     identity: () => engine.identity(),
-    loadGame(bytes) {
+    loadGame(bytes, after = 0) {
       try {
         state = engine.load(bytes);
       } catch (error) {
@@ -261,6 +261,7 @@ export function createHost(options: HostOptions): EngineApi & {
         throw error;
       }
       halted = false;
+      revision = Math.max(revision, after);
       return { ok: true, value: changed() };
     },
     saveGame(savedAt) {

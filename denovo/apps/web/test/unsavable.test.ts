@@ -23,7 +23,7 @@ vi.mock('@denovo/sim', async (original) => {
 const slots = new Map<number, SaveRecord>();
 vi.mock('../src/engine/client', () => ({ engine: () => host, onEngineFailure: vi.fn() }));
 vi.mock('../src/data/use-game-data', () => ({ gameDataIfAvailable: vi.fn() }));
-vi.mock('../src/persist/db', () => ({ readSave: vi.fn(async (id: number) => slots.get(id)), hasSave: vi.fn(async (id: number) => slots.has(id)), writeSave: vi.fn() }));
+vi.mock('../src/persist/db', () => ({ readSave: vi.fn(async (id: number) => slots.get(id)), hasSave: vi.fn(async (id: number) => slots.has(id)), writeSave: vi.fn(), savesOf: vi.fn(async () => []), lineOf: vi.fn() }));
 
 // As the web build has it: no month is checked.
 const host = createHost({ checkInvariants: false });

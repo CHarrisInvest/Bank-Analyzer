@@ -50,20 +50,23 @@ for (const [when, done] of [['before it has the order', false], ['with the order
     await stopAt(page, 'submitDecisions', done);
     await close(page);
     const told = page.getByRole('dialog');
-    await expect(told).toContainText('The game engine stopped. Reload the page to reopen your last saved position. The interrupted action was not saved.');
+    await expect(told).toContainText('The game engine stopped and was started again. The game has been returned to its last autosave');
+    await expect(told).toContainText('What came after that was not kept.');
     await page.keyboard.press('Escape');
     await expect(told).toHaveCount(0);
-    // Nothing says that it is signed, and signing it again says once more what there is to do.
+    // Nothing says that it is signed, on the page as it stands and after a reload.
     await expect(signed(page)).toHaveCount(0);
     await expect(orders(page).getByRole('status').filter({ hasText: 'Signed for' })).toHaveCount(0);
-    await button(page, /^Order the closing in /).press('Enter');
-    await expect(told).toContainText('Reload the page');
-    await page.keyboard.press('Escape');
-    await again(page, game);
-    await goToBusiness(page, game, 'muniDealer');
+    await saved(page);
+    if (done) {
+      await again(page, game);
+      await goToBusiness(page, game, 'muniDealer');
+    }
     await expect(stands(page)).toContainText('Open');
     await expect(signed(page)).toHaveCount(0);
-    await close(page);
+    // The form is open still where the page was not left: it is signed from there.
+    if (done) await close(page);
+    else await button(page, /^Order the closing in /).press('Enter');
     await expect(signed(page).getByRole('row', { name: /Close it\./ })).toHaveCount(1);
     await play(page);
     await expect(stands(page)).toContainText('Winding down');

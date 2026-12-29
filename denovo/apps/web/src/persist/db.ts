@@ -12,6 +12,8 @@ export interface SaveRecord {
   id?: number;
   /** One game from founding onward; its autosaves and named saves share this. */
   gameId: string;
+  /** The line of play within the game: opening an earlier save starts another. Absent in older slots, which are of the game's first. */
+  line?: string;
   kind: 'auto' | 'manual';
   /** The player's label for a named save; empty for an autosave. */
   name: string;
@@ -132,14 +134,15 @@ export async function deleteSave(id: number): Promise<void> {
   });
 }
 
-/** The newest autosave of a game, if it has one. Read only that file, in the same transaction. */
-export async function latestAutosave(gameId: string): Promise<SaveRecord | undefined> {
-  const it = await db();
-  return answered(it.transaction('r', it.saves, it.slots, async () => {
-    const newest = await it.slots.where('[gameId+kind]').equals([gameId, 'auto']).last();
-    return newest && it.saves.get(newest.id);
-  }));
+/** The saves of one game, newest first, without their files. */
+export async function savesOf(gameId: string): Promise<SaveInfo[]> {
+  const { slots } = await db();
+  const found = await answered(slots.where('[gameId+kind]').between([gameId, Dexie.minKey], [gameId, Dexie.maxKey]).toArray());
+  return found.sort((a, b) => b.id - a.id);
 }
+
+/** The line of play a save is of. */
+export const lineOf = (save: Pick<SaveInfo, 'gameId' | 'line'>): string => save.line ?? save.gameId;
 
 export async function writeSave(record: Omit<SaveRecord, 'id'>): Promise<number> {
   return change(async ({ saves, slots }) => {

@@ -7,6 +7,7 @@ import { useGame } from '../state/game';
 export function ProblemDialog() {
   const problem = useGame((s) => s.problem);
   const offer = useGame((s) => s.offer);
+  const broken = useGame((s) => s.broken);
   const dismissProblem = useGame((s) => s.dismissProblem);
   return (
     <Dialog open={problem !== null} onOpenChange={(open) => (open ? undefined : dismissProblem())} title={problem?.startsWith('The change was not accepted.') ? 'Decision declined' : 'Something went wrong'} footer={
@@ -14,7 +15,7 @@ export function ProblemDialog() {
         <Button onClick={dismissProblem}>Close</Button>
         {offer ? (
           <Button variant="primary" onClick={() => void useGame.getState().takeOffer()}>
-            Go back to {monthName(saveMonth({ period: offer.monthIndex, year: offer.year, monthOfYear: offer.monthOfYear }, offer.status))}
+            {broken ? 'Open the save of' : 'Go back to'} {monthName(saveMonth({ period: offer.monthIndex, year: offer.year, monthOfYear: offer.monthOfYear }, offer.status))}
           </Button>
         ) : null}
       </>

@@ -16,6 +16,7 @@ export function SavesScreen() {
   const gameId = useGame((s) => s.gameId);
   const shell = useGame((s) => s.shell);
   const autosave = useGame((s) => s.autosave);
+  const broken = useGame((s) => s.broken);
   const watched = useGame((s) => s.watched);
   const lastGood = useGame((s) => s.lastGood);
   const { save, open, importFile, exportFile, close } = useGame.getState();
@@ -101,7 +102,9 @@ export function SavesScreen() {
       </Panel>
 
       <Panel title="Saved games" flush>
-        {autosave === 'unsavable' ? (
+        {broken ? (
+          <p className={styles.padded} role="status">This game stopped part-way, and its line of play has no save to go back to. It is neither played on nor saved. Open another save, or return to the title screen.</p>
+        ) : autosave === 'unsavable' ? (
           <div className={styles.padded}>
             <p role="status">This position cannot be saved: the game could not open a save of it again. Nothing was written, and your earlier saves are as they were.</p>
             {lastGood ? (
