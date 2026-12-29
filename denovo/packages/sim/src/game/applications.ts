@@ -20,10 +20,10 @@ import { authorizedFiling, consentFor, currentConsent, entryConsent, filingTerms
  * granted where its odds are at least the config's `likely`. Membership asked for before the bank
  * opens comes with its charter, decided in its first month as a forecast would.
  */
-import { APPLICATION_KINDS, BRANCH_KINDS, CAMELS_COMPONENTS, CHARTERS, ENFORCEMENT_ACTIONS, PCA_CATEGORIES, type ApplicationKind, type Charter, type CraRating, type DecisionArea, type EnforcementAction, type PcaCategory } from '@denovo/config';
+import { APPLICATION_KINDS, BRANCH_KINDS, CAMELS_COMPONENTS, CHARTERS, ENFORCEMENT_ACTIONS, PCA_CATEGORIES, type ApplicationKind, type BusinessCase, type Charter, type CraRating, type DecisionArea, type EnforcementAction, type PcaCategory } from '@denovo/config';
 import { canRespond } from '../corporate/supervision';
 import { canFile, qualifies } from '../corporate/organization';
-import { fromDollars } from '../core/money';
+import { fromDollars, roundHalfAway } from '../core/money';
 import { createCalendar } from '../core/time';
 import { monthIndex } from '../core/ids';
 import { homeLoanBankOpen, lendersCategory, windowCredit, type WindowCredit } from '../bank/borrowing';
@@ -420,6 +420,24 @@ export function reviewApplications(catalog: Catalog, state: GameState, month: nu
   return { approvals, waiver };
 }
 
+/**
+ * What filings made together in a month cost, cents: their fees, in dollars at opening prices, at the month's prices. The sum is
+ * rounded once, as it is paid, and is divided over the filings so that they add up to it. Quotes, payments and lists all read it here.
+ */
+export function filingCents(catalog: Catalog, fees: readonly number[], month: number): number[] {
+  const prices = priceLevel(catalog, month);
+  let sum = 0, told = 0;
+  return fees.map((fee) => {
+    sum += fee;
+    const through = roundHalfAway(sum * CENTS * prices), own = through - told;
+    told = through;
+    return own;
+  });
+}
+/** What a business's own filings cost, one by one, in the month they were made; as in the coming month for one not filed yet. */
+export const reviewCents = (catalog: Catalog, state: Pick<GameState, 'meta'>, { reviews, filed }: Pick<BusinessCase, 'reviews' | 'filed'>): number[] =>
+  filingCents(catalog, reviews.map((review) => review.cost), filed ?? state.meta.monthIndex);
+
 /** Opening dollars paid through ordinary opex. BHC fees post separately at corporate settlement. */
 export function applicationCosts(catalog: Catalog, state: GameState, month: number): AddedCosts | undefined {
   // A business plan filing is paid once, even on refusal or later withdrawal.
@@ -535,9 +553,9 @@ export function applicationsView(catalog: Catalog, markets: MarketModel | null, 
   const book = state.applications;
   const sup = state.supervision;
   return {
-    business: state.businesses.cases.flatMap(c => [...c.reviews.map(r=>({...r,filed:c.signed})),...(c.relicensing??[]).flatMap(r=>r.id===null?[]:[{...r,id:r.id,kind:'license' as const}])].map(r => ({
+    business: state.businesses.cases.flatMap(c => [...reviewCents(catalog, state, c).flatMap((paid,i)=>{const r=c.reviews[i];return r?[{...r,filed:c.signed,paid}]:[];}),...(c.relicensing??[]).flatMap(r=>r.id===null?[]:filingCents(catalog,[r.cost],r.filed).map(paid=>({...r,id:Number(r.id),kind:'license' as const,paid})))].map(r => ({
       id: r.id, caseId: c.id, line: c.terms.line, filed: r.filed, due: r.due, kind: r.kind,
-      cost: r.cost * priceLevel(catalog, r.filed), odds: r.odds,
+      cost: r.paid / CENTS, odds: r.odds,
       outcome: r.granted === null ? (c.status === 'refused' || c.status === 'cancelled' ? 'withdrawn' : 'pending')
         : r.granted ? 'granted' : 'refused',
     }))),

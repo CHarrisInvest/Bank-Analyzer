@@ -7,6 +7,7 @@
  */
 import { titleCompanyLines, type BusinessCase, type BusinessTerms } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
+import { reviewCents } from '../game/applications';
 import type { GameState } from '../game/state';
 import { discharged, partOf } from './companies';
 import { profile } from './powers';
@@ -30,7 +31,7 @@ export function refusalOf(c: Catalog, s: Pick<GameState, 'meta'>, b: BusinessCas
   if (b.status !== 'refused') return null;
   const reviews = b.reviews.filter((r) => r.granted === false).map((r): RefusedReview => ({ kind: r.kind, month: r.due }));
   return {
-    reviews, cost: Math.round(b.reviews.reduce((sum, r) => sum + r.cost, 0) * 100),
+    reviews, cost: reviewCents(c, s, b).reduce((sum, paid) => sum + paid, 0),
     again: reviews.length ? Math.max(...reviews.map((r) => r.month)) + c.config.applications.reapplyMonths : s.meta.monthIndex,
   };
 }
