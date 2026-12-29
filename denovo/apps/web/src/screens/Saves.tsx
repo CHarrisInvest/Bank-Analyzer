@@ -2,6 +2,7 @@ import { saveMonth } from '../figures';
 import { Button, Dialog, Field, Panel, TextField } from '@denovo/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
+import { OpenElsewhere } from '../components/OtherTab';
 import { SaveList } from '../components/SaveList';
 import { LOAD_PROBLEMS, monthName } from '../labels';
 import type { SaveInfo } from '../persist/db';
@@ -15,6 +16,7 @@ export function SavesScreen() {
   const gameId = useGame((s) => s.gameId);
   const shell = useGame((s) => s.shell);
   const autosave = useGame((s) => s.autosave);
+  const watched = useGame((s) => s.watched);
   const lastGood = useGame((s) => s.lastGood);
   const { save, open, importFile, exportFile, close } = useGame.getState();
   const { saves, failed, refresh, remove } = useSaves();
@@ -22,6 +24,7 @@ export function SavesScreen() {
   const [name, setName] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<SaveInfo | null>(null);
+  const [elsewhere, setElsewhere] = useState<SaveInfo | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [leaveFailed, setLeaveFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -51,9 +54,10 @@ export function SavesScreen() {
       refresh();
     }
   };
-  const load = (target: SaveInfo, discard = false) =>
+  const load = (target: SaveInfo, discard = false, how?: 'take' | 'copy') =>
     guarded(async () => {
-      const problem = await open(target.id, { discard });
+      const problem = await open(target.id, { discard, ...(how ? { elsewhere: how } : {}) });
+      if (problem === 'elsewhere') return setElsewhere(target);
       setMessage(problem ? LOAD_PROBLEMS[problem] : `Loaded ${target.bankName}.`);
       if (!problem) void navigate({ to: '/play/home' });
     });
@@ -90,6 +94,7 @@ export function SavesScreen() {
             Save game
           </Button>
         </div>
+        {watched ? null : <p className={styles.muted}>This browser cannot tell when a game is open in another tab. Play it in one tab at a time, or each saves over the other.</p>}
         <p className={styles.message} role="status">
           {message}
         </p>
@@ -179,6 +184,7 @@ export function SavesScreen() {
           </>
         }
       />
+      <OpenElsewhere save={elsewhere} onChoose={(save, how) => void load(save, false, how)} onCancel={() => setElsewhere(null)} />
       <Dialog
         open={leaving}
         onOpenChange={(isOpen) => (isOpen ? setLeaving(true) : closeLeaving())}

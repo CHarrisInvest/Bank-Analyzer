@@ -94,9 +94,18 @@ export async function readSave(id: number): Promise<SaveRecord | undefined> {
   return answered(saves.get(id));
 }
 
-export async function hasSave(id: number): Promise<boolean> {
+/** Whether a save is there, and holds what it did when `stateHash` is given. */
+export async function hasSave(id: number, stateHash?: string): Promise<boolean> {
   const { slots } = await db();
-  return (await answered(slots.get(id))) !== undefined;
+  const slot = await answered(slots.get(id));
+  return slot !== undefined && (stateHash === undefined || slot.stateHash === stateHash);
+}
+
+// Tells the game's other tabs that saves were written or deleted here. A tab is not told of its own.
+let tabs: BroadcastChannel | null = null;
+const others = () => (typeof BroadcastChannel === 'function' ? (tabs ??= new BroadcastChannel('de-novo-saves')) : null);
+export function onSavesChanged(heard: () => void): void {
+  others()?.addEventListener('message', heard);
 }
 
 /** A change of both tables at once. Where storage does not answer in time it is given up, so that nothing is written after the player was told it was not. */
@@ -104,10 +113,12 @@ async function change<T>(work: (tables: SaveDatabase) => Promise<T>): Promise<T>
   const it = await db();
   const under: { transaction?: Transaction } = {};
   try {
-    return await answered(it.transaction('rw', it.saves, it.slots, (transaction) => {
+    const done = await answered(it.transaction('rw', it.saves, it.slots, (transaction) => {
       under.transaction = transaction;
       return work(it);
     }));
+    others()?.postMessage(null);
+    return done;
   } catch (error) {
     if (under.transaction?.active) under.transaction.abort();
     throw error;

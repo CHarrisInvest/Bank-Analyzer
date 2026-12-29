@@ -8,6 +8,7 @@ import { Button, ChevronDownIcon, CountBadge, Delta, Dialog, Menu, MenuCheckboxI
 import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChangeList } from '../components/ChangeList';
+import { TakenOver } from '../components/OtherTab';
 import { SignedOrders } from '../components/SignedOrders';
 import type { RecapPoint } from '../engine/api';
 import { AREA_NAMES, alertText, monthName, STOP_TEXT } from '../labels';
@@ -40,6 +41,7 @@ export function Shell() {
   const gameId = useGame((s) => s.gameId);
   const advancing = useGame((s) => s.advancing);
   const switching = useGame((s) => s.switching);
+  const taken = useGame((s) => s.taken);
   const recap = useGame((s) => s.recap);
   const recapUnread = useGame((s) => s.recapUnread);
   const founding = useGame((s) => s.founding);
@@ -64,7 +66,7 @@ export function Shell() {
     if (document.activeElement === document.body && !document.querySelector('[role="dialog"]')) button?.focus();
   }, [advancing]);
   const section = sectionOf(pathname);
-  const active = shell?.status === 'active';
+  const active = shell?.status === 'active' && !taken;
   const bankName = shell?.bankName;
 
   /** Plays on, unless the screen holds changes that are not in force: then the player is asked first. */
@@ -155,7 +157,9 @@ export function Shell() {
           <span className={styles.status} role="status" title={status || undefined}>
             {status}
           </span>
-          {autosave === 'failed' || autosave === 'deleted' || autosave === 'unsavable' ? (
+          {taken ? (
+            <TakenOver />
+          ) : autosave === 'failed' || autosave === 'deleted' || autosave === 'unsavable' ? (
             <a href="#/play/settings/saves" className={cx(styles.autosave, styles.autosaveFailed)} role="status">
               {autosave === 'unsavable' ? 'This position cannot be saved' : 'Not saved. Keep a save file'}
             </a>

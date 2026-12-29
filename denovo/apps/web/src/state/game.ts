@@ -9,7 +9,8 @@ import { forgetForecastGame } from '../engine/forecast-client';
 import { saveMonth } from '../figures';
 import { isUnsavable } from '../engine/unsavable';
 import { LOAD_PROBLEMS, refusalText } from '../labels';
-import { deleteSave, hasSave, latestAutosave, readSave, writeSave, type SaveInfo, type SaveRecord } from '../persist/db';
+import { deleteSave, hasSave, latestAutosave, onSavesChanged, readSave, writeSave, type SaveInfo, type SaveRecord } from '../persist/db';
+import { claimGame, type Claim } from '../persist/writer';
 import { within } from '../within';
 
 /** `unsavable`: the game could not open a save of this position again, so none was written. */
@@ -28,6 +29,10 @@ interface GameStore {
   /** The local slot holding this revision, cleared on every accepted change. */
   readonly savedId: number | null;
   readonly switching: boolean;
+  /** Another tab has taken this game over: nothing more is played or saved here. */
+  readonly taken: boolean;
+  /** False where the browser cannot tell that another tab has the game open. */
+  readonly watched: boolean;
   /** Something went wrong that the player should know about, in plain words. */
   readonly problem: string | null;
   /** A save the player may go back to, offered beside the problem. */
@@ -40,8 +45,14 @@ interface GameStore {
   readonly pendingDraft: string | null;
 
   start(request: NewGameRequest): Promise<void>;
-  /** `discard` leaves the position on screen behind without saving it: the player has been asked. */
-  open(saveId: number, options?: { readonly discard?: boolean }): Promise<LoadFailure | 'gone' | null>;
+  /**
+   * `discard` leaves the position on screen behind without saving it: the player has been asked.
+   * A game another tab has open is `elsewhere`, until the player says to take it over here or to
+   * open it as a game of its own.
+   */
+  open(saveId: number, options?: { readonly discard?: boolean; readonly elsewhere?: 'take' | 'copy' }): Promise<LoadFailure | 'gone' | 'elsewhere' | null>;
+  /** Goes on with the position on screen as a game of its own, once another tab has taken over the one it was. */
+  keepCopy(): Promise<void>;
   importFile(bytes: Uint8Array): Promise<LoadFailure | null>;
   close(discard?: boolean): Promise<boolean>;
   removeSave(id: number): Promise<void>;
@@ -89,11 +100,45 @@ export const useGame = create<GameStore>((set, get) => {
   /** The game as a file. An engine that never answers must not hold the player: the wait ends in a refusal. */
   const pack = (savedAt: string) => within(savesConfig.waits.engineSeconds, engine().saveGame(savedAt), 'The game engine does not answer.');
 
+  // One tab writes a game. The lock is held from before the game is on screen until another one is.
+  let writer: Claim | null = null;
+  const claim = async (gameId: string, take = false): Promise<Claim> => {
+    const mine: Claim = await claimGame(gameId, take, () => {
+      if (writer !== mine) return;
+      cancelTimer();
+      set({ taken: true, pendingDraft: null });
+    });
+    return mine;
+  };
+  const holds = (mine: Claim | null) => {
+    if (writer !== mine) writer?.release();
+    writer = mine;
+    set({ taken: false, watched: mine?.standing !== 'unwatched' });
+  };
+
+  /** Whether the save of this position is still there: another tab can delete it, and one without locks can save over it. */
+  const stillSaved = async (): Promise<boolean> => {
+    const { savedId, lastGood } = get();
+    try {
+      return savedId !== null && await hasSave(savedId, lastGood?.stateHash);
+    } catch {
+      return false;
+    }
+  };
+  /** Looks the save up again, and saves the position on screen again where it is gone. */
+  const recheck = async () => {
+    const { savedId, switching, taken } = get();
+    if (savedId === null || switching || taken || await stillSaved()) return;
+    if (get().savedId !== savedId || get().switching || get().taken) return;
+    set({ savedId: null, lastGood: null, autosave: 'saving' });
+    schedule();
+  };
+
   // The worker can take seconds to compress a game. While IndexedDB writes that file
   // the player may already have played on. Only the exact revision written can say Saved.
   const write = async (kind: 'auto' | 'manual', name = ''): Promise<boolean> => {
-    const { gameId, shell, revision } = get();
-    if (!gameId || !shell) return false;
+    const { gameId, shell, revision, taken } = get();
+    if (!gameId || !shell || taken) return false;
     let captured = revision;
     const auto = kind === 'auto';
     if (auto) set({ autosave: 'saving' });
@@ -101,6 +146,7 @@ export const useGame = create<GameStore>((set, get) => {
       const savedAt = new Date().toISOString();
       const saved = await pack(savedAt);
       captured = saved.revision;
+      if (get().taken) return false;
       const record = {
         gameId, kind, name, bankName: saved.bankName, charterNumber: shell.charterNumber,
         monthIndex: saved.monthIndex, year: saved.month.year, monthOfYear: saved.month.monthOfYear,
@@ -131,7 +177,7 @@ export const useGame = create<GameStore>((set, get) => {
     timer = null;
   };
   const schedule = () => {
-    if (timer !== null || running || get().switching || get().autosave !== 'saving') return;
+    if (timer !== null || running || get().switching || get().taken || get().autosave !== 'saving') return;
     timer = setTimeout(() => {
       timer = null;
       void autosave();
@@ -161,7 +207,7 @@ export const useGame = create<GameStore>((set, get) => {
       cancelTimer();
       if (get().autosave === 'failed' || get().autosave === 'unsavable') return false;
     }
-    if (!get().shell || (get().savedId !== null && (!force || pending))) return true;
+    if (!get().shell || ((!force || pending) && await stillSaved())) return true;
     return (await autosave()) && get().savedId !== null;
   };
   const replace = async <T>(action: () => Promise<T>): Promise<T> => {
@@ -213,6 +259,19 @@ export const useGame = create<GameStore>((set, get) => {
     }
   };
 
+  /** Nothing is signed while a game is opened or closed, nor in one that another tab has taken over. */
+  const refusesOrders = (): boolean => {
+    if (get().taken) say('This game goes on in another tab, so nothing can be changed here.');
+    return get().switching || get().taken || !get().shell;
+  };
+
+  /** Told by another tab, or found on coming back to this one: the save of this position may be gone. */
+  if (typeof window !== 'undefined') {
+    window.addEventListener('focus', () => void recheck());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) void recheck(); });
+    onSavesChanged(() => void recheck());
+  }
+
   // An unload cannot await IndexedDB. Start early on backgrounding and let the
   // browser ask before abandoning an outstanding command or a failed write.
   if (typeof window !== 'undefined') {
@@ -249,6 +308,8 @@ export const useGame = create<GameStore>((set, get) => {
     revision: 0,
     advancing: false,
     switching: false,
+    taken: false,
+    watched: true,
     recap: null,
     founding: false,
     autosave: 'idle',
@@ -261,11 +322,14 @@ export const useGame = create<GameStore>((set, get) => {
 
     start: (request) => replace(async () => {
       await keepCurrent();
-      activate(await engine().newGame(request), newId(), true, null);
+      const gameId = newId();
+      const founded = await engine().newGame(request);
+      holds(await claim(gameId));
+      activate(founded, gameId, true, null);
       await autosave();
     }),
 
-    open: (saveId, { discard = false } = {}) => replace(async () => {
+    open: (saveId, { discard = false, elsewhere } = {}) => replace(async () => {
       // Read before rotation in case the selected point is about to roll off.
       const record = await readSave(saveId);
       if (!record) return 'gone';
@@ -273,13 +337,29 @@ export const useGame = create<GameStore>((set, get) => {
         cancelTimer();
         await running;
       } else await keepCurrent();
-      const retained = await hasSave(saveId);
-      await gameDataIfAvailable();
-      const outcome = await engine().loadGame(record.bytes);
-      if (!outcome.ok) return outcome.code;
-      activate(outcome.value, record.gameId, false, retained ? saveId : null, retained ? infoOf(record) : null);
-      if (!retained) await autosave();
-      return null;
+      const gameId = elsewhere === 'copy' ? newId() : record.gameId;
+      const mine = writer && !get().taken && get().gameId === gameId ? writer : await claim(gameId, elsewhere === 'take');
+      if (mine.standing === 'taken') return 'elsewhere';
+      try {
+        const retained = gameId === record.gameId && await hasSave(saveId, record.stateHash);
+        await gameDataIfAvailable();
+        const outcome = await engine().loadGame(record.bytes);
+        if (!outcome.ok) return outcome.code;
+        holds(mine);
+        activate(outcome.value, gameId, false, retained ? saveId : null, retained ? infoOf(record) : null);
+        if (!retained) await autosave();
+        return null;
+      } finally {
+        // The game on screen is still the one before.
+        if (writer !== mine) mine.release();
+      }
+    }),
+
+    keepCopy: () => replace(async () => {
+      const gameId = newId();
+      holds(await claim(gameId));
+      set({ gameId, savedId: null, lastGood: null, autosave: 'saving' });
+      await autosave();
     }),
 
     importFile: (bytes) => replace(async () => {
@@ -287,7 +367,9 @@ export const useGame = create<GameStore>((set, get) => {
       await gameDataIfAvailable();
       const outcome = await engine().loadGame(bytes);
       if (!outcome.ok) return outcome.code;
-      activate(outcome.value, newId(), false, null);
+      const gameId = newId();
+      holds(await claim(gameId));
+      activate(outcome.value, gameId, false, null);
       await autosave();
       return null;
     }),
@@ -299,13 +381,14 @@ export const useGame = create<GameStore>((set, get) => {
       } else if (!(await checkpoint(true))) return false;
       await engine().closeGame();
       forgetForecastGame();
+      holds(null);
       set({ gameId: null, shell: null, savedId: null, lastGood: null, recap: null, recapUnread: false, pendingDraft: null, founding: false, autosave: 'idle' });
       return true;
     }),
 
     advance(request) {
-      const { shell, advancing, switching } = get();
-      if (!shell || advancing || switching || shell.status !== 'active') return Promise.resolve();
+      const { shell, advancing, switching, taken } = get();
+      if (!shell || advancing || switching || taken || shell.status !== 'active') return Promise.resolve();
       set({ advancing: true });
       return enqueue(async () => {
         try {
@@ -334,7 +417,7 @@ export const useGame = create<GameStore>((set, get) => {
     },
 
     submit(patch, expectedRevision) {
-      if (get().switching || !get().shell) return Promise.resolve({ ok: false, issues: [] });
+      if (refusesOrders()) return Promise.resolve({ ok: false, issues: [] });
       submitting++;
       return enqueue(async () => {
         try {
@@ -359,7 +442,7 @@ export const useGame = create<GameStore>((set, get) => {
     },
 
     withdraw({ key, action, id }) {
-      if (get().switching || !get().shell) return Promise.resolve(null);
+      if (refusesOrders()) return Promise.resolve(null);
       submitting++;
       return enqueue(async () => {
         try {
