@@ -1,0 +1,5 @@
+const T=process.argv[2]!;const {readFileSync}=await import('node:fs');const {companyBench}=await import(T+'/packages/sim/bin/company-lines.ts');
+const b=companyBench(),s=b.engine.load(readFileSync(process.argv[3]!));const c=s.bank.capital;console.log(JSON.stringify(c,(k,v)=>typeof v==='number'&&Math.abs(v)>1e4?(v/1e8).toFixed(2)+'M':v).slice(0,2500));
+console.log(s.closes.slice(-9).map((x:any)=>x.bank?.capital&&[(x.bank.capital.totalCapital/1e8).toFixed(1),(x.bank.capital.tangibleEquity/1e8).toFixed(1),x.bank.capital.category]).join(' | '),'critical months',s.criticalMonths);
+for(const [i,n] of s.bank.ledger.balances.entries())if(Math.abs(n)>1e8)console.log(b.c.chart.leaves[i].code,b.c.chart.leaves[i].name,(n/1e8).toFixed(1));
+process.exit(0);

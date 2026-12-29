@@ -1,0 +1,4 @@
+const T=process.argv[2]!;const L=await import(T+'/packages/sim-probe/bin/long-play.ts');const g=L.fifty(1,false),{engine,s}=g;const m=(n:number)=>(n/1e8).toFixed(1);
+while(s.status==='active'&&s.meta.monthIndex<600){g.orders(s);engine.advanceMonth(s);const k=s.bank.capital!,x=s.summaries.at(-1) as any,q=s.meta.monthIndex;
+ if(q%60===0||q>536)console.log(q,'bank: tangible equity',m(k.tangibleEquity),'ratio',(k.tangibleEquityRatio*100).toFixed(1)+'%','taken off',m(k.deductedInvestments+k.deductedLossCarryforwardDta+k.deductedTimingDta),'total capital',m(k.totalCapital),k.category,'critical months',s.criticalMonths,'income of the month',m(x.netIncome),'interest',m(x.netInterestIncome),'expense',m(x.noninterestExpense),'desks',s.businesses.cases.map((c:any)=>c.status).join());}
+console.log(JSON.stringify(s.failure),JSON.stringify(s.alerts.filter((a:any)=>a.month>=541).map((a:any)=>a.kind)));process.exit(0);

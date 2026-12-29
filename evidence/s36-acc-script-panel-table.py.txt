@@ -1,0 +1,18 @@
+"""The table by seed for the record, in Markdown."""
+from e2 import by, P8
+def runs(L):
+    out=[]; 
+    for y in L:
+        if out and out[-1][1]==y-1: out[-1][1]=y
+        else: out.append([y,y])
+    return ', '.join(f'{a}–{b}' if b>a else str(a) for a,b in out) or '—'
+print('| Seed | Closed (Phase 8) | Worst year | Open | Fund, $M | Offers: filed / funded / net $B | Five of $1–3B, year 20 | Return over 1.5%, years | Phase 8 had |'); print('|---:|---:|---:|---:|---:|---:|---:|---|---:|')
+t=[0]*6
+for n in range(1,31):
+    L=by[f'FAILURES-{n}']; p=P8[n]; q=[x for r,c in L for x in c['settled']]; f=[x for x in q if x['gross']>0]
+    F=sum(r['failures'] for r,c in L); cost=sum(c['fundCost'] for r,c in L)/1e6; net=sum(x['gross']-x['fee'] for x in f)/1e9
+    g=L[19][1]['cohorts'][3]; five=sum(x[1] for x in g['top'])/g['total']*100
+    roa=[r['year'] for r,c in L if r['period']['roa']>.015]
+    print(f"| {n} | {F} ({p['closed']}) | {max(r['failures'] for r,c in L)} | {L[19][0]['openBanks']:,} | {cost:,.1f} | {sum(c['attempts'] for r,c in L):,} / {len(f):,} / {net:.1f} | {five:.1f}% | {runs(roa)} | {len(p['roa'])} |")
+    for i,v in enumerate((F,p['closed'],cost,len(q),len(f),net)): t[i]+=v
+print(f"| All | {t[0]:,} ({t[1]:,}) | 253 | — | {t[2]:,.1f} | {t[3]:,} / {t[4]:,} / {t[5]:,.1f} | — | 141 years | 198 |")

@@ -1,0 +1,8 @@
+const tree=process.argv[2]!;
+const {DESKS,withAddons}=await import(tree+'/packages/sim/bin/every-line.ts');
+for(const [k,f] of [...Object.entries(DESKS),...Object.entries(withAddons).map(([k,f])=>[k+'+',f])] as [string,any][]){const t0=performance.now();try{
+ const {s,engine}=await f();const m0=s.meta.monthIndex;engine.advance(s,{target:{months:3},stopOn:[]});
+ const id=(s.businesses.cases.find((x:any)=>x.terms.line===k.replace('+',''))??s.businesses.cases[0]).id;
+ const perf=engine.performance(s,{cut:'line',span:'trailing',books:'company'}),r=perf.rows?.find((x:any)=>x.business===id),be=engine.breakEvens(s).find((x:any)=>x.id===id),h=engine.businessHealth(s,'trailing').rows?.find((x:any)=>x.business===id||x.key===r?.key);
+ console.log(k,'m',m0,'rev',r?.figures.revenue,'direct',r?.figures.direct,'seen',r?.seen,'now',JSON.stringify(be?.now),be?.measure,'health',h?Object.keys(h).join(','):null,perf.why,Math.round(performance.now()-t0)+'ms');
+}catch(e:any){console.log('FAIL',k,String(e.message).slice(0,300));}}

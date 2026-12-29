@@ -1,0 +1,10 @@
+const T=process.argv[2]!,P=T+'/packages/sim/';const {createEngine}=await import(P+'src/index.ts'),{bankConfig}=await import(T+'/packages/config/src/index.ts'),{setup}=await import(P+'bin/servicing.ts'),{unpack}=await import(P+'src/businesses/profit.ts');
+const D={auto_direct:.03,ci_term:.05,res_1st_fixed30:.1,personal_installment:.02,farmland:.03,ag_production:.03,municipal_loans:.03,cre_owner_occ:.03};
+const e=createEngine({...bankConfig,standin:{...bankConfig.standin,loans:{...bankConfig.standin.loans,annualDemandShareOfDeposits:D}}},{checkInvariants:true}),c=e.catalog;
+const s=e.newGame(setup);s.plan=null;const t0=performance.now(),sub=(o:any)=>{const r=e.submitDecisions(s,o);if(!r.ok)console.log(s.meta.monthIndex,JSON.stringify(o).slice(0,120),JSON.stringify(r.issues));return r.ok;};
+sub({loanOffered:Object.fromEntries(['personal_installment','farmland','ag_production','municipal_loans','cre_owner_occ'].map(k=>[k,true])),partners:{development:'active'},wholesale:{publicFunds:{bid:true,spread:.01}}});
+const ind=c.loans.findIndex((l:any)=>l.id==='auto_indirect');
+for(let m=0;m<18;m++){const o=s.programs.partners.offers.find((x:any)=>x.product===ind);if(o&&!s.programs.partners.programs.length)console.log(m,'accept',sub({partnerActions:[{kind:'accept',offer:o.id}]}));e.advance(s,{target:{months:1},stopOn:[]});}
+const p=e.performance(s,{cut:'line',span:'trailing',books:'bank'});for(const r of p.rows??[])console.log(r.kind,r.key,r.figures.interestIncome,r.figures.interestExpense,r.figures.fees,r.figures.revenue,'bal',Math.round(r.figures.averageBalance));
+console.log('sum',p.rows.reduce((n:number,r:any)=>n+r.figures.interestIncome,0),e.statements(s,{scope:'bank',span:'trailing'}).income?.totals);
+const rows=unpack(c,s.management.history.at(-1));console.log([...new Set(rows.map((r:any)=>r.line+'/'+r.product))].join(' '));console.log(JSON.stringify(s.programs.partners).slice(0,600));console.log(Math.round(performance.now()-t0)+'ms',p.why);

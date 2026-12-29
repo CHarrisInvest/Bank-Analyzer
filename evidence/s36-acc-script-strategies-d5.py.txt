@@ -1,0 +1,30 @@
+"""Monthly: what moved first and most. Growth and Consumer around year seven, Commercial by product."""
+import json
+S='/tmp/claude-0/s/953809121399/scratchpad/'
+F=[('32',S+'long2/long-strat-41129b21.log'),('33',S+'long2/long-strat-ff190407.log'),('34a',S+'long2/long-strat-a77b7adb.log'),('now',S+'long1/long-strategies.log')]
+C={}
+for v,f in F:
+    for l in open(f):
+        if l.startswith('H5 '):
+            r=json.loads(l[3:])
+            for i,m in enumerate(r['credit']): C[v,r['strategy'],(r['year']-1)*12+i+1]=m
+            C[v,r['strategy'],'q',r['year']]=r
+pv=lambda m:m['allowance']['provision']+m['unfunded']['provision']
+for s in('consumer','growth'):
+    print('##',s,'loans, 30-89 late, provision by month, 32 | 33  ($K)')
+    for m in range(1,121):
+        a,b=C['32',s,m],C['33',s,m]
+        d=(b['days30']+b['days60'])-(a['days30']+a['days60'])
+        if abs(d)>30000 or abs(pv(b)-pv(a))>60000: print(m,'loans %.0f|%.0f'%(a['loans']/1e3,b['loans']/1e3),'late %.0f|%.0f'%((a['days30']+a['days60'])/1e3,(b['days30']+b['days60'])/1e3),'nonacc %.0f|%.0f'%(a['nonaccrual']/1e3,b['nonaccrual']/1e3),'prov %.0f|%.0f'%(pv(a)/1e3,pv(b)/1e3))
+print('## quarterly net growth')
+for v,_ in F: print(v,[[round(q['net']/1e3) for q in C[v,'growth','q',y]['quarters']] for y in(6,7,8,9)])
+print('## commercial provision by product and year $K')
+for v,_ in F:
+    ids=sorted({p['id'] for m in range(1,121) for p in C[v,'commercial',m]['products']})
+    for i in ids:
+        row=[sum(p['provision'] for m in range(12*y+1,12*y+13) for p in C[v,'commercial',m]['products'] if p['id']==i)/1e3 for y in range(10)]
+        if max(map(abs,row))>250: print(v.ljust(4),i.ljust(24),' '.join('%7.0f'%x for x in row),'%8.0f'%sum(row))
+print('## commercial months with |provision|>250K')
+for v,_ in F: print(v,[(m,round(pv(C[v,'commercial',m])/1e3)) for m in range(1,121) if abs(pv(C[v,'commercial',m]))>250000])
+print('## commercial loans at year ends $M'); 
+for v,_ in F: print(v,['%.1f'%(C[v,'commercial',12*y]['loans']/1e6) for y in range(1,11)])

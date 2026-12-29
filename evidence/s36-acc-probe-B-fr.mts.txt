@@ -1,0 +1,4 @@
+const T=process.argv[2]!;const {shocks}=await import(T+'/packages/sim/bin/long-play.ts');const g=shocks(1,true,(m:number)=>m===62),{engine,s}=g;
+console.log('same config',engine.catalog.config===g.config,engine.catalog.config.incidents===g.config.incidents,engine.catalog.config.macro===g.config.macro,engine.catalog.config.incidents.kinds===g.config.incidents.kinds);
+for(let k=0;k<80;k++){const m=s.meta.monthIndex,undo=g.orders(s);const f=engine.catalog.config.incidents.kinds.fraud.annual;engine.advanceMonth(s);undo?.();const h=s.incidents.history.filter((x:any)=>x.month===m);if(f>1||h.length)console.log(m,f,JSON.stringify(h));}
+process.exit(0);

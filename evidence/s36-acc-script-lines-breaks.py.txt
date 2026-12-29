@@ -1,0 +1,32 @@
+"""Takes each of the ten numbers away, one at a time, from the working copy, runs the tests that hold them, and puts it back."""
+import subprocess,os,json
+R='/tmp/claude-0/s/953809121399/scratchpad/side/lines/denovo/';W='/tmp/claude-0/s/953809121399/scratchpad/work/lines/'
+A='packages/sim/src/businesses/addon-trees.ts';P='packages/sim/src/businesses/profit.ts';BR='packages/sim/src/businesses/brokerage.ts';L='packages/sim/src/businesses/lifecycle.ts'
+B=[('28 step',A,", broker('brokerAnnuity', 'annuity')",'','two numbers'),
+('28 pays nothing',BR,'const insurance = p.annuity?.agencyId ? 0 : grossAnnuity;','const insurance = 0 * grossAnnuity;','two numbers'),
+('12 approval step',A,"  { id: 'fhaVaLender', tree: 'homeLoans', kind: 'page', lines: [], on: usual('homeLoansKept') },\n",'','two numbers'),
+('12 government loans step',A,"'mortgage.product'),","'mortgage.agency'),",'two numbers'),
+('12 Ginnie step',A,"  signed('homeLoans', 'ginnie', MORTGAGES, same('mortgageGovernment'), 'mortgage.agency'),\n",'','two numbers'),
+('12 servicing step',A,"  signed('homeLoans', 'servicingGovernment', SERVICERS, same('servicing'), 'servicing.government'),\n",'','two numbers'),
+('1 consumer deposits',P,"        : 'consumerDeposits';","        : 'businessDeposits';",'catalog of'),
+('2 business deposits',P,"    ? 'businessDeposits'\n","    ? 'consumerDeposits'\n",'catalog of'),
+('7 consumer loans',P,"        : family;\n}","        : family === 'consumer' ? 'commercial' : family;\n}",'catalog of'),
+('8 dealers',P,"  if (id === 'auto_indirect') return 'indirect';\n",'','catalog of'),
+('9 home loans',P,"    ? 'portfolio'\n","    ? 'commercial'\n",'catalog of'),
+('14 commercial',P,"        ? 'commercial'\n        : family;","        ? 'portfolio'\n        : family;",'catalog of'),
+('16 farms',P,"      ? 'agriculture'\n","      ? 'commercial'\n",'catalog of'),
+('22 public',P,"  if (id === 'municipal_loans') return 'public';\n","  if (id === 'municipal_loans') return 'commercial';\n",'catalog of'),
+('sale refused to all',L,"|| !h.stock) return reject('There is nothing to sell","|| h.stock >= 0) return reject('There is nothing to sell",'38 title: works'),
+]
+env={**os.environ,'PATH':'/opt/node24/bin:'+os.environ['PATH'],'VITEST_MAX_WORKERS':'1'}
+import sys
+for name,f,a,b,t in (B[-1:] if len(sys.argv)>1 else B):
+    old=open(R+f).read()
+    if old.count(a)!=1:print('NOT FOUND',name,old.count(a),flush=True);continue
+    open(R+f,'w').write(old.replace(a,b))
+    try:
+        subprocess.run(['pnpm','exec','vitest','run','packages/sim/test/acceptance-lines.test.ts','-t',t,'--reporter=json','--outputFile='+W+'brk.json'],cwd=R,env=env,capture_output=True,timeout=120)
+        d=json.load(open(W+'brk.json'));bad=[x['title'][:70] for s in d['testResults'] for x in s['assertionResults'] if x['status']=='failed']
+        print('FAILS' if bad else 'PASSES',name,'|',len(bad),bad[:3],d['testResults'][0].get('message','')[:120] if not bad else '',flush=True)
+    except Exception as e:print('ERROR',name,str(e)[:100],flush=True)
+    finally:open(R+f,'w').write(old)

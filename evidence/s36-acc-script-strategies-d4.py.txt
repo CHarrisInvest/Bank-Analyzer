@@ -1,0 +1,44 @@
+"""Every strategy at four commits, year by year. Identities checked for each."""
+import json
+from collections import defaultdict
+S='/tmp/claude-0/s/953809121399/scratchpad/'
+F=[('32',S+'long2/long-strat-41129b21.log'),('33',S+'long2/long-strat-ff190407.log'),('34a',S+'long2/long-strat-a77b7adb.log'),('now',S+'long1/long-strategies.log')]
+st=['consumer','growth','commercial','conservative','above','manual']
+D={}
+for v,f in F:
+    worst=0;n=0
+    for l in open(f):
+        if not l.startswith('H5 '):continue
+        r=json.loads(l[3:]);n+=1;D[v,r['strategy'],r['year']]=r;p=r['period']
+        assert p['months']==12 and not r['failure']
+        worst=max(worst,abs(p['pretax']-p['tax']-p['net']),abs(p['nco']+p['reserveChange']-p['provision']),abs(p['interest']+p['fees']+p['gains']+p['bargain']-p['provision']-p['expense']-p['pretax']),abs(sum(m['netChargeOffs'] for m in r['credit'])-p['nco']))
+    print(v,'rows',n,'worst $',worst)
+def tot(v,s,k):return sum(D[v,s,y]['period'][k] for y in range(1,11))
+print('\nSTEPS')
+P8={'consumer':(9.101,383.330,207.338,345.268,36.888,13.900,11.686,1.267,9.854,0),'growth':(12.990,842.481,422.174,800.397,40.113,22.590,22.150,.771,4.954,0),'commercial':(2.695,294.802,189.727,263.281,30.982,11.959,11.201,.930,10.664,0),'conservative':(9.604,334.020,169.755,295.674,37.537,8.482,9.325,1.207,11.434,0),'above':(4.155,777.828,327.315,744.013,32.152,19.641,32.737,.854,4.205,9),'manual':(-8.488,607.523,222.184,586.126,19.985,17.959,44.217,.555,3.295,24)}
+for s in st:
+    print(s,'P8 ',P8[s])
+    for v,_ in F:
+        e=D[v,s,10]['end'];a=e['amounts']
+        print(s,v,'net %.3f assets %.3f loans %.3f dep %.3f eq %.3f prov %.3f depcost %.3f y5 %.3f lev %.3f held %d | pretax %.3f tax %.3f nco %.3f nii %.3f fees %.3f exp %.3f'%(tot(v,s,'net')/1e6,*[a[k]/1e6 for k in('assets','loans','deposits','equity')],tot(v,s,'provision')/1e6,tot(v,s,'depositCost')/1e6,100*D[v,s,5]['period']['roa'],100*e['leverage'],sum(D[v,s,y]['held'] for y in range(1,11)),*[tot(v,s,k)/1e6 for k in('pretax','tax','nco','interest','fees','expense')]))
+print('\nYEARS')
+for s in st:
+    for k in('net','provision','nco','interest','fees','expense','tax','loans','deposits','assets'):
+        for v,_ in F: print(s.ljust(12),k.ljust(10),v.ljust(4),' '.join('%9.0f'%(D[v,s,y]['period'][k]/1e3) for y in range(1,11)))
+    for v,_ in F: print(s.ljust(12),'leverage'.ljust(10),v.ljust(4),' '.join('%9.3f'%(100*D[v,s,y]['end']['leverage']) for y in range(1,11)))
+    for v,_ in F: print(s.ljust(12),'roa'.ljust(10),v.ljust(4),' '.join('%9.3f'%(100*D[v,s,y]['period']['roa']) for y in range(1,11)))
+    for v,_ in F: print(s.ljust(12),'held'.ljust(10),v.ljust(4),' '.join('%9d'%D[v,s,y]['held'] for y in range(1,11)))
+    for v,_ in F: print(s.ljust(12),'end assets'.ljust(10),v.ljust(4),' '.join('%9.1f'%(D[v,s,y]['end']['amounts']['assets']/1e6) for y in range(1,11)))
+    for v,_ in F: print(s.ljust(12),'switches',v,[(x['month'],round(x['release']),round(x['restoration'])) for y in range(1,11) for x in D[v,s,y]['switches']])
+print('\nFIRST MONTH any credit figure differs (from the version before)')
+for s in st:
+    for (a,_),(b,_) in zip(F,F[1:]):
+        out={}
+        for k in('loans','netChargeOffs','days30','days60','nonaccrual'):
+            for m in range(120):
+                x=D[a,s,m//12+1]['credit'][m%12][k];y=D[b,s,m//12+1]['credit'][m%12][k]
+                if abs(x-y)>.005: out[k]=(m+1,round(y-x,2));break
+        for m in range(120):
+            x=D[a,s,m//12+1]['credit'][m%12]['allowance']['end'];y=D[b,s,m//12+1]['credit'][m%12]['allowance']['end']
+            if abs(x-y)>.005: out['allowance']=(m+1,round(y-x,2));break
+        print(s,a,'>',b,out)

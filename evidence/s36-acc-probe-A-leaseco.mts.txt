@@ -1,0 +1,8 @@
+const tree=process.argv[2]!,B=tree+'/packages/sim/bin/';const {engine,lease,route}=await import(B+'equipment.ts'),{setup}=await import(B+'servicing.ts');
+const need=(x:any)=>{if(x==null)throw Error('missing');return x;};const s=engine.newGame(setup);const sign=(o:any)=>{const r=engine.submitDecisions(s,o);if(!r.ok)throw Error(JSON.stringify(r.issues));},play=(n=1)=>engine.advance(s,{target:{months:n},stopOn:[]});
+sign({filings:{bhc:true}});play(4);const q=engine.common(s).prices.find((p:any)=>p.action==='placement')?.quote;
+sign({common:{action:'placement',authorized:true,issuer:2,shares:300000,price:need(q).price,minimum:1,settle:6}});play(4);
+sign({business:{id:1,month:8,action:'launch',terms:{line:'leasingCompany',lease,route}}});play(11);
+if(s.businesses.cases[0]?.status==='expired')sign({business:{id:1,month:s.meta.monthIndex,action:'renew'}});play();
+sign({entityOrders:[{id:1,month:20,action:'capitalize',amount:20000000}]});play();sign({entityOrders:[{id:1,month:21,action:'commit',amount:10000}]});play(11);
+const r=engine.performance(s,{cut:'line',span:'trailing',books:'company'}).rows.find((x:any)=>x.business===1);console.log(JSON.stringify({key:r.key,fees:r.figures.fees,interest:r.figures.interestIncome,direct:r.figures.direct}));

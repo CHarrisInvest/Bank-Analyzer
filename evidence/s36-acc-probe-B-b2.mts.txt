@@ -1,0 +1,11 @@
+const T=process.argv[2]!,half=process.argv[3];const {DESKS}=await import(T+'/packages/sim/bin/every-line.ts');const {companyBench,LINES}=await import(T+'/packages/sim/bin/company-lines.ts');
+const b=companyBench();const games:[string,()=>Promise<any>][]=half==='desks'?Object.entries(DESKS) as any:LINES.map((x:any)=>[x.id,async()=>{const s=b.opening(),id=b.authorize(s,x)[0];b.form(s,id,x.capital);b.open(s,id);return {s,engine:b.engine};}]);
+const short=(x:any)=>String(x).slice(0,110);
+for(const [name,make] of games){const t=performance.now();let g;try{g=await make();}catch(e){console.log('##',name,'FAILS',short(e));continue;}
+ const {s,engine}=g,bytes=engine.save(s),open=performance.now()-t;
+ const rows=engine.deskTerms(s);console.log('##',name,rows.map((r:any)=>r.line+':'+r.mode).join(' '),'open',open.toFixed(0)+'ms','month',s.meta.monthIndex);
+ for(const mode of ['manual','policy','delegated']){const x=engine.load(bytes),t1=performance.now();const r=engine.submitDecisions(x,{modes:{staffing:mode}});if(!r.ok)console.log('  refused',JSON.stringify(r.issues));
+  const seen=new Map();for(let k=0;k<4;k++){engine.advanceMonth(x);for(const e of engine.businesses(x).digest){const key=e.control+' ['+e.mode+']'+(e.reason?' reason':'');seen.set(key,short(e.to));}}
+  console.log('  ',mode,engine.deskTerms(x).map((r:any)=>r.line+':'+r.mode).join(' '),(performance.now()-t1).toFixed(0)+'ms',x.businesses.cases.map((c:any)=>c.status).join());for(const [k,v] of seen)console.log('      ',k,'=>',v);}
+}
+process.exit(0);

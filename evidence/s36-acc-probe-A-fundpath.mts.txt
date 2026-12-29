@@ -1,0 +1,4 @@
+const tree=process.argv[2]!,P=tree+'/packages/sim/';const {followFund}=await import(P+'src/businesses/community-economics.ts');const {companyBench}=await import(P+'bin/company-lines.ts');
+const b=companyBench(),s=b.opening();
+for(const kind of ['lihtc','nmtc'])for(const price of kind==='lihtc'?[.84,.88,.92]:[.8,.83,.86]){const f=followFund(b.c,kind,price,false,false,s.rates),y:number[]=[];for(let i=0;i<f.earned.length;i+=12)y.push(f.earned.slice(i,i+12).reduce((a:number,v:number)=>a+v,0));
+ console.log(kind,price,'funding',f.funding.toFixed(4),'yield',f.yield.toFixed(4),'earned after tax by year, cents on a dollar',y.map(v=>(v*100).toFixed(1)).join(' '),'sum',(y.reduce((a,v)=>a+v,0)*100).toFixed(1));}

@@ -2,10 +2,10 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1464,
+  "sequence": 1465,
   "lock": null,
-  "base": "a1ee70886a06f92788ca44a8d407ffa0b2c9f844",
-  "candidate": "53f00bdf846c3fc754cdce7c8500abec4afc2594",
+  "base": "7782041ef40649039ff8a4e642c9342f5a3fc818",
+  "candidate": "6041f67c5bb8d4bfbc358595e4a93cdd7132a26b",
   "files": [],
   "evidence": [
     {
@@ -280,6 +280,13 @@
       "blob": "55df051ed8206b8047da7955f2a714867bfc33ab",
       "bytes": 1466,
       "sha256": "3bd6b2d9864554a8766ffc13e40c9c99ed3e8d404649a3c0fcb0225f1fb699e0"
+    },
+    {
+      "path": "owner-answers-s36-acceptance.md",
+      "mode": "100644",
+      "blob": "9a38ec6529bde460ed3ddc13914b0e1db35fe42d",
+      "bytes": 1069,
+      "sha256": "50fa1a1c5477fab66e345cd3f33fd2334d0d1464a1202bdadc9b70047c209e54"
     },
     {
       "path": "owner-answers-takeover-rechecks.md",
@@ -8395,6 +8402,937 @@
       "sha256": "27b46b757193bfec0ba02cf0a2375a79340aaf11ac7df8fca823704b07b9f768"
     },
     {
+      "path": "s36-acc-A-game-1.txt",
+      "mode": "100644",
+      "blob": "f8638c0d6a2f967c9e1e57648e0119d911981d99",
+      "bytes": 34455,
+      "sha256": "b9b6e3d15e5586290e4ebdefdd904fd7304769daebe9bef15ea26b25d6b0f840"
+    },
+    {
+      "path": "s36-acc-A-game-2.txt",
+      "mode": "100644",
+      "blob": "294f4262a389f09be597402a96655047dbda1be9",
+      "bytes": 12384,
+      "sha256": "0459cdea6ad92a48be7755d00d3464136b9163c6e7a8ea277c3e43264fc178e8"
+    },
+    {
+      "path": "s36-acc-A-game-3.txt",
+      "mode": "100644",
+      "blob": "4bf6b3fbc9cd63b2244d49502b685c821b48f983",
+      "bytes": 26658,
+      "sha256": "56d169c087d2b0418313b285790e0b228f9e042986688acf9db66d320794814b"
+    },
+    {
+      "path": "s36-acc-A-game-4.txt",
+      "mode": "100644",
+      "blob": "2ae1b9543d9f10457eba8a12ef50758a94775dd6",
+      "bytes": 37272,
+      "sha256": "6bc1b41ea187e4fc33e8219cc8eb16350f077fca2497084da659e44625b05ef7"
+    },
+    {
+      "path": "s36-acc-A-game-5.txt",
+      "mode": "100644",
+      "blob": "9f04332a411d37c21f56af41f77124dafc85142a",
+      "bytes": 39238,
+      "sha256": "4489f3f2458919903dde6b8fedfbffb66a51157c4909ededc75a057bb9aa610c"
+    },
+    {
+      "path": "s36-acc-A-game-6.txt",
+      "mode": "100644",
+      "blob": "76e41492254a7458a6483da84d9094eeb2a3bddf",
+      "bytes": 88418,
+      "sha256": "d230cd36906c4cb5ef1085e1301a973f0c11d4bd6947bededb1b9351e4e12dca"
+    },
+    {
+      "path": "s36-acc-A-games-plan.md",
+      "mode": "100644",
+      "blob": "f46c5f48008b574e5809600f68363f0f80b05263",
+      "bytes": 6339,
+      "sha256": "8aaee81e69e919d6c897dec3098d084d34dafe4b13c6afd7d1d6967fdcf92da9"
+    },
+    {
+      "path": "s36-acc-A-games-tables.md",
+      "mode": "100644",
+      "blob": "c0ed9d1b9fb3bc5f1d2fe77c4635ef7450895763",
+      "bytes": 23941,
+      "sha256": "1cdf6115b6268b63d3936f60e2740a9d96a92964233dbbc5440134acb549c98d"
+    },
+    {
+      "path": "s36-acc-A-handoff.md",
+      "mode": "100644",
+      "blob": "9c114fb00c4b2c835ec3a977c1e7b889ab622a40",
+      "bytes": 4127,
+      "sha256": "160efa7f6ef124155cb924df61b1653cf9cd1d4d81d4ec2b82f54416b4cf0ca5"
+    },
+    {
+      "path": "s36-acc-A-open-items.md",
+      "mode": "100644",
+      "blob": "c2814317c433f697ad3f4abec91b5d5d45d46a67",
+      "bytes": 17558,
+      "sha256": "601bf6286ef6504ca06bbe014465e52d32b487959513ae840706b8c6853b763c"
+    },
+    {
+      "path": "s36-acc-A-record.md",
+      "mode": "100644",
+      "blob": "4d4dbf71d101f2a493be73a0c940e4941fb660aa",
+      "bytes": 37586,
+      "sha256": "5dd96e024e8ed4be210afcc2b7caa6fd6f412ba274b97c169060e238da79504d"
+    },
+    {
+      "path": "s36-acc-B-agent-1.txt",
+      "mode": "100644",
+      "blob": "bd1b014691eb37565193a7be954d29072a80d55b",
+      "bytes": 5459,
+      "sha256": "f30066caa080ad4c2032c95d2f4a3ca94bac3bce19fb3aa051f6e6b18cf4cfb9"
+    },
+    {
+      "path": "s36-acc-B-agent-2.txt",
+      "mode": "100644",
+      "blob": "47d30d4e86a9ef457989803a7721a80ef0692580",
+      "bytes": 5798,
+      "sha256": "f58c2fe1ecbe2b71533d9ed832c471975edb5cbe7ed071ebaf31458fda1ef603"
+    },
+    {
+      "path": "s36-acc-B-coast-1.txt",
+      "mode": "100644",
+      "blob": "b5e1de080fda380b5b4385c0a0613ab13543d0e3",
+      "bytes": 7609,
+      "sha256": "cd68cb43d0ef146a47b2e8d2f6bd63d85ca39cac5a6e23493be24843c7fbcbb6"
+    },
+    {
+      "path": "s36-acc-B-coast-2.txt",
+      "mode": "100644",
+      "blob": "71ecddf9f66c7847421390b1c5d6fd3741b5fdfb",
+      "bytes": 7576,
+      "sha256": "cbb9e3664eb0f5d0bf34fec554dfd4645c96018ba3ba6638dc547ff4dee8e1f0"
+    },
+    {
+      "path": "s36-acc-B-desk-1.txt",
+      "mode": "100644",
+      "blob": "c899e1018e6a71cae97da7254940c0a7d5563963",
+      "bytes": 4657,
+      "sha256": "d48c3876bc3aa223c42bb7f03138bb62af32a9c59c1de91dca0918bd635cbb5e"
+    },
+    {
+      "path": "s36-acc-B-economy-1.txt",
+      "mode": "100644",
+      "blob": "17fa4e673223064830b1ed5cb8a0921f92a461da",
+      "bytes": 7366,
+      "sha256": "f5682e71b2d8fbf51d4533097481d7e75b64c95e6972131666ab4033c981c51c"
+    },
+    {
+      "path": "s36-acc-B-handoff.md",
+      "mode": "100644",
+      "blob": "15c764e8472684cabcc87a2549c59d0a44a97f34",
+      "bytes": 4329,
+      "sha256": "0d898f20bf7df4925258d02d3a21150bcd4040ef871edbadaf1c65e1fb9dc3f6"
+    },
+    {
+      "path": "s36-acc-B-insurers-1.txt",
+      "mode": "100644",
+      "blob": "b11ae9ff06e2c18aa330a18f2ac4f672ccab324d",
+      "bytes": 4609,
+      "sha256": "8d3281e2e3212b03bb9ac5d50fe541c4940346797f847377800608ac04bfead6"
+    },
+    {
+      "path": "s36-acc-B-packets-1.txt",
+      "mode": "100644",
+      "blob": "4abd572c4494899f170d688747f822f1c3b251e1",
+      "bytes": 9397,
+      "sha256": "1a5b586d7daabb9c9f8ff024525392fcc8ab025543cd10f4b474f491df168fd3"
+    },
+    {
+      "path": "s36-acc-B-plan.md",
+      "mode": "100644",
+      "blob": "35adcb6638b8b79f6196861bbf3cdb21bcaa248a",
+      "bytes": 6794,
+      "sha256": "e116164666e28ec9a704b3af2d4ca45e04cfcb7465201c39a0fae21798bcf21a"
+    },
+    {
+      "path": "s36-acc-B-processor-1.txt",
+      "mode": "100644",
+      "blob": "81574fdd72b97cc06e97b9c8350495049c62e9f9",
+      "bytes": 5839,
+      "sha256": "59c2d40a27cc6ce44ec4641abc9a21f4c1eb6b398061410de3997b70993f8956"
+    },
+    {
+      "path": "s36-acc-B-processor-2.txt",
+      "mode": "100644",
+      "blob": "272ac50f99391986e6243ab368c0f4fb89ca0b02",
+      "bytes": 5852,
+      "sha256": "1473f006ea8f78d46638610142ef31cc9b5aef65b3a5f9c0919fb584593bc826"
+    },
+    {
+      "path": "s36-acc-B-processor-3.txt",
+      "mode": "100644",
+      "blob": "411d6540c7d8174441b05a3a263442957b90410d",
+      "bytes": 5868,
+      "sha256": "01e26729060c1b37927b74bf0b5c66d37ebdf664463a379c7deabb21de81a354"
+    },
+    {
+      "path": "s36-acc-B-record.md",
+      "mode": "100644",
+      "blob": "ac808b7545c8ac65f7b795a897df053a8aee54e0",
+      "bytes": 16020,
+      "sha256": "e1d34eabaa0600ad29045ccd605c7b7ba9cd047fc9c965281807c94e652dbd5b"
+    },
+    {
+      "path": "s36-acc-B-shocks-1.txt",
+      "mode": "100644",
+      "blob": "235b6c75216870c4235fd7c0960c14af2c4d6034",
+      "bytes": 5295,
+      "sha256": "cdb36f952c0ea185a6e932bf98136f933dd69d323f06a783d9e8adb6c68a8773"
+    },
+    {
+      "path": "s36-acc-B-shocks-2.txt",
+      "mode": "100644",
+      "blob": "5fa6fb412cf741aab4f79c68a32f24a779810a51",
+      "bytes": 5246,
+      "sha256": "670abf8e0dd3ef54c755da01e1d02db310c700fcca9101ca1dafcd584f8a862b"
+    },
+    {
+      "path": "s36-acc-B-shocks-3.txt",
+      "mode": "100644",
+      "blob": "b1142544d1ce62c83602960a7d4a89624ad030e0",
+      "bytes": 6059,
+      "sha256": "28266ed5b6f3e9e041abd21e26e1eba14f347d12072f7cce2f5506f887c81698"
+    },
+    {
+      "path": "s36-acc-B-shocks-4.txt",
+      "mode": "100644",
+      "blob": "4dc69c05a01a60cb7bdb97fa1a1b582fb636ff2e",
+      "bytes": 5151,
+      "sha256": "68bd2a44b46bb616f6fbe02690263f4470496508e0ff1980f15f37ee79326a3f"
+    },
+    {
+      "path": "s36-acc-C-handoff.md",
+      "mode": "100644",
+      "blob": "fb81c3c86eb4dc5e0a5084e435514664abe01cb2",
+      "bytes": 6674,
+      "sha256": "96f7c502fb0a34b147efaaf9cf167ca125122dec07a7d6da6a766d075923dfd3"
+    },
+    {
+      "path": "s36-acc-C-record.md",
+      "mode": "100644",
+      "blob": "b205c9496fc0d76278d0f0a7683756a678036234",
+      "bytes": 11532,
+      "sha256": "178a070900be2f2c8765b93a9270d34205bd116740bcaace4282cb1e55173ed4"
+    },
+    {
+      "path": "s36-acc-D-checks.md",
+      "mode": "100644",
+      "blob": "0f2361ddfc920f6690c452840c7bf14899aa3f7c",
+      "bytes": 10726,
+      "sha256": "76f3cb0e6a86f78aeef5fe5e8f9ea37faeb7b87e27bb96bca780d1da0510be19"
+    },
+    {
+      "path": "s36-acc-D-record.md",
+      "mode": "100644",
+      "blob": "3baea24e4a64c0630e3dd923be6e9a5519311ea9",
+      "bytes": 13793,
+      "sha256": "7466c29f975c43ec04e62bd6c0507eeec30bd33faf1e7afd6c02855b64400b86"
+    },
+    {
+      "path": "s36-acc-E-checks.md",
+      "mode": "100644",
+      "blob": "1114b0f698accbcd1d249172770365aa7ac706e4",
+      "bytes": 2846,
+      "sha256": "9e06bbc9678aa2b209699ec3c2fc33ccb59afefa0dbeb258208181f7abe6cffb"
+    },
+    {
+      "path": "s36-acc-E-panel-closing.txt",
+      "mode": "100644",
+      "blob": "fcb6af7ebd839f634c1614f479e383fc13553a59",
+      "bytes": 260320,
+      "sha256": "8ad75f7041ec4c220880e56dbc63eeb1a4d404e62692cddbb315568e90462143"
+    },
+    {
+      "path": "s36-acc-E-record.md",
+      "mode": "100644",
+      "blob": "5e29a0e5127e93800bd811957255f938c8339d55",
+      "bytes": 18798,
+      "sha256": "e477fef123664b66bbba102e3a021a86a67beacb9630aa389ee6dd3c2328754a"
+    },
+    {
+      "path": "s36-acc-S-speed.md",
+      "mode": "100644",
+      "blob": "c5bbb5c76d4a447f42627f5d5ef6f8e5b4740562",
+      "bytes": 6224,
+      "sha256": "34b1b65a40e4bee627913e7692fcc5db61df8e957f1ab3f2702cfa2c58c96d34"
+    },
+    {
+      "path": "s36-acc-brief.md",
+      "mode": "100644",
+      "blob": "444fd0ba2a00b9fa0540b6692a5227448ea00021",
+      "bytes": 3232,
+      "sha256": "ef70a6b94b20097f7f9c00ab9ed3a1939476ce1287d3f83e05771d90131d5867"
+    },
+    {
+      "path": "s36-acc-checklist.md",
+      "mode": "100644",
+      "blob": "98e023f305a8aa5b3f7f3a201e2d82aacf4ff040",
+      "bytes": 6704,
+      "sha256": "9e70dd3da082bad7dc9bfa39be613d6d5709a1e90c0826d931b8c06050f8e1a1"
+    },
+    {
+      "path": "s36-acc-ci.txt",
+      "mode": "100644",
+      "blob": "e94440b404648b706da6e640ffe9c609936f82d6",
+      "bytes": 682,
+      "sha256": "e29eda4914b9f0b53490dcd74f1ad0013f5fbc8ba74c77e80cabb7c5276e6da8"
+    },
+    {
+      "path": "s36-acc-final-chain-failures.txt",
+      "mode": "100644",
+      "blob": "683968e9820aff0afbafa7e31281e108d79d05c6",
+      "bytes": 8893,
+      "sha256": "3e9cede45f43635f6ae5e68d9b4c78f26500bcd7fe73afd07bde71743070cddf"
+    },
+    {
+      "path": "s36-acc-final-chain-operations.txt",
+      "mode": "100644",
+      "blob": "1640f1e1beaac77b699e2f9c3349c528f9d8de48",
+      "bytes": 12087,
+      "sha256": "d6dfa03a10732e60af55b7a3f4bc103a9c303e849ee9320eaad91749e4b20006"
+    },
+    {
+      "path": "s36-acc-final-chain-run.txt",
+      "mode": "100644",
+      "blob": "4f18bfb2237290530b7975f9484d420cc08004bf",
+      "bytes": 22187,
+      "sha256": "414fe80dcd78b0402e06a073c68570fa1c8ebb3d4b02ce3464e015ff9ab8b03e"
+    },
+    {
+      "path": "s36-acc-final-chain-summary.json",
+      "mode": "100644",
+      "blob": "dfb8254926080637a2a19ecab0f60227313c68f2",
+      "bytes": 6315,
+      "sha256": "5bcc1637c9b7c7756326fa409705e4652731ff76a8f0a87b91e33889cd15e81b"
+    },
+    {
+      "path": "s36-acc-final-chain.txt",
+      "mode": "100644",
+      "blob": "a416ab6093889a5793e726a08f1ea165ebfba7c0",
+      "bytes": 4831,
+      "sha256": "4830adaa16bbd9521bd4dac6e80c0ccc1188140527d5e6735345ff22e547d9f4"
+    },
+    {
+      "path": "s36-acc-probe-A-all60.mts.txt",
+      "mode": "100644",
+      "blob": "4990d62f9d9b41eb9093622173c9b9c113ad8906",
+      "bytes": 3809,
+      "sha256": "f36e39ad673b98fdde730b75d0b5243877cbeee453873fd91dee48c68f30c123"
+    },
+    {
+      "path": "s36-acc-probe-A-ann.mts.txt",
+      "mode": "100644",
+      "blob": "e21e6cb70c14128d3bfd8acb630048e4ab94d27e",
+      "bytes": 427,
+      "sha256": "cf24f03b702e57ef337395f12c37af067301778fd16117fab2b2dc08ce096867"
+    },
+    {
+      "path": "s36-acc-probe-A-books.mts.txt",
+      "mode": "100644",
+      "blob": "4f0e00110069a3611a5ab4eae05effaec118b34a",
+      "bytes": 1970,
+      "sha256": "1dbfe5cb7e3ce2046134a1a1e5514710c2966f718daf59d022a8147a53a485de"
+    },
+    {
+      "path": "s36-acc-probe-A-cost.mts.txt",
+      "mode": "100644",
+      "blob": "bf20fdeaa2cdd7d8005bb3784017c5ab3213f50c",
+      "bytes": 1889,
+      "sha256": "2e4e4b1d1cf9c3072de36ef435fa5184dfc34b364ceafd2a11a9ababf5217282"
+    },
+    {
+      "path": "s36-acc-probe-A-desks.mts.txt",
+      "mode": "100644",
+      "blob": "824412075a5283d8d04f7ef5278df3b3e3f267d2",
+      "bytes": 1024,
+      "sha256": "ec2458faa3907a99453314537a3af513444b49672d5695ba4012d0677f73e956"
+    },
+    {
+      "path": "s36-acc-probe-A-economy.mts.txt",
+      "mode": "100644",
+      "blob": "f35866bd928bb61bdc4f067cbe4e4eba03151940",
+      "bytes": 1979,
+      "sha256": "3ee4b2f7544e2003e8a1dd5fb60f448206336f36ebe21f98c3c9b3439d8918ad"
+    },
+    {
+      "path": "s36-acc-probe-A-fundpath.mts.txt",
+      "mode": "100644",
+      "blob": "f150f568c3e4f33660ee400f40d85938c8d02437",
+      "bytes": 711,
+      "sha256": "a069bb539cb5e1bbe24bd88dd3f0267d6938d9569864410e4989621455e0429f"
+    },
+    {
+      "path": "s36-acc-probe-A-income.mts.txt",
+      "mode": "100644",
+      "blob": "ee3798610320226bc8a4c08515709b2b09b04651",
+      "bytes": 5515,
+      "sha256": "1dd26f84d2da35117f2fb1f7b0529a06a8bb88de5dc94d7bacaf6a30d02f8755"
+    },
+    {
+      "path": "s36-acc-probe-A-leaseco.mts.txt",
+      "mode": "100644",
+      "blob": "8bd086074854276504f9c8d6d2c5336d715b9412",
+      "bytes": 1259,
+      "sha256": "894e59c26426bb9b44b0766e40404c5a24b19c090b01c6b499c9a5a2cb23866a"
+    },
+    {
+      "path": "s36-acc-probe-A-lines-game.mts.txt",
+      "mode": "100644",
+      "blob": "5b6503f2b939228b9ffdfec70290babb44fad761",
+      "bytes": 21647,
+      "sha256": "21fd566cac68dc51767c359ad9d7299d2dc21364c9eb38d59bf4090d47c9bf0d"
+    },
+    {
+      "path": "s36-acc-probe-A-office.mts.txt",
+      "mode": "100644",
+      "blob": "22f83c2769163d21c5cf8192d5b44361d134d410",
+      "bytes": 1244,
+      "sha256": "1bc783bafaf5a10f78ee03f78b0a204dc9383bf0b724f2579cf2ba051e2ad001"
+    },
+    {
+      "path": "s36-acc-probe-A-par-game.mts.txt",
+      "mode": "100644",
+      "blob": "9e31d8a47f057560475bdca717f52ab77690b967",
+      "bytes": 22361,
+      "sha256": "4dca70fc9fab4edfa605d9aa0df5da42b62b1417e9dccdae7589ba9aa3cfe4e4"
+    },
+    {
+      "path": "s36-acc-probe-A-par.mts.txt",
+      "mode": "100644",
+      "blob": "628ea6489d2d544bff71b4dc42af64c284cc1374",
+      "bytes": 5326,
+      "sha256": "75ce85009e196b6be1093f3dfd9a9148d73631aebebe0e36baaed970dd6070d4"
+    },
+    {
+      "path": "s36-acc-probe-A-peek.mts.txt",
+      "mode": "100644",
+      "blob": "fcff2cfd82de6c726a9df9be0238f6f866c955bc",
+      "bytes": 22192,
+      "sha256": "e1a9144ce4cae84608759bb63d3c3bfc4d4e951bcdac2b477d986ccabf3c83e2"
+    },
+    {
+      "path": "s36-acc-probe-A-servoffice.mts.txt",
+      "mode": "100644",
+      "blob": "3d3675c70d615d9e54a086a3915d9557f1312b89",
+      "bytes": 1139,
+      "sha256": "9ac867193b3e94c401b30d7323ff2c32fb64142c37c83cae20bd90dcd162ace4"
+    },
+    {
+      "path": "s36-acc-probe-A-studies.mts.txt",
+      "mode": "100644",
+      "blob": "f35f30019c4ff79c6a0e7281b3160bcbe2a44640",
+      "bytes": 910,
+      "sha256": "d203f428a2ab30a6d1141979b9d8493c4d99b95dab6ca197983e6187456a93df"
+    },
+    {
+      "path": "s36-acc-probe-A-trace.mts.txt",
+      "mode": "100644",
+      "blob": "b3cd033dc891e1edca769a24171b28c57e7cd6bb",
+      "bytes": 22987,
+      "sha256": "a990c21ae422eb6562da1d3875cc55e022966b8f15cd5a613e8bd7c21880888a"
+    },
+    {
+      "path": "s36-acc-probe-A-variants.mts.txt",
+      "mode": "100644",
+      "blob": "4fbef582357fb1e91dd58c591d0694c2ceb18dcc",
+      "bytes": 2680,
+      "sha256": "665faba97b09f56a341780011462001b377e9f2ef58c2a56b5665134ae7c604b"
+    },
+    {
+      "path": "s36-acc-probe-A-why-none-led.mts.txt",
+      "mode": "100644",
+      "blob": "300c0adf2d14925c7eb7d47cea3cbfe7ed24d8d8",
+      "bytes": 21837,
+      "sha256": "d3a0494bfabb6bd3e79d46a1e458069d20230201d9bb4924a76d7be0677aa87f"
+    },
+    {
+      "path": "s36-acc-probe-A-why.mts.txt",
+      "mode": "100644",
+      "blob": "82c64a07298fe190c82a21d613cc491a2613fa55",
+      "bytes": 25265,
+      "sha256": "5b0619115ce696089dc3ac11a428a94321cf2487e64ac79e9d949739a1528c17"
+    },
+    {
+      "path": "s36-acc-probe-B-b1.mts.txt",
+      "mode": "100644",
+      "blob": "d8901a87cf54f43587128684b392eb1c9e90d55d",
+      "bytes": 1132,
+      "sha256": "31bb0b3467f55df0576430ee593fa3383325f98422f5c6beb08455db91c21c1a"
+    },
+    {
+      "path": "s36-acc-probe-B-b1c.mts.txt",
+      "mode": "100644",
+      "blob": "6ebe66561593b0b58d3fdd7e022ea6fa9e50fcc0",
+      "bytes": 2009,
+      "sha256": "7d1f9078135ef2164e9917cf5d477a8917fcc0aa0c8dad2bfef4c2fb6a7f6d35"
+    },
+    {
+      "path": "s36-acc-probe-B-b2.mts.txt",
+      "mode": "100644",
+      "blob": "cbdb0f0bfe31f844fe82823b1560b1bf550e28d4",
+      "bytes": 1526,
+      "sha256": "9ce6bac5e5b55be47c3b0c72ea84fbefb7058a8934ef199a8f0e11b189c7b7b2"
+    },
+    {
+      "path": "s36-acc-probe-B-b2b.mts.txt",
+      "mode": "100644",
+      "blob": "ebb7818838c41e9342dd18475b486fa76ec72f87",
+      "bytes": 3500,
+      "sha256": "7190985c79cbe96be9aa5b2f905d39b7b725896fee7849e558b81d8d7947c1f9"
+    },
+    {
+      "path": "s36-acc-probe-B-cap.mts.txt",
+      "mode": "100644",
+      "blob": "0102f9e564af8bebea2d0fc3c0c90398c305db3e",
+      "bytes": 754,
+      "sha256": "b020ae718eec012a307c052eb57b1b233191dd21195af7c145904579225c24e6"
+    },
+    {
+      "path": "s36-acc-probe-B-desk-refused.mts.txt",
+      "mode": "100644",
+      "blob": "beaf48f65ccbcd404dad21af16cb5d6885c6ef8a",
+      "bytes": 2183,
+      "sha256": "f155b2b57f0ddce9a7081b46d009ee556fd10c02c66b2f04efa1810e9085468e"
+    },
+    {
+      "path": "s36-acc-probe-B-desk20.mts.txt",
+      "mode": "100644",
+      "blob": "fe0f5d42505c15b4dd6770139d890e1058169cfd",
+      "bytes": 698,
+      "sha256": "5a656e77d3fd60c04592ca7624e9b903db7af46d60df784314845a51c2be356c"
+    },
+    {
+      "path": "s36-acc-probe-B-fr.mts.txt",
+      "mode": "100644",
+      "blob": "bb17d315283548f219bc09e0ea1fee66e9a7ea37",
+      "bytes": 653,
+      "sha256": "4901171641f12dc53c3813ee6c82f5812d8ea0fdeac630b64eb79d0b2a1e9fcb"
+    },
+    {
+      "path": "s36-acc-probe-B-fr2.mts.txt",
+      "mode": "100644",
+      "blob": "fbe99db04ea4075ab8cc55bc62a28b2a700812b9",
+      "bytes": 378,
+      "sha256": "946c89ca2eccc963dd0282982ec38edc4b75034ee764aa0a4267126661eaf36f"
+    },
+    {
+      "path": "s36-acc-probe-B-late.mts.txt",
+      "mode": "100644",
+      "blob": "ca0cc6746e718d0ded9e72e9ceae8290e6db9752",
+      "bytes": 1335,
+      "sha256": "13ef55dc6f7b1811c4d801e9c49ae0531c376c30d7ef350cc8f3d4999e00c932"
+    },
+    {
+      "path": "s36-acc-probe-B-lead-or-not.mts.txt",
+      "mode": "100644",
+      "blob": "7881eaf48e20266f6e27cbddd3df1808de96c334",
+      "bytes": 1318,
+      "sha256": "9ed78660c3a6667c26923dc71cf6358684ad139c69f2e35b764590324c4947be"
+    },
+    {
+      "path": "s36-acc-probe-B-monthcost.mts.txt",
+      "mode": "100644",
+      "blob": "261f9b37af902b23e9bd004b259bab076bfe4bec",
+      "bytes": 1164,
+      "sha256": "c9f22cbc32a2b077a138116d90fc5c3ff3b727b54e5ef6262a1dce39707a4516"
+    },
+    {
+      "path": "s36-acc-probe-B-negative-capital.mts.txt",
+      "mode": "100644",
+      "blob": "a7746ae8b5a095c1f25f0ece1bb3d17638190ae1",
+      "bytes": 2275,
+      "sha256": "294e9bbeaf674109cd2a181d94737d1c9f574a043d5c6089cae3b5c1c18dc296"
+    },
+    {
+      "path": "s36-acc-probe-B-oldsave.mts.txt",
+      "mode": "100644",
+      "blob": "4660d53925c7033eda89a50fda2efe6659f057f7",
+      "bytes": 1042,
+      "sha256": "03f972cf12740528da1d789e5f34e40cb9faa79108ea0d7bb8ec25a045d78c1d"
+    },
+    {
+      "path": "s36-acc-probe-B-prof.mts.txt",
+      "mode": "100644",
+      "blob": "240a54ab3e305f932940b546fb01b17d4e5637bc",
+      "bytes": 2049,
+      "sha256": "6f652e72d87c93a129fa08c51d3d2ae9d45ca5eaf7462433b48e61125bece70e"
+    },
+    {
+      "path": "s36-acc-probe-B-sense.mts.txt",
+      "mode": "100644",
+      "blob": "9eef6ed410919f8a6c9d3de46c53dd5d34099639",
+      "bytes": 4699,
+      "sha256": "244116bae8158fd72939577c5b486329ff3aa2cf926d6b53e346ac212358b155"
+    },
+    {
+      "path": "s36-acc-probe-B-stock.mts.txt",
+      "mode": "100644",
+      "blob": "690d797ba98e4763d90a4b5517d4786b1e2d6df0",
+      "bytes": 1196,
+      "sha256": "14c86cb4cca957a2e53412b1c6c8cdd8d312bc4edf51a7a9281bc1641b1f8ab0"
+    },
+    {
+      "path": "s36-acc-probe-B-stock2.mts.txt",
+      "mode": "100644",
+      "blob": "8ab8933d428093a1557e7cd0427327dc6b46c939",
+      "bytes": 1791,
+      "sha256": "a6df7103cb57b525852fd57a7f8bb3af9232ebd22a113faa722b2141c76e24f6"
+    },
+    {
+      "path": "s36-acc-probe-B-struck.mts.txt",
+      "mode": "100644",
+      "blob": "cb840e02bed174f0f4a3621bb1162998c99c339b",
+      "bytes": 1893,
+      "sha256": "794e5284f4311b2c2b54d62d81ce3cb9a7bf3cb32d475719e8cb60f3e70fdb8e"
+    },
+    {
+      "path": "s36-acc-probe-B-t1.mts.txt",
+      "mode": "100644",
+      "blob": "60d6320d3ca0433f0d0ef0a88143670ce29aea0b",
+      "bytes": 1886,
+      "sha256": "bacb78277e62543d821d61bf45743fe345d91bb3e6748e3595fbb7bc4cc2718a"
+    },
+    {
+      "path": "s36-acc-probe-B-t2.mts.txt",
+      "mode": "100644",
+      "blob": "72f8a9ea574309e3714d48ede34c22b0438ece07",
+      "bytes": 1375,
+      "sha256": "aeabae618e0da00ec1c142818b45ae43d09a85897cac456a3f42755a6d10602b"
+    },
+    {
+      "path": "s36-acc-probe-B-why543.mts.txt",
+      "mode": "100644",
+      "blob": "9bb3b60d5290946e455a6b9e4b181cad39e1a253",
+      "bytes": 917,
+      "sha256": "a17859cd49d87fb7877efeee0a51935fe27c77393f0c35021b1b3c34bd3105fb"
+    },
+    {
+      "path": "s36-acc-probe-C-debt-screens.mts.txt",
+      "mode": "100644",
+      "blob": "5a3fe35bb222bd6ecf59298b74b4bcde1bfd6378",
+      "bytes": 3215,
+      "sha256": "df821305c1cbcc1750d9acac6c167cdcecc68e06a5d56eec2220f12c5f3b155a"
+    },
+    {
+      "path": "s36-acc-probe-C-debts.mts.txt",
+      "mode": "100644",
+      "blob": "ecea7f0cea308d8b208c0d4354c8fbace2eaf6b5",
+      "bytes": 4680,
+      "sha256": "814c10045e126ea2279cecf6ba6d65444e3cd3299a9015762053c534b11cca5a"
+    },
+    {
+      "path": "s36-acc-probe-C-inventory.mjs.txt",
+      "mode": "100644",
+      "blob": "ecb189f2b8fd2811437e5891abc23af6433aabe3",
+      "bytes": 2713,
+      "sha256": "13b8ddd6828c6f1aa23d3ccae9c144df4498cf783f59841e335c4ae57fd5171c"
+    },
+    {
+      "path": "s36-acc-rest-of-chain.txt",
+      "mode": "100644",
+      "blob": "aa2a3f5cfe3f3c02d58d719f8978d89c3047a554",
+      "bytes": 1434,
+      "sha256": "ef69fe6fcda9a83519ba50e9faacba1800033939432fa43dbd4828d8c63451cb"
+    },
+    {
+      "path": "s36-acc-review-1-recheck.md",
+      "mode": "100644",
+      "blob": "508a46a50af826eaf195ae599c9da4128bc14af7",
+      "bytes": 3938,
+      "sha256": "dfe58b0ccbcdedf6ce92b3fff9b7e2161fa688398fe51479ffd9203745d769bb"
+    },
+    {
+      "path": "s36-acc-review-1.md",
+      "mode": "100644",
+      "blob": "4d541167d00d2d8abc26cb98d56ab712d0453763",
+      "bytes": 8759,
+      "sha256": "bc830bdfdf6e940be99c174caa371bc1cbbb8be447819990f431bb7830226a62"
+    },
+    {
+      "path": "s36-acc-review-2-final.md",
+      "mode": "100644",
+      "blob": "1771e27226be8eb9002504dcac47c0dd99876340",
+      "bytes": 3761,
+      "sha256": "3543502cbb1f36f56113decc3c104b40668844531a0362e69b7ee7cb5c31ea6d"
+    },
+    {
+      "path": "s36-acc-review-2.md",
+      "mode": "100644",
+      "blob": "2adffde55b31713889e3d2b5fdaa839d632c53a4",
+      "bytes": 10880,
+      "sha256": "f0789b7f614b5fbee0a3ab98d9cbed299e261ee872cecb1671e22101d022a1cd"
+    },
+    {
+      "path": "s36-acc-run-receipts.txt",
+      "mode": "100644",
+      "blob": "098104991be25f1ad0f047b22863be96a5bbfd79",
+      "bytes": 38158,
+      "sha256": "bbcd49b9951a829a391c2de4f07baacdd1f7870d0762ae146e61c5b6cbf1ba65"
+    },
+    {
+      "path": "s36-acc-script-lines-base.py.txt",
+      "mode": "100644",
+      "blob": "579fb5d28683c1c2c2e658a0d91b2e6c3465dbeb",
+      "bytes": 1419,
+      "sha256": "cc4d694805353450ef5383f31329bea1cf24f558798b94719ea96190fece8433"
+    },
+    {
+      "path": "s36-acc-script-lines-breaks.py.txt",
+      "mode": "100644",
+      "blob": "022e3ec589a7ef8c0c92fa29e68fa25555f05d90",
+      "bytes": 3074,
+      "sha256": "7d595daa37e2444ab3eac22ea400cbd800c4a8a8ad19bf1fe1f6c1a31434286d"
+    },
+    {
+      "path": "s36-acc-script-lines-ctx.py.txt",
+      "mode": "100644",
+      "blob": "ac8a70b22f7fbdb8af82966ab5e11e7129ec1465",
+      "bytes": 674,
+      "sha256": "b616f4f4e1e7ca6f6623b88152981fcf1fe85009df035c3a6658696765e20eb1"
+    },
+    {
+      "path": "s36-acc-script-lines-find.py.txt",
+      "mode": "100644",
+      "blob": "16952796b050e33f90b312359179d907906f4a99",
+      "bytes": 526,
+      "sha256": "c1ceb621008861f354c1fe23e24fd6454979cb7fbe7212d8d06390a94f17837a"
+    },
+    {
+      "path": "s36-acc-script-lines-games.py.txt",
+      "mode": "100644",
+      "blob": "f11f9e74b6ba1e80d2d480f2c332b4e507368c87",
+      "bytes": 1950,
+      "sha256": "d2c3401f802991c3e159e920ce31752829920ca5a9fd976f84ebd7846b5c3a94"
+    },
+    {
+      "path": "s36-acc-script-lines-games_md.py.txt",
+      "mode": "100644",
+      "blob": "4abbaae05b89078984dab087bab7cc232c9bde35",
+      "bytes": 1968,
+      "sha256": "edc3bda6a0472762b9992c18805976861fb241a6fb37995b235a1a79d011eb62"
+    },
+    {
+      "path": "s36-acc-script-lines-items.py.txt",
+      "mode": "100644",
+      "blob": "14002810517d7093058adb1bb2dfcb276f72bf76",
+      "bytes": 538,
+      "sha256": "89519705721a0558444974a7a6e317680912c7faf81ee35ed41dc318437cb876"
+    },
+    {
+      "path": "s36-acc-script-lines-make-record.py.txt",
+      "mode": "100644",
+      "blob": "ad3617eb48bb035369bd1e4b8ee1ebb140fec5b4",
+      "bytes": 25517,
+      "sha256": "4ec3214233c868c90b96bd2802ff453c4763c4cac16d9da29fb96a4f3baf7332"
+    },
+    {
+      "path": "s36-acc-script-lines-open_rows.py.txt",
+      "mode": "100644",
+      "blob": "a5453059edb06f2b259b9dda137f983b93146861",
+      "bytes": 13574,
+      "sha256": "5b7956bc785402d8b054e9c62498410cca9b7de7351feaa5a7029618cb75ff6b"
+    },
+    {
+      "path": "s36-acc-script-lines-own.py.txt",
+      "mode": "100644",
+      "blob": "1198787c3e3f8fdd7f6748858aec266bbf576112",
+      "bytes": 2545,
+      "sha256": "d2e17fe25acd8e68416fa92a75f527d43686385b90da43ff5ddebdebbbcc8573"
+    },
+    {
+      "path": "s36-acc-script-lines-rev.py.txt",
+      "mode": "100644",
+      "blob": "a979eab33c0e0ff9b60dfb3311843e5a6058922f",
+      "bytes": 741,
+      "sha256": "ec38f07cc9e74500b9526e02765312d7c2dacc4082e68280882fd2c459daeaad"
+    },
+    {
+      "path": "s36-acc-script-lines-shape.py.txt",
+      "mode": "100644",
+      "blob": "b37d6ffcd89df771cb3cd41b917a97a64fed97bf",
+      "bytes": 754,
+      "sha256": "01ef0bac720da4b11fff126ccf2ed040e80d1179b3d547e58ff34e231f294d86"
+    },
+    {
+      "path": "s36-acc-script-panel-compare.py.txt",
+      "mode": "100644",
+      "blob": "806f1e17da2a38d7b38c07cb3c3bf0ead7b06929",
+      "bytes": 1080,
+      "sha256": "bf9a2051cff3dba16b150ee65ef9c4e3bce954eaead9749b4ea791ce046997bf"
+    },
+    {
+      "path": "s36-acc-script-panel-e1.py.txt",
+      "mode": "100644",
+      "blob": "e4335a0c15208b08d66687a9d52dbf8cd24b221b",
+      "bytes": 5424,
+      "sha256": "436ddbe5a3c3bcd43790d986a1fed83a1aef47e760ae6117c04c628d5bde938d"
+    },
+    {
+      "path": "s36-acc-script-panel-e2.py.txt",
+      "mode": "100644",
+      "blob": "0604ed57af0aaa31038eb6ad1ae6abc656fca928",
+      "bytes": 5168,
+      "sha256": "b611e2b4a32ec6231e28021b4598c2e1dc9d86dbbadc3cda2828f3a3f3adc4c2"
+    },
+    {
+      "path": "s36-acc-script-panel-e3.py.txt",
+      "mode": "100644",
+      "blob": "0c6be3d81a7d90cf94b56c0edd84e7679b943f0b",
+      "bytes": 9063,
+      "sha256": "a09522d5f9fef912cd8c08908ad0fd4c594e7c73808b8284642e45707e045bd2"
+    },
+    {
+      "path": "s36-acc-script-panel-e4.py.txt",
+      "mode": "100644",
+      "blob": "7149b2567b1adc23063d34114942a263122062a5",
+      "bytes": 10484,
+      "sha256": "4c3c31409300ec58785bc408a4d8f7463d29bdf666a049efe2d3571660cf084e"
+    },
+    {
+      "path": "s36-acc-script-panel-e5.py.txt",
+      "mode": "100644",
+      "blob": "9264ba194f589e8ae19d902348b5ccd43f55a66c",
+      "bytes": 1699,
+      "sha256": "777647ce30b04d7884239abc4a9310127f6bc1f63a85683647ac4fbfe88020cc"
+    },
+    {
+      "path": "s36-acc-script-panel-e6.py.txt",
+      "mode": "100644",
+      "blob": "4c4eb87e40bbceaf7aeb63362846fd520d75fc47",
+      "bytes": 2901,
+      "sha256": "eb89c3057d2335eb75fc1ded711dce3083835969bf75538560ce2bc273464d2c"
+    },
+    {
+      "path": "s36-acc-script-panel-finish.py.txt",
+      "mode": "100644",
+      "blob": "13b37f7f78cc7a8aa89a2e6e02c2cd7a659f1f48",
+      "bytes": 3506,
+      "sha256": "4ea763ad8c832bbba29789e513346237e8a7c9a8fb0a8fe6c1ea55118ec90050"
+    },
+    {
+      "path": "s36-acc-script-panel-load.py.txt",
+      "mode": "100644",
+      "blob": "b738abeff44afb16e41f71de1f01ea475a0d8902",
+      "bytes": 2272,
+      "sha256": "8873bb02b6e862e996820665c27195223c14eb43e19e1e775b5a138029671bbc"
+    },
+    {
+      "path": "s36-acc-script-panel-seeds.py.txt",
+      "mode": "100644",
+      "blob": "7ad96599abce524645f252eca12dab25f3b10230",
+      "bytes": 585,
+      "sha256": "16c321fe2d354c97c5d3fc9f540a902a361f0a0705491512b46d043aa7937d78"
+    },
+    {
+      "path": "s36-acc-script-panel-table.py.txt",
+      "mode": "100644",
+      "blob": "450e5a25dec773f012f54db20125981ce10073a5",
+      "bytes": 1336,
+      "sha256": "33da3eae7f337213e8ebb35ddb18e074e7fb007bd2e3c768e3bea81d271f063c"
+    },
+    {
+      "path": "s36-acc-script-strategies-d1.py.txt",
+      "mode": "100644",
+      "blob": "e0b8c0802ba18197f1ef7bce8fa9b46fca92c93f",
+      "bytes": 5710,
+      "sha256": "c5f7acc35f4fcad408e62ba07c83ce444350d849d939530c098dd9334186c5f3"
+    },
+    {
+      "path": "s36-acc-script-strategies-d1b.py.txt",
+      "mode": "100644",
+      "blob": "c4bf5c44b33929404d2c0dd1b9bbfde2d0028ab1",
+      "bytes": 1211,
+      "sha256": "55d01b5f0a9b8822313009e2d8dbea1665e72607e369a93a25286c9f2744f98f"
+    },
+    {
+      "path": "s36-acc-script-strategies-d2f.py.txt",
+      "mode": "100644",
+      "blob": "1cb83aa1f8af38fc2c0ed630cb8e8b9d30a46a62",
+      "bytes": 2313,
+      "sha256": "2dd4341bd892853a335ba3f809612bbb4141711b286f2dda0acad03def64c89a"
+    },
+    {
+      "path": "s36-acc-script-strategies-d2p.py.txt",
+      "mode": "100644",
+      "blob": "e309b2242deffd2472938574eb87f16cf9f63a44",
+      "bytes": 2721,
+      "sha256": "fa2bcf7ae30291b58024d455c7aaebae570b06e62918c448e388d196b1180f3f"
+    },
+    {
+      "path": "s36-acc-script-strategies-d2p2.py.txt",
+      "mode": "100644",
+      "blob": "f9a5041986b015579206dd4312ae1ce878db97ec",
+      "bytes": 1452,
+      "sha256": "bcc8e0da591ee14a5737da48a16ba62e2f0eb7ca26cec8676984e4a45246f6cc"
+    },
+    {
+      "path": "s36-acc-script-strategies-d2v.py.txt",
+      "mode": "100644",
+      "blob": "5d3fe9509496b21383db062aa098464517866501",
+      "bytes": 2955,
+      "sha256": "6c2bcf2d075a3ed62979190816e25aceab0cf31acd85cd5ed99f75de8c9f963b"
+    },
+    {
+      "path": "s36-acc-script-strategies-d3.py.txt",
+      "mode": "100644",
+      "blob": "64a6afe37267f659389c97864f5f70d5b7c65d11",
+      "bytes": 3810,
+      "sha256": "e6a889225c52ce6d501bd8404a3ea4f872f6fd038f533610d560e94525ae5e26"
+    },
+    {
+      "path": "s36-acc-script-strategies-d4.py.txt",
+      "mode": "100644",
+      "blob": "24492576bf44c6824992cd4bf1558666bb76067d",
+      "bytes": 3693,
+      "sha256": "e23ec4c8741409dc04315c14239639a651771fa4067d36c942dc1abf0372f808"
+    },
+    {
+      "path": "s36-acc-script-strategies-d5.py.txt",
+      "mode": "100644",
+      "blob": "1f2ab986118d9f25e085cca89995ad352c5257fd",
+      "bytes": 2041,
+      "sha256": "2e691743aef28e87e729fcaefffd3aa7b72bb24caa2413470c95e52a9d02e9ec"
+    },
+    {
+      "path": "s36-acc-script-strategies-d6.py.txt",
+      "mode": "100644",
+      "blob": "e2e75cbdf6076c4536430c301cedbcd13a5e1103",
+      "bytes": 2039,
+      "sha256": "214ece301a1d2266fa3752ae74348b62693e051dade596eb7ba12b2fb899b49b"
+    },
+    {
+      "path": "s36-acc-script-strategies-mk.py.txt",
+      "mode": "100644",
+      "blob": "f137596ea3c0a7646b5e1af3905fd1ad5c4ad6b4",
+      "bytes": 6087,
+      "sha256": "29b94c4af291c39701616f54ab0f6024164bc9ac995f77645a680b8805b11904"
+    },
+    {
+      "path": "s36-acc-strict-three-machines.txt",
+      "mode": "100644",
+      "blob": "f285f86c94b6663a6893c0a89d83e26a6a209e67",
+      "bytes": 2582,
+      "sha256": "6aa506194bbe2dd387950c7a3afbda3310462607bfd196dc7530d26c2b52c2e2"
+    },
+    {
+      "path": "s36-acc-suite-final.txt",
+      "mode": "100644",
+      "blob": "f4dd55258d6baa0867716f4aa0f494b144073431",
+      "bytes": 1611,
+      "sha256": "e3d6d9567382bc51b9b92aa1baa0436af2a66c6e1675c59fb2787e65a262f11d"
+    },
+    {
+      "path": "s36-acc-w13.txt",
+      "mode": "100644",
+      "blob": "6f38cce489ce532e58269b0cc63792e762924864",
+      "bytes": 5878,
+      "sha256": "3e9d8ea97d7b96cd9256b504df80f4cc27dfe14e458b927e2959fb6b7bf425a1"
+    },
+    {
       "path": "s36-before-acceptance.md",
       "mode": "100644",
       "blob": "535e2c0b2e45e88f0d27e3241b85189d78955804",
@@ -8783,16 +9721,22 @@
   "progress": {
     "stage": 36,
     "stageBase": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
-    "lastApprovedStage": 35,
-    "status": "PENDING_CI",
-    "unit": "before the acceptance",
+    "lastApprovedStage": 36,
+    "status": "DONE",
+    "unit": "acceptance",
     "role": "coordinator",
     "completedUnits": [
       "Before the acceptance, piece 1: renewing and starting again",
       "Before the acceptance, piece 2: accessibility",
       "Before the acceptance, piece 3 A: older items in the game",
       "Before the acceptance, piece 3 B: older items on the screens",
-      "Before the acceptance, last mend (9.36.23)"
+      "Before the acceptance, last mend (9.36.23)",
+      "Acceptance A: each line, break-evens, six games, open items",
+      "Acceptance B: shocks, who decides, recovery, long histories; fault B-1 mended",
+      "Acceptance C: screens, accessibility, platform",
+      "Acceptance D: six strategies and matched diagnostics",
+      "Acceptance E: the industry panel, 30 seeds of 20 years",
+      "Acceptance F: the record, two reviews, the final checks"
     ],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -8823,6 +9767,62 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s36-first-part-ci.txt"
+      },
+      {
+        "id": "s36-acc-chain",
+        "command": "pnpm verify --acceptance, whole on one GitHub machine, run 52392527989, tree 00e22c98",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s36-acc-final-chain.txt"
+      },
+      {
+        "id": "s36-acc-rest",
+        "command": "web build and browser tests on the same code, run 52408944667",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s36-acc-rest-of-chain.txt"
+      },
+      {
+        "id": "s36-acc-suite",
+        "command": "every unit test, lint, types and the 45 worked examples, run 52392543739, tree 00e22c98",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s36-acc-suite-final.txt"
+      },
+      {
+        "id": "s36-acc-w13",
+        "command": "pnpm sim:run --months 120 --budgets --strict, three runs each in turn: W13 against a1ee7088 passed, each run over the strict forecast budget",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s36-acc-w13.txt"
+      },
+      {
+        "id": "s36-acc-panel",
+        "command": "pnpm sim:calibrate --layer failures --markets --seeds 30 --years 20 --earnings --detail, runs 52336872793 and 52379085449",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s36-acc-E-panel-closing.txt"
+      },
+      {
+        "id": "s36-acc-review-1",
+        "command": "independent review of the screens and the lines, with its recheck",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s36-acc-review-1-recheck.md"
+      },
+      {
+        "id": "s36-acc-review-2",
+        "command": "independent review of unit B, the mend, D and E, and the final word on the whole",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s36-acc-review-2-final.md"
+      },
+      {
+        "id": "s36-acc-ci",
+        "command": "De Novo checks, run 52413580170 on 7782041ef40649039ff8a4e642c9342f5a3fc818",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s36-acc-ci.txt"
       }
     ],
     "decisions": [
@@ -8830,7 +9830,10 @@
       "Owner, 27 December 2026 ('Can you fix/implement those items before stage 36 now? Then after I'll start stage 36 in a new session'): both pieces are built in the session that closed Stage 35. They are recorded as the first part of Stage 36; its acceptance (units A to F) is begun by the owner in a new session.",
       "Owner, 27 December 2026 (\"Handle the discovered items as part of this stage if appropriate. I'd like to address any potential older issues if possible before going too much further.\"): piece 3 is added, rows 21 to 30 of s36-checklist-3.md, chosen by the coordinator; what is left and why stands there.",
       "Owner, 27 December 2026 (\"Proceed as recommended\"): the last money of a company that has wound down goes up to its owner also while the owner is restricted or the bank short of capital (item 121, first half; changes 9.34.80). Row 31 of the checklist.",
-      "2026-12-28: the owner approved a last small correction of the two rare older faults, checked by a fresh reviewer, before the final chain and the commit."
+      "2026-12-28: the owner approved a last small correction of the two rare older faults, checked by a fresh reviewer, before the final chain and the commit.",
+      "Owner, 28 December 2026 (\"Handle questions as recommended\"): the final strict chain runs whole on one GitHub machine; the break-even sentence of 23 is a listed exception; the Windows images of Phase 9 go to Phase 12 (9.36.24 to 9.36.26).",
+      "Owner, 29 December 2026 (\"Handle as recommended (option 1)\"): the miss of the final strict chain (a forecast of 163 ms, 150 allowed) is accepted as a listed exception; the budget stays; the speed goes to the laptop check of Phase 12 (9.36.42).",
+      "The acceptance had two correction rounds of its own, as the hand-off of the first part says; the counter here was already at its most."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -8849,7 +9852,10 @@
       "Piece 3 A, recheck after round 1 (28 December): rv6's two gone as shown; one blocking left in row 22 (an order for one term in the month staffing is taken by hand loses the player's other terms), and the older ratchet of a title company's and insurer's price is reached by play. Round 2, the last of 3 A, begun, with both.",
       "Piece 2, recheck after round 2 (28 December): PASS, no blocking. Piece 3 B, recheck after round 2: one blocking left, rare and older (the change list says liquid assets are under the board's figure where the rule looks at what is left once certificates are paid). GitHub run 52229493055 on tree 704dc5b3, every correction joined: 11,133 of 11,133 unit tests, 387 of 388 browser tests, 24 random games of 83 to 200 months without a fault. pools.spec.ts:22 failed once and passed 40 of 40 repeats (run 52231639608): by reading, an older race: right after an order of a business is signed the page still holds it for unsent, and Continue warns wrongly. Both go to the owner with the last recheck of 3 A.",
       "Piece 3 A, recheck after round 2 (28 December): PASS, nothing blocking. Left to the owner: whether two rare older faults get one last small mend (the liquid assets sentence; the false warning of Continue right after an order is signed).",
-      "Last mend (28 December, on the owner's word): PASS by a fresh reviewer, nothing blocking; three small things are item 154 of STATUS. The whole chain passes on tree 6b0cf530: 11,134 unit and 394 browser tests, each once; the examples batch-a and dealer-example differ as decided (9.36.15)."
+      "Last mend (28 December, on the owner's word): PASS by a fresh reviewer, nothing blocking; three small things are item 154 of STATUS. The whole chain passes on tree 6b0cf530: 11,134 unit and 394 browser tests, each once; the examples batch-a and dealer-example differ as decided (9.36.15).",
+      "Acceptance, round 1 (28 December): FAIL on two: the open question of Continue claimed that lost changes were in force; ten of the 42 numbers were held by words alone. Mended; recheck PASS.",
+      "Acceptance, round 2 (28 December): FAIL on two: the floor of a limit stood in what correspondent banking saves; the documents said that no engine file had changed. Mended; final word PASS on tree d1dd09e9, two sentences put right after it.",
+      "The final strict chain: exit 1 on the forecast alone, 163 ms against 150; the other 11 steps it reached passed."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there, 138 to 149 added by parts F to H; before Stage 36 on the owner’s word: 123 (9.35.10) and 141 (9.35.78); Stage 36: 120, 142, 145, 146, 149.",
@@ -8859,17 +9865,18 @@
       "Stage 35, found by C2, inherited: cards, trust and wealth have no order that renews their agreement (at most 120 months) and cannot be started again once closed, so each has one life; other lines lack one of the two. The screens say so. New engine orders would be a decision of the owner's. Decided 26 December 2026: to be built as a piece of its own between Stage 35 and Stage 36 (see decisions).",
       "Stage 35, review of A to D: customers of the bank's own cards hardly answer to a yearly fee or a dearer rate (a $1,000 fee loses 2 of 711 customers over 54 months). A rule of the game, inherited. Phase 12 balance; E2 for the running desk's screen.",
       "After Stage 35, before Stage 36 C, on the owner's word: tables keep their height at 200% text while rows double (`height.ts`), so a table of one row shows its heading alone until scrolled; six headings of the table of peers are cut. Closed by a browser test at 200% and a look at every screen with a table.",
-      "Items 150 to 154 of STATUS, added by the first part of Stage 36. The acceptance itself, units A to F, is not begun and waits for the owner's word in a new session."
+      "STATUS open items 155 to 162, added by the acceptance, and those that stay: each with its home in STATUS. The strict forecast budget is not held (item 6, 9.36.42): Phase 12, with the laptop check.",
+      "Items 150 to 154 of STATUS: 153 kept as it is, 154 closed, the rest Phase 12. The acceptance is done."
     ],
     "blockers": [],
     "wholeStagePass": true,
     "localGatesPass": true,
     "ciRun": "52327446330",
     "ciCheck": "161859145558",
-    "nextAction": "STOPPED as the owner asked. The first part of Stage 36 is commit a1ee7088; its six checks passed on the first attempt (run 52327446330, check 161859145558). The acceptance, units A to F of row 36, is NOT begun: it waits for the owner's word in a new session. Its commit is titled \"Phase 9, Stage 36 correction: ...\" and reconcile then closes the stage; until then safe copies go to that session's own branch."
+    "nextAction": "STOPPED as the owner asked. Phase 9 is built and assessed; commit 7782041e passed its six checks. Nothing of Phase 10 is begun: it waits for the owner's word, a plan, a runner and a recovery branch of its own."
   },
-  "parent": "0bce8652ad4378b367c17373651fd562e3025bd5",
-  "event": "release",
-  "nonce": "10ade7d8-5370-494b-b45a-6474ef59e2ad",
-  "recordedAt": "2026-12-28T16:12:02.429Z"
+  "parent": "236c7936b9753f69f9db3ef78fdeb5c5a197b1c1",
+  "event": "reconcile",
+  "nonce": "b15fd044-7267-48b5-94bd-33d19f0150fe",
+  "recordedAt": "2026-12-29T00:30:57.228Z"
 }

@@ -1,0 +1,25 @@
+import re
+from games import load
+W='/tmp/claude-0/s/953809121399/scratchpad/work/lines/'
+def m(v,p):
+    x=re.search(p,v);return x[1] if x else ''
+def vol(l,v,x):
+    if l=='syndications':return f"{m(v,r'led (\d+)')} led of {m(v,r'of (\d+) loans')} loans"
+    if l in('muniDealer','muniDealerCompany'):return f"{m(v,r'signed (\d+)')} issues, {m(v,r'bought (\S+?),? fees') .rstrip(',')}"
+    if l=='investmentBank':return f"{m(v,r'signed (\d+)')} mandates, fees {m(v,r'fees (\$[\d,]+)').rstrip(',')}"
+    if l=='insurer':return f"earned {m(v,r'earned (\$[\d,]+)').rstrip(',')}"
+    if l in('communityDesk','cdcCompany'):return f"paid into funds {m(v,r'funds (\$[\d,]+)').rstrip(',')}, lent {m(v,r'drawn (\$[\d,]+)').rstrip(',')}, held ${int(m(v,r'held (\d+)') or 0)/1e8:.1f}M"
+    if l=='processing':return f"{int(m(v,r'accounts (\d+)') or 0):,} accounts, billed {m(v,r'billed (\$[\d,]+)').rstrip(',')}"
+    if l in('title','settlement'):return f"{m(v,r'closed (\d+)')} files closed"
+    return ''
+out=['# A3: the six games, line by line and year by year','','Thousands of dollars. "Own" is income less losses and the line\'s own costs. The other two take the bank\'s common costs off, shared by revenue and by risk weight. Years end in June.','']
+for g in range(1,7):
+    b,r=load(g);bank={z[0]:z for z in b}
+    for l in dict.fromkeys(x['line'] for x in r):
+        out+=[f'## Game {g}, {l}','','| Month | Bank\'s assets | At work / stopped | Volume of the year | Income | Own costs | Own | By revenue | By risk weight |','|---|---|---|---|---|---|---|---|---|']
+        for x in r:
+            if x['line']!=l or 'own' not in x or x['work']+x['stop']==0:continue
+            k=lambda n:f"{x[n]/1e3:,.0f}"
+            out.append(f"| {x['y']} | ${bank[x['y']][1]:,.0f}M | {x['work']} / {x['stop']} | {vol(l,x['vol'],x)} | {k('income')} | {k('cost')} | {k('own')} | {k('rev')} | {k('rwa')} |")
+        out.append('')
+open(W+'games-tables.md','w').write('\n'.join(out))

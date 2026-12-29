@@ -1,0 +1,8 @@
+/** One late month of a save, played as it is and, where that is possible, as a bank with no desk would have it played. argv: folder, save, months */
+const T=process.argv[2]!,file=process.argv[3]!,n=Number(process.argv[4]??3);const {readFileSync}=await import('node:fs');const L=await import(T+'/packages/sim-probe/bin/long-play.ts');const {createEngine}=await import(T+'/packages/sim-probe/src/index.ts');const {bankConfig}=await import(T+'/packages/config/src/index.ts');
+const G=globalThis as any,e=createEngine(bankConfig,{checkInvariants:false,assets:L.supplied()}),bytes=readFileSync(file);let tries=0;G.TRY=()=>tries++;
+const s=e.load(bytes);e.advanceMonth(s);
+for(let i=0;i<n;i++){const twin=structuredClone(s);tries=0;let t=performance.now();structuredClone(s);const clone=performance.now()-t;t=performance.now();G.ALONE=undefined;e.advanceMonth(s);const ms=performance.now()-t,k=tries;
+ t=performance.now();let once='';try{G.ALONE=true;e.advanceMonth(twin);once=(performance.now()-t).toFixed(0)+' ms, same game '+(e.hash(twin)===e.hash(s));}catch(x){once='cannot: '+String(x).slice(0,80);}G.ALONE=undefined;
+ console.log('month',s.meta.monthIndex-1,'parts',s.industry!.matched!.rights.length,'one copy of the game',clone.toFixed(0),'ms; with the desk',ms.toFixed(0),'ms in',k,'attempts; played once',once);}
+process.exit(0);

@@ -1,0 +1,10 @@
+import {performance as P} from 'node:perf_hooks';
+const T=process.argv[2]!,B=T+'/packages/sim/';const {companyBench}=await import(B+'bin/company-lines.ts'),{bankConfig,authority}=await import(T+'/packages/config/src/index.ts'),{stormAssets}=await import(B+'bin/insurer-market.ts'),{exposure}=await import(B+'src/businesses/powers.ts');
+const b=companyBench(bankConfig,true,stormAssets(.02,.01)),{engine}=b,strong=engine.save(b.opening());const cost:any={};
+const t=<X,>(k:string,f:()=>X):X=>{const c=process.cpuUsage(),r=f(),d=process.cpuUsage(c);cost[k]??=[0,0];cost[k][0]+=(d.user+d.system)/1000;cost[k][1]++;return r;};
+for(const line of ['title','syndications','insurer','trust','merchant','cdc']){const p=authority.profiles.find((x:any)=>x.id===line)!;const s=t('load',()=>engine.load(strong));
+ const pr=t('proposal',()=>engine.launchProposal(s,line,'build'))!,id=s.businesses.next;t('sign',()=>b.sign(s,{business:{action:'launch',id,month:s.meta.monthIndex,terms:pr.terms}}));
+ while(b.caseOf(s,id).status!=='effective'){t('month',()=>b.play(s));if(b.caseOf(s,id).status==='expired')b.sign(s,b.act(s,'renew',id));}
+ if(p.entity!=='bank')t('form',()=>b.form(s,id));b.sign(s,b.batch(s,[id,'commit',exposure(pr.terms.route)]));t('month',()=>b.play(s));t('save',()=>engine.save(s));for(let i=0;i<6;i++)t('month',()=>b.play(s));
+ t('performance month',()=>engine.performance(s,{cut:'line',span:'month',books:'company'}));t('performance year',()=>engine.performance(s,{cut:'line',span:'trailing',books:'company'}));t('health',()=>engine.businessHealth(s,'trailing'));t('breakEvens',()=>engine.breakEvens(s));t('family',()=>engine.familyView(s,id));t('orders',()=>engine.ordersOpen(s,id));t('studies',()=>engine.businessStudies(s,line));t('hash',()=>engine.hash(s));}
+for(const [k,[ms,n]] of Object.entries(cost) as any)console.log(k,(ms/n).toFixed(0)+' ms each',n,'total',ms.toFixed(0));

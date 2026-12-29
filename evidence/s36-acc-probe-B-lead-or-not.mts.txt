@@ -1,0 +1,6 @@
+const T=process.argv[2]!,file=process.argv[3]!,n=Number(process.argv[4]??4);const {readFileSync}=await import('node:fs');const L=await import(T+'/packages/sim/bin/long-play.ts');const {createEngine}=await import(T+'/packages/sim/src/index.ts');const {bankConfig}=await import(T+'/packages/config/src/index.ts');
+const e=createEngine(bankConfig,{checkInvariants:false,assets:L.supplied()}),bytes=readFileSync(file),A=e.load(bytes),B=e.load(bytes);
+const m=A.meta.monthIndex;for(const d of B.entityBooks!.syndications!){const r=e.submitDecisions(B,{syndications:{month:m,id:d.id,policy:{...d.policy,mode:'manual',lead:false}}});console.log('lead off',r.ok,JSON.stringify(r.issues));}
+const ms:Record<string,number[]>={leading:[],not:[]};const med=(x:number[])=>[...x].sort((a,b)=>a-b)[x.length>>1]!.toFixed(0);
+for(let i=0;i<n+1;i++)for(const [k,s] of [['leading',A],['not',B]] as any){const t=performance.now();e.advanceMonth(s);if(i)ms[k]!.push(performance.now()-t);}
+console.log('month',m,'other banks’ parts',A.industry!.matched!.rights.length,'deals of the player',A.industry!.matched!.rights.filter((r:any)=>r.loan.listing.lot.owner==='player').length,'leading',med(ms['leading']!),ms['leading']!.map(x=>x.toFixed(0)).join(),'not leading',med(ms['not']!),ms['not']!.map(x=>x.toFixed(0)).join());process.exit(0);

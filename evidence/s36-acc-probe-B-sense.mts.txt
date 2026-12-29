@@ -1,0 +1,43 @@
+const T=process.argv[2]!;const {lineOf}=await import(T+'/packages/sim/bin/company-lines.ts');
+const {companyBench}=await import(T+'/packages/sim/bin/company-lines.ts');const {bankConfig}=await import(T+'/packages/config/src/index.ts');
+const {ownBooks}=await import(T+'/packages/sim/bin/own-books.ts');const {stormAssets}=await import(T+'/packages/sim/bin/insurer-market.ts');
+const b=companyBench(bankConfig,true,stormAssets(.5,.03)),s=b.opening('OWN-1'),own=ownBooks(b.engine,bankConfig,s);
+let bad=0;const play=(n=1)=>{for(let i=0;i<n;i++){b.play(s);for(const x of own.close(s)){bad++;console.log(x);}}};
+const real=b.play;const p2=b as any;
+const lines=[lineOf('insurer'),lineOf('processing'),lineOf('title'),lineOf('cdc'),lineOf('cdcCompany')];
+for(const x of lines)b.sign(s,b.launch(s,(await import(T+'/packages/sim/bin/data-services.ts')).today(s,x.terms)));
+const t0=performance.now();
+for(let k=0;k<60&&bad<20;k++){
+ for(const x of s.businesses.cases){if(x.status==='expired')b.engine.submitDecisions(s,b.act(s,'renew',x.id));}
+ const m=s.meta.monthIndex;const orders:any[]=[];
+ for(const [i,x] of lines.entries()){const c=s.businesses.cases[i];if(c?.status!=='effective')continue;const ch=s.entityBooks?.children.find((y:any)=>y.scope===c.id);
+  const o=!ch||k%5===0?{id:c.id,month:m,action:'capitalize',amount:Math.min(300000000,x.capital)}:ch.committed===null?{id:c.id,month:m,action:'commit',amount:(await import(T+'/packages/sim/src/businesses/powers.ts')).exposure(c.terms.route)}:k%7===0?{id:c.id,month:m,action:'advance',amount:5000000}:null;
+  if(o&&b.engine.submitDecisions({...s},{entityOrders:[...orders,o]}).ok)orders.push(o);}
+ if(orders.length)b.sign(s,{entityOrders:orders});
+ if(k===30)break;play();
+}
+const codes=(await import(T+'/packages/sim/bin/own-books.ts')).accounts(b.engine),leaf=(c:string)=>codes.indexOf(c);
+const saved=structuredClone(s);
+// The month is found again where a storm struck an office: played on until one does.
+let before=structuredClone(s);
+for(let i=0;i<60;i++){before=structuredClone(s);b.play(s);const w=own.close(s);if(w.length)console.log('CLEAN?',w);if(s.bank.ledger.journal.some((e:any)=>e.period===s.meta.monthIndex-1&&e.source==='operations.storms')&&s.entityBooks!.children.length>1)break;}
+const p=s.meta.monthIndex-1;console.log('month',p,'children',s.entityBooks!.children.length);
+const post=(l:any,source:string,lines:[string,number][])=>{l.journal.push({...l.journal.at(-1),period:p,phase:'opex',source,lines:lines.map(([c,amount])=>({account:leaf(c),amount}))});for(const [c,n] of lines)l.balances[leaf(c)]+=n;};
+const child=(x:any)=>x.entityBooks.children.find((y:any)=>y.scope!==undefined&&y.ledger.balances[leaf('1110')]>100||true);
+const tries:Record<string,(x:any)=>void>={
+ 'nothing changed':()=>{},
+ 'a cent of the bank’s cash':(x)=>{x.bank.ledger.balances[leaf('1110')]+=1;},
+ 'a cent of a company’s cash':(x)=>{child(x).ledger.balances[leaf('1110')]-=1;},
+ 'an entry out by a cent':(x)=>{const e=x.bank.ledger.journal.findLast((e:any)=>e.period===p);e.lines=e.lines.map((l:any,i:number)=>i?l:{...l,amount:l.amount+1});},
+ 'a storm’s repairs posted twice, closed out':(x)=>{const e=x.bank.ledger.journal.find((e:any)=>e.period===p&&e.source==='operations.storms');x.bank.ledger.journal.push(structuredClone(e));for(const l of e.lines){const c=codes[l.account]!;x.bank.ledger.balances[c[0]==='8'?leaf('3410')>=0?leaf('3410'):leaf('3300'):l.account]+=l.amount;}},
+ 'an everyday loss posted twice':(x)=>{const e=x.bank.ledger.journal.find((e:any)=>e.period===p&&e.source==='operations.losses');x.bank.ledger.journal.push(structuredClone(e));},
+ 'an owner’s pickup out by a dollar':(x)=>{const e=x.bank.ledger.journal.find((e:any)=>e.period===p&&e.source==='entity.pickup')??x.bank.ledger.journal.find((e:any)=>e.source==='entity.pickup');console.log('  pickup',!!e);if(e)e.lines=e.lines.map((l:any)=>({...l,amount:l.amount+Math.sign(l.amount)*100}));},
+ 'a supplier paid for that did not fail':(x)=>{x.bank.ledger.journal.push({period:p,phase:'opex',source:'operations.suppliers',lines:[{account:leaf('8395'),amount:100,dims:{kind:'Nobody'}},{account:leaf('1110'),amount:-100}]});},
+ 'an insurer’s claims owed, a cent less':(x)=>{const c=x.entityBooks.children.find((y:any)=>y.ledger.balances[leaf('2382')]);console.log('  insurer',!!c);if(c){c.ledger.balances[leaf('2382')]+=1;c.ledger.balances[leaf('1110')]-=1;}},
+};
+for(const [name,f] of Object.entries(tries)){
+ const o2=ownBooks(b.engine,bankConfig,before),x=structuredClone(s);f(x);
+ let w;try{w=o2.close(x);}catch(e){w=['THROWS '+String(e).slice(0,120)];}
+ console.log((w.length?'CAUGHT ':'SILENT ')+name+': '+w.slice(0,3).join(' | '));
+}
+process.exit(0);

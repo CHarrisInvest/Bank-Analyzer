@@ -1,0 +1,7 @@
+const tree=process.argv[2]!,B=tree+'/packages/sim/bin/';const {companyBench,lineOf}=await import(B+'company-lines.ts');
+const b=companyBench(),s=b.opening(),[id]=b.authorize(s,lineOf('mortgageOffice'));b.form(s,id);b.open(s,id);
+b.sign(s,{modes:{mortgageSales:'manual'},loanSales:{mortgageShare:{res_1st_fixed30:1}}});b.play(s,12);
+for(const books of ['company','bank','parent',id])for(const span of ['trailing']){const p=b.engine.performance(s,{cut:'line',span,books});console.log('books',books,p.why??'',(p.rows??[]).filter((r:any)=>r.business!==null||/ortgage/.test(String(r.key))).map((r:any)=>JSON.stringify({key:r.key,kind:r.kind,part:r.part,entity:r.entity,fees:r.figures.fees,int:r.figures.interestIncome,gains:r.figures.gains,direct:r.figures.direct,pretax:r.figures.pretax})).join('\n   '));}
+const child=s.entityBooks.children.find((x:any)=>x.scope===id);
+for(const m of s.mortgages[0].history.slice(-3))console.log(m.month,m.reason,'expense',m.expense,'variable',m.variable,'fee',m.fee,'gain',m.gain,'commission',m.commission,'processors',m.processors);
+const pd=child.ledger.periods.at(-1);console.log('child activity',b.c.chart.leaves.map((l:any,i:number)=>pd.activity[i]?l.code+':'+pd.activity[i]:'').filter(Boolean).join(' '));

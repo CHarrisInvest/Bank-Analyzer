@@ -1,0 +1,18 @@
+import json,sys
+from collections import defaultdict
+P='/tmp/claude-0/s/953809121399/scratchpad/long1/long-strategies.log'
+rows=[json.loads(l[3:]) for l in open(P) if l.startswith('H5 ')]
+for s in ['consumer','growth','commercial','conservative','above','manual']:
+    print('##',s)
+    ys=[r for r in rows if r['strategy']==s]
+    pr=defaultdict(lambda:[0]*10); nc=defaultdict(lambda:[0]*10)
+    for r in ys:
+        for m in r['credit']:
+            for p in m['products']:
+                pr[p['id']][r['year']-1]+=p['provision']; nc[p['id']][r['year']-1]+=p['provision']-p['change']-p['liability']
+    for k in pr: print('  prov %-22s'%k,' '.join('%7.0f'%(x/1e3) for x in pr[k]),' tot %.0f'%(sum(pr[k])/1e3),' nco %.0f'%(sum(nc[k])/1e3))
+    if s in('commercial',):
+        for r in ys[3:5]:
+            for i,m in enumerate(r['credit']):
+                print('   m',(r['year']-1)*12+i+1,round(m['allowance']['provision']+m['unfunded']['provision']),{p['id']:round(p['provision']) for p in m['products'] if abs(p['provision'])>50000}, 'nonacc',round(m['nonaccrual']))
+print(rows[0]['credit'][0].keys()); print(json.dumps(rows[25]['credit'][5]['settings']),json.dumps(rows[25]['credit'][5]['limits'])[:500])

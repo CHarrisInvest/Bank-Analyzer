@@ -1,0 +1,19 @@
+const T=process.argv[2]!;const {lineOf}=await import(T+'/packages/sim/bin/company-lines.ts');
+const {companyBench}=await import(T+'/packages/sim/bin/company-lines.ts');const {bankConfig}=await import(T+'/packages/config/src/index.ts');
+const {ownBooks}=await import(T+'/packages/sim/bin/own-books.ts');const {stormAssets}=await import(T+'/packages/sim/bin/insurer-market.ts');
+const b=companyBench(bankConfig,true,stormAssets(.5,.03)),s=b.opening('OWN-1'),own=ownBooks(b.engine,bankConfig,s);
+let bad=0;const play=(n=1)=>{for(let i=0;i<n;i++){b.play(s);for(const x of own.close(s)){bad++;console.log(x);}}};
+const real=b.play;const p2=b as any;
+const lines=[lineOf('insurer'),lineOf('processing'),lineOf('title'),lineOf('cdc'),lineOf('cdcCompany')];
+for(const x of lines)b.sign(s,b.launch(s,(await import(T+'/packages/sim/bin/data-services.ts')).today(s,x.terms)));
+const t0=performance.now();
+for(let k=0;k<60&&bad<20;k++){
+ for(const x of s.businesses.cases){if(x.status==='expired')b.engine.submitDecisions(s,b.act(s,'renew',x.id));}
+ const m=s.meta.monthIndex;const orders:any[]=[];
+ for(const [i,x] of lines.entries()){const c=s.businesses.cases[i];if(c?.status!=='effective')continue;const ch=s.entityBooks?.children.find((y:any)=>y.scope===c.id);
+  const o=!ch||k%5===0?{id:c.id,month:m,action:'capitalize',amount:Math.min(300000000,x.capital)}:ch.committed===null?{id:c.id,month:m,action:'commit',amount:(await import(T+'/packages/sim/src/businesses/powers.ts')).exposure(c.terms.route)}:k%7===0?{id:c.id,month:m,action:'advance',amount:5000000}:null;
+  if(o&&b.engine.submitDecisions({...s},{entityOrders:[...orders,o]}).ok)orders.push(o);}
+ if(orders.length)b.sign(s,{entityOrders:orders});
+ play();
+}
+console.log(s.status,s.meta.monthIndex,bad,s.businesses.cases.map((x:any)=>x.terms.line+' '+x.status),'struck',s.shocks?.struck.length,performance.now()-t0);process.exit(0);

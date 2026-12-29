@@ -1,0 +1,7 @@
+const T=process.argv[2]!,file=process.argv[3]!;const {readFileSync}=await import('node:fs');const {desk}=await import(T+'/packages/sim/bin/long-play.ts');const {createEngine}=await import(T+'/packages/sim/src/index.ts');const {bankConfig}=await import(T+'/packages/config/src/index.ts');
+const g=desk(1),assets=(g.engine as any).assets;const med=(x:number[])=>x.sort((a,b)=>a-b)[x.length>>1]!.toFixed(0);
+const L=await import(T+'/packages/sim/bin/long-play.ts');const quiet=createEngine(bankConfig,{checkInvariants:false,assets:(L as any).supplied()});
+const bytes=readFileSync(file);
+for(const [name,e] of [['with invariants',g.engine],['without',quiet]] as any){const s=e.load(bytes),xs:number[]=[];for(let i=0;i<8;i++){const t=performance.now();e.advanceMonth(s);xs.push(performance.now()-t);}console.log(name,s.meta.monthIndex,'median ms',med(xs),xs.map((x:number)=>x.toFixed(0)).join());
+ const s2=e.load(bytes);if(s2.entityBooks)console.log('  listings',s2.industry.matched?.rights.length,'loans',s2.industry.matched?.loans?.length,'keys',Object.entries(s2.industry.matched??{}).map(([k,v]:any)=>k+':'+(v?.length??v?.size??'')).join(' '));}
+process.exit(0);

@@ -1,0 +1,28 @@
+"""Break-evens worked by hand, apart from the game's code. Inputs are read by eye from packages/config/data and written here; dollars."""
+from math import ceil,exp,floor
+def first(unit,fixed,step=lambda n:0,most=10**6):
+    return next((n for n in range(1,most) if n*unit-fixed-step(n)>=0),None)
+out=[]
+def say(name,mine,game):out.append((name,mine,game,'agrees' if mine==game else 'DIFFERS'))
+# 38: one file of $400,000, a third refinanced. A mistake in 250 files, $15,000 on average, exponential.
+premium=.8*400*(.67*5+.33*2.5);closer=62000*1.32/12;fixed=6000+1500
+borne=15000*(1-exp(-10000/15000))/250   # with an insurer behind it the company bears the first $10,000
+say('title, files a month with policies',first(900+premium-300-borne,fixed,lambda n:closer*ceil(n/25)),8)
+say('title, closings alone',first(900-300-15000/250,fixed,lambda n:closer*ceil(n/25)),40)
+# 11: $200,000 a loan at 25 bp, 2.5% of loans late.
+fee=200000*.0025*.975+12;cost=.975*90+.025*1200;say('servicing, loans',first((fee-cost-110)/12,28000,lambda n:3000*(n>3000)),1237)
+# 25: two advisers, clients of $250,000 at 80 bp, 30% paid out, $96 of upkeep.
+team=2*(140000+.5*60000+.1*170000)*1.32/12
+say('wealth of the bank, clients',first((250000*.008*.7-96)/12,team+8000+600+1200,lambda n:1500*(n//200>0)),483)
+say('investment program at 35%, clients',first((250000*.008*.35-96)/12,3000),60)
+# 5: a card opened, four fifths active; $1.47 a month and 2% of $75, a tenth paid on, 35c of support, reviews of new accounts.
+unit=.8*(1.47+.02*75)*.9-.35-.02*5/(.65*.9);say('agent cards, accounts',first(unit,1600,lambda n:500*(n>=1500)),990)
+# 3: $250 a client; a partner leaves 70%, a tenth goes on credits, $30 of work.
+say('treasury with a partner, clients',first(250*.7*.9-30,3000),24)
+say('treasury built, clients',first(250*.9-30,17000,lambda n:1000*(n>=100)),88)
+# 10: a file earns 250 bp less the hedge and the costs of a loan; $43,000 a month of desk.
+say('mortgage at 250 bp, files a month',first(12400-9000,43000),13);say('mortgage at 100 bp, files (16 at most)',first(6400-9000,43000,most=17),None)
+for r in out:print('%-45s mine %-6s study %-6s %s'%r)
+# 33, 32: the yearly cost by hand; what one mandate leaves ($36,954.41 and $284,793.45) is the study's own.
+for name,pay,month,leaves,needs in(('municipal issues a year',850000,20000+4000,36954.41,39),('investment bank mandates',1200000,60000+8000,284793.45,9)):
+    c=pay*1.32+12*month;print('%-45s cost %.0f a year, needs %d, study %d (cost by hand, contribution the study’s)'%(name,c,ceil(c/leaves),needs))

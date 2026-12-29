@@ -1,0 +1,74 @@
+import json
+from decimal import Decimal as D, ROUND_HALF_UP
+from collections import OrderedDict
+P='/tmp/claude-0/s/953809121399/scratchpad/long1/long-strategies.log'
+rows=[json.loads(l[3:],parse_float=D,parse_int=D) for l in open(P) if l.startswith('H5 ')]
+C=D('0.01'); q=lambda x:D(x).quantize(C,ROUND_HALF_UP)
+S=OrderedDict()
+for r in rows: S.setdefault(r['strategy'],[]).append(r)
+print('rows',len(rows),{k:len(v) for k,v in S.items()})
+mx={}
+def chk(n,a,b,who,tol=C/2):
+    d=abs(D(a)-D(b)); m=mx.setdefault(n,[0,D(0),None,0]); m[0]+=1
+    if d>m[1]: m[1]=d;m[2]=who
+    if d>=tol: m[3]+=1
+T={}
+for s,ys in S.items():
+    cum=D(0)
+    tot={}
+    for r in ys:
+        p=r['period'];w=(s,int(r['year']));e=r['end']; a=e['amounts']
+        assert p['months']==12 and len(r['credit'])==12
+        chk('pretax-tax=net',p['pretax']-p['tax'],p['net'],w)
+        nii=p['loanIncome']+p['securityIncome']+p['cashIncome']+p['otherIncome']-p['depositCost']-p['borrowingCost']+p['hedge']
+        chk('interest parts=NII',nii,p['interest'],w)
+        chk('NII+fees+gains-prov-exp+barg=pretax',nii+p['fees']+p['gains']-p['provision']-p['expense']+p['bargain'],p['pretax'],w)
+        chk('provision=nco+reserve',p['nco']+p['reserveChange'],p['provision'],w)
+        det=p['detail']
+        chk('fee accounts=fees',sum(v for k,v in det.items() if k<'8'),p['fees'],w)
+        chk('cost accounts=expense',-sum(v for k,v in det.items() if '8'<=k<'9'),p['expense'],w)
+        chk('tax accounts=tax',-sum(v for k,v in det.items() if k>='9'),p['tax'],w)
+        chk('margin',p['interest']/p['earning'],p['margin'],w,D('1e-12'))
+        chk('ROA',p['net']/p['assets'],p['roa'],w,D('1e-12'))
+        chk('ROE',p['net']/p['equity'],p['roe'],w,D('1e-12'))
+        chk('efficiency',p['expense']/(p['interest']+p['fees']),p['efficiency'],w,D('1e-12'))
+        chk('mean parts=mean earning',p['loans']+p['securities']+p['cash']+p['other'],p['earning'],w)
+        chk('end parts=earning',a['loans']+a['securities']+a['cash']+a['other'],a['earning'],w)
+        chk('quarters net=year',sum(x['net'] for x in r['quarters']),p['net'],w)
+        chk('quarters pretax=year',sum(x['pretax'] for x in r['quarters']),p['pretax'],w)
+        # months of credit
+        cr=r['credit']
+        chk('monthly nco=year',sum(m['netChargeOffs'] for m in cr),p['nco'],w)
+        chk('monthly provision=year',sum(m['allowance']['provision']+m['unfunded']['provision'] for m in cr),p['provision'],w)
+        chk('product provision=year',sum(x['provision'] for m in cr for x in m['products']),p['provision'],w)
+        for m in cr:
+            al=m['allowance']
+            chk('month allowance roll',al['begin']+al['provision']-al['chargedOff']+al['recovered'],al['end'],w)
+        for x,y in zip(cr,cr[1:]): chk('allowance end=next begin',x['allowance']['end'],y['allowance']['begin'],w)
+        if r is not ys[0]:
+            pr=ys[int(r['year'])-2]
+            chk('allowance across years',pr['credit'][-1]['allowance']['end'],cr[0]['allowance']['begin'],w)
+        res=(cr[-1]['allowance']['end']+cr[-1]['unfunded']['reserve'])
+        prv=D(0) if r is ys[0] else ys[int(r['year'])-2]['credit'][-1]['allowance']['end']+ys[int(r['year'])-2]['credit'][-1]['unfunded']['reserve']
+        chk('reserve stocks move=reserveChange',res-prv,p['reserveChange'],w)
+        hfs=p['loans']-sum(m['loans'] for m in cr)/12
+        if hfs<-C: print('mean loans below credit',w,hfs)
+        cum+=p['net']
+        T.setdefault(s,[]).append((int(r['year']),q(cum),q(e['cet1Capital']),q(D(28500000)+cum-e['cet1Capital'])))
+        for k in ['pretax','tax','net','provision','nco','reserveChange','depositCost','interest','fees','expense','release','restoration','gains','dividends','incidents','penalties','loanIncome','securityIncome','cashIncome','borrowingCost','timeCost','hedge']: tot[k]=tot.get(k,D(0))+p[k]
+        tot['held']=tot.get('held',0)+r['held']
+        assert not r['failure']
+        chk('adjusted lev.',e['leverage'],e['leverage'],w)
+    a=ys[-1]['end']['amounts'];e=ys[-1]['end']
+    chk('ten-yr pretax-tax=net',tot['pretax']-tot['tax'],tot['net'],s); chk('ten-yr nco+res',tot['nco']+tot['reserveChange'],tot['provision'],s)
+    print('\n##',s)
+    print('  end',{k:str(q(a[k])) for k in ['assets','loans','deposits','equity','securities','cash','borrowing','nib','time']})
+    print('  ten',{k:str(q(v)) for k,v in tot.items()})
+    y5=ys[4]['period'];y10=ys[9]['period']
+    print('  Y5 roa %.4f%% nim %.3f%% | Y10 nim %.3f%% roa %.3f%% roe %.2f%% eff %.2f%% | lev %.4f%% cet1 %.3f%% total %.3f%%'%(y5['roa']*100,y5['margin']*100,y10['margin']*100,y10['roa']*100,y10['roe']*100,y10['efficiency']*100,e['leverage']*100,e['cet1']*100,e['total']*100))
+    print('  roa by yr',['%.3f'%(r['period']['roa']*100) for r in ys]); print('  net by yr',[str(q(r['period']['net'])) for r in ys]); print('  held by yr',[int(r['held']) for r in ys]);print('  nim',['%.3f'%(r['period']['margin']*100) for r in ys]);print('  prov',[str(q(r['period']['provision'])) for r in ys]); print('  nco',[str(q(r['period']['nco'])) for r in ys]);print('  eff',['%.2f'%(r['period']['efficiency']*100) for r in ys]); print('  lev',['%.3f'%(r['end']['leverage']*100) for r in ys]); print('  assets',['%.1f'%(r['end']['amounts']['assets']/10**6) for r in ys])
+    print('  quarters pos',[(3*i+3,str(q(x))) for i,x in enumerate(z['net'] for r in ys[:4] for z in r['quarters'])])
+    print('  switches',[(int(x['month']),str(q(x['release'])),str(q(x['restoration']))) for r in ys for x in r['switches']])
+    print('  cum net v CET1',[ (y,str(d)) for y,_,_,d in T[s]])
+print('\nCHECKS name, count, max diff, where, over')
+for k,v in mx.items(): print(k,v[0],str(v[1])[:14],v[2],v[3])

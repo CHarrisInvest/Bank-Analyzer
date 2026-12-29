@@ -1,0 +1,33 @@
+import json
+from collections import defaultdict
+L=[json.loads(l) for l in open('/tmp/claude-0/s/953809121399/scratchpad/long1/long-volume.log')]
+print(len(L)); fx=[r for r in L if 'fixed' in r]; b=[r for r in L if 'bp' in r]; v=[r for r in L if 'variant' in r]
+print(len(fx),len(b),len(v))
+for r in fx:
+    g=[x['gain'] for x in r['fixed']]; bp=[x['bp'] for x in r['fixed']]
+    print(r['seed'],r['name'],[round(x/1e3) for x in g],'mono',all(x<y for x,y in zip(g,g[1:])),'per bp',[round((g[i+1]-g[i])/(bp[i+1]-bp[i])) for i in range(len(g)-1)])
+
+m=lambda xs:sum(xs)/len(xs)
+M=1e8
+for bp in [-50,0,25,50,100,225]:
+    R=[r for r in b if r['bp']==bp]; assert len(R)==6
+    print(bp,'dep24 %.4f net %.4f reset dep %.4f reset net %.4f held %s capped %s fail %s'%(m([r['offered']['deposits'] for r in R])/M,m([r['offered']['net'] for r in R])/M,m([r['reset']['deposits'] for r in R])/M,m([r['reset']['net'] for r in R])/M,[r['offered']['growthHeldMonths'] for r in R],sum(r['offered']['cappedMonths']+r['reset']['cappedMonths'] for r in R),[r['offered']['failure'] or r['reset']['failure'] for r in R]))
+    assert all(r['offered']['months']==24 and r['reset']['months']==12 for r in R)
+bad=[]
+for r in b:
+    for k in('offered','reset'):
+        o=r[k]
+        if abs(o['pretax']-o['tax']-o['net'])>.5: bad.append((r['seed'],r['name'],r['bp'],k,'pti'))
+        if abs(sum(o['products'].values())-o['deposits'])>.5 : bad.append((r['seed'],r['name'],r['bp'],k,'prod',sum(o['products'].values())-o['deposits']))
+        if o['release'] or o['tax']: bad.append((r['seed'],r['name'],r['bp'],k,'tax',o['tax'],o['release']))
+for r in v:
+    o=r['result']
+    if abs(o['pretax']-o['tax']-o['net'])>.5 or abs(sum(o['products'].values())-o['deposits'])>.5 or o['failure']: bad.append((r['seed'],r['variant']))
+print('bad',bad)
+for n in ['rural','suburban','dense']:
+  for bp in [-50,0,25,50,100,225]:
+    R=[r for r in b if r['bp']==bp and r['name']==n]; o=[r['offered'] for r in R]; z=[r['reset'] for r in R]
+    print(n,bp,'dep %.2f share %.2f CD %.2f wins %.2f exp %.2f cost %.2f cash %.2f sec %.2f loans %.2f ni %.2f lev %.2f reset %.2f runoff %.2f'%(m([x['deposits'] for x in o])/M,100*m([x['share'] for x in o]),m([sum(v for k,v in x['products'].items() if k.startswith('cd')) for x in o])/M,m([x['acquired'] for x in o])/M,m([x['expense'] for x in o])/M,100*m([x['cost'] for x in o]),m([x['cash'] for x in o])/M,m([x['securities'] for x in o])/M,m([x['loans'] for x in o])/M,m([x['net'] for x in o])/M,100*m([x['leverage'] for x in o]),m([x['deposits'] for x in z])/M,m([x['runoff'] for x in z])/M),'held',[x['growthHeldMonths'] for x in o])
+for k in dict.fromkeys(r['variant'] for r in v):
+    R=[r['result'] for r in v if r['variant']==k]
+    print(k,'staff %.2f chk %.0f dep %.2f ni %.2f'%(m([x['staff'] for x in R]),1e4*m([x['meanCheckingOffer'] for x in R]),m([x['deposits'] for x in R])/M,m([x['net'] for x in R])/M),[round(x['deposits']/M,2) for x in R])

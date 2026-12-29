@@ -1,0 +1,13 @@
+from shape import last
+import json
+def L(f):return last(f'ex/{f}.json')
+d=L('business-profit');print('profit keys',list(d));
+for p in d['paths'][:1]:print(list(p), [ (c.get('line'),c.get('first')) for c in p.get('curves',[])][:3])
+t=L('treasury');print('treasury',list(t)); 
+for r in t.get('study',[]):
+    if not r.get('rate') and r.get('destination')=='repo' and not r.get('stress') and r.get('price')=='standard' and not r.get('middle'):print('  T',{k:r.get(k) for k in('partner','first','capacity','sustained')},[x for x in r.get('crossings',[])][:2])
+c=L('cards');print('cards',[ (r['vary'],r['price'],r['stress'],r['first'],[x['n'] for x in r['crossings']],[y['payback'] for y in r['cases']]) for r in c['study'] if r['price']=='standard' and r['vary'] in('organic','base','distribution')][:8])
+c=L('issuing');print('issuing',[ (r['vary'],r['price'],r['cost'],r['capacity'],r['first'],[x['n'] for x in r['crossings']],[y['payback'] for y in r['cases']]) for r in c['study'] if r['price']=='standard' and r['vary']=='base'])
+m=L('mortgage');print('mortgage',[ (r.get('margin'),r.get('stress'),[x['n'] for x in r['crossings']],[y['payback'] for y in r['cases']]) for r in m['curves']])
+m=L('servicing');print('servicing',[ (r.get('price') or r.get('fee') or r.get('margin'),r.get('stress'),[x['n'] for x in r['crossings']],[y['payback'] for y in r['cases']]) for r in m['curves']])
+m=L('sba');print('sba',list(m));

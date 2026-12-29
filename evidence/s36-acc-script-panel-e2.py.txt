@@ -1,0 +1,61 @@
+import json, statistics as st
+from collections import Counter, defaultdict
+from load import load
+D = load(); h5, cap, fails = D['h5'], D['cap'], D['fails']
+P8 = {}
+import re
+for line in open('/home/user/Bank-Analyzer/docs/spec/phase_8_acceptance.md', encoding='utf8'):
+    c = [x.strip() for x in line.split('|')[1:-1]]
+    if len(c) == 11 and c[0].isdigit(): P8[int(c[0])] = dict(prior=int(c[1]), closed=int(c[2]), peak=int(c[4]), open=int(c[5]), filed=int(c[6]), funded=int(c[7]), net=float(c[8]), roa=[int(x) for x in re.findall(r'\d+', c[9])], nim=[int(x) for x in re.findall(r'\d+', c[10])])
+assert len(P8) == 30, len(P8)
+by = defaultdict(list)
+for r, c in zip(h5, cap): by[r['seed']].append((r, c))
+# classes: the worst severity in the year; aftermath: either of the two years before had a recession
+cls = {}
+for s, L in by.items():
+    for i, (r, c) in enumerate(L):
+        cls[s, i] = r['worst'] or ('after' if any(L[j][0]['worst'] for j in range(max(0, i-2), i)) else 'quiet')
+if __name__ == '__main__':
+    quiet = [r['failures'] for s, L in by.items() for i, (r, c) in enumerate(L) if cls[s, i] == 'quiet']
+    print('quiet years', len(quiet), 'failures', sum(quiet), 'mean', sum(quiet)/len(quiet), 'most', max(quiet))
+    def table(name, rows):
+        P = [r['period'] for r in rows]; f = [r['failures'] for r in rows]; m = lambda k: st.fmean(p[k] for p in P)*100
+        lo = lambda k: min(p[k] for p in P)*100; hi = lambda k: max(p[k] for p in P)*100
+        print(f"{name:9}{len(rows):5}{sum(f):6}{st.fmean(f):8.3f}{max(f):5} NIM {lo('margin'):.3f}/{m('margin'):.3f}/{hi('margin'):.3f} ROA {lo('roa'):.3f}/{m('roa'):.3f}/{hi('roa'):.3f} eff {m('efficiency'):.2f} NCO {st.fmean(r['chargeOffRate'] for r in rows)*100:.3f} peak {max(r['chargeOffRate'] for r in rows)*100:.3f}  ROA>1.5: {sum(p['roa']>.015 for p in P)} NIM>4.2: {sum(p['margin']>.042 for p in P)} NIM<2.5: {sum(p['margin']<.025 for p in P)} ROA<-0.5: {sum(p['roa']<-.005 for p in P)}")
+    table('all', h5)
+    for k in ('quiet', 'after', 'mild', 'moderate', 'severe'): table(k, [r for s, L in by.items() for i, (r, c) in enumerate(L) if cls[s, i] == k])
+    table('1-10', [r for r in h5 if r['year'] <= 10]); table('11-20', [r for r in h5 if r['year'] > 10])
+    # the tool's own printed windows, with their type; and windows from the H5 rows alone (runs of consecutive recession years)
+    pat = re.compile(r"A (\w+) recession \((\w+)\) on (FAILURES-\d+), years (\d+) to (\d+): (\d+) failures")
+    W = [pat.search(l) for _, l in D['tails'] if pat.search(l)]
+    worst = defaultdict(list); wrong = 0
+    print('windows', len(W))
+    for m in W:
+        sev, typ, s, a, b, w = m[1], m[2], m[3], int(m[4]), int(m[5]), int(m[6])
+        span = [r['failures'] for r, c in by[s] if a <= r['year'] <= b+2]
+        if max(span) != w: wrong += 1; print('WINDOW', m[0], span)
+        # inside the window every year's own severity is no worse than the window's, and one reaches it
+        rank = dict(mild=0, moderate=1, severe=2)
+        inside = [r['worst'] for r, c in by[s] if a <= r['year'] <= b]
+        if any(x is None for x in inside) or max(rank[x] for x in inside) != rank[sev]: print('  severity differs', m[0], inside)
+        worst[sev].append((w, s, typ, a, b, sum(span)))
+    allrec = {(r['seed'], r['year']) for r in h5 if r['worst']}; cov = {(m[3], y) for m in W for y in range(int(m[4]), int(m[5])+1)}
+    print('recession years in H5', len(allrec), 'covered by windows', len(cov), 'same', allrec == cov, 'wrong', wrong)
+    for k, L in worst.items():
+        v = [x[0] for x in L]; print(k, len(v), 'median', st.median(v), 'mean', round(st.fmean(v), 2), 'min', min(v), 'max', max(v), 'over 50:', sum(x > 50 for x in v), sorted(L, reverse=True)[:6])
+    print('--- severe'); [print('  ', x) for x in sorted(worst['severe'])]
+    dist = Counter(r['failures'] for r in h5); print('failures in a year -> years', sorted(dist.items()))
+    y = [sum(L[i][0]['failures'] for L in by.values()) for i in range(20)]; print('by year', y)
+    print('decades', sum(y[:10]), sum(y[10:]))
+    print('--- seeds')
+    print('seed closed(P8, d) peak(P8) open(P8) cost$M attempts(P8) funded(P8) net$B(P8) ROA>1.5 NIM>4.2')
+    tot = Counter()
+    for n in range(1, 31):
+        L = by[f'FAILURES-{n}']; p = P8[n]
+        F = sum(r['failures'] for r, c in L); pk = max(r['failures'] for r, c in L); cost = sum(c['fundCost'] for r, c in L)/1e6
+        att = sum(c['attempts'] for r, c in L); set_ = [q for r, c in L for q in c['settled']]
+        fund = [q for q in set_ if q['gross'] > 0]
+        roa = [r['year'] for r, c in L if r['period']['roa'] > .015]; nim = [r['year'] for r, c in L if r['period']['margin'] > .042]
+        tot.update(F=F, cost=cost, att=att, p8=p['closed'])
+        print(n, F, f"({p['closed']}, {F-p['closed']:+d})", pk, f"({p['peak']})", L[-1][0]['openBanks'], f"({p['open']})", f'{cost:.1f}', att, f"({p['filed']})", len(fund), f"({p['funded']})", 'net$B', round(sum(q['gross']-q['fee'] for q in fund)/1e9, 1), f"({p['net']:.1f})", 'ROA', roa, 'same as P8' if roa == p['roa'] else f"P8 {p['roa']}", 'NIM', nim, p['nim'])
+    print(tot); print(set_[0] if set_ else None)

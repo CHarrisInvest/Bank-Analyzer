@@ -1,0 +1,19 @@
+import json,sys
+def last(p):
+    t=open(p).read().strip()
+    try:return json.loads(t)
+    except Exception:
+        for l in reversed(t.split('\n')):
+            try:return json.loads(l)
+            except Exception:pass
+def show(x,d=0,k=''):
+    if d>int(sys.argv[2] if len(sys.argv)>2 else 2):return
+    if isinstance(x,dict):
+        for a,b in x.items():
+            s='' if isinstance(b,(dict,list)) and b else ' '+json.dumps(b)[:100]
+            print('  '*d+a+(f' [{len(b)}]' if isinstance(b,list) else '')+s)
+            if isinstance(b,(dict,list)):show(b,d+1)
+    elif isinstance(x,list) and x:
+        if isinstance(x[0],(dict,list)):show(x[0],d)
+        else:print('  '*d+json.dumps(x)[:120])
+if __name__=='__main__':show(last(sys.argv[1]))

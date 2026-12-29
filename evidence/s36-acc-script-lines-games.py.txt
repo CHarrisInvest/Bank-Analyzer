@@ -1,0 +1,24 @@
+import re,sys
+D='/tmp/claude-0/s/953809121399/scratchpad/long3/'
+n=lambda x:float(x.replace(',','').replace('$',''))
+def load(g):
+    rows=[];bank=[];cur=None;yr=None
+    for l in open(D+f'long-lines-game-{g}.log'):
+        m=re.match(r'PLAY g\d month (\d+): assets \$([\d.]+)M, deposits \$([\d.]+)M, equity \$([\d.]+)M.*year \$(-?[\d.]+)M, rating (\d), (.*?), action (\d)',l)
+        if m:yr=int(m[1]);bank.append((yr,*map(float,m.group(2,3,4,5)),int(m[6]),m[7],int(m[8])));continue
+        m=re.match(r'PLAY g\d   (\w+) #(\d+) (\w+), (.*?), months at work (\d+), stopped (\d+) (\{.*?\}): (.*)',l)
+        if m:cur=dict(y=yr,line=m[1],id=m[2],st=m[3],open=m[4],work=int(m[5]),stop=int(m[6]),why=m[7],vol=m[8]);rows.append(cur);continue
+        m=re.match(r'PLAY g\d     (\w+) income (\S+) .*?provision (\S+), own costs (\S+), result on own costs (\S+), common costs as charged (\S+) .*?before tax (\S+), by revenue (\S+), by risk weight (\S+), net (\S+), capital (\S+),.*own costs since the start (\S+)',l)
+        if m and cur:
+            for k,v in zip(('income','prov','cost','own','common','pretax','rev','rwa','net','cap','cum'),m.groups()[1:]):cur[k]=n(v.rstrip(','))
+        m=re.match(r'PLAY g\d     (\w+) break-even as the page tells it: (.*)',l)
+        if m and cur:
+            import json;cur['be']=json.loads(m[2])
+    return bank,rows
+if __name__=='__main__':
+    for g in map(int,sys.argv[1].split(',')):
+        b,r=load(g);print('GAME',g);print('  bank',[(x[0],x[1],x[3],x[4],x[5],x[7]) for x in b])
+        for ln in dict.fromkeys(x['line'] for x in r):
+            print(' ==',ln)
+            for x in r:
+                if x['line']==ln:print('  ',x['y'],x['st'][:9],'w',x['work'],'s',x['stop'],'| inc',round(x.get('income',0)/1e3),'cost',round(x.get('cost',0)/1e3),'own',round(x.get('own',0)/1e3),'rev',round(x.get('rev',0)/1e3),'rwa',round(x.get('rwa',0)/1e3),'net',round(x.get('net',0)/1e3),'|',x['vol'][:int(sys.argv[2])])

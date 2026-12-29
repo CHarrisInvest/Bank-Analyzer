@@ -1,0 +1,5 @@
+/** A save of the base build with capital under nothing and correspondent banking at work, opened and played twelve months. argv: the package's folder, the save */
+const T=process.argv[2]!,{readFileSync}=await import('node:fs'),{companyBench}=await import(T+'/bin/company-lines.ts');const {engine}=companyBench(),s=engine.load(readFileSync(process.argv[3]!)),id=s.businesses.cases.find((x:any)=>x.terms.line==='correspondent_banking').id;
+const say=()=>{const v=engine.familyView(s,id) as any,h=s.entityBooks.services.desks.find((d:any)=>d.id===id).history.at(-1).interbank;console.log('month',s.meta.monthIndex,s.status,engine.hash(s),'capital',s.bank.capital.totalCapital,'saved limits',h.input.single,h.input.aggregate,'told',v.single,v.aggregate,'below nothing among its months',v.months.filter((m:any)=>[m.theirs,m.ours,m.lent,m.unused,m.payments].some(n=>n<0)).length);};
+say();for(let k=1;k<=12&&s.status==='active';k++){engine.advanceMonth(s);if(k===1||k===12||s.status!=='active')say();}
+engine.load(engine.save(s));process.exit(0);

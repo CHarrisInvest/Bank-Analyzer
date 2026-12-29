@@ -1,0 +1,15 @@
+"""The whole run against the ten parts: every H5, Capital, yearly, window and failure line, byte for byte and in order.
+Usage: compare.py WHOLE.log   (exit 1 if anything differs)"""
+import sys, re, hashlib
+from load import PARTS, load
+W = load([sys.argv[1]]); P = load(PARTS); bad = 0
+def win(d): return [l for _, l in d['tails'] if re.search(r'A \w+ recession \(', l)]
+for n, a, b in [(k, W['raw'][k], P['raw'][k]) for k in ('H5', 'Capital', 'year', 'fail')] + [('windows', win(W), win(P))]:
+    same = a == b; bad += not same
+    first = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), None)
+    print(n, 'whole', len(a), 'parts', len(b), 'the same to the byte' if same else f'DIFFER, first at {first}', hashlib.sha256('\n'.join(a).encode()).hexdigest()[:16], hashlib.sha256('\n'.join(b).encode()).hexdigest()[:16])
+for s in range(1, 31):
+    k = f'FAILURES-{s}'
+    f = lambda d: [l for l, x in zip(d['raw']['fail'], d['fails']) if x['seed'] == k]
+    if f(W) != f(P): bad += 1; print('  list differs on', k)
+print('BAD' if bad else 'SAME', bad); sys.exit(bool(bad))

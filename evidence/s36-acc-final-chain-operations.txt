@@ -1,0 +1,105 @@
+$ pnpm --filter @denovo/sim run calibrate --layer operations --markets
+$ tsx bin/calibrate.ts --layer operations --markets
+Phase 7 acceptance: what the player’s bank pays to win customers, and its efficiency beside the banks of its size (every bank in the county markets, every invariant checked every month).
+The quartiles as filed, of each size's banks with a year of filings: Under $100 million: efficiency 61.5%-85.1%, costs 2.33%-3.56%; $100 million to $300 million: efficiency 56.4%-74.8%, costs 2.20%-3.17%; $300 million to $1 billion: efficiency 54.8%-71.1%, costs 2.18%-2.99%; $1 billion to $3 billion: efficiency 52.6%-69.7%, costs 2.10%-2.91%; $3 billion to $10 billion: efficiency 50.3%-65.6%, costs 1.95%-2.79%.
+
+1. The default bank, San Benito County, CA (state hash 51a5881f26086403):
+  What it pays to win a customer, all in and in dollars of the start, a year's spend over the customers marketing truly won (in brackets); * outside appendix B §8's anchor:
+  Year                  checking        savings   certificates       mortgage  consumerLoans         wealth  smallBusiness
+  Anchor                 250-500        150-300                     1500-3000                                      400-900
+  December 2026        $352 (23)      $213 (17)       $241 (5)     $1,613 (2)       $434 (6)     $1,276 (0)       $548 (7)
+  December 2027        $330 (69)      $200 (49)      $236 (13)     $1,561 (5)      $427 (18)     $1,174 (1)      $531 (19)
+  December 2028        $371 (82)      $224 (59)      $265 (15)     $1,748 (6)      $480 (21)     $1,299 (1)      $606 (22)
+  December 2029       $401 (111)      $244 (80)      $285 (21)     $1,868 (8)      $517 (29)     $1,387 (2)      $684 (29)
+  December 2030       $407 (158)     $253 (111)      $287 (30)    $1,864 (12)      $525 (41)     $1,359 (3)      $736 (39)
+  December 2031       $390 (190)     $240 (135)      $273 (36)    $1,772 (14)      $501 (50)     $1,306 (4)      $732 (45)
+  December 2032       $389 (215)     $240 (153)      $271 (41)    $1,749 (16)      $497 (57)     $1,292 (4)      $750 (49)
+  December 2033       $418 (259)     $267 (177)      $289 (50)    $1,840 (20)      $534 (68)     $1,306 (5)      $836 (57)
+  December 2034       $402 (297)     $254 (205)      $276 (57)    $1,756 (23)      $512 (78)     $1,269 (6)      $838 (63)
+  December 2035       $402 (341)     $254 (236)      $273 (67)    $1,730 (26)      $507 (91)     $1,268 (7)      $874 (69)
+  June 2036           $397 (361)     $250 (251)      $268 (71)    $1,698 (28)      $499 (96)     $1,256 (7)      $880 (72)
+  What a customer is worth at the end, and the months to pay back what it cost: checking $3,696, 7 months; savings $3,696, 4 months; certificates $3,696, 5 months; mortgage $3,696, 29 months; consumerLoans $3,696, 8 months; wealth $13,732, 6 months; smallBusiness $5,380, 12 months.
+  Month 45 includes a one-time deferred tax benefit of $415643.11 on releasing the valuation allowance.
+  Month 87 includes a one-time deferred tax benefit of $343978.07 on releasing the valuation allowance.
+ok    checking: $330 to $418 each year from its second, within $250 to $500
+ok    savings: $200 to $267 each year from its second, within $150 to $300
+ok    mortgage: $1,561 to $1,868 each year from its second, within $1,500 to $3,000
+ok    smallBusiness: $531 to $880 each year from its second, within $400 to $900
+  Its efficiency and its noninterest expense over average assets, a year, beside its size's quartiles as filed and its peers' efficiency in the game; * outside them in a year measured (from $100,000,000 and its month 48):
+  Year              Assets  Size                          Efficiency  as filed       in the game      Costs  as filed
+  December 2026       $38M  Under $100 million               162.8%   61.5%-85.1%    61.7%-85.2%      6.76%  2.33%-3.56%
+  December 2027       $52M  Under $100 million               118.4%   61.5%-85.1%    61.4%-84.1%      5.80%  2.33%-3.56%
+  December 2028       $77M  Under $100 million                90.1%   61.5%-85.1%    59.7%-80.5%      4.70%  2.33%-3.56%
+  December 2029      $118M  $100 million to $300 million      73.8%   56.4%-74.8%    55.6%-73.6%      3.72%  2.20%-3.17%
+  December 2030      $150M  $100 million to $300 million      64.9%   56.4%-74.8%    56.7%-73.5%      3.11%  2.20%-3.17%
+  December 2031      $174M  $100 million to $300 million      60.2%   56.4%-74.8%    55.4%-73.5%      3.06%  2.20%-3.17%
+  December 2032      $230M  $100 million to $300 million      60.0%   56.4%-74.8%    57.7%-76.7%      2.83%  2.20%-3.17%
+  December 2033      $281M  $100 million to $300 million      60.1%   56.4%-74.8%    60.7%-79.4%      2.39%  2.20%-3.17%
+  December 2034      $323M  $300 million to $1 billion        59.9%   54.8%-71.1%    54.4%-71.3%      2.48%  2.18%-2.99%
+  December 2035      $364M  $300 million to $1 billion        61.9%   54.8%-71.1%    56.3%-74.2%      2.46%  2.18%-2.99%
+  June 2036          $392M  $300 million to $1 billion        64.3%   54.8%-71.1%    55.8%-73.9%      2.52%  2.18%-2.99%
+ok    The bank is open at ten years (active).
+ok    Its efficiency and its costs over assets are between its size's quartiles as filed in 7 of the 7 years measured.
+  The deposits a leased full-service branch breaks even at, at mid-cycle margins, in dollars of the start (the planner's figure, 13 §7.2), in San Benito County (space at 1.76 of the nation's price) and in Virginia Beach city, VA, a county at the median price of space (1.00): 2026 $53.4M and $45.0M; 2027 $53.1M and $44.8M; 2028 $53.7M and $45.5M; 2029 $53.9M and $45.6M; 2030 $54.3M and $46.0M; 2031 $54.7M and $46.3M; 2032 $54.6M and $46.3M; 2033 $54.8M and $46.4M; 2034 $56.5M and $47.9M; 2035 $56.9M and $48.2M; June 2036 $58.0M and $49.1M.
+ok    In a county at the median price of space it breaks even at $44.8M to $49.1M of deposits each year, within $40.0M to $70.0M.
+
+2. The same bank scripted to grow: a branch in Monterey County (decided in month 36) and Santa Clara County (decided in month 60) (state hash e3060e11f572dcd0):
+  Year              Assets  Size                          Efficiency  as filed       in the game      Costs  as filed
+  December 2026       $38M  Under $100 million               162.8%   61.5%-85.1%    61.7%-85.2%      6.76%  2.33%-3.56%
+  December 2027       $52M  Under $100 million               118.4%   61.5%-85.1%    61.4%-84.1%      5.80%  2.33%-3.56%
+  December 2028       $77M  Under $100 million                90.1%   61.5%-85.1%    59.7%-80.5%      4.70%  2.33%-3.56%
+  December 2029      $118M  $100 million to $300 million      74.3%   56.4%-74.8%    55.6%-73.6%      3.73%  2.20%-3.17%
+  December 2030      $193M  $100 million to $300 million      74.8%   56.4%-74.8%    56.7%-73.5%      3.36%* 2.20%-3.17%
+  December 2031      $252M  $100 million to $300 million      65.8%   56.4%-74.8%    55.4%-73.5%      3.09%  2.20%-3.17%
+  December 2032      $457M  $300 million to $1 billion        71.4%*  54.8%-71.1%    56.3%-74.2%      2.83%  2.18%-2.99%
+  December 2033      $581M  $300 million to $1 billion        63.7%   54.8%-71.1%    56.9%-74.5%      2.31%  2.18%-2.99%
+  December 2034      $564M  $300 million to $1 billion        63.2%   54.8%-71.1%    54.4%-71.3%      2.59%  2.18%-2.99%
+  December 2035      $611M  $300 million to $1 billion        65.7%   54.8%-71.1%    56.3%-74.2%      2.55%  2.18%-2.99%
+  June 2036          $674M  $300 million to $1 billion        68.7%   54.8%-71.1%    55.8%-73.9%      2.53%  2.18%-2.99%
+ok    The bank is open at ten years (active).
+ok    In the middle of its 7 years measured it stands between its size's quartiles as filed: efficiency at 0.67 and costs at 0.50 of the way from the lower to the upper (5 of the 7 years inside on both).
+  What it pays to win a customer, shown:
+  Year                  checking        savings   certificates       mortgage  consumerLoans         wealth  smallBusiness
+  Anchor                 250-500        150-300                     1500-3000                                      400-900
+  December 2026        $352 (23)      $213 (17)       $241 (5)     $1,613 (2)       $434 (6)     $1,276 (0)       $548 (7)
+  December 2027        $330 (69)      $200 (49)      $236 (13)     $1,561 (5)      $427 (18)     $1,174 (1)      $531 (19)
+  December 2028        $371 (82)      $224 (59)      $265 (15)     $1,748 (6)      $480 (21)     $1,299 (1)      $606 (22)
+  December 2029       $401 (111)      $244 (80)      $285 (21)     $1,868 (8)      $517 (29)     $1,387 (2)      $684 (29)
+  December 2030       $387 (195)     $228 (145)      $273 (37)    $1,813 (14)      $494 (51)     $1,417 (3)      $647 (52)
+  December 2031       $368 (272)     $216 (202)      $259 (51)    $1,713 (19)      $470 (71)     $1,354 (5)      $649 (68)
+  December 2032       $390 (364)     $232 (269)      $275 (69)    $1,816 (26)      $498 (96)     $1,406 (6)      $670 (94)
+  December 2033       $413 (542)     $255 (383)     $290 (102)    $1,887 (40)     $531 (142)    $1,394 (10)     $753 (132)
+  December 2034       $385 (608)     $234 (437)     $270 (115)    $1,758 (44)     $494 (159)    $1,316 (11)     $720 (144)
+  December 2035       $376 (630)     $227 (456)     $263 (119)    $1,715 (46)     $481 (165)    $1,298 (12)     $708 (148)
+  June 2036           $373 (657)     $224 (477)     $260 (125)    $1,694 (48)     $476 (173)    $1,292 (12)     $709 (153)
+  What a customer is worth at the end, and the months to pay back what it cost: checking $3,458, 7 months; savings $3,458, 4 months; certificates $3,458, 5 months; mortgage $3,458, 31 months; consumerLoans $3,458, 9 months; wealth $11,838, 7 months; smallBusiness $5,080, 10 months.
+
+3. A commercial bank, the same but its business model (state hash 641bb3520df8eb22), shown:
+  Year              Assets  Size                          Efficiency  as filed       in the game      Costs  as filed
+  December 2026       $35M  Under $100 million               168.8%   61.5%-85.1%    61.7%-85.2%      6.85%  2.33%-3.56%
+  December 2027       $56M  Under $100 million               122.7%   61.5%-85.1%    61.4%-84.1%      5.36%  2.33%-3.56%
+  December 2028       $71M  Under $100 million                97.9%   61.5%-85.1%    59.7%-80.5%      4.60%  2.33%-3.56%
+  December 2029       $88M  Under $100 million                79.1%   61.5%-85.1%    60.7%-81.9%      4.11%  2.33%-3.56%
+  December 2030      $116M  $100 million to $300 million      73.1%   56.4%-74.8%    56.7%-73.5%      3.45%* 2.20%-3.17%
+  December 2031      $138M  $100 million to $300 million      63.7%   56.4%-74.8%    55.4%-73.5%      3.20%* 2.20%-3.17%
+  December 2032      $166M  $100 million to $300 million      62.8%   56.4%-74.8%    57.7%-76.7%      2.98%  2.20%-3.17%
+  December 2033      $207M  $100 million to $300 million      66.2%   56.4%-74.8%    60.7%-79.4%      2.55%  2.20%-3.17%
+  December 2034      $254M  $100 million to $300 million      66.4%   56.4%-74.8%    58.2%-76.1%      2.49%  2.20%-3.17%
+  December 2035      $294M  $100 million to $300 million      67.8%   56.4%-74.8%    58.1%-77.7%      2.31%  2.20%-3.17%
+  June 2036          $316M  $300 million to $1 billion        66.8%   54.8%-71.1%    55.8%-73.9%      2.26%  2.18%-2.99%
+  Year                commercial
+  Anchor                        
+  December 2026       $6,771 (2)
+  December 2027       $8,348 (6)
+  December 2028       $9,677 (6)
+  December 2029      $11,058 (6)
+  December 2030      $13,013 (7)
+  December 2031      $14,204 (8)
+  December 2032      $15,295 (8)
+  December 2033      $17,190 (9)
+  December 2034      $17,749 (9)
+  December 2035      $17,791 (9)
+  June 2036          $16,969 (9)
+  What a customer is worth at the end, and the months to pay back what it cost: commercial $92,258, 10 months.
+
+PASS: the default bank wins its customers within appendix B §8’s anchors and stands between its size’s quartiles, a leased branch breaks even within 13 §7.2’s range, and the bank scripted to grow stands between the quartiles in the middle of its years (524 s; the profit by month 36 is the ten-year game's own check).

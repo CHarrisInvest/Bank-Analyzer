@@ -1,0 +1,816 @@
+== long1/long-group.head
+command: pnpm sim:run --group-example
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:33Z
+v24.24.0
+12.26.0
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+4
+exit: 0
+end: 2026-12-28T16:28:37Z
+c41c2fc39097ea9774175b4d1fe3489688e4ccb5cfc2735c5aae665f32160cba  .verify/long-group.log
+   4    4 4826 .verify/long-group.log
+== long1/long-hist1.head
+command: node --expose-gc --import tsx packages/sim/bin/history-profile.ts
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:48Z
+v24.24.0
+12.26.0
+model name	: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+4
+exit: 0
+end: 2026-12-28T16:29:11Z
+a5f8d4e5b46981b4f5b9f832d7ab0f5a7be4c530a74ba319e5a43e0d3a4b57af  .verify/long-hist1.log
+  99  192 1845 .verify/long-hist1.log
+== long1/long-hist2.head
+command: node --expose-gc --import tsx packages/sim/bin/history-profile.ts --bhc
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:31Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V45 96-Core Processor
+4
+exit: 0
+end: 2026-12-28T16:28:47Z
+f486ae9ee46a97ac36113b1078e3f0ab82730e0b9036ac9d0c20c2d9ab788b5d  .verify/long-hist2.log
+  99  192 1870 .verify/long-hist2.log
+== long1/long-hist3.head
+command: node --expose-gc --import tsx packages/sim/bin/history-profile.ts --bhc --distributions --ratings --instruments --common
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:32Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V45 96-Core Processor
+4
+exit: 0
+end: 2026-12-28T16:28:51Z
+c0808f8858c0d748366a507c22fc083b4cf34b62cbd031310263125af7f85f34  .verify/long-hist3.log
+ 121  248 2464 .verify/long-hist3.log
+== long1/long-hist4.head
+command: node --expose-gc --import tsx packages/sim/bin/history-profile.ts --public --programs
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:34Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V45 96-Core Processor
+4
+exit: 0
+end: 2026-12-28T16:29:23Z
+7ef4b8ce3a0a94160bec5c16f36c8405a813698f540636b805bb3efbafd916b1  .verify/long-hist4.log
+  229   463 12533 .verify/long-hist4.log
+== long1/long-pairs.head
+command: pnpm --filter @denovo/sim exec tsx bin/credit-pairs.ts
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:34Z
+v24.24.0
+12.26.0
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+4
+exit: 0
+end: 2026-12-28T16:28:43Z
+219260834028c086ac8b0cacb8ebea8396d373249556a5e03ec7c8fe4d5de4d9  .verify/long-pairs.log
+   86400    86400 68284876 .verify/long-pairs.log
+== long1/long-profit.head
+command: pnpm --filter @denovo/sim exec tsx bin/profitability.ts
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:43Z
+v24.24.0
+12.26.0
+model name	: Intel(R) Xeon(R) 6975P-C
+4
+exit: 0
+end: 2026-12-28T16:29:43Z
+736eb3134da021b5a9657451dc48ae3db3174d546addd7958ab91de260f4e804  .verify/long-profit.log
+     558    25182 20694620 .verify/long-profit.log
+== long1/long-strategies.head
+command: pnpm sim:calibrate --layer operations --markets --strategies
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:32Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V45 96-Core Processor
+4
+exit: 0
+end: 2026-12-28T16:35:47Z
+63f8f25ffa629329370c3bc396ef6c339ad22751a814219be9fb0b9ce27fd8b5  .verify/long-strategies.log
+    163    8320 3726207 .verify/long-strategies.log
+== long1/long-volume.head
+command: pnpm --filter @denovo/sim exec tsx bin/deposit-volume.ts
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:40Z
+v24.24.0
+12.26.0
+model name	: Intel(R) Xeon(R) 6975P-C
+4
+exit: 0
+end: 2026-12-28T16:29:07Z
+7f8eb92064496bdcf95925531b8e7712e55bb524648a0e8f133436daa5085300  .verify/long-volume.log
+    58     58 240064 .verify/long-volume.log
+== long1p/long-part0.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=0 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:35Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V45 96-Core Processor
+4
+exit: 0
+end: 2026-12-28T16:42:03Z
+1f824dedb060ead72a7a09f69e0a8a63d7f36c5604a139a92beaf9284fceea05  .verify/long-part0.log
+    324    7186 1371510 .verify/long-part0.log
+== long1p/long-part1.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=3 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:33Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 7763 64-Core Processor
+4
+exit: 0
+end: 2026-12-28T16:43:44Z
+e501935b534c380266e53604d3f22ec6bf29d7c426db93cfcd74fa0dc0518037  .verify/long-part1.log
+    317    6924 1334077 .verify/long-part1.log
+== long1p/long-part2.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=6 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:53Z
+v24.24.0
+12.26.0
+model name	: Intel(R) Xeon(R) 6975P-C
+4
+exit: 0
+end: 2026-12-28T16:44:30Z
+6841d65b16df0cf2d4846baed4cd2402171bb649d3ab239b9920e0ec4a3d8bdd  .verify/long-part2.log
+    355    8238 1619489 .verify/long-part2.log
+== long1p/long-part3.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=9 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:33Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V45 96-Core Processor
+4
+exit: 0
+end: 2026-12-28T16:40:58Z
+fa72791b85d71951cf24af6369ae18310ac6ad669dc2404fa4a8596b4126eee5  .verify/long-part3.log
+    316    6899 1344884 .verify/long-part3.log
+== long1p/long-part4.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=12 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:34Z
+v24.24.0
+12.26.0
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+4
+exit: 0
+end: 2026-12-28T16:49:44Z
+6ecc1a935783123ce11d204466fb4c13e0a1b27a66aa48f0cc7cd8a3de88061a  .verify/long-part4.log
+    429    9719 1571285 .verify/long-part4.log
+== long1p/long-part5.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=15 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:32Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 7763 64-Core Processor
+4
+exit: 0
+end: 2026-12-28T16:49:01Z
+12eb54ef418ce5650bd534f9e8cc5e4cf99bd496f061bed950278ce3f3d7b1bd  .verify/long-part5.log
+    739   17826 2431609 .verify/long-part5.log
+== long1p/long-part6.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=18 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:38Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 7763 64-Core Processor
+4
+exit: 0
+end: 2026-12-28T16:56:21Z
+31d7ba33e605fb5bbb7e1e570d258f57b5fc13c53ba9cebf6e6091aae42353e9  .verify/long-part6.log
+    425   10010 1676316 .verify/long-part6.log
+== long1p/long-part7.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=21 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:32Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V74 80-Core Processor
+4
+exit: 0
+end: 2026-12-28T16:48:58Z
+3252f6d84f6d5b5a0c6caaf1696f260a355ac2f3aa2853a05c2c45783e51100c  .verify/long-part7.log
+    428    9819 1615752 .verify/long-part7.log
+== long1p/long-part8.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=24 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:46Z
+v24.24.0
+12.26.0
+model name	: Intel(R) Xeon(R) 6975P-C
+4
+exit: 0
+end: 2026-12-28T16:52:07Z
+0ddc2a47eb3d5aafd20946ee4e259805855cc0bc136dc1023054d0945ac1356f  .verify/long-part8.log
+    335    7514 1441981 .verify/long-part8.log
+== long1p/long-part9.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=27 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:36Z
+v24.24.0
+12.26.0
+model name	: Intel(R) Xeon(R) 6975P-C
+4
+exit: 0
+end: 2026-12-28T16:47:27Z
+2903af17bd2abb13fe65764754ad32429321b05f4c0fc64a8cafb70097daa0e1  .verify/long-part9.log
+    324    7083 1375042 .verify/long-part9.log
+== long1w/long-panel.head
+command: pnpm sim:calibrate --layer failures --markets --seeds 30 --years 20 --earnings --detail
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: long diagnostics on the first part
+start: 2026-12-28T16:28:34Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V45 96-Core Processor
+4
+exit: 0
+end: 2026-12-28T18:46:18Z
+41aad1bb3f372f7957afa6933d545cef89f3c8af12aa1cd32ff517a501399f96  .verify/long-panel.log
+    3350    84309 15718071 .verify/long-panel.log
+== long2/long-strat-41129b21.head
+command: git fetch -q --depth=1 origin 41129b21476af8cee75165e01edf85c3249983b5 && git worktree add -q --detach ../../old 41129b21476af8cee75165e01edf85c3249983b5 && cd ../../old/denovo && pnpm install --frozen-lockfile >&2 && pnpm sim:calibrate --layer operations --markets --strategies
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: strategies at three earlier stages
+start: 2026-12-28T16:46:45Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 7763 64-Core Processor
+4
+exit: 0
+end: 2026-12-28T16:56:43Z
+f89b0bc20c78b5ad5d3f212740bbea6c72c9cbe41afa325a2ec65a9dd172bb2c  .verify/long-strat-41129b21.log
+    163    8320 3707108 .verify/long-strat-41129b21.log
+== long2/long-strat-a77b7adb.head
+command: git fetch -q --depth=1 origin a77b7adb9724a82793cd47c0957351e07e879dc3 && git worktree add -q --detach ../../old a77b7adb9724a82793cd47c0957351e07e879dc3 && cd ../../old/denovo && pnpm install --frozen-lockfile >&2 && pnpm sim:calibrate --layer operations --markets --strategies
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: strategies at three earlier stages
+start: 2026-12-28T16:47:03Z
+v24.24.0
+12.26.0
+model name	: Intel(R) Xeon(R) 6975P-C
+4
+exit: 0
+end: 2026-12-28T16:54:21Z
+16c80addb51e5bca8b352a2a448769925b9e582f0f9c535314fcc8b3db1a0605  .verify/long-strat-a77b7adb.log
+    163    8320 3709728 .verify/long-strat-a77b7adb.log
+== long2/long-strat-ff190407.head
+command: git fetch -q --depth=1 origin ff19040720e0e5f45a95ecc6f028a99a3c8effe5 && git worktree add -q --detach ../../old ff19040720e0e5f45a95ecc6f028a99a3c8effe5 && cd ../../old/denovo && pnpm install --frozen-lockfile >&2 && pnpm sim:calibrate --layer operations --markets --strategies
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: strategies at three earlier stages
+start: 2026-12-28T16:46:49Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 7763 64-Core Processor
+4
+exit: 0
+end: 2026-12-28T16:57:08Z
+a672907954b6f7e0103c1abbc15e19bd3c9b605f4b4bffd054dd694c42a58f26  .verify/long-strat-ff190407.log
+    163    8320 3708762 .verify/long-strat-ff190407.log
+== long3/long-lines-game-1.head
+command: D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 1
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: six games with businesses on the supplied data
+start: 2026-12-28T17:01:18Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 7763 64-Core Processor
+4
+exit: 0
+end: 2026-12-28T17:21:39Z
+b9b6e3d15e5586290e4ebdefdd904fd7304769daebe9bef15ea26b25d6b0f840  .verify/long-lines-game-1.log
+  132  4289 34455 .verify/long-lines-game-1.log
+== long3/long-lines-game-2.head
+command: D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 2
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: six games with businesses on the supplied data
+start: 2026-12-28T17:01:14Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 7763 64-Core Processor
+4
+exit: 0
+end: 2026-12-28T17:09:30Z
+0459cdea6ad92a48be7755d00d3464136b9163c6e7a8ea277c3e43264fc178e8  .verify/long-lines-game-2.log
+   51  1728 12384 .verify/long-lines-game-2.log
+== long3/long-lines-game-3.head
+command: D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 3
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: six games with businesses on the supplied data
+start: 2026-12-28T17:01:16Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V74 80-Core Processor
+4
+exit: 0
+end: 2026-12-28T17:13:39Z
+56d169c087d2b0418313b285790e0b228f9e042986688acf9db66d320794814b  .verify/long-lines-game-3.log
+  117  3276 26658 .verify/long-lines-game-3.log
+== long3/long-lines-game-4.head
+command: D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 4
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: six games with businesses on the supplied data
+start: 2026-12-28T17:01:12Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V74 80-Core Processor
+4
+exit: 0
+end: 2026-12-28T17:06:38Z
+6bc1b41ea187e4fc33e8219cc8eb16350f077fca2497084da659e44625b05ef7  .verify/long-lines-game-4.log
+  158  4758 37272 .verify/long-lines-game-4.log
+== long3/long-lines-game-5.head
+command: D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 5
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: six games with businesses on the supplied data
+start: 2026-12-28T17:01:19Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V74 80-Core Processor
+4
+exit: 0
+end: 2026-12-28T17:05:34Z
+4489f3f2458919903dde6b8fedfbffb66a51157c4909ededc75a057bb9aa610c  .verify/long-lines-game-5.log
+  170  4948 39238 .verify/long-lines-game-5.log
+== long3/long-lines-game-6.head
+command: D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 6
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: six games with businesses on the supplied data
+start: 2026-12-28T17:01:10Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V45 96-Core Processor
+4
+exit: 0
+end: 2026-12-28T17:09:35Z
+d230cd36906c4cb5ef1085e1301a973f0c11d4bd6947bededb1b9351e4e12dca  .verify/long-lines-game-6.log
+  346 10957 88418 .verify/long-lines-game-6.log
+== long4/long-lines-why-2.head
+command: D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/why.mts" "$D" 2
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: three replays that tell why
+start: 2026-12-28T17:30:01Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V45 96-Core Processor
+4
+exit: 0
+end: 2026-12-28T17:35:08Z
+3e79abebeb75883bb317530c02695f341e5f1811e7cb957eb3e2f43a3903e4f6  .verify/long-lines-why-2.log
+   87  2787 18567 .verify/long-lines-why-2.log
+== long4/long-lines-why-5.head
+command: D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/why.mts" "$D" 5
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: three replays that tell why
+start: 2026-12-28T17:30:03Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V74 80-Core Processor
+4
+exit: 0
+end: 2026-12-28T17:35:34Z
+41726480390ca44c07567216a816e40690d20c21461d7f5a7f698a0542626ea3  .verify/long-lines-why-5.log
+  231  6530 48678 .verify/long-lines-why-5.log
+== long4/long-lines-why-6.head
+command: D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/why.mts" "$D" 6
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: three replays that tell why
+start: 2026-12-28T17:30:05Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 7763 64-Core Processor
+4
+exit: 0
+end: 2026-12-28T17:43:24Z
+0d646db1c8081c1def734b6ea5641eb87005c64fa6315c53f209a26dd640bdf4  .verify/long-lines-why-6.log
+   491  14716 116455 .verify/long-lines-why-6.log
+== long5/long-screens-debts.head
+command: set -o pipefail; D="$PWD"; P="$D/../.github/suite/probes"; (cd packages/sim && pnpm exec tsx "$P/debts.mts" "$D" "$D/.verify/debts") && pnpm web:build >&2 && cd apps/web && (timeout 1200 pnpm exec vite preview --port 4174 --strictPort >&2 &) && sleep 8 && cd ../../packages/sim && CHROMIUM=/usr/bin/google-chrome pnpm exec tsx "$P/debt-screens.mts" "$D" http://localhost:4174/game/de-novo/ "$D"/.verify/debts/*.denovo
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: screens measured
+start: 2026-12-28T18:04:42Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V74 80-Core Processor
+4
+exit: 1
+end: 2026-12-28T18:07:16Z
+3820d714bbc0457c960c05e47b3ac3a4b6be79fe6a16adc0066169161c7b73c5  .verify/long-screens-debts.log
+  6 124 745 .verify/long-screens-debts.log
+== long5/long-screens-debts2.head
+command: set -o pipefail; D="$PWD"; P="$D/../.github/suite/probes"; (cd packages/sim && pnpm exec tsx "$P/debts.mts" "$D" "$D/.verify/debts" ownerOwes owing several) && pnpm web:build >&2 && cd apps/web && (timeout 1200 pnpm exec vite preview --port 4174 --strictPort >&2 &) && sleep 8 && cd ../../packages/sim && CHROMIUM=/usr/bin/google-chrome pnpm exec tsx "$P/debt-screens.mts" "$D" http://localhost:4174/game/de-novo/ "$D"/.verify/debts/*.denovo
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: companies in debt on screen
+start: 2026-12-28T18:13:42Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V45 96-Core Processor
+4
+exit: 0
+end: 2026-12-28T18:17:55Z
+10c2004c7a1c12ecb3b14416fc993fd589929c295e07255d8c49db98a4f1deb4  .verify/long-screens-debts2.log
+  16  652 3465 .verify/long-screens-debts2.log
+== long5/long-screens-grid.head
+command: set -o pipefail; cd apps/web && CHROMIUM=/usr/bin/google-chrome node e2e/table-profile.ts | sed 's/^/PLAY /'
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: screens measured
+start: 2026-12-28T18:04:43Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 7763 64-Core Processor
+4
+exit: 0
+end: 2026-12-28T18:04:54Z
+e52f94a357d85321a820fd229b9dd3cc9cda432df26e1e9f40e7429f92d1851d  .verify/long-screens-grid.log
+  29  146 1664 .verify/long-screens-grid.log
+== long5/long-screens-gzip.head
+command: set -o pipefail; D="$PWD"; pnpm sim:run --months 120 --save "$D/.verify/ten.denovo" >&2 && pnpm web:build >&2 && cd apps/web && CHROMIUM=/usr/bin/google-chrome DENOVO_PROFILE_GZIP=1 node e2e/profile.ts "$D/.verify/ten.denovo" 1 | sed 's/^/PLAY /'
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: screens measured
+start: 2026-12-28T18:04:44Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V74 80-Core Processor
+4
+exit: 0
+end: 2026-12-28T18:07:20Z
+18a3a4337899ee918850cf360650c4847dd703677d4a288ec0e850e91ed1afe7  .verify/long-screens-gzip.log
+  189  1142 24217 .verify/long-screens-gzip.log
+== long5/long-screens-memory.head
+command: set -o pipefail; D="$PWD"; pnpm sim:run --months 120 --save "$D/.verify/ten.denovo" >&2 && pnpm web:build >&2 && cd apps/web && CHROMIUM=/usr/bin/google-chrome DENOVO_PROFILE_MEMORY=1 ONE=1 SKIP_MAP=1 DENOVO_PROFILE_CORPORATE=1 node e2e/profile.ts "$D/.verify/ten.denovo" 1 | sed 's/^/PLAY /'
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: screens measured
+start: 2026-12-28T18:04:43Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V74 80-Core Processor
+4
+exit: 0
+end: 2026-12-28T18:07:12Z
+f7c1c0588576f834b8c68808fe36d2fe565d1f3b3ab47e6c80a2cca6b3a87519  .verify/long-screens-memory.log
+  496  3140 54838 .verify/long-screens-memory.log
+== long5/long-screens-time.head
+command: set -o pipefail; D="$PWD"; pnpm sim:run --months 120 --save "$D/.verify/ten.denovo" --checkpoints | sed 's/^/RUN /' && pnpm web:build >&2 && cd apps/web && CHROMIUM=/usr/bin/google-chrome DENOVO_PROFILE_CORPORATE=1 node e2e/profile.ts "$D/.verify/ten.denovo" 1 | sed 's/^/PLAY /'
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: screens measured
+start: 2026-12-28T18:04:43Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 7763 64-Core Processor
+4
+exit: 0
+end: 2026-12-28T18:10:44Z
+5371e8009a5819b540584c2bbe79cb14f9a57e78b6e917aeddb21727ef23f033  .verify/long-screens-time.log
+ 1159  6991 67855 .verify/long-screens-time.log
+== long5/long-screens-visual.head
+command: set -o pipefail; D="$PWD"; DENOVO_LOOK="$D/.verify/look" pnpm --filter @denovo/web exec playwright test visual --update-snapshots --workers=2 >&2 && CHROMIUM=/usr/bin/google-chrome node ../.github/suite/probes/inventory.mjs "$D" "$D/.verify/look" "$D/.verify/sheets" && bash ../.github/suite/pack.sh .verify/sheets/*.jpg
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: screens measured
+start: 2026-12-28T18:04:44Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V74 80-Core Processor
+4
+exit: 0
+end: 2026-12-28T18:12:05Z
+005d10eea8ffc526f0baf82f045d3a4871ea1e4be2efd5e951943bbf5ce7ac9c  .verify/long-screens-visual.log
+    3971    12141 11736141 .verify/long-screens-visual.log
+== long7/long-agent-1.head
+command: pnpm --filter @denovo/sim exec tsx bin/long-play.ts agent-1
+tree: 2f70534e05a4e28db1412aab83bb7db1760eb73d Stage 36 acceptance: long histories and shocks
+start: 2026-12-28T18:30:21Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 7763 64-Core Processor
+4
+exit: 0
+end: 2026-12-28T18:32:53Z
+f30066caa080ad4c2032c95d2f4a3ca94bac3bce19fb3aa051f6e6b18cf4cfb9  .verify/long-agent-1.log
+  24  846 5459 .verify/long-agent-1.log
+== long7/long-agent-2.head
+command: pnpm --filter @denovo/sim exec tsx bin/long-play.ts agent-2
+tree: 2f70534e05a4e28db1412aab83bb7db1760eb73d Stage 36 acceptance: long histories and shocks
+start: 2026-12-28T18:30:21Z
+v24.24.0
+12.26.0
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+4
+exit: 0
+end: 2026-12-28T18:32:38Z
+f58c2fe1ecbe2b71533d9ed832c471975edb5cbe7ed071ebaf31458fda1ef603  .verify/long-agent-2.log
+  27  909 5798 .verify/long-agent-2.log
+== long7/long-coast-1.head
+command: pnpm --filter @denovo/sim exec tsx bin/long-play.ts coast-1
+tree: 2f70534e05a4e28db1412aab83bb7db1760eb73d Stage 36 acceptance: long histories and shocks
+start: 2026-12-28T18:30:23Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V45 96-Core Processor
+4
+exit: 0
+end: 2026-12-28T19:00:05Z
+cd68cb43d0ef146a47b2e8d2f6bd63d85ca39cac5a6e23493be24843c7fbcbb6  .verify/long-coast-1.log
+  23 1020 7609 .verify/long-coast-1.log
+== long7/long-coast-2.head
+command: pnpm --filter @denovo/sim exec tsx bin/long-play.ts coast-2
+tree: 2f70534e05a4e28db1412aab83bb7db1760eb73d Stage 36 acceptance: long histories and shocks
+start: 2026-12-28T18:30:20Z
+v24.24.0
+12.26.0
+model name	: Intel(R) Xeon(R) 6973P-C
+4
+exit: 0
+end: 2026-12-28T18:57:35Z
+cbb9e3664eb0f5d0bf34fec554dfd4645c96018ba3ba6638dc547ff4dee8e1f0  .verify/long-coast-2.log
+  23 1020 7576 .verify/long-coast-2.log
+== long7/long-desk-1.head
+command: pnpm --filter @denovo/sim exec tsx bin/long-play.ts desk-1
+tree: 2f70534e05a4e28db1412aab83bb7db1760eb73d Stage 36 acceptance: long histories and shocks
+start: 2026-12-28T18:30:20Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V45 96-Core Processor
+4
+exit: 0
+end: 2026-12-28T18:53:55Z
+d48c3876bc3aa223c42bb7f03138bb62af32a9c59c1de91dca0918bd635cbb5e  .verify/long-desk-1.log
+  28  825 4657 .verify/long-desk-1.log
+== long7/long-economy-1.head
+command: pnpm --filter @denovo/sim exec tsx bin/long-play.ts economy-1
+tree: 2f70534e05a4e28db1412aab83bb7db1760eb73d Stage 36 acceptance: long histories and shocks
+start: 2026-12-28T18:30:20Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V74 80-Core Processor
+4
+exit: 0
+end: 2026-12-28T18:33:02Z
+f5682e71b2d8fbf51d4533097481d7e75b64c95e6972131666ab4033c981c51c  .verify/long-economy-1.log
+  33 1018 7366 .verify/long-economy-1.log
+== long7/long-insurers-1.head
+command: pnpm --filter @denovo/sim exec tsx bin/long-play.ts insurers-1
+tree: 2f70534e05a4e28db1412aab83bb7db1760eb73d Stage 36 acceptance: long histories and shocks
+start: 2026-12-28T18:30:22Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V45 96-Core Processor
+4
+exit: 0
+end: 2026-12-28T18:32:04Z
+8d3281e2e3212b03bb9ac5d50fe541c4940346797f847377800608ac04bfead6  .verify/long-insurers-1.log
+  31  742 4609 .verify/long-insurers-1.log
+== long7/long-packets-1.head
+command: pnpm --filter @denovo/sim exec tsx bin/long-play.ts packets-1
+tree: 2f70534e05a4e28db1412aab83bb7db1760eb73d Stage 36 acceptance: long histories and shocks
+start: 2026-12-28T18:30:21Z
+v24.24.0
+12.26.0
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+4
+exit: 0
+end: 2026-12-28T18:35:30Z
+1a5b586d7daabb9c9f8ff024525392fcc8ab025543cd10f4b474f491df168fd3  .verify/long-packets-1.log
+  50 1326 9397 .verify/long-packets-1.log
+== long7/long-processor-1.head
+command: pnpm --filter @denovo/sim exec tsx bin/long-play.ts processor-1
+tree: 2f70534e05a4e28db1412aab83bb7db1760eb73d Stage 36 acceptance: long histories and shocks
+start: 2026-12-28T18:30:21Z
+v24.24.0
+12.26.0
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+4
+exit: 0
+end: 2026-12-28T18:33:08Z
+59c2d40a27cc6ce44ec4641abc9a21f4c1eb6b398061410de3997b70993f8956  .verify/long-processor-1.log
+  28  959 5839 .verify/long-processor-1.log
+== long7/long-processor-2.head
+command: pnpm --filter @denovo/sim exec tsx bin/long-play.ts processor-2
+tree: 2f70534e05a4e28db1412aab83bb7db1760eb73d Stage 36 acceptance: long histories and shocks
+start: 2026-12-28T18:30:20Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V45 96-Core Processor
+4
+exit: 0
+end: 2026-12-28T18:32:12Z
+1473f006ea8f78d46638610142ef31cc9b5aef65b3a5f9c0919fb584593bc826  .verify/long-processor-2.log
+  28  959 5852 .verify/long-processor-2.log
+== long7/long-processor-3.head
+command: pnpm --filter @denovo/sim exec tsx bin/long-play.ts processor-3
+tree: 2f70534e05a4e28db1412aab83bb7db1760eb73d Stage 36 acceptance: long histories and shocks
+start: 2026-12-28T18:30:21Z
+v24.24.0
+12.26.0
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+4
+exit: 0
+end: 2026-12-28T18:32:43Z
+01e26729060c1b37927b74bf0b5c66d37ebdf664463a379c7deabb21de81a354  .verify/long-processor-3.log
+  28  959 5868 .verify/long-processor-3.log
+== long7/long-shocks-1.head
+command: pnpm --filter @denovo/sim exec tsx bin/long-play.ts shocks-1
+tree: 2f70534e05a4e28db1412aab83bb7db1760eb73d Stage 36 acceptance: long histories and shocks
+start: 2026-12-28T18:30:23Z
+v24.24.0
+12.26.0
+model name	: Intel(R) Xeon(R) 6975P-C
+4
+exit: 0
+end: 2026-12-28T18:33:21Z
+cdb36f952c0ea185a6e932bf98136f933dd69d323f06a783d9e8adb6c68a8773  .verify/long-shocks-1.log
+  20  743 5295 .verify/long-shocks-1.log
+== long7/long-shocks-2.head
+command: pnpm --filter @denovo/sim exec tsx bin/long-play.ts shocks-2
+tree: 2f70534e05a4e28db1412aab83bb7db1760eb73d Stage 36 acceptance: long histories and shocks
+start: 2026-12-28T18:30:21Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 7763 64-Core Processor
+4
+exit: 0
+end: 2026-12-28T18:34:22Z
+670abf8e0dd3ef54c755da01e1d02db310c700fcca9101ca1dafcd584f8a862b  .verify/long-shocks-2.log
+  20  737 5246 .verify/long-shocks-2.log
+== long7/long-shocks-3.head
+command: pnpm --filter @denovo/sim exec tsx bin/long-play.ts shocks-3
+tree: 2f70534e05a4e28db1412aab83bb7db1760eb73d Stage 36 acceptance: long histories and shocks
+start: 2026-12-28T18:30:21Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V45 96-Core Processor
+4
+exit: 0
+end: 2026-12-28T18:33:00Z
+28266ed5b6f3e9e041abd21e26e1eba14f347d12072f7cce2f5506f887c81698  .verify/long-shocks-3.log
+  27  889 6059 .verify/long-shocks-3.log
+== long7/long-shocks-4.head
+command: pnpm --filter @denovo/sim exec tsx bin/long-play.ts shocks-4
+tree: 2f70534e05a4e28db1412aab83bb7db1760eb73d Stage 36 acceptance: long histories and shocks
+start: 2026-12-28T18:30:41Z
+v24.24.0
+12.26.0
+model name	: Intel(R) Xeon(R) 6975P-C
+4
+exit: 0
+end: 2026-12-28T18:33:52Z
+68bd2a44b46bb616f6fbe02690263f4470496508e0ff1980f15f37ee79326a3f  .verify/long-shocks-4.log
+  19  718 5151 .verify/long-shocks-4.log
+== long8/long-strict1.head
+command: lscpu | grep Model; pnpm sim:run --months 120 --budgets --strict
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: strict timing on other machines
+start: 2026-12-28T18:54:17Z
+v24.24.0
+12.26.0
+model name	: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+4
+exit: 0
+end: 2026-12-28T18:56:16Z
+6b9a56c59b6649e0c58802af3e8a135f650adec7926f0115046d5066c9fa5eca  .verify/long-strict1.log
+  60  865 7652 .verify/long-strict1.log
+== long8/long-strict2.head
+command: lscpu | grep Model; pnpm sim:run --months 120 --budgets --strict
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: strict timing on other machines
+start: 2026-12-28T18:54:20Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 7763 64-Core Processor
+4
+exit: 0
+end: 2026-12-28T18:56:22Z
+ccec2621a990321b84d5cf99f1030991eb0eb9c597c80a912d9f7a47bdda3672  .verify/long-strict2.log
+  60  863 7636 .verify/long-strict2.log
+== long8/long-strict3.head
+command: lscpu | grep Model; pnpm sim:run --months 120 --budgets --strict
+tree: 53f00bdf846c3fc754cdce7c8500abec4afc2594 Stage 36 acceptance: strict timing on other machines
+start: 2026-12-28T18:54:34Z
+v24.24.0
+12.26.0
+model name	: Intel(R) Xeon(R) 6975P-C
+4
+exit: 0
+end: 2026-12-28T18:56:04Z
+8da7b25d93db7951b47bb0d28bf4cc8f0715ed061ff5d883134cafeb2e30f03d  .verify/long-strict3.log
+  60  861 7631 .verify/long-strict3.log
+== final/long-part0.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=0 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 06977a191a1b5ee421f9eb8b9dcbab94243c4b41 Stage 36 acceptance: strategies and panel on the joined version
+start: 2026-12-28T20:28:35Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V74 80-Core Processor
+4
+exit: 0
+end: 2026-12-28T20:46:57Z
+8122b5557f0c73e106eae4c94711e95b7e1da146adca90fbabcbee64bbdf4751  .verify/long-part0.log
+    324    7186 1371511 .verify/long-part0.log
+== final/long-part1.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=3 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 06977a191a1b5ee421f9eb8b9dcbab94243c4b41 Stage 36 acceptance: strategies and panel on the joined version
+start: 2026-12-28T20:28:31Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 7763 64-Core Processor
+4
+exit: 0
+end: 2026-12-28T20:43:59Z
+935113cc4e2eec7bf169236b6f9aaaf95938a32e569dfe9ba9b205a8789281c9  .verify/long-part1.log
+    317    6924 1334077 .verify/long-part1.log
+== final/long-part2.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=6 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 06977a191a1b5ee421f9eb8b9dcbab94243c4b41 Stage 36 acceptance: strategies and panel on the joined version
+start: 2026-12-28T20:28:34Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 7763 64-Core Processor
+4
+exit: 0
+end: 2026-12-28T20:49:25Z
+6301e212b4cafe3b3c218c6c3af2cb0f4d4139f8fee1a286110cc0da5e6b23b1  .verify/long-part2.log
+    355    8238 1619490 .verify/long-part2.log
+== final/long-part3.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=9 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 06977a191a1b5ee421f9eb8b9dcbab94243c4b41 Stage 36 acceptance: strategies and panel on the joined version
+start: 2026-12-28T20:28:49Z
+v24.24.0
+12.26.0
+model name	: Intel(R) Xeon(R) 6975P-C
+4
+exit: 0
+end: 2026-12-28T20:42:46Z
+5ea386df050f061333862f94540305d1c67c6c16e3c1f7a2b3dea571cf28a5a8  .verify/long-part3.log
+    316    6899 1344884 .verify/long-part3.log
+== final/long-part4.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=12 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 06977a191a1b5ee421f9eb8b9dcbab94243c4b41 Stage 36 acceptance: strategies and panel on the joined version
+start: 2026-12-28T20:28:30Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V45 96-Core Processor
+4
+exit: 0
+end: 2026-12-28T20:44:00Z
+0f59ddd9af65ca358321cf3a1748438b28eb92431375089717761f1b4cbe52c2  .verify/long-part4.log
+    429    9719 1571284 .verify/long-part4.log
+== final/long-part5.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=15 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 06977a191a1b5ee421f9eb8b9dcbab94243c4b41 Stage 36 acceptance: strategies and panel on the joined version
+start: 2026-12-28T20:28:38Z
+v24.24.0
+12.26.0
+model name	: Intel(R) Xeon(R) 6975P-C
+4
+exit: 0
+end: 2026-12-28T20:43:04Z
+ab817274f570d40b1da897d2508c9b081b1b234b976f5fa4dff65b475c35efff  .verify/long-part5.log
+    739   17826 2431608 .verify/long-part5.log
+== final/long-part6.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=18 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 06977a191a1b5ee421f9eb8b9dcbab94243c4b41 Stage 36 acceptance: strategies and panel on the joined version
+start: 2026-12-28T20:28:35Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 7763 64-Core Processor
+4
+exit: 0
+end: 2026-12-28T20:56:44Z
+bc9af6b60474455d88e471c445f54d50c904091095867cf078d25914a6eddd4e  .verify/long-part6.log
+    425   10010 1676316 .verify/long-part6.log
+== final/long-part7.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=21 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 06977a191a1b5ee421f9eb8b9dcbab94243c4b41 Stage 36 acceptance: strategies and panel on the joined version
+start: 2026-12-28T20:28:35Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 7763 64-Core Processor
+4
+exit: 0
+end: 2026-12-28T20:47:42Z
+a7fd6309e15a8c4ec98468840a1ee3500960fbf3e2e3250bc1ee2c50d7e88624  .verify/long-part7.log
+    428    9819 1615752 .verify/long-part7.log
+== final/long-part8.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=24 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 06977a191a1b5ee421f9eb8b9dcbab94243c4b41 Stage 36 acceptance: strategies and panel on the joined version
+start: 2026-12-28T20:28:38Z
+v24.24.0
+12.26.0
+model name	: Intel(R) Xeon(R) 6975P-C
+4
+exit: 0
+end: 2026-12-28T20:51:52Z
+7692f1d502f6c92f7944410f3ed4879c90bc36590ee8c654b00094dc0ae5ee53  .verify/long-part8.log
+    335    7514 1441981 .verify/long-part8.log
+== final/long-part9.head
+command: sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=27 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+tree: 06977a191a1b5ee421f9eb8b9dcbab94243c4b41 Stage 36 acceptance: strategies and panel on the joined version
+start: 2026-12-28T20:28:31Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V45 96-Core Processor
+4
+exit: 0
+end: 2026-12-28T20:46:35Z
+75d8bcaeffb6fc40c0f193980414574f59c38f63d476d2625eff7d39b1a112ad  .verify/long-part9.log
+    324    7083 1375042 .verify/long-part9.log
+== final/long-strategies.head
+command: pnpm sim:calibrate --layer operations --markets --strategies
+tree: 06977a191a1b5ee421f9eb8b9dcbab94243c4b41 Stage 36 acceptance: strategies and panel on the joined version
+start: 2026-12-28T20:28:29Z
+v24.24.0
+12.26.0
+model name	: AMD EPYC 9V45 96-Core Processor
+4
+exit: 0
+end: 2026-12-28T20:35:23Z
+5be5a46e989a824538ad5161bef7fc0cb5b8235fe5319cc9cf2f5c0a91d1dcb3  .verify/long-strategies.log
+    163    8320 3726207 .verify/long-strategies.log

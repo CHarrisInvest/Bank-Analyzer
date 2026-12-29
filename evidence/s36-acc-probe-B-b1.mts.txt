@@ -1,0 +1,8 @@
+const T=process.argv[2]!,seed=Number(process.argv[3]);const {shocks}=await import(T+'/packages/sim/bin/long-play.ts');const {ownBooks}=await import(T+'/packages/sim/bin/own-books.ts');
+const g=shocks(seed),{engine,s}=g,own=ownBooks(engine,g.config,s);let t=performance.now();let bad=0,first=0;
+for(let k=0;k<80&&s.meta.status!=='failed';k++){const undo=g.orders(s);engine.advanceMonth(s);undo?.();const w=own.close(s);bad+=w.length;if(w.length)console.log(w[0]);
+ const led=(s.entityBooks?.syndications??[]).flatMap((d:any)=>d.book.credits).filter((c:any)=>s.bank.loans.material.loans.find((l:any)=>l.id===c.loan)?.stage===0||s.bank.loans.material.loans.some((l:any)=>l.id===c.loan)).length,titles=s.industry.matched?.rights.filter((r:any)=>r.loan.listing.lot.owner==='player').length??0,sba=(s.entityBooks?.sba??[]).at(-1)?.history.at(-1)?.stock??0;
+ if(led&&titles&&sba&&!first){first=s.meta.monthIndex;console.log('all three from',first,'led',led,'titles',titles,'sba',sba/1e8);}
+ if(k%12===11)console.log(s.meta.monthIndex,led,titles,sba/1e8,(performance.now()-t).toFixed(0)+'ms',bad);
+}
+console.log(g.tell(s));process.exit(0);

@@ -1,0 +1,16 @@
+import sys,re
+sys.argv=[sys.argv[0]]+sys.argv[1:]
+from shape import last
+pat=re.compile(sys.argv[2]);n=int(sys.argv[3]) if len(sys.argv)>3 else 25;c=0
+def walk(x,p):
+    global c
+    if c>=n:return
+    if isinstance(x,dict):
+        for k,v in x.items():
+            if pat.search(k) :
+                c+=1;import json;print(p+'.'+k,json.dumps(v)[:420])
+                if c>=n:return
+            else:walk(v,p+'.'+k)
+    elif isinstance(x,list):
+        for i,v in enumerate(x):walk(v,f'{p}[{i}]')
+walk(last(sys.argv[1]),'')

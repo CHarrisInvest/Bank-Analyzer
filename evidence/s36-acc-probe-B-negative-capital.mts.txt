@@ -1,0 +1,18 @@
+/** Fault B-1. A bank with some equity left, but less than its capital rules take off for a company it owns, has total capital under nothing and is not closed that month.
+ * With a desk for loans to lenders or on receivables, or a warehouse, at work, the month then stops on an invariant; in a build without the invariants it is played and
+ * the save cannot be opened.   tsx negative-capital.mts <denovo folder> */
+const T=process.argv[2]!;const {companyBench,lineOf,need}=await import(T+'/packages/sim/bin/company-lines.ts'),{post,debit,credit,openPeriod}=await import(T+'/packages/sim/src/accounting/ledger.ts');
+const {createEngine}=await import(T+'/packages/sim/src/index.ts'),{bankConfig}=await import(T+'/packages/config/src/index.ts'),{exposure}=await import(T+'/packages/sim/src/businesses/powers.ts');
+const b=companyBench(),{engine,c}=b,quiet=createEngine(bankConfig,{checkInvariants:false});
+for(const line of ['fund_finance','abl','warehouse_lending','correspondent_banking']){
+ const s=b.opening(),desk={id:line,terms:need(engine.launchProposal(s,line,'build')).terms,capital:0},[adviser=0,id=0]=b.authorize(s,lineOf('advisory'),desk);
+ b.form(s,adviser);b.open(s,adviser);b.sign(s,b.batch(s,[id,'commit',exposure(b.caseOf(s,id).terms.route)]));b.play(s,2);
+ const k=s.bank.capital,loss=Math.round(k.tangibleEquity-.4*k.deductedInvestments);
+ post(c.chart,s.bank.ledger,{period:openPeriod(s.bank.ledger),phase:'opex',source:'test.loss',lines:[debit(c.roles.operationalLosses,loss),credit(c.roles.cash,loss)]});
+ const m=(n:number)=>(n/1e8).toFixed(2);b.play(s);
+ console.log(line,'month',s.meta.monthIndex,s.status,'taken off',m(k.deductedInvestments),'tangible equity',m(s.bank.capital.tangibleEquity),'total capital',m(s.bank.capital.totalCapital));
+ const twin=structuredClone(s);
+ try{b.play(s);console.log('  with invariants: played on');}catch(e){console.log('  with invariants:',String(e).replace(/\s+/g,' ').slice(0,150));}
+ try{quiet.advanceMonth(twin);console.log('  without them: played,',twin.status);const bytes=quiet.save(twin);try{quiet.load(bytes);console.log('  and its save opens');}catch(e){console.log('  and its save is refused:',String(e).slice(0,150));}}catch(e){console.log('  without them:',String(e).slice(0,150));}
+}
+process.exit(0);

@@ -1,0 +1,8 @@
+const tree=process.argv[2]!;
+const {companyBench}=await import(tree+'/packages/sim/bin/company-lines.ts');const {stormAssets}=await import(tree+'/packages/sim/bin/insurer-market.ts');
+const {bankConfig,authority}=await import(tree+'/packages/config/src/index.ts');
+const a=stormAssets(.02,.01);(a.regional.table.columns as any).population=Float64Array.from([4000,4000,4000]);
+const b=companyBench(bankConfig,true,a),s=b.opening();
+const f=(v:any)=>v===null?'none':[v.count===null?'':v.count,v.cents===null?'':'$'+Math.round(v.cents/100).toLocaleString('en-US')].filter(x=>x!=='').join(' / ');
+console.log('assets',b.engine.businessCatalog(s).assets/100);
+for(const p of authority.profiles)for(const w of b.engine.businessStudies(s,p.id))console.log([p.id,w.mode,w.measure,'break-even',f(w.usual.breakEven),'most',f(w.usual.most),'adverse',f(w.adverse.breakEven),w.common?'common in':'own costs'].join(' | '));

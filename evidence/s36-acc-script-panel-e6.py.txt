@@ -1,0 +1,25 @@
+import json, statistics as st
+from collections import Counter
+from seeds import C
+F=['incServiceCharges','incFiduciary','incBrokerageInsurance','incMortgageBanking','incTrading','incOtherNoninterest']
+print('filed fees (as filed, over the columns\' own period), $M, and the share that is "other"')
+for b in (2801,2738,2837,2931,4152,3431,3601,102,3070,103):
+    v=[C[f][b]/1e6 for f in F]; print(b,'group',C['peerGroup'][b],'avg assets $B',round(C['incAverageAssets'][b]/1e9,2),[round(x) for x in v],'fees/assets %',round(sum(v)*1e8/C['incAverageAssets'][b],1),'other %',round(v[5]/sum(v)*100) if sum(v) else None,'net/assets %',round(C['incNetIncome'][b]/C['incAverageAssets'][b]*100,2),'dividends/net',round(C['divCommon'][b]/C['incNetIncome'][b],2) if C['incNetIncome'][b] else None)
+fails=json.load(open('failures.json')); c=Counter(f['bank'] for f in fails)
+lev=lambda b:C['capTier1'][b]/C['capLeverageAssets'][b]*100 if C['capLeverageAssets'][b] else None
+roa=lambda b:C['incNetIncome'][b]/C['incAverageAssets'][b]*100 if C['incAverageAssets'][b] else 0
+al=[b for b in range(4249) if C['filed'][b] and C['capLeverageAssets'][b]]
+print('industry medians: leverage',round(st.median(lev(b) for b in al),2),'net/assets',round(st.median(roa(b) for b in al),2))
+for name,L in (('the five of year 1',[1389,1082,3572,2559,2918]),('the 18 that fail in 20 seeds or more',[b for b,v in c.items() if v>=20])):
+    print(name,'leverage',[round(lev(b),1) for b in L],'net/assets %',[round(roa(b),2) for b in L],'groups',Counter(C['peerGroup'][b] for b in L),'closures',sum(c[b] for b in L),'lose money as filed',sum(roa(b)<0 for b in L))
+for y in range(1,6): print('closures in year',y,sum(f['year']==y for f in fails),'by the 18',sum(f['year']==y and c[f['bank']]>=20 for f in fails))
+sev=('FAILURES-16','FAILURES-13','FAILURES-24','FAILURES-19')
+G=Counter(C['peerGroup'][b] for b in range(4249)); 
+for s in sev:
+    q=[f for f in fails if f['seed']==s]; print(s,'by opening size',sorted(Counter(C['peerGroup'][f['bank']] for f in q).items()))
+print('banks by size',sorted(G.items()))
+CRE=['loanCreOwnerOccupied','loanCreOffice','loanCreRetail','loanCreIndustrial','loanCreHotel','loanCreOther','loanMultifamily','loanConstruction1to4','loanLandDevelopment']
+def prof(L):
+    A=lambda b:max(1,C['incAverageAssets'][b]); return {k:round(st.median(f(b) for b in L),1) for k,f in dict(cre_to_tier1=lambda b:sum(C[x][b] for x in CRE)/max(1,C['capTier1'][b])*100, uninsured_to_deposits=lambda b:C['depUninsured'][b]/max(1,sum(C[x][b] for x in ('depNoninterest','depInterestChecking','depMoneyMarket','depSavings','depTimeSmall','depTimeLarge')))*100, leverage=lambda b:lev(b) or 0, roa=roa, homes_to_assets=lambda b:(C['loanMortgage'][b]+C['loanHomeEquity'][b])/A(b)*100).items()}
+print('medians as filed, all',prof(al))
+for s in sev: print(s,prof([f['bank'] for f in fails if f['seed']==s and c[f['bank']]<20]))

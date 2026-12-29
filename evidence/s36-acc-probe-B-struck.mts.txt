@@ -1,0 +1,12 @@
+const T=process.argv[2]!,seed=Number(process.argv[3]);const {shocks}=await import(T+'/packages/sim/bin/long-play.ts');const {ownBooks}=await import(T+'/packages/sim/bin/own-books.ts');const {INCIDENT_KINDS}=await import(T+'/packages/config/src/index.ts');
+const g=shocks(seed),{engine,s}=g,own=ownBooks(engine,g.config,s);let bad=0;const n:Record<string,number>={},beside:Record<string,number>={};
+for(let k=0;k<144&&s.status==='active';k++){const m=s.meta.monthIndex,run=s.runs.player.months,rec=!!s.macro.inRecession,closed=s.industry.closed.filter((x:any)=>x>=0).length,offices=s.premises.offices.length,act=s.enforcement.action;
+ const undo=g.orders(s),set=s.enforcement.action;engine.advanceMonth(s);undo?.();const w=own.close(s);bad+=w.length;if(w[0])console.log(m,w[0]);
+ const led=(s.entityBooks?.syndications??[]).flatMap((d:any)=>d.book.credits).length,titles=s.industry.matched?.rights.filter((r:any)=>r.loan.listing.lot.owner==='player').length??0,sba=(s.entityBooks?.sba??[]).at(-1)?.history.at(-1)?.stock??0,all=led&&titles&&sba;
+ const did=(x:string)=>{n[x]=(n[x]??0)+1;if(all)beside[x]=(beside[x]??0)+1;};
+ if(all)did('months with all three kinds');
+ for(const h of s.incidents.history)if(h.month===m&&INCIDENT_KINDS[h.kind]==='fraud')did('fraud');
+ if(s.runs.player.months&&!run)did('run began');if(s.macro.inRecession&&!rec)did('recession began');if(s.enforcement.action&&set&&!act)did('order');
+ if(s.industry.closed.filter((x:any)=>x>=0).length>closed)did('bank failed');if(s.premises.month.sold)did('branch sold');
+ if((s.shocks?.struck??[]).some((x:any)=>x.month===m&&s.premises.offices.some((o:any)=>o.county===x.county)))did('storm at an office');if((s.shocks?.suppliers??[]).some((x:any)=>x.month===m))did('supplier failed');}
+console.log('shocks-'+seed,s.meta.monthIndex,s.status,'bad',bad,JSON.stringify(n),'with all three:',JSON.stringify(beside));process.exit(0);

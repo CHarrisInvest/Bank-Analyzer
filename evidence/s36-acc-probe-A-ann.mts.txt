@@ -1,0 +1,2 @@
+const T=process.argv[2]!,P=T+'/packages/sim/';const {openBroker,example}=await import(P+'bin/brokerage.ts'),{engine}=await import(P+'bin/treasury.ts');
+const s=openBroker(example);for(let i=0;i<16;i++){engine.advance(s,{target:{months:1},stopOn:[]});const w=s.entityBooks.services.desks[0].history.at(-1).wealth,b=w?.broker;console.log(s.meta.monthIndex,JSON.stringify(b?.live),b?.annuity,b?.insurance,w?.additions,b?.gross);}

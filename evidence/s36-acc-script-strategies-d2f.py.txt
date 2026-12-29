@@ -1,0 +1,29 @@
+import json
+from collections import defaultdict,Counter,OrderedDict
+G=OrderedDict();n=0;bad=Counter();mx=0
+short=[]
+Y5={}
+for l in open('/tmp/claude-0/s/953809121399/scratchpad/long1/long-profit.log'):
+    r=json.loads(l);n+=1
+    k=(r['seed'],r['cycle'],r['strategy']);p=r['period']
+    for who,x in(('p',p),('i',r['industry'])):
+        tol=.005 if who=='p' else 1
+        for nm,d in (('pti',x['pretax']-x['tax']-x['net']),('prov',x['nco']+x['reserveChange']-x['provision']),('roa',(x['net']*12/x['months']/x['assets']-x['roa'])*1e9),('nim',(x['interest']*12/x['months']/x['earning']-x['margin'])*1e9),('walk',x['interest']+x['fees']+x['gains']+x['bargain']-x['provision']-x['expense']-x['tax']-x['net'])):
+            if abs(d)>tol: bad[who+nm]+=1
+            if who=='p' and nm in('pti','prov','walk'): mx=max(mx,abs(d))
+    c=r['credit']
+    if abs(sum(m['netChargeOffs'] for m in c)-p['nco'])>.005: bad['monthly nco']+=1
+    if p['months']!=12: short.append((k,r['year'],p['months']))
+    g=G.setdefault(k,{'rows':[]}); g['rows'].append((r['year'],p['months'],p['net'],p['roa'],p['margin'],r['held'],r['industry']['margin'],r['industry']['roa'],r['end']['leverage'],r['end']['amounts']['deposits'],r['recession'],p['tax'],p['pretax'],p['deposits']))
+    if 'status' in r: g['end']={x:r[x] for x in('status','removed','failure','closures','orders')}
+print('records',n,'paths',len(G),'bad',dict(bad),'max $',mx,'short',short)
+print('without ending',[k for k,g in G.items() if 'end' not in g])
+print(Counter((g['end']['status'],bool(g['end']['failure']),len(g['end']['closures']) if isinstance(g['end']['closures'],list) else g['end']['closures']) for g in G.values()))
+for k,g in G.items():
+    if g['end']['status']!='active' or g['end']['failure'] or g['end']['removed'] is not None: print(k,g['end'],[(y,m) for y,m,*_ in g['rows']])
+print(Counter(len(g['rows']) for g in G.values()))
+print('orders',Counter(str(g['end']['orders'])[:80] for k,g in G.items() ))
+for (s,c,t),g in G.items():
+    R=g['rows']; y5=[x for x in R if x[0]==5]
+    y=y5[0] if y5 else None
+    print(s,c,t,'n',len(R),'cum %.3fM'%(sum(x[2] for x in R)/1e6), 'Y5 NIM %.2f ROA %.2f ind %.2f / %.2f'%(100*y[4],100*y[3],100*y[6],100*y[7]) if y else '', 'end lev %.2f%% dep %.2fM held %d'%(100*R[-1][8],R[-1][9]/1e6,sum(x[5] for x in R)))

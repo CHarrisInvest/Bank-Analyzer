@@ -1,0 +1,13 @@
+import re,sys
+# which test cases mention an id, and the money assertions in them
+f,ids=sys.argv[1],sys.argv[2].split(',')
+t=open(f).read().split('\n');start=None;blocks=[]
+for i,l in enumerate(t):
+    if re.match(r"\s*(it|test)(\.each.*)?\(",l): blocks.append([i])
+for k,b in enumerate(blocks): b.append(blocks[k+1][0] if k+1<len(blocks) else len(t))
+for a,z in blocks:
+    body='\n'.join(t[a:z])
+    if any(re.search(r"\b"+x+r"\b",body) for x in ids):
+        print(f"{f}:{a+1} {t[a].strip()[:170]}")
+        for l in t[a:z]:
+            if 'expect' in l and re.search(r'income|fee|revenue|gross|4\d\d\d|premium|commission|interest',l,re.I): print('     ',l.strip()[:230])

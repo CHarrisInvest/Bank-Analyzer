@@ -1,0 +1,12 @@
+const T=process.argv[2]!,R=T+'/packages/sim/';
+const {marketBench,stormAssets,agency}=await import(R+'bin/insurer-market.ts');const {participantIndustry}=await import(R+'test/syndication-funding.ts');const {propertyConfig,OFFICE,terms}=await import(R+'test/syndication-fixture.ts');
+const {lineOf}=await import(R+'bin/company-lines.ts');
+const b=marketBench(propertyConfig,{...stormAssets(1.2,.01),industry:participantIndustry()}),s=b.opening(true,'SHOCKS-1'),e=b.engine;
+const t=(n:string,o:any)=>console.log(n,JSON.stringify(e.submitDecisions(s,o)).slice(0,300));
+console.log(s.meta.monthIndex,'capital',s.bank.capital?.totalCapital);
+t('appr',{approvals:['sbaLender']});t('off',{loanOffered:{sba_7a:true}});t('office',{loanOffered:{[OFFICE]:true}});t('modes',{modes:{staffing:'manual',branchNetwork:'manual'}});
+b.play(s);t('off',{loanOffered:{sba_7a:true,[OFFICE]:true}});
+const ins=(co:string)=>({business:{id:s.businesses.next,month:s.meta.monthIndex,action:'launch',terms:{...lineOf('insurer').terms,insurer:{...lineOf('insurer').terms.insurer,company:co}}}});
+t('one',ins('Example Insurance'));t('two',ins('Second Example Insurance'));b.play(s);t('two later',ins('Second Example Insurance'));
+for(const m of [0,1,2,3,4,5,6,7,8]){b.play(s);t('two at '+s.meta.monthIndex+' '+s.businesses.cases.map((x:any)=>x.status),ins('Second Example Insurance'));}
+process.exit(0);

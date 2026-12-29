@@ -1,0 +1,67 @@
+command: bash ../.github/suite/accept.sh
+tree: 00e22c9808013fd03f5e72ded2695bcfbb9d9c65 Stage 36 acceptance: the final strict chain, whole on one machine
+start: 2026-12-28T21:48:20Z
+v24.24.0
+12.26.0
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+4
+exit: 1
+end: 2026-12-28T23:30:02Z
+7f85feffbe82656a0213b0cec76dfcb173466607b02b4112cc92bc81650d77c4  .verify/long-accept.log
+   178   1007 267550 .verify/long-accept.log
+CPU(s):                                  4
+Model name:                              INTEL(R) XEON(R) PLATINUM 8573C
+CPU(s) scaling MHz:                      131%
+Mem:              15           1          11           0           2          14
+
+1cc56ac5, 2026-06-30-ba8e91da0b, Node v24.24.0, linux x64, 4 CPUs
+Slowest unit files: agreement-renewals.test.ts 232.4s, withdraw.test.ts 213.6s, desk-orders.test.ts 172.4s, business-frame.test.tsx 162.1s, family-news.test.ts 160.3s
+ok    Lint                                 68 s   
+ok    Typecheck                           106 s   
+ok    Unit and property tests            5128 s   11355 passed (11355), files 525 passed (525)
+ok    Backtest of the other banks          28 s   every figure and total meets the rule
+ok    Industry at the start                10 s   first simulated quarter margin 3.26% (2 marked lines)
+ok    Severe recession, every bank         25 s   3.12% of loans a year at the worst
+ok    Credit model against the record      43 s   every product and kind of loan in its band
+ok    Deposit betas against the record     26 s   middle bank 0.39 rising (filings 0.36), 0.24 falling (0.20)
+ok    Deposit runs, forced                201 s   forced, runs fall on 19 banks with $565B of deposits; the bank built to the pattern of 2023 runs out of liquidity
+ok    Failures in the game's economy      681 s   13 years clear of a recession averaging 2.0 failures (6 marked lines)
+ok    Customers won and costs against peers  533 s   the default bank wins each kind of customer within appendix B's anchors; its efficiency between its size's quartiles in 7 of 7 years (4 marked lines)
+FAIL  Ten-year game, invariants, budgets as at acceptance, profit  125 s   889 ms mean month, hash 51a5881f26086403; slowest quarter-end 1231 ms, medians (15 runs) forecast 163 ms, preview 193 ms, save 27.3 MB; $0.06M earned in the quarter to June 2029; OVER BUDGET: A forecast of 24 months (1 marked lines)
+
+FAIL: 11 of 12 steps passed in 89.3 minutes. Full output of each is in .verify/.
+
+---- Ten-year game, invariants, budgets as at acceptance, profit: the end of its output ----
+4230 other banks with $40.73 trillion of assets, each checked every month.
+3241 county markets with $36.47 trillion of deposits among 45700 holders, each checked every month.
+Rate survey of its counties: foreign 0.88%, ib_transaction 0.54%, mmda 0.64%, nib 0.00%, savings 0.64%, time 1.58%.
+Workouts: $543K of loans in foreclosure, $2789K on modified terms, $930K of property held; nonperforming assets 1.14% of loans and property.
+Loan sales: $6.8M of mortgages made for sale, $6.8M sold for a gain of $53K; $0K held for sale; margin today 73 bp.
+Programs: no approval; guarantors paid $0K; 0 partner programs, $0.0M lent through them for $0K in fees ($0K not yet expensed).
+Participations: $0.0M bought ($0K walked away from, $0K spent looking), $0.0M held; other banks hold $0K of loans the bank services, for $0K in fees.
+State hash 51a5881f26086403
+Net income in the quarter to June 2029, the game's month 36: $0.06M.
+Budgets (game.json), on the game as it ends, as at a phase's acceptance: forecast and preview each the middle of 15 runs:
+  Slowest quarter-end month                                     1231 ms   budget 3000 ms
+  Mean month, every bank and county market                       889 ms   budget 1500 ms
+  Samples (ms): 199.38, 182.23, 167.77, 174.05, 164.58, 170.60, 165.74, 162.61, 160.50, 159.80, 155.31, 153.62, 152.17, 157.56, 156.13
+  A forecast of 24 months                                        163 ms   budget 150 ms   OVER
+  Samples (ms): 199.63, 188.91, 194.04, 196.59, 195.13, 176.36, 181.12, 191.57, 240.08, 211.14, 192.76, 196.16, 186.93, 185.54, 189.96
+  A preview of a change (two forecasts of 12 months)             193 ms   budget 300 ms
+Compressed save: 27279409 bytes
+  The save after 120 months                                     27.3 MB   budget 40.0 MB
+sim:run: over budget: A forecast of 24 months
+[ELIFECYCLE] Command failed with exit code 1.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+
+  × "pnpm recursive run" failed in /home/runner/work/Bank-Analyzer/Bank-Analyzer/denovo/packages/sim
+
+[ELIFECYCLE] Command failed with exit code 1.
+ACCEPT verify exit 1
+ACCEPT unit list exit 0
+ACCEPT browser list exit 0
+Unit shard 1 ran 525 files
+Vitest 1/1 passed 11355
+Vitest passed all 11355 exactly once
+ACCEPT partitions exit 1
+ACCEPT checkpoints exit 0

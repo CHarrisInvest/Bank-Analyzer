@@ -1,0 +1,35 @@
+/** The smallest case of finding 1: what rate over the market a led loan must carry before any other bank takes a piece at face, and what the player may charge. Invented banks. par.mts TREE */
+const T=process.argv[2]!,P=T+'/packages/sim/',need=<X,>(x:X|null|undefined):X=>{if(x==null)throw Error('missing');return x;};
+const {open,FIR,GROVE}=await import(P+'test/loan-live-fixture.ts'),{loanQuote}=await import(P+'src/industry/loan-bids.ts'),{saleMarket}=await import(P+'src/bank/sales.ts'),{benchmarkRate}=await import(P+'src/bank/market-rates.ts');
+const {gradeOf}=await import(P+'src/bank/material.ts'),{commitment,mandate}=await import(P+'test/syndication-fixture.ts'),{bankConfig}=await import(T+'/packages/config/src/index.ts');
+const x=open({seed:'TERM-16134'}),{engine,s,c}=x,q=bankConfig.syndications,most=need(bankConfig.tiers.pricingLevels.at(-1)).dispersions*bankConfig.standin.loans.rateDispersion;
+// As in the tests of an agent (loan-live-fixture.ts, `agent`): these two banks hold what they filed with, so that they have room for business loans.
+{const ci=engine.industry.column('loanCi'),homes=engine.industry.column('loanMortgage');for(const [bank,back] of [[FIR,300e6],[GROVE,-300e6]] as const){ci[bank]=Number(ci[bank])+back;homes[bank]=Number(homes[bank])-back;}}
+x.submit({modes:{securities:'manual',funding:'manual'},spareCash:'reserves',securitiesPolicy:{targetCashShareOfAssets:.5}});
+x.go(3);
+const market=saleMarket(c,0,0),pct=(v:number)=>(v*100).toFixed(2);
+(globalThis as any).__par=(z:any)=>{if(process.env.SAY)console.log('      asked',z.product,'tier',z.tier,'$'+Math.round(z.asked/100),'coupon',z.coupon.toFixed(4),'market',z.quote.yieldRate.toFixed(4),'worth',z.quote.price(0).toFixed(4),'caution',z.quote.caution.toFixed(4),'banks with room at any price',z.free,'placed',Math.round(z.placed/100),'take',JSON.stringify([0,.005,.01,.015].map(z.take)));};
+console.log('the most the player may charge over the market, points',pct(most));
+/** Points over the market's rate for the loan's own grade at which a bank of this posture pays face. */
+function over(product:string,posture:number){const p=c.loans.findIndex((l:any)=>l.id===product),l=c.loans[p],tier=1,own=benchmarkRate(s.rates,l.rate.benchmark)+l.rate.spread+Number(c.config.tiers[l.credit.tiers].rateAdd[tier]);
+ const worth=(v:number)=>loanQuote(c,engine.industry,{month:s.meta.monthIndex,borrower:'x',monthlyLoss:0,right:'part',outside:false,grade:gradeOf(c.config.material,c.tiers,{tier,health:0,stage:-1}),lot:{owner:'player',material:1,agent:1,product:p,tier,coupon:own+v,remaining:l.term.amortMonths,bucket:0,cell:0,principal:1e9,whole:false,partial:5e8}},s.rates,market);
+ let a=-.02,b=.05;for(let i=0;i<60;i++){const m=(a+b)/2;if(worth(m).price(posture)>=1)b=m;else a=m;}
+ const z=worth(0);return {need:b,life:z.life,par:z.price(0),top:worth(most).price(0)};}
+for(const id of q.products){const m=over(id,0),k=over(id,-1.5);console.log(id.padEnd(24),'life',m.life.toFixed(1),'years; worth at the market’s rate',pct(m.par)+'%, at the dearest price',pct(m.top)+'%; needs',pct(m.need),'points over; for a bank as short of loans as a bank can be',pct(k.need));}
+// The desk at work, and one borrower asking three times what the bank may lend one.
+const terms={line:'syndications',syndication:mandate,route:{mode:'partner',counterparty:'agentPartner',bankShare:.6,setupCents:500000}} as any;
+x.submit({modes:{securities:'manual',staffing:'manual',loanPricing:'manual'}});x.submit({business:{month:s.meta.monthIndex,id:1,action:'launch',terms}});
+while(s.businesses.cases[0].status!=='effective'){if(s.meta.monthIndex>30)throw Error('late');if(s.businesses.cases[0].status==='expired')x.submit({business:{month:s.meta.monthIndex,id:1,action:'renew'}});x.go();}
+x.submit({entityOrders:[{id:1,action:'commit',month:s.meta.monthIndex,amount:commitment(terms)}]});x.go(1);
+const p=c.loans.findIndex((l:any)=>l.id==='ci_term'),n=c.tiers*c.pipelineSlots,opening=engine.save(s);
+const postures=Array.from(s.industry.loanPosture as Float32Array).map(v=>+v.toFixed(2)).sort((a,b)=>a-b);console.log('postures of the invented banks: lowest',postures.slice(0,4),'highest',postures.slice(-2));
+const volume=(g:any)=>{let v=0;for(let i=p*n;i<(p+1)*n;i++)v+=Number(g.bank.loans.pipeline.volume[i]);return v/100;};
+for(const level of [3,5]){const g=engine.load(opening);x.submit({loanPricingLevel:{ci_term:level}},g);x.go(6,g);
+ console.log('price level',level,'after six months: loans on the way $'+Math.round(volume(g)).toLocaleString('en-US'));
+ if(level===5)continue;
+ for(const add of [0,.0050,.0075,.01,.0115,.0125,.0135,.015]){const h=engine.load(opening),legal=Math.floor(h.bank.capital.totalCapital*.15);
+  let last:any,k=0;for(;k<8;k++){const pipe=h.bank.loans.pipeline,l=c.loans[p];
+   for(let i=p*n;i<(p+1)*n;i++)if(pipe.volume[i]>0)pipe.coupon[i]=benchmarkRate(h.rates,l.rate.benchmark)+pipe.spread[i]+add;
+   h.bank.loans.material.forming[p]=h.bank.loans.material.pending[p]=3*legal;x.go(1,h);last=h.entityBooks.syndications[0].history.at(-1);if(last.led.length)break;}
+  console.log('   and',pct(add),'points more by hand:',last.led.length?`led in month ${k+1}: kept $${Math.round(last.led[0].retained/100)}, placed $${Math.round(last.led[0].placed/100)}, fee $${Math.round(last.fee/100)}`:'not led in eight months '+last.reason);}
+}

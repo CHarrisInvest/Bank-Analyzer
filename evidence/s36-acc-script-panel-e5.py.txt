@@ -1,0 +1,14 @@
+import statistics as st
+from e2 import by, h5, fails
+m=st.fmean; S=list(by); H=lambda s,i: by[s][i][0]
+print('year 20 return of all banks, seeds 1 to 4', [round(H(s,19)['period']['roa']*100,3) for s in S[:4]])
+c=lambda a,b:(lambda x,y: sum((p-x)*(q-y) for p,q in zip(a,b))/((sum((p-x)**2 for p in a)*sum((q-y)**2 for q in b))**.5))(m(a),m(b))
+ch=[H(s,19)['medianCountyHHI']-H(s,0)['medianCountyHHI'] for s in S]
+for n,f in dict(policy=lambda s:m(m(H(s,i)['policy']) for i in range(20)), policyEnd=lambda s:m(H(s,19)['policy']), assets=lambda s:H(s,19)['period']['assets'], closed=lambda s:sum(r['failures'] for r,_ in by[s]), margin=lambda s:m(H(s,i)['period']['margin'] for i in range(20))).items(): print('HHI change against', n, round(c(ch,[f(s) for s in S]),2))
+print('seeds where HHI rose', sum(x>0 for x in ch))
+print('sum of rate policy: mean', round(m(m(r['policy']) for r in h5)*100,2), 'range', min(min(r['policy']) for r in h5), max(max(r['policy']) for r in h5))
+A=[H(s,19)['period']['assets']/1e12 for s in S]; print('assets y20 $T', round(min(A),1), round(max(A),1))
+print('leverage y1->y20 up in', sum(H(s,19)['leverage']['leverage']>H(s,0)['leverage']['leverage'] for s in S), 'seeds; y20 range', min(H(s,19)['leverage']['leverage'] for s in S), max(H(s,19)['leverage']['leverage'] for s in S))
+print('problems most', max((r['problems'],r['seed'],r['year']) for r in h5), 'over 100 in years', sum(r['problems']>100 for r in h5))
+print('loss-making size cohorts', sum(g['period']['net']<0 for r in h5 for g in r['sizes']), 'years with a loss for all', [(r['seed'],r['year']) for r in h5 if r['period']['net']<0])
+six=[f for f in fails if f['bank']==0] if 'bank' in fails[0] else None

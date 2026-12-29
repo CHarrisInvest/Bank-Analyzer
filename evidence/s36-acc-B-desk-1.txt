@@ -1,0 +1,28 @@
+PLAY desk-1 month 12: assets $65.5M, equity $37.1M, syndications effective*, sba effective*; led 0, open 0, missed a payment 0, caught up 0, ended 0, others lost $0.0M, 0 bad
+PLAY desk-1 month 24: assets $86.1M, equity $36.0M, syndications effective*, sba effective*; led 0, open 0, missed a payment 0, caught up 0, ended 0, others lost $0.0M, 0 bad
+PLAY desk-1 month 36: assets $95.5M, equity $35.2M, syndications effective*, sba effective*; led 2, open 2, missed a payment 0, caught up 0, ended 0, others lost $0.0M, 0 bad
+PLAY desk-1 month 48: assets $105.9M, equity $35.3M, syndications effective*, sba effective*; led 3, open 3, missed a payment 0, caught up 0, ended 0, others lost $0.0M, 0 bad
+PLAY desk-1 month 60: assets $117.9M, equity $35.8M, syndications effective*, sba effective*; led 3, open 3, missed a payment 0, caught up 0, ended 0, others lost $0.0M, 0 bad
+PLAY desk-1 month 72: assets $115.1M, equity $36.0M, syndications effective*, sba effective*; led 3, open 3, missed a payment 0, caught up 0, ended 0, others lost $0.0M, 0 bad
+PLAY desk-1 month 84: assets $149.0M, equity $37.3M, syndications effective*, sba effective*; led 3, open 3, missed a payment 0, caught up 0, ended 0, others lost $0.0M, 0 bad
+PLAY desk-1 credit 8 of $2.5M missed its payment in month 89, 51 after it was made, by its own draw
+PLAY desk-1 month 96: assets $165.7M, equity $37.6M, syndications suspended*, sba suspended*; led 3, open 3, missed a payment 1, caught up 1, ended 0, others lost $0.0M, 0 bad
+PLAY desk-1 month 108: assets $183.3M, equity $36.5M, syndications effective*, sba effective*; led 3, open 3, missed a payment 1, caught up 1, ended 0, others lost $0.0M, 0 bad
+PLAY desk-1 credit 4 of $2.0M missed its payment in month 111, 85 after it was made, by its own draw
+PLAY desk-1 credit 8 of $2.5M missed its payment in month 116, 78 after it was made, by its own draw
+PLAY desk-1 year 10: a month 2188 ms, the slowest of 24 4574 (budget 1500); a forecast of 24 months 121 ms (budget 150); the save 28.42 MB (budget 40), written in 1227 ms, opened in 941 ms; the packet 0.24 MB; 0 credit years open; the record of the syndications desk 0.61 MB, unpacked
+PLAY desk-1 month 120: assets $206.8M, equity $35.2M, syndications effective*, sba effective*; led 3, open 3, missed a payment 3, caught up 2, ended 0, others lost $0.4M, 0 bad
+PLAY desk-1 month 132: assets $211.4M, equity $35.6M, syndications suspended*, sba suspended*; led 3, open 2, missed a payment 3, caught up 2, ended 1, others lost $1.0M, 0 bad
+PLAY desk-1 month 144: assets $219.2M, equity $36.8M, syndications effective*, sba effective*; led 4, open 3, missed a payment 3, caught up 2, ended 1, others lost $1.0M, 0 bad
+PLAY desk-1 month 156: assets $222.6M, equity $36.6M, syndications suspended*, sba suspended*; led 4, open 3, missed a payment 3, caught up 2, ended 1, others lost $1.0M, 0 bad
+PLAY desk-1 credit 27 of $2.1M missed its payment in month 166, 23 after it was made, by its own draw
+PLAY desk-1 month 168: assets $250.6M, equity $36.8M, syndications effective*, sba effective*; led 4, open 3, missed a payment 4, caught up 3, ended 1, others lost $1.0M, 0 bad
+PLAY desk-1 month 180: assets $245.8M, equity $38.9M, syndications suspended*, sba suspended*; led 4, open 3, missed a payment 4, caught up 3, ended 1, others lost $1.0M, 0 bad
+PLAY desk-1 month 192: assets $244.8M, equity $41.0M, syndications effective*, sba effective*; led 4, open 3, missed a payment 4, caught up 3, ended 1, others lost $1.0M, 0 bad
+PLAY desk-1 month 204: assets $263.9M, equity $44.0M, syndications effective*, sba effective*; led 4, open 3, missed a payment 4, caught up 3, ended 1, others lost $1.0M, 0 bad
+PLAY desk-1 month 216: assets $272.0M, equity $48.9M, syndications effective*, sba effective*; led 4, open 3, missed a payment 4, caught up 3, ended 1, others lost $1.0M, 0 bad
+PLAY desk-1 credit 4 of $2.0M missed its payment in month 219, 193 after it was made, by its own draw
+PLAY desk-1 month 228: assets $300.1M, equity $50.6M, syndications effective*, sba effective*; led 4, open 3, missed a payment 5, caught up 4, ended 1, others lost $1.0M, 0 bad
+PLAY desk-1 year 20: a month 8198 ms, the slowest of 24 14274 (budget 1500); a forecast of 24 months 97 ms (budget 150); the save 35.25 MB (budget 40), written in 2497 ms, opened in 2513 ms; the packet 0.30 MB; 0 credit years open; the record of the syndications desk 1.38 MB, unpacked
+PLAY desk-1 month 240: assets $299.9M, equity $54.5M, syndications effective*, sba effective*; led 5, open 4, missed a payment 5, caught up 4, ended 1, others lost $1.0M, 0 bad
+PLAY desk-1 done: 240 of 240 months, active, 0 bad

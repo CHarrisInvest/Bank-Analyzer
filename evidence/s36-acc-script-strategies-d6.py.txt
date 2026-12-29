@@ -1,0 +1,26 @@
+"""The table of steps, and where each step's change of net falls by year and line."""
+import json
+S='/tmp/claude-0/s/953809121399/scratchpad/'
+F=[('32',S+'long2/long-strat-41129b21.log'),('33',S+'long2/long-strat-ff190407.log'),('34a',S+'long2/long-strat-a77b7adb.log'),('now',S+'long1/long-strategies.log')]
+P8={'consumer':(9.10094266,383.32966781,207.33761748,345.268,36.88812707,13.89994445,11.686,1.267,9.854,0),'growth':(12.990,842.481,422.174,800.397,40.113,22.590,22.150,.771,4.954,0),'commercial':(2.695,294.802,189.727,263.281,30.982,11.959,11.201,.930,10.664,0),'conservative':(9.604,334.020,169.755,295.674,37.537,8.482,9.325,1.207,11.434,0),'above':(4.155,777.828,327.315,744.013,32.152,19.641,32.737,.854,4.205,9),'manual':(-8.488,607.523,222.184,586.126,19.985,17.959,44.217,.555,3.295,24)}
+D={}
+for v,f in F:
+    for l in open(f):
+        if l.startswith('H5 '):
+            r=json.loads(l[3:]);D[v,r['strategy'],r['year']]=r
+def lev(v,s):
+    e=D[v,s,10]['end'];a=e['amounts'];t=lambda k:sum(D[v,s,y]['period'][k] for y in range(1,11))/1e6
+    return (t('net'),*[a[k]/1e6 for k in('assets','loans','deposits','equity')],t('provision'),t('depositCost'),100*D[v,s,5]['period']['roa'],100*e['leverage'],sum(D[v,s,y]['held'] for y in range(1,11)))
+sg=lambda x,n:('+' if x>0 else '−' if x<0 else '')+f'{abs(x):.{n}f}'
+nm={'32':'to 32','33':'33','34a':'34, part 1','now':'34 to 36'}
+for s in P8:
+    p=P8[s]
+    for v,_ in F:
+        c=lev(v,s);d=[round(a-b,6) for a,b in zip(c,p)]
+        print(f"| {s.capitalize() if v=='32' else ''} | {nm[v]} | "+' | '.join([sg(x,3) for x in d[:7]]+[sg(100*d[7],1),sg(100*d[8],1),sg(d[9],0) if d[9] else '0'])+' |');p=c
+print()
+for s in P8:
+    for (a,_),(b,_) in zip(F,F[1:]):
+        print(s,a,'>',b)
+        for k in('net','interest','fees','provision','expense','tax'):
+            print('   ',k.ljust(10),' '.join('%7.0f'%((D[b,s,y]['period'][k]-D[a,s,y]['period'][k])/1e3) for y in range(1,11)),' sum %.0f'%(sum(D[b,s,y]['period'][k]-D[a,s,y]['period'][k] for y in range(1,11))/1e3))

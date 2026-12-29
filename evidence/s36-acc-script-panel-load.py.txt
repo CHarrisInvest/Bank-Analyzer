@@ -1,0 +1,33 @@
+"""Reads the panel's log(s): one whole log, or several part logs. Usage: load(paths) -> dict.
+Order of the seeds is taken from the H5 rows; the lists of failures are cut into seeds by the
+yearly counts of the H5 rows, then proved (a list's months must lie in the seed's own years)."""
+import json, re, glob, os, sys
+S = '/tmp/claude-0/s/953809121399/scratchpad'
+PARTS = [f'{S}/long1p/long-part{i}.log' for i in range(10)]
+FAIL = re.compile(r'^  month (\d+) (.+?): (capital|liquidity), (\w+)(?: to (.+?))?, \$([\d.,]+)B of assets, cost \$(-?[\d.,]+)B, (\d+) bids, marketed (\d+) months$')
+def load(paths=None):
+    paths = paths or (sys.argv[1:] or PARTS)
+    h5, cap, fails, rows, tails = [], [], [], [], []
+    raw = {'H5': [], 'Capital': [], 'fail': [], 'year': []}
+    for path in paths:
+        text = open(path, encoding='utf8').read().splitlines()
+        mine, flist = [], []
+        for line in text:
+            if line.startswith('H5 '): raw['H5'].append(line); r = json.loads(line[3:]); h5.append(r); mine.append(r)
+            elif line.startswith('Capital '): raw['Capital'].append(line); cap.append(json.loads(line[8:]))
+            elif line.startswith('  month '):
+                raw['fail'].append(line); m = FAIL.match(line)
+                if not m: raise SystemExit('unread failure line: ' + line)
+                flist.append(dict(month=int(m[1]), name=m[2], reason=m[3], kind=m[4], buyer=m[5], assets=float(m[6]), cost=float(m[7]), bids=int(m[8]), marketed=int(m[9])))
+            elif line.startswith('FAILURES-'): raw['year'].append(line); rows.append(line)
+            else: tails.append((path, line))
+        at = 0
+        for r in mine:           # the list runs seed by seed in the order the banks closed
+            k = r['failures']
+            if r['year'] == 1: total = sum(q['failures'] for q in mine if q['seed'] == r['seed']); block = flist[at:at+total]; at += total
+            got = [f for f in block if (f['month']) // 12 == r['year'] - 1]
+            for f in got: f['seed'] = r['seed']; f['year'] = r['year']
+            r['list'] = got
+        if at != len(flist): raise SystemExit(f'{path}: {len(flist)} listed, {at} counted')
+        fails += flist
+    return dict(h5=h5, cap=cap, fails=fails, rows=rows, tails=tails, raw=raw)

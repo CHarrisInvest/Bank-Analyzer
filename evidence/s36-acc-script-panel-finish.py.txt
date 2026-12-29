@@ -1,0 +1,46 @@
+import re
+W=open('../../long1w/long-panel.log').read().splitlines()
+def block(start,end):
+    a=next(i for i,l in enumerate(W) if l.startswith(start)); b=next(i for i in range(a,len(W)) if W[i].startswith(end)); return [l.rstrip() for l in W[a:b+1]]
+years=block('Years     ','With a severe recession  '); rec=block('Recessions: their worst year','severe  ')
+i=next(i for i,l in enumerate(W) if l.startswith('As filed')); eff=[l.rstrip() for l in W[i-1:i+21]]; ok=[l for l in W if l.startswith('ok') and 'The sizes held' in l]
+quiet=[l for l in W if l.startswith('ok') and 'Years without' in l]; tot=[l for l in W if ' failures in all' in l or l.startswith('They cost') or l.startswith('PASS')]
+s=open('record-E.md').read()
+def r(a,b):
+    global s; assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
+a=s.index('**The figures below come'); b=s.index('### What ties')
+s=s[:a]+'''**One run, exit 0, PASS**, on GitHub, 28 December 2026, 16:28 to 18:46 UTC (EPYC 9V45, Node 24.24.0). SHA-256 of its log: `41aad1bb3f372f7957afa6933d545cef89f3c8af12aa1cd32ff517a501399f96`.
+The same tool had played the same seeds in ten parts of three. All 600 H5 rows, 600 Capital rows, 600 printed years, 78 recessions and 1,400 listed failures are the same to the byte.
+
+### The run's own closing summary
+```text
+'''+'\n'.join(quiet+['']+years+['']+rec+['']+tot)+'''
+```
+Its efficiency table: each size's median over the year, the mean over the seeds (`*` more than 5 points from the median as filed; held for the four sizes from $100M to $10B):
+```text
+'''+'\n'.join(eff+ok)+'''
+```
+Its table by year of the game is under "Over twenty years" below.
+
+'''+s[b:]
+r('### Held gates: all met on the parts','### Held gates: all met, reckoned again from the rows')
+a=s.index('The gap is the mean of the ten'); b=s.index('Severe recessions are shown, not held')
+s=s[:a]+'''The gap is read from the run's own table, since the rows hold no medians. In one part of three seeds alone the largest is 4.7 (seeds 13–15, year 20, $100–300M). Under $100M, outside the gate, efficiency is over 5 points off in years 16 to 20 and ends at 81.4% against 73.0% filed (Phase 8: years 17 to 20, 81.0%).
+
+'''+s[b:]
+r('$2,633.9B of assets and','$2,633.1B of assets and'); r('2,633.9 / 29.35','2,633.1 / 29.35')
+open('record-E.md','w').write(s)
+c=open('checks.md').read()
+def q(a,b):
+    global c; assert c.count(a)==1,a; c=c.replace(a,b)
+q('the parts joined: SAME; one failure line taken out: refused','**the whole run: SAME, exit 0**; a changed digit or a missing line is caught')
+a=c.index('When the whole run arrives'); b=c.index('Limits')
+c=c[:a]+'''**The whole run** (`../../long1w/long-panel.log`, exit 0, PASS): `compare.py` finds the same bytes. `e1.py`, `e2.py`, `e3.py` and `table.py` print the same on it as on the parts. `e4.py` differs in the efficiency medians alone, as it must: one printed table in place of the mean of ten. Two figures of the first draft are corrected from it:
+- Under $100M, year 16 is marked too (the parts' rounded mean was 4.98 points; the run says over 5).
+- Assets of the failed are $2,633.1B. The list, rounded to $0.1B a bank, had added up to $2,633.9B.
+
+'''+c[b:]
+a=c.index('- Median efficiency by size'); b=c.index('- One earning-assets')
+c=c[:a]+'- Median efficiency by size is not in the rows, so that gate rests on the run\'s own table and line.\n'+c[b:]
+q('| Script | What it does | Result on the parts |','| Script | What it does | Result, whole run and parts |')
+open('checks.md','w').write(c)

@@ -1,0 +1,75 @@
+import json, re, csv, subprocess, statistics as st
+from collections import Counter, defaultdict
+from e2 import by, cls, h5, cap, fails, P8, D
+m = st.fmean; S = list(by); Y = range(20); H = lambda s, i: by[s][i][0]
+bp = lambda p, k: p[k]/p['assets']*1e4
+print('== every year outside a range')
+def parts(p):   # basis points of average assets; the five add up to the return
+    inc = (p['loanIncome']+p['securityIncome']+p['cashIncome']+p['otherIncome'])/p['assets']*1e4; cost = (p['depositCost']+p['borrowingCost'])/p['assets']*1e4
+    return dict(yields=inc, funding=-cost, fees=bp(p,'fees')+bp(p,'gains')+bp(p,'bargain'), expense=-bp(p,'expense'), provision=-bp(p,'provision'), tax=-bp(p,'tax'))
+out = [r for r in h5 if r['period']['roa'] > .015 or r['period']['roa'] < -.005 or r['period']['margin'] > .042 or r['period']['margin'] < .025]
+inside = [r for r in h5 if r not in out]
+base = {k: m(parts(r['period'])[k] for r in inside) for k in parts(h5[0]['period'])}; hi = [r for r in h5 if r['period']['roa'] > .015]; lo = [r for r in h5 if r['period']['roa'] <= .015]
+print('flagged', len(out), 'ROA', len(hi), 'NIM', sum(r['period']['margin'] > .042 for r in h5), 'both', sum(r['period']['margin'] > .042 and r['period']['roa'] > .015 for r in h5))
+for n, R in (('above 1.5%', hi), ('other', lo)):
+    print(n, len(R), {k: round(m(v(r['period']) for r in R), 2) for k, v in dict(NII=lambda p: bp(p,'interest'), fees=lambda p: bp(p,'fees'), expense=lambda p: bp(p,'expense'), nco=lambda p: bp(p,'nco'), reserve=lambda p: bp(p,'reserveChange'), provision=lambda p: bp(p,'provision'), tax=lambda p: bp(p,'tax'), ROA=lambda p: p['roa']*1e4, assetYield=lambda p: p['assetYield']*1e4, fundingDrag=lambda p: p['fundingDrag']*1e4, loanYield=lambda p: p['loanYield']*1e4, secYield=lambda p: p['securityYield']*1e4, depositRate=lambda p: p['depositRate']*1e4, equity=lambda p: p['equity']/p['assets']*1e4).items()}, 'policy', round(m(m(r['policy']) for r in R)*100, 2))
+why = Counter(); rows = []
+for r in out:
+    i = r['year']-1; p = r['period']; q = parts(p); d = {k: q[k]-base[k] for k in q}
+    d['net interest'] = d.pop('yields')+d.pop('funding'); t = d.pop('tax')
+    lead = max(d, key=lambda k: d[k]); second = sorted(d, key=lambda k: -d[k])[1]
+    label = 'both' if d['net interest'] > 5 and d['provision'] > 5 else lead
+    if p['roa'] > .015: why[label] += 1
+    rows.append([r['seed'], r['year'], cls[r['seed'], i], round(p['margin']*100, 3), round(p['roa']*100, 3), round(m(r['policy'])*100, 2), round(p['assetYield']*100, 2), round(p['fundingDrag']*100, 2)] + [round(d[k], 1) for k in ('net interest', 'fees', 'expense', 'provision')] + [round(bp(p, 'nco'), 1), round(bp(p, 'reserveChange'), 1), label])
+csv.writer(open('outside.csv', 'w')).writerows([['seed','year','class','margin %','return %','policy %','asset yield %','funding cost / earning assets %','net interest bp against years inside','fees bp','expense bp','provision bp (+ is less)','net charge-offs bp','reserve change bp','lead cause']] + rows)
+print('lead cause', why); print('classes', Counter(x[2] for x in rows))
+print('of ROA years: provision under', sum(x[11] > 0 for x in rows if x[4] > 1.5), 'net interest over', sum(x[8] > 0 for x in rows if x[4] > 1.5), 'fees over', sum(x[9] > 0 for x in rows if x[4] > 1.5), 'reserve released', sum(x[13] < 0 for x in rows if x[4] > 1.5))
+print('NIM rows'); [print('  ', x) for x in rows if x[3] > 4.2]
+for s, y in (('FAILURES-25', 20), ('FAILURES-12', 17)):
+    f = H(s, y-1)['fromFirst']; e = H(s, y-1)['period']['earning']; print(s, y, 'margin bridge bp from year 1', {k: round(v*1e4, 1) for k, v in f['margin'].items()}, 'rate by line', {l['name']: round(l['rate']/e*1e4, 1) for l in f['lines']}, 'policy y1', round(m(H(s,0)['policy'])*100,2), 'then', round(m(H(s,y-1)['policy'])*100,2))
+print('highest ROA', sorted(((round(r['period']['roa']*100,3), r['seed'], r['year'], r['worst']) for r in h5), reverse=True)[:4], 'lowest', sorted((round(r['period']['roa']*100,3), r['seed'], r['year'], r['worst']) for r in h5)[:8], 'lowest NIM', sorted((round(r['period']['margin']*100,3), r['seed'], r['year'], round(m(r['policy'])*100,2)) for r in h5)[:4])
+P8set = {(f'FAILURES-{n}', y) for n in P8 for y in P8[n]['roa']}; now = {(r['seed'], r['year']) for r in hi}
+print('high-return years: Phase 8', len(P8set), 'now', len(now), 'in both', len(P8set & now), 'new', sorted(now-P8set), 'gone', len(P8set-now), 'gone by decade', Counter('1-10' if y <= 10 else '11-20' for s, y in P8set-now), 'P8 by decade', Counter('1-10' if y <= 10 else '11-20' for s, y in P8set))
+gone = [H(s, y-1)['period']['roa']*100 for s, y in P8set-now]; print('  where the gone ones stand now: mean', m(gone), 'least', min(gone))
+print('== efficiency medians by size: mean of the ten parts (3 seeds each)')
+cells = defaultdict(list); filed = None; on = False
+for path, l in D['tails']:
+    if l.startswith('As filed'): filed = [float(x) for x in re.findall(r'([\d.]+)%', l)]; on = True; continue
+    if on and re.match(r'^\d+ ', l): cells[int(l.split()[0])].append([float(x) for x in re.findall(r'([\d.]+)%', l)])
+    else: on = False
+print('filed', filed, 'parts', {len(v) for v in cells.values()}); worst = []
+for y in sorted(cells):
+    a = [m(c[g] for c in cells[y]) for g in range(8)]; worst += [(abs(a[g]-filed[g]), y, g, round(a[g],2)) for g in range(8)]
+    if y in (1, 2, 5, 10, 13, 14, 15, 17, 18, 19, 20): print(y, [round(x, 2) for x in a])
+print('largest gap, held sizes', max(w for w in worst if 1 <= w[2] <= 4), 'all others', sorted((w for w in worst if not 1 <= w[2] <= 4), reverse=True)[:6]); print('largest gap in one part, held', max((abs(c[g]-filed[g]), y, g, c[g]) for y in cells for c in cells[y] for g in range(1, 5)))
+print('== short panel (seeds 1 to 3, years 1 to 10)'); print(sum(r['failures'] for r in h5 if r['seed'] in S[:3] and r['year'] <= 10), 'closures')
+old = subprocess.run(['git','-C','/home/user/Bank-Analyzer','show','origin/phase-9-checkpoints:evidence/s33-game-1.md'], capture_output=True, text=True).stdout
+O = {}
+for l in old.splitlines():
+    if '--layer failures' in l and '| FAILURES-' in l:
+        t = l.split('| ')[1].split(); O[t[0], int(t[1])] = (int(next(x for x in t[2:] if x.isdigit())), float(t[-5].rstrip('%*')), float(t[-4].rstrip('%*')), int(t[-2]), int(t[-1]))
+print('Stage 33 rows', len(O), 'closures', sum(v[0] for v in O.values())); 
+diff = [(k, v, (H(k[0], k[1]-1)['failures'], round(H(k[0],k[1]-1)['period']['margin']*100,2), round(H(k[0],k[1]-1)['period']['roa']*100,2), H(k[0],k[1]-1)['problems'], H(k[0],k[1]-1)['openBanks'])) for k, v in O.items()]
+print('rows whose failures differ', [(k, a[0], b[0]) for k, a, b in diff if a[0] != b[0]], 'ROA mean before', m(a[2] for _, a, _ in diff), 'now', m(b[2] for _, _, b in diff))
+print('== the banks that fail'); idx = defaultdict(list)
+import glob
+B = json.load(open(glob.glob('/home/user/Bank-Analyzer/denovo/apps/web/public/data/*/institutions/banks.json')[0])); B = B.get('banks', B) if isinstance(B, dict) else B
+for i, b in enumerate(B): idx[b['name']].append(i)
+print('banks in the data', len(B), 'names shared by two banks', sum(len(v) > 1 for v in idx.values()), 'failed names not in the data', len({f['name'] for f in fails if f['name'] not in idx}), 'failed names shared', len({f['name'] for f in fails if len(idx[f['name']]) > 1}))
+for f in fails: f['bank'] = idx[f['name']][0]; f['into'] = idx[f['buyer']][0] if f['buyer'] else None
+json.dump([{k: v for k, v in f.items() if k not in ('name', 'buyer')} for f in fails], open('failures.json', 'w'))
+sev = {'FAILURES-16','FAILURES-13','FAILURES-24','FAILURES-19'}
+c = Counter(f['bank'] for f in fails); print('distinct banks', len(c), 'in all 30 seeds', sum(v == 30 for v in c.values()), 'in 20 or more', sum(v >= 20 for v in c.values()), 'their closures', sum(v for v in c.values() if v >= 20), 'in one seed only', sum(v == 1 for v in c.values()))
+q = [f for f in fails if f['seed'] not in sev]; cq = Counter(f['bank'] for f in q); print('outside the four worst seeds:', len(q), 'closures, distinct', len(cq), 'the 25 commonest banks', sum(v for _, v in cq.most_common(25)))
+print('year 1:', len([f for f in fails if f['year'] == 1]), 'closures by', len({f['bank'] for f in fails if f['year'] == 1}), 'banks', Counter(f['bank'] for f in fails if f['year'] == 1))
+b = Counter(f['into'] for f in fails if f['into'] is not None); print('buyers: largest', b.most_common(8), 'distinct', len(b))
+print('== the worst seeds')
+for s in ['FAILURES-16','FAILURES-13','FAILURES-24','FAILURES-19','FAILURES-7','FAILURES-21','FAILURES-25']:
+    F = [f for f in fails if f['seed'] == s]; print(s, len(F), Counter(f['reason'] for f in F), Counter(f['kind'] for f in F), 'assets $B', round(sum(f['assets'] for f in F), 1), 'cost $B', round(sum(c['fundCost'] for r, c in by[s])/1e9, 3), 'by size', Counter('<0.1' if f['assets'] < .1 else '<1' if f['assets'] < 1 else '<10' if f['assets'] < 10 else '10+' for f in F), 'largest', sorted(((f['assets'], f['bank'], f['month'], f['reason'], f['kind'], f['cost']) for f in F), reverse=True)[:3])
+    for i in Y:
+        r, k = by[s][i]
+        if r['failures'] >= 6 or r['worst'] in ('severe',): p = r['period']; print('   year', i+1, r['worst'], 'closed', r['failures'], 'of', r['openBanks']+r['failures'], 'problems', r['problems'], 'NCO %.2f%%' % (r['chargeOffRate']*100), 'prov bp %.0f' % bp(p, 'provision'), 'ROA %.2f' % (p['roa']*100), 'NIM %.2f' % (p['margin']*100), 'lev %.2f tenth %.2f' % (r['leverage']['leverage']*100, r['leverage']['tenth']*100), 'policy %.2f-%.2f' % (min(r['policy'])*100, max(r['policy'])*100), 'cost $B %.2f' % (k['fundCost']/1e9), Counter(f['reason'] for f in F if f['year'] == i+1), 'placed %d of %d' % (sum(x['gross'] > 0 for x in k['settled']), len(k['settled'])))
+print('== five largest beside the Stage 34 record (year 20, opening $1-3B)'); print({s: round(sum(x[1] for x in by[s][19][1]['cohorts'][3]['top'])/by[s][19][1]['cohorts'][3]['total']*100, 3) for s in S[:4]}, {s: [x[0] for x in by[s][19][1]['cohorts'][3]['top']] for s in S[:4]}, {s: round(by[s][19][1]['cohorts'][3]['total']/1e9, 1) for s in S[:4]})
+print('== $3-10B: the leader, 2801'); 
+for i in (0, 4, 9, 14, 19):
+    v = [(dict(map(tuple, by[s][i][1]['cohorts'][4]['top'])).get(2801, 0), by[s][i][1]['cohorts'][4]['total']) for s in S]; print(i+1, 'fees $B mean', round(m(a for a, _ in v)/1e9, 2), 'group fees', round(m(b for _, b in v)/1e9, 1), 'share', round(m(a/b for a, b in v)*100, 1))

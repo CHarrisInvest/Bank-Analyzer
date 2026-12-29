@@ -1,0 +1,2 @@
+const T=process.argv[2]!;const {derivedRng,parseSeed}=await import(T+'/packages/sim/src/core/rng.ts');const {INCIDENT_KINDS}=await import(T+'/packages/config/src/index.ts');
+const k=INCIDENT_KINDS.indexOf('fraud');for(let n=1;n<=12;n++)console.log(n,[60,61,62,63,64,72,73,74].filter(m=>derivedRng(parseSeed('SHOCKS-'+n),'events',16+k,m).uniform()<0.17).join());process.exit(0);

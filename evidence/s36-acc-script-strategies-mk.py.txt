@@ -1,0 +1,55 @@
+t=open('record-D-1.md').read()
+i=t.index('**Six strategies.**'); j=t.index('**Deposit volume.**')
+steps=[l for l in open('d6.out').read().split('\n') if l.startswith('| ')]
+steps=[l.replace('|  |','| |',1) for l in steps]
+import re
+new='''**Six strategies.** `pnpm sim:calibrate --layer operations --markets --strategies`. All 60 July–June years were played to their twelfth
+month and none records a failure. In every year pretax less tax is net, and provision is net charge-offs plus the change in reserves, both
+to the cent. Accounts add up to the year, reserves carry over all 720 months, and return and margin are the year's flows over its mean
+stocks. $M, stocks at month 120, flows over ten years; holds in months. **Phase 8's figure is in brackets.**
+
+| Strategy | Assets | Loans | Deposits | Equity | Net | Provision | Deposit interest | Year-five return | Leverage | Held |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Consumer | 391.766 (383.330) | 208.667 (207.338) | 354.460 (345.268) | 36.128 (36.888) | 8.343 (9.101) | 15.270 (13.900) | 11.759 (11.686) | 1.294% (1.267%) | 9.465% (9.854%) | 0 (0) |
+| Growth | 674.367 (842.481) | 341.465 (422.174) | 635.289 (800.397) | 37.492 (40.113) | 10.043 (12.990) | 22.106 (22.590) | 21.281 (22.150) | 0.792% (0.771%) | 5.760% (4.954%) | 17 (0) |
+| Commercial | 315.964 (294.802) | 190.080 (189.727) | 281.676 (263.281) | 33.568 (30.982) | 5.374 (2.695) | 9.701 (11.959) | 11.478 (11.201) | 2.248% (0.930%) | 10.784% (10.664%) | 0 (0) |
+| Conservative | 341.244 (334.020) | 169.438 (169.755) | 303.156 (295.674) | 37.250 (37.537) | 9.339 (9.604) | 9.474 (8.482) | 9.252 (9.325) | 1.231% (1.207%) | 11.135% (11.434%) | 0 (0) |
+| Above | 762.972 (777.828) | 327.746 (327.315) | 729.872 (744.013) | 31.340 (32.152) | 3.301 (4.155) | 21.744 (19.641) | 32.146 (32.737) | 0.878% (0.854%) | 4.174% (4.205%) | 11 (9) |
+| Manual | 597.897 (607.523) | 211.211 (222.184) | 577.266 (586.126) | 19.192 (19.985) | −9.268 (−8.488) | 19.701 (17.959) | 43.881 (44.217) | 0.570% (0.555%) | 3.217% (3.295%) | 25 (24) |
+
+Year-ten efficiency, Consumer to Manual in that order: 64.27%, 68.72%, 66.75%, 67.13%, 74.90% (77.81%) and 107.54% (109.63%).
+
+**The change by stage.** The same command was run on GitHub at the commits of Stage 32, Stage 33 and Stage 34's first part; their 180 years tie too, and
+Consumer comes out as each stage recorded it. Changes in $M, the last three columns in basis points and months:
+
+| | Step | Net | Assets | Loans | Deposits | Equity | Provision | Deposit interest | Year-five return | Leverage | Held |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+'''+'\n'.join(steps)+'''
+
+*By the stages' records.* **To 32:** the other banks trade loans (27), the one stage up to 32 that moved the standard game. **33:** storms. **34, part 1:** a reserve on
+loans one payment behind (Consumer −$0.068M) and all missed interest paid (+$0.327M). **34 to 36:** the other banks' fees by business; 35 and 36 leave the standard game as it was.
+*Shown in the rows:* late loans jump in months 31, 78, 97, 111 and 116 in the five with consumer loans, the five storm months of Stage 33's record. Provision moves first, in year three.
+The largest cost falls in the last year (Consumer −$0.73M of −$1.12M). *Inferred:* that nothing else in a step moved the other five.
+
+**Growth's 17 months held** begin at Stage 33. *Shown:* the storm of month 78 adds $0.44M to year seven's provision; the loss goes from $4.07M to $4.63M and leverage at month 84
+from 4.99% to 4.81%. In month 92 new lending drops to $1.9M from $13.0M before the storms, and the holds run five months in year eight and seven in year nine, then five in year ten. Net interest is $2.59M lower in year nine
+and $4.69M in year ten, against $1.05M and $2.47M of cost saved: those two years are $3.41M of the $3.51M lost. *Inferred:* a formal agreement after an exam. Capital
+is over the minimum at each year's close, no penalty was paid as with a consent order, and the business plan ended at month 36. Leverage was under 5% before too, so what tipped the rating is not known.
+
+**Commercial's doubled net** was there by Stage 32: +$4.46M, $3.33M of it less provision. Since then it has lost $1.78M. *Shown:* a few large loans decide it. At Stage 33 a $1.1M loan closes a month
+later in month 11, before any storm reached the bank, and other loans follow. At Stage 34's first part two property loans go bad in year eight (+$1.44M provision). In the last step $1.9M of business loans fall behind: $0.51M more is set aside in month 47
+and taken back in month 50, which moves $0.5M from year four to year five and its return from 1.81% to 2.25%. *Inferred:* cents of difference change which loans are made and fail,
+so its steps measure luck more than the stages. Which stage up to 32 moved it is not shown.
+
+**Consumer and Conservative, further over 1.1% in year five.** Most of the miss is Phase 8's: 16.7 of 19.4 bp and 10.7 of 13.1. *Shown:* storms add 1.3 and 1.9 bp, the repairs 1.4 and 1.1. After month 31 the bank holds
+some $1.6M to $2.4M more deposits and as many more loans in year five, worth $73,000 and $62,000 of net interest; paying missed interest adds $40,000 and $34,000. *Inferred:* the deposits and loans are the aid and rebuilding a storm brings for three years.
+
+'''
+t=t[:i]+new+t[j:]
+# pairs table to a sentence
+a=t.index('**Matched credit.**'); b=t.index('$1M and $1B agree')
+t=t[:a]+'''**Matched credit.** 86,400 rows, 1,200 books of 72 months. Gross less recovered is net, and every reserve rolls. Net charge-offs over what was lent, player / other banks:
+flat 1.530% / 1.249%, mild 2.034% / 1.647%, severe 5.655% / 5.212%, prolonged 9.203% / 8.607%, the worst prolonged books 37.17% / 42.05%. All are Phase 8's.
+'''+t[b:]
+t=t.replace('''The program is unchanged since Phase 8. The banks differ by up to $0.02M here, and no record names which stage did it.''','''The program is unchanged since Phase 8. The banks differ by up to $0.02M here; no record or run says which stage did it.''')
+open('record-D.md','w').write(t)

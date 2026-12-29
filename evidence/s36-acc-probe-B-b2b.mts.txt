@@ -1,0 +1,27 @@
+const T=process.argv[2]!;const {companyBench,LINES}=await import(T+'/packages/sim/bin/company-lines.ts');const b=companyBench(),{engine}=b;
+const cents=(s:any)=>b.balance(s.organization.parent.ledger,b.c.roles.cash)/1e8;
+let t=performance.now();const s=b.opening();console.log('open',performance.now()-t,'parent $M',cents(s));
+const taken:string[]=[],no:string[]=[];
+const bank=['treasury','agentCards','ownCards','merchant','mortgage','sba','baas_sponsor','fund_finance','abl','warehouse_lending','correspondent_banking','equipment','privateBanking','protection','trust','securitization','customerSwaps','syndications','muniDealer','communityDesk','servicing'];
+const cand=[...LINES,...bank.map(id=>{let p;try{p=engine.launchProposal(s,id,'build')??engine.launchProposal(s,id,'partner');}catch(e){}return {id,terms:p?.terms,capital:0};})];
+for(const x of cand){if(!x.terms){no.push(x.id+': no proposal');continue;}
+ const copy=structuredClone(s);let r;try{r=engine.submitDecisions(copy,b.launch(copy,x.terms));}catch(e){no.push(x.id+': '+String(e).slice(0,80));continue;}
+ if(r.ok){engine.submitDecisions(s,b.launch(s,x.terms));taken.push(x.id);}else no.push(x.id+': '+(r.issues[0].reason??r.issues[0].code));}
+console.log('taken',taken.join());console.log('no',no.join('\n   '));
+for(let k=0;k<30&&s.businesses.cases.some((x:any)=>x.status!=='effective');k++){b.play(s);for(const x of s.businesses.cases)if(x.status==='expired')engine.submitDecisions(s,b.act(s,'renew',x.id));}
+console.log(s.meta.monthIndex,s.businesses.cases.map((x:any)=>x.terms.line+' '+x.status).join(', '),'ms',(performance.now()-t).toFixed(0),'parent',cents(s));
+
+for(const x of s.businesses.cases)if(x.status==='refused')console.log('refused',x.terms.line,JSON.stringify(s.businesses.events.filter((e:any)=>e.id===x.id).at(-1)));
+const {exposure}=await import(T+'/packages/sim/src/businesses/powers.ts'),{deskAt}=await import(T+'/packages/sim/src/businesses/companies.ts');
+const cap=(l:string)=>LINES.find((x:any)=>x.id===l)?.capital??0,given=new Map();
+for(let k=0;k<14;k++){const m=s.meta.monthIndex,orders:any[]=[];
+ for(const x of s.businesses.cases){if(x.status!=='effective')continue;const company=['bank_sub','bhc_sub','fhc_sub','financial_sub'].includes(b.owner(x.terms.line));
+  const ch=s.entityBooks?.children.find((y:any)=>y.scope===x.id),left=cap(x.terms.line)-(given.get(x.id)??0);
+  if(company&&left>0)orders.push({id:x.id,month:m,action:'capitalize',amount:left});
+  else if(company?ch&&ch.committed===null:!deskAt(s.entityBooks,x.id))orders.push({id:x.id,month:m,action:'commit',amount:exposure(x.terms.route)});}
+ let batch:any[]=[];for(const o of orders){const r=engine.submitDecisions(structuredClone(s),{entityOrders:[...batch,o]});if(r.ok){batch.push(o);}else if(k>4)console.log('no',o.id,b.caseOf(s,o.id).terms.line,o.action,o.amount,JSON.stringify(r.issues[0]));}
+ if(!batch.length&&!orders.length)break;
+ engine.submitDecisions(s,{entityOrders:batch});b.play(s);for(const o of batch)if(o.action==='capitalize'&&s.entityBooks?.children.find((y:any)=>y.scope===o.id)?.history.at(-1)?.order?.amount===o.amount)given.set(o.id,(given.get(o.id)??0)+o.amount);
+}
+console.log(s.meta.monthIndex,'ms',(performance.now()-t).toFixed(0));console.log(engine.deskTerms(s).map((r:any)=>r.line+':'+r.mode+(r.follows?'>'+r.follows:'')+(deskAt(s.entityBooks,r.id)?'*':'')).join(' '));console.log(s.businesses.cases.filter((x:any)=>x.status!=='effective').map((x:any)=>x.terms.line+x.status).join());
+process.exit(0);

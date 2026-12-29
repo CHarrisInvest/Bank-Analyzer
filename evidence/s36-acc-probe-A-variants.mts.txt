@@ -1,0 +1,14 @@
+const tree=process.argv[2]!,B=tree+'/packages/sim/bin/';
+const say=(id:string,engine:any,s:any)=>{for(const span of ['month','trailing']){const p=engine.performance(s,{cut:'line',span,books:'company'});const r=p.rows?.find((x:any)=>x.line===id&&x.business!==null);console.log(id,span,r?JSON.stringify({fees:r.figures.fees,interest:r.figures.interestIncome,gains:r.figures.gains,ftp:r.figures.ftp,revenue:r.figures.revenue,direct:r.figures.direct}):p.why??'no row');}};
+const run=async(id:string,f:()=>Promise<[any,any]>)=>{try{const [e,s]=await f();say(id,e,s);}catch(x:any){console.log('FAIL',id,String(x.message).slice(0,300));}};
+const sec=await import(B+'securitization.ts'),serv=await import(B+'servicing.ts'),der=await import(B+'customer-derivatives.ts'),eq=await import(B+'equipment.ts'),cm=await import(B+'capital-markets.ts');
+for(const line of ['securitization','securitizationOffice'])await run(line,async()=>{const s=sec.openDesk({line,arranger:sec.arranger,route:sec.route});const h=sec.issue(s,sec.ticket(s));console.log(' placed',!!h.placed,h.reason);serv.play(s,3);return [serv.engine,s];});
+for(const line of ['customerSwaps','swapOffice'])await run(line,async()=>{const s=der.openDesk({line,swap:der.swap,route:der.route});serv.sign(s,{swaps:{id:1,month:s.meta.monthIndex,tickets:der.tickets(s).slice(0,2)}});serv.play(s);return [serv.engine,s];});
+await run('leasing',async()=>{const s=eq.openLease({line:'leasing',lease:eq.lease,route:eq.route});eq.engine.advance(s,{target:{months:14},stopOn:[]});return [eq.engine,s];});
+const {companyBench,lineOf}=await import(B+'company-lines.ts');
+for(const line of ['leasingCompany','mortgageOffice','servicingOffice'])await run(line,async()=>{const b=companyBench(),s=b.opening(),[id]=b.authorize(s,lineOf(line));b.form(s,id);b.open(s,id);
+ if(line==='mortgageOffice')b.sign(s,{modes:{mortgageSales:'manual'},loanSales:{mortgageShare:{res_1st_fixed30:1}}});
+ b.play(s,2);if(line==='servicingOffice'){const r=b.engine.submitDecisions(s,{servicing:{id,month:s.meta.monthIndex,contract:20000000000}});console.log(' contract',JSON.stringify(r).slice(0,200));}
+ b.play(s,10);const m=s.mortgages?.[0]?.history.at(-1);if(m)console.log(' office',JSON.stringify({closed:m.closed,delivered:m.delivered,fee:m.fee,gain:m.gain,commission:m.commission,reason:m.reason}));
+ console.log(' child',JSON.stringify(s.entityBooks?.children.find((x:any)=>x.scope===id)?.ledger.periods.slice(-2).map((x:any)=>x.netIncome)));return [b.engine,s];});
+await run('muniDealerCompany',async()=>{const b=cm.bench(),s=b.working(cm.company),[go]=cm.ask(s,{security:'go',par:150000000});b.send(s,{takes:[cm.take(go)]});b.play(s);return [b.engine,s];});

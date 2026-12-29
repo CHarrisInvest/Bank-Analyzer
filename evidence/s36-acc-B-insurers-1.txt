@@ -1,0 +1,31 @@
+PLAY insurers-1 month 48: assets $121.9M, equity $79.9M, insurer 1 effective covering $8.1M of premium, owing $1.8M, agency 2 effective, 0 bad
+PLAY insurers-1 month 60: assets $165.9M, equity $79.3M, insurer 1 effective covering $8.7M of premium, owing $3.3M, agency 2 effective, 0 bad
+PLAY insurers-1 month 72: assets $193.8M, equity $78.8M, insurer 1 effective covering $8.2M of premium, owing $4.9M, agency 2 effective, 0 bad
+PLAY insurers-1 month 72: the first insurer is wound down
+PLAY insurers-1 month 84: assets $238.8M, equity $79.4M, insurer 1 runoff covering $0.0M of premium, owing $3.0M, agency 2 effective, 0 bad
+PLAY insurers-1 month 96: assets $288.0M, equity $80.0M, insurer 1 runoff covering $0.0M of premium, owing $1.0M, agency 2 effective, 0 bad
+PLAY insurers-1 month 108: assets $318.2M, equity $80.7M, insurer 1 runoff covering $0.0M of premium, owing $0.1M, agency 2 effective, 0 bad
+PLAY insurers-1 year 10: a month 31 ms, the slowest of 24 38 (budget 1500); a forecast of 24 months 107 ms (budget 150); the save 0.95 MB (budget 40), written in 140 ms, opened in 114 ms; the packet 0.26 MB; 0 credit years open
+PLAY insurers-1 month 120: assets $406.4M, equity $80.6M, insurer 1 runoff covering $0.0M of premium, owing $0.0M, agency 2 effective, 0 bad
+PLAY insurers-1 month 120: the first insurer is over: 90 months at work, nothing owed on claims true
+PLAY insurers-1 month 120: the second insurer is asked for
+PLAY insurers-1 month 132: assets $468.3M, equity $84.5M, insurer 1 runoff covering $0.0M of premium, owing $0.0M, agency 2 effective, insurer 3 building, 0 bad
+PLAY insurers-1 month 139: the second insurer is open: its claims owed start at nothing
+PLAY insurers-1 month 143: the second insurer covers its first customers
+PLAY insurers-1 month 143: the second insurer pays its first claims
+PLAY insurers-1 month 144: assets $541.4M, equity $87.0M, insurer 1 runoff covering $0.0M of premium, owing $0.0M, agency 2 effective, insurer 3 effective covering $0.9M of premium, owing $0.0M, 0 bad
+PLAY insurers-1 month 156: assets $652.4M, equity $90.0M, insurer 1 runoff covering $0.0M of premium, owing $0.0M, agency 2 effective, insurer 3 effective covering $7.1M of premium, owing $1.9M, 0 bad
+PLAY insurers-1 month 168: assets $954.3M, equity $92.3M, insurer 1 runoff covering $0.0M of premium, owing $0.0M, agency 2 effective, insurer 3 effective covering $4.9M of premium, owing $2.7M, 0 bad
+PLAY insurers-1 month 180: assets $1261.3M, equity $103.1M, insurer 1 runoff covering $0.0M of premium, owing $0.0M, agency 2 suspended, insurer 3 suspended covering $0.0M of premium, owing $1.6M, 0 bad
+PLAY insurers-1 month 192: assets $1433.5M, equity $97.3M, insurer 1 runoff covering $0.0M of premium, owing $0.0M, agency 2 suspended, insurer 3 suspended covering $0.0M of premium, owing $0.5M, 0 bad
+PLAY insurers-1 month 204: assets $1661.0M, equity $109.1M, insurer 1 runoff covering $0.0M of premium, owing $0.0M, agency 2 suspended, insurer 3 suspended covering $0.0M of premium, owing $0.0M, 0 bad
+PLAY insurers-1 month 216: assets $2023.6M, equity $122.9M, insurer 1 runoff covering $0.0M of premium, owing $0.0M, agency 2 suspended, insurer 3 runoff, 0 bad
+PLAY insurers-1 month 228: assets $2273.5M, equity $140.1M, insurer 1 runoff covering $0.0M of premium, owing $0.0M, agency 2 suspended, insurer 3 runoff, 0 bad
+PLAY insurers-1 year 20: a month 30 ms, the slowest of 24 78 (budget 1500); a forecast of 24 months 108 ms (budget 150); the save 1.65 MB (budget 40), written in 226 ms, opened in 225 ms; the packet 0.34 MB; 0 credit years open
+PLAY insurers-1 month 240: assets $2544.2M, equity $126.7M, insurer 1 runoff covering $0.0M of premium, owing $0.0M, agency 2 suspended, insurer 3 runoff, 0 bad
+PLAY insurers-1 month 252: assets $2591.3M, equity $156.8M, insurer 1 runoff covering $0.0M of premium, owing $0.0M, agency 2 suspended, insurer 3 runoff, 0 bad
+PLAY insurers-1 month 264: assets $2862.6M, equity $157.0M, insurer 1 runoff covering $0.0M of premium, owing $0.0M, agency 2 suspended, insurer 3 runoff, 0 bad
+PLAY insurers-1 month 276: assets $3092.2M, equity $167.3M, insurer 1 runoff covering $0.0M of premium, owing $0.0M, agency 2 suspended, insurer 3 runoff, 0 bad
+PLAY insurers-1 month 288: assets $3343.8M, equity $182.3M, insurer 1 runoff covering $0.0M of premium, owing $0.0M, agency 2 suspended, insurer 3 runoff, 0 bad
+PLAY insurers-1 month 300: assets $3828.8M, equity $214.7M, insurer 1 runoff covering $0.0M of premium, owing $0.0M, agency 2 suspended, insurer 3 runoff, 0 bad
+PLAY insurers-1 done: 300 of 300 months, active, 0 bad

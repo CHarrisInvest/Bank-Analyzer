@@ -1,0 +1,11 @@
+import {readFileSync} from 'node:fs';
+const T=process.argv[2]!,seed=process.argv[3]!,from=Number(process.argv[4]),to=Number(process.argv[5]),P=T+'/packages/sim/';
+const {createEngine,money}=await import(P+'src/index.ts'),{bankConfig}=await import(T+'/packages/config/src/index.ts'),D=await import(T+'/packages/data-schema/src/index.ts'),{securityYield,spreadMultiple}=await import(P+'src/bank/securities-book.ts'),{treasuryYield}=await import(P+'src/bank/market-rates.ts');
+const root=T+'/apps/web/public/data/',v=JSON.parse(readFileSync(root+'current.json','utf8')).dataVersion;
+const engine=createEngine(bankConfig,{checkInvariants:false,assets:{dataVersion:v,macro:D.macroInitialStateSchema.parse(JSON.parse(readFileSync(root+v+'/macro/initial-state.json','utf8')))}}),c=engine.catalog;
+const s=engine.newGame({seed,bankName:'Economy',homeState:'TX',homeCounty:0,countyName:'x',countyDeposits:2e10,commonStock:money.fromDollars(3e6),surplus:money.fromDollars(27e6),preOpeningCosts:money.fromDollars(5e5)});
+const cls=(id:string)=>c.securities.findIndex((k:any)=>k.id===id),pc=(x:number)=>(x*100).toFixed(2);
+for(let m=0;m<to;m++){engine.advanceMonth(s);if(m<from)continue;const at=c.macro.layout.at,last=s.macro.history?.at?.(-1);void last;
+ const r=s.rates;console.log(m,'funds',pc(r.fedFunds),'10y',pc(treasuryYield(r,120)),'mortgage',pc(r.mortgage30y),'muni go 10y',pc(securityYield(c,r,cls('muni_go'),120)),'revenue 10y',pc(securityYield(c,r,cls('muni_revenue'),120)),'15y',pc(securityYield(c,r,cls('muni_revenue'),180)),'stress x',spreadMultiple(c,r).toFixed(2),'BBB',pc(r.bbbSpread??r.creditSpread??0),JSON.stringify(Object.fromEntries(Object.entries(r).filter(([,x])=>typeof x==='number').map(([k,x]:any)=>[k,+(x*100).toFixed(2)]))));}
+console.log(Object.keys(s.macro),s.status);
+console.log(JSON.stringify(s.macro.news.filter((x:any)=>x.month>=from-3)),"crisis",s.macro.crisisMonths);console.log(JSON.stringify(s.alerts.filter((a:any)=>a.month>=from)).slice(0,1500));

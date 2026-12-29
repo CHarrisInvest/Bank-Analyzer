@@ -1,0 +1,34 @@
+// Every line by one door: the terms the game proposes, signed, approved, paid for, worked and wound down.
+import {readFileSync} from 'node:fs';
+const tree=process.argv[2]!,only=process.argv[3]?.split(',');
+const {companyBench,need}=await import(tree+'/packages/sim/bin/company-lines.ts');
+const {bankConfig,authority,serviceRoutes,serviceConfig}=await import(tree+'/packages/config/src/index.ts');
+const {stormAssets}=await import(tree+'/packages/sim/bin/insurer-market.ts');
+const {exposure}=await import(tree+'/packages/sim/src/businesses/powers.ts');
+const assets=stormAssets(.02,.01);if(process.env.SMALL)(assets.regional.table.columns as any).population=Float64Array.from([4000,4000,4000]);
+const b=companyBench(bankConfig,true,assets),{engine}=b;
+b.open2=(s:any,id:number,cost:number)=>{b.sign(s,b.batch(s,[id,'commit',cost]));b.play(s);};
+const {discharged}=await import(tree+'/packages/sim/src/businesses/companies.ts');
+const strong=b.opening();
+const cat=engine.businessCatalog(strong);
+for(const p of authority.profiles){if(only&&!only.includes(p.id))continue;const t0=performance.now();
+ const s=engine.load(engine.save(strong));let step='launch';
+ try{
+  const go=(line:string)=>{const p=need(authority.profiles.find((x:any)=>x.id===line));if(p.addonOf&&!s.businesses.cases.some((x:any)=>x.terms.line===p.addonOf&&x.status==='effective'))go(p.addonOf);
+   if(line==='integratedPayables'){const x=go('ownCards').id;b.play(s);b.sign(s,{service:{month:s.meta.monthIndex,lines:[{id:x,policy:{...serviceConfig.defaults,growth:150}}]}});for(let i=0;i<6;i++)b.play(s);}
+   const pr=engine.launchProposal(s,line,p.modes.includes('build')?'build':'partner');const id=s.businesses.next;
+   const r=engine.submitDecisions(s,{business:{action:'launch',id,month:s.meta.monthIndex,terms:pr.terms}});if(!r.ok)throw Error('launch '+line+' '+JSON.stringify(r.issues??r));
+   const c=()=>b.caseOf(s,id);let k=0;for(;c().status!=='effective';k++){if(k>30||['refused','cancelled'].includes(c().status))throw Error(line+' '+c().status+JSON.stringify(s.businesses.events.at(-1)));b.play(s);if(c().status==='expired')b.sign(s,b.act(s,'renew',id));}
+   const cost=exposure(c().terms.route);
+   if(p.entity!=='bank')b.form(s,id);
+   b.open2(s,id,cost);
+   return {id,k};};
+  const {id,k}=go(p.id);step='work';b.play(s);if(serviceRoutes[p.id]){const r=engine.submitDecisions(s,{service:{month:s.meta.monthIndex,lines:[{id,policy:{...serviceConfig.defaults,growth:150}}]}});if(!r.ok)console.log('policy',JSON.stringify(r.issues));}for(let i=0;i<8;i++)b.play(s);
+  const perf=engine.performance(s,{cut:'line',span:'trailing',books:'company'});const row=perf.rows?.find((x:any)=>x.business===id);
+  const health=engine.businessHealth(s,'trailing');const be=engine.breakEvens(s).find((x:any)=>x.id===id),fam=engine.familyView(s,id),ord=engine.ordersOpen(s,id);
+  step='exit';b.sign(s,b.act(s,'runoff',id));b.play(s);
+  const st=b.caseOf(s,id).status;let n=0;while(!discharged(s,b.caseOf(s,id),s.meta.monthIndex)&&n<40){b.play(s);n++;}
+  const h=health.rows?.find((x:any)=>x.business===id);
+  console.log('OK',p.id,'effective after',k,'row',row?`${row.key} ${row.kind} direct ${row.figures.direct} rev ${row.figures.revenue} months ${row.months.length}`:perf.why??'NO ROW',be?[be.measure,JSON.stringify(be.now),JSON.stringify(be.at),be.why,be.common].join(' '):'NO BE','family',fam?.family??null,'health',h?.volume??'none',h?.volumeNow,'handover',JSON.stringify(ord.acts?.find((x:any)=>x.action==='convert'))?.slice(0,120),'exit',st,'over after',n,Math.round(performance.now()-t0)+'ms');
+ }catch(e:any){console.log('FAIL',p.id,step,String(e.message).slice(0,300),'open',cat.lines.find((x:any)=>x.id===p.id).open,JSON.stringify(cat.lines.find((x:any)=>x.id===p.id).bars).slice(0,200),Math.round(performance.now()-t0)+'ms');}
+}

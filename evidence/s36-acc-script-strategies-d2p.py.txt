@@ -1,0 +1,43 @@
+import json
+from collections import defaultdict,Counter
+import math
+f=open('/tmp/claude-0/s/953809121399/scratchpad/long1/long-pairs.log')
+n=0;books=defaultdict(lambda:[0,0.0,0.0,0,0.0,0.0,0.0,None,None,0.0,0.0,0.0]);C=Counter();bad=Counter();worst=0
+for l in f:
+    r=json.loads(l);n+=1
+    k=(r['seed'],r['path'],r['level'],r['principal'],r['id'],r['product'])
+    b=books[k]; a=r['ai']
+    b[0]+=1; b[1]+=r['nco']; b[2]+=a['nco']
+    if r['month']!=b[3]+1: bad['month order']+=1
+    b[3]=r['month']; b[4]+=r['gross'];b[5]+=r['recovered'];b[6]+=r['collectible']
+    P=r['principal']
+    e=abs(r['gross']-r['recovered']-r['nco'])/P
+    if e>1e-9: bad['gross-rec=nco']+=1
+    # roll of reserve, player and AI, per dollar
+    for w,(acl,li,pr,nc) in enumerate([(r['acl'],r['liability'],r['provision'],r['nco']),(a['acl'],0,a['provision'],a['nco'])]):
+        prev=b[7+w] or 0
+        d=abs(prev+pr-nc-(acl+(li or 0)))/P
+        worst=max(worst,d)
+        if d>1e-9: bad['roll %d'%w]+=1
+        b[7+w]=acl+(li or 0)
+    C[r['path']]+=1
+print('rows',n,dict(C),'books',len(books),'len',Counter(b[0] for b in books.values()),'bad',dict(bad),'worst roll per $',worst)
+for p in ['flat','mild','severe','prolonged']:
+    B=[(k,b) for k,b in books.items() if k[1]==p]
+    out=[]
+    for size in (1e6,1e9,None):
+        X=[(b[1]/k[3],b[2]/k[3]) for k,b in B if size is None or k[3]==size]
+        out.append('%.4f / %.4f%% (n %d)'%(100*sum(x for x,_ in X)/len(X),100*sum(y for _,y in X)/len(X),len(X)))
+    wk=max(B,key=lambda t:t[1][1]/t[0][3]);wa=max(B,key=lambda t:t[1][2]/t[0][3])
+    print(p,out,'worst own %.2f%% %s ai %.2f%% %s'%(100*wk[1][1]/wk[0][3],wk[0],100*wa[1][2]/wa[0][3],wa[0]))
+# size agreement
+mx=max(abs(b[1]/1e6-books[(k[0],k[1],k[2],1e9 if 1e9 in {q[3] for q in books} else 1000000000,k[4],k[5])][1]/1e9) for k,b in books.items() if k[3]==1e6)
+print('size diff per $1M own',mx*1e6, 'ai',max(abs(b[2]/1e6-books[(k[0],k[1],k[2],1000000000,k[4],k[5])][2]/1e9) for k,b in books.items() if k[3]==1e6)*1e6)
+# 22 §5.2 cells H5-A, level 3, $1M
+for p,i in [('flat','mortgage'),('mild','mortgage'),('severe','mortgage'),('prolonged','mortgage'),('severe','homeEquity')]:
+    for k,b in books.items():
+        if k[:5]==('H5-A',p,3,1000000,i): print(p,i,'net %.2f / %.2f%%'%(b[1]/1e4,b[2]/1e4))
+print('ids',sorted({k[4] for k in books}))
+for k,b in books.items():
+    if k[0]=='H5-B' and k[1]=='mild' and k[3]==1000000 and k[4] in ('mortgage','ci','office','otherConsumer','creOffice','personal','consumerOther','installment'): print(k[2],k[4],k[5],'%.2f / %.2f K'%(b[1]/1e3,b[2]/1e3))
+    if k[0]=='H5-A' and k[1]=='severe' and k[2]==3 and k[3]==1000000: print('A severe',k[4],k[5],'%.2f / %.2f%%'%(b[1]/1e4,b[2]/1e4))

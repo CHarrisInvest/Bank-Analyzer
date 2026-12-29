@@ -1,0 +1,5 @@
+const T=process.argv[2]!,out=process.argv[3]!;const {writeFileSync}=await import('node:fs');const {desk}=await import(T+'/packages/sim/bin/long-play.ts');
+const g=desk(1),{engine,s}=g;let t=performance.now();const xs:number[]=[];
+for(let k=0;k<240&&s.status==='active';k++){const undo=g.orders(s);const t1=performance.now();engine.advanceMonth(s);xs.push(performance.now()-t1);undo?.();
+ if(k%12===11){console.log(s.meta.monthIndex,'median ms',xs.slice(-12).sort((a,b)=>a-b)[6]!.toFixed(0),'elapsed s',((performance.now()-t)/1000).toFixed(0),'assets',(Number(s.summaries.at(-1)!.totalAssets)/1e8).toFixed(0));writeFileSync(out+'/desk-'+s.meta.monthIndex+'.save',engine.save(s));}}
+process.exit(0);

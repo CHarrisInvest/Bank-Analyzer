@@ -1,0 +1,15 @@
+import sys
+from shape import last
+best={}
+def walk(x,p):
+    if isinstance(x,dict):
+        nm=x.get('line') or x.get('name') or x.get('product')
+        if ('revenue' in x or 'fees' in x or 'noninterestIncome' in x) and isinstance(nm,str):
+            v={k:x[k] for k in('revenue','fees','noninterestIncome','interestIncome','net','gross') if isinstance(x.get(k),(int,float))}
+            s=max([abs(z) for k,z in v.items() if k!='net'] or [0])
+            if s>best.get(nm,(0,))[0]:best[nm]=(s,p,v)
+        for k,v in x.items():walk(v,p+'.'+k)
+    elif isinstance(x,list):
+        for i,v in enumerate(x):walk(v,f'{p}[{i}]')
+walk(last(sys.argv[1]),'')
+for k,(s,p,v) in sorted(best.items(),key=lambda z:-z[1][0])[:14]:print(' ',k,p[:60],v)

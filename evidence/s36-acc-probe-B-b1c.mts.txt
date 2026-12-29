@@ -1,0 +1,11 @@
+const T=process.argv[2]!,seed=Number(process.argv[3]);const {shocks}=await import(T+'/packages/sim/bin/long-play.ts');const {ownBooks}=await import(T+'/packages/sim/bin/own-books.ts');
+let named=-1;const g=shocks(seed,true,(m:number)=>m===named),{engine,s}=g,own=ownBooks(engine,g.config,s);let t=performance.now();
+const look=()=>{const files=s.bank.loans.material.loans,led=(s.entityBooks?.syndications??[]).flatMap((d:any)=>d.book.credits),titles=s.industry.matched?.rights.filter((r:any)=>r.loan.listing.lot.owner==='player')??[];
+ return {led:led.map((c:any)=>[c.loan,files.find((l:any)=>l.id===c.loan)?.stage,files.find((l:any)=>l.id===c.loan)?.county]),titles:titles.length,sba:(s.entityBooks?.sba??[]).at(-1)?.history.at(-1)?.stock??0};};
+for(let k=0;k<75;k++){const m=s.meta.monthIndex,l=look();
+ if(named<0&&l.led.length&&l.titles&&l.sba){const twin=structuredClone(s);engine.advanceMonth(twin);const hit=(twin.shocks?.struck??[]).filter((x:any)=>x.month===m).map((x:any)=>[x.county,x.damage.toFixed(3)]);const spare=s.premises.offices.filter((o:any)=>!o.main&&o.opened<m).length;
+  console.log(m,'hits',JSON.stringify(hit),'spare',spare,s.premises.offices.map((o:any)=>o.county).join());if(hit.some((x:any)=>s.premises.offices.some((o:any)=>o.county===x[0]))&&spare){named=m;console.log('NAMED',m,JSON.stringify(l));}}
+ const closed=()=>s.industry.closed.filter((x:number)=>x>=0).length,was=closed(),undo=g.orders(s);engine.advanceMonth(s);undo?.();const w=own.close(s);if(w.length)console.log(w.slice(0,3));
+ if(m===named){console.log('run',s.runs.player.months,'recession',s.macro?.inRecession??s.economy?.inRecession,'action',s.enforcement.action,'closed',closed()-was,'sold',s.premises.month.sold,'incidents',JSON.stringify(s.incidents.history.filter((x:any)=>x.month===m)),'suppliers',JSON.stringify(s.shocks.suppliers?.filter((x:any)=>x.month===m)),JSON.stringify(look()),s.meta.status,g.tell(s));}
+}
+console.log((performance.now()-t).toFixed(0),s.meta.monthIndex,g.tell(s));process.exit(0);

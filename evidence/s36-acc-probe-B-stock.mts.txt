@@ -1,0 +1,6 @@
+const T=process.argv[2]!;const {companyBench,lineOf,need}=await import(T+'/packages/sim/bin/company-lines.ts');const {exposure}=await import(T+'/packages/sim/src/businesses/powers.ts');const {marketAssets,stormAssets}=await import(T+'/packages/sim/bin/insurer-market.ts');const {bankConfig}=await import(T+'/packages/config/src/index.ts');
+for(const moving of [false,true]){const b=moving?companyBench(bankConfig,true,stormAssets(0,0.01)):companyBench(),{engine}=b;
+ for(const line of ['fund_finance','abl','warehouse_lending','correspondent_banking']){const t=performance.now(),s=b.opening(),desk={id:line,terms:need(engine.launchProposal(s,line,'build')).terms,capital:0},[a=0,id=0]=b.authorize(s,lineOf('advisory'),desk);b.form(s,a);b.open(s,a);b.sign(s,b.batch(s,[id,'commit',exposure(b.caseOf(s,id).terms.route)]));
+ const out:any[]=[];for(let k=0;k<24;k++){b.play(s);const h=s.entityBooks!.services!.desks.find((d:any)=>d.id===id)?.history.at(-1) as any;if(k%4===3)out.push([h?.stock,h?.room,((h?.ndfi??h?.abl??h?.warehouse)?.balance??0)/1e8]);}
+ console.log(moving,line,JSON.stringify(out),(performance.now()-t).toFixed(0)+'ms',s.bank.capital!.deductedInvestments/1e8);}}
+process.exit(0);

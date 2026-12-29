@@ -1,0 +1,12 @@
+/** desk-1 again, with every credit too large to keep whole that came for a kind the desk leads: led, or refused and why. argv: denovo folder, months, high|market */
+const T=process.argv[2]!,months=Number(process.argv[3]),how=process.argv[4]!;const L=await import(T+'/packages/sim-probe/bin/long-play.ts');
+const g=L.desk(1),{engine,s}=g,G=globalThis as any,seen=new Map<string,any>();let tries=0;G.REF=(m:number,id:string,asked:number,why:string)=>seen.set([m,id,asked].join(),[m,id,asked,why]);G.TRY=()=>tries++;
+if(how==='market'){const sub=engine.submitDecisions.bind(engine);(engine as any).submitDecisions=(x:any,p:any)=>sub(x,p.loanPricingLevel?{modes:x.settings.modes}:p);}
+let made=0,most=0,led=new Set<number>(),placed=0;const kinds=new Set(['cre_owner_occ','cre_nonowner_office','cre_nonowner_retail','cre_nonowner_industrial','cre_nonowner_hotel','cre_nonowner_other','multifamily']);const at=engine.catalog.loans.map((l:any,i:number)=>[l.id,i]).filter(([id]:any)=>kinds.has(id)).map(([,i]:any)=>i);
+const t=performance.now();
+for(let k=0;k<months&&s.status==='active';k++){const before=tries,undo=g.orders(s);engine.advanceMonth(s);undo?.();most=Math.max(most,tries-before);
+ for(const d of s.entityBooks?.syndications??[])for(const c of d.book.credits)if(!led.has(c.loan)){led.add(c.loan);placed+=c.placed;console.log('LED month',s.meta.monthIndex-1,(c.placed+c.retained)/1e8,'kept',c.retained/1e8);}
+ if(k%12===11){const by:Record<string,[number,number]>={};for(const [,id,asked,why] of seen.values()){const key=why+(id==='ci_term'?' (term)':'');by[key]??=[0,0];by[key]![0]++;by[key]![1]+=asked/1e8;}
+  const grid=s.bank.loans.grid,w=grid.balance.length/engine.catalog.loans.length,bal=at.reduce((n:number,i:number)=>{let v=0;for(let k=i*w;k<(i+1)*w;k++)v+=grid.balance[k];return n+v;},0);
+  console.log('month',s.meta.monthIndex,'led',led.size,'placed',(placed/1e8).toFixed(1),'refused',JSON.stringify(by),'property loans $M',(bal/1e8).toFixed(1),'assets',(Number(s.summaries.at(-1)!.totalAssets)/1e8).toFixed(0),'attempts in a month, most',most,'tries',tries,'parts',s.industry.matched?.rights.length,((performance.now()-t)/1000).toFixed(0)+'s');}}
+process.exit(0);

@@ -1,0 +1,39 @@
+import json
+from collections import defaultdict
+rows=[json.loads(l[3:]) for l in open('/tmp/claude-0/s/953809121399/scratchpad/long1/long-strategies.log') if l.startswith('H5 ')]
+S=defaultdict(list)
+for r in rows:S[r['strategy']].append(r)
+print('peers')
+for y in (5,7,10):
+    for s in S:
+        r=S[s][y-1];p=r['peers'];e=r['period']
+        print(y,s,'NIM %.2f (%.2f) ROA %.3f (%.3f, p25 %.3f p75 %.3f) eff %.1f (%.1f) eq/A'%(100*e['margin'],100*p['netInterestMargin']['median'],100*e['roa'],100*p['returnOnAssets']['median'],100*p['returnOnAssets']['p25'],100*p['returnOnAssets']['p75'],100*e['efficiency'],100*p['efficiencyRatio']['median']),'recurring pretax/A %.3f'%(100*e['operatingReturn']),'prov/A %.3f'%(100*e['provision']/e['assets']),'ex-switch ROA %.3f'%(100*e['withoutSwitch']/e['assets']),'costs/A %.2f'%(100*e['costRatio']),'fees/A %.2f'%(100*e['fees']/e['assets']))
+print('ranks')
+def tot(s,k): return sum(r['period'][k] for r in S[s])
+M={'net':lambda s:tot(s,'net'),'pretax':lambda s:tot(s,'pretax'),'recurring pretax':lambda s:tot(s,'recurringPretax'),'assets':lambda s:S[s][9]['end']['amounts']['assets'],'loans':lambda s:S[s][9]['end']['amounts']['loans'],'deposits':lambda s:S[s][9]['end']['amounts']['deposits'],'equity':lambda s:S[s][9]['end']['amounts']['equity'],'leverage':lambda s:S[s][9]['end']['leverage'],'cet1':lambda s:S[s][9]['end']['cet1'],'Y5 ROA':lambda s:S[s][4]['period']['roa'],'Y10 ROA':lambda s:S[s][9]['period']['roa'],'Y10 ROE':lambda s:S[s][9]['period']['roe'],'Y10 NIM':lambda s:S[s][9]['period']['margin'],'-Y10 eff':lambda s:-S[s][9]['period']['efficiency'],'-worst year':lambda s:min(r['period']['net'] for r in S[s]),'-held':lambda s:-sum(r['held'] for r in S[s]),'-prov/avg loans':lambda s:-tot(s,'provision')/sum(r['period']['loans'] for r in S[s]),'10y ROA':lambda s:tot(s,'net')/sum(r['period']['assets'] for r in S[s])}
+for k,f in M.items():
+    o=sorted(S,key=f,reverse=True); print(k,[(x,round(f(x),4)) for x in o])
+P=defaultdict(list);E={}
+for l in open('/tmp/claude-0/s/953809121399/scratchpad/long1/long-profit.log'):
+    r=json.loads(l);k=(r['seed'],r['cycle'],r['strategy']);P[k].append(r)
+cyc=['game','flat','consensus','ratesUp','ratesDown','adverse','severelyAdverse'];st=['consumer','conservative','growth','commercial','buyer','manual','above']
+from collections import Counter
+W=Counter()
+print('best cumulative net by path')
+for s in('H5-A','H5-B'):
+    for c in cyc:
+        n={t:sum(r['period']['net'] for r in P[s,c,t]) for t in st}
+        o=sorted(n,key=n.get,reverse=True);W[o[0]]+=1
+        d={t:P[s,c,t][-1]['end']['amounts']['deposits'] for t in st}
+        lv={t:P[s,c,t][-1]['end']['leverage'] for t in st}
+        print(s,c,[(t,round(n[t]/1e6,3)) for t in o],'| most dep',max(d,key=d.get),'highest lev',max(lv,key=lv.get),'lowest',min(lv,key=lv.get),'%.2f'%(100*min(lv.values())))
+print(W)
+print('buyer v commercial: dep, dep Y3, lev, net, held')
+g=0
+for s in('H5-A','H5-B'):
+    for c in cyc:
+        a,b=P[s,c,'buyer'],P[s,c,'commercial']
+        f=lambda x,i:x[i]['end']['amounts']['deposits']/1e6
+        print(s,c,'%.2f v %.2f'%(f(a,-1),f(b,-1)),'Y3 %.2f v %.2f'%(f(a,2),f(b,2)),'lev %.2f v %.2f'%(100*a[-1]['end']['leverage'],100*b[-1]['end']['leverage']),'net %.2f v %.2f'%(sum(r['period']['net'] for r in a)/1e6,sum(r['period']['net'] for r in b)/1e6),'held',sum(r['held'] for r in a),sum(r['held'] for r in b), 'minlev %.2f'%(100*min(r['end']['leverage'] for r in a)))
+mm=min((r['end']['leverage'],k,r['year']) for k,v in P.items() for r in v);print('lowest annual-close leverage',mm)
+print('H5-A game commercial held by yr',[r['held'] for r in P['H5-A','game','commercial']],[round(r['period']['net']) for r in P['H5-A','game','commercial']],[round(100*r['end']['leverage'],1) for r in P['H5-A','game','commercial']])

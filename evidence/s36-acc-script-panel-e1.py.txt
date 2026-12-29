@@ -1,0 +1,61 @@
+import json, math, sys, hashlib
+from collections import Counter, defaultdict
+from load import load
+D = load(); h5, cap, fails = D['h5'], D['cap'], D['fails']
+bad = []
+def ok(c, *w):
+    if not c: bad.append(w)
+print('H5', len(h5), 'Capital', len(cap), 'year rows', len(D['rows']), 'listed failures', len(fails))
+ok([(r['seed'], r['year']) for r in h5] == [(f'FAILURES-{s}', y) for s in range(1, 31) for y in range(1, 21)], 'H5 order')
+ok([(r['seed'], r['year']) for r in cap] == [(r['seed'], r['year']) for r in h5], 'Capital order')
+gap = Counter(); worst = defaultdict(float)
+for i, r in enumerate(h5):
+    k = (r['seed'], r['year']); c = cap[i]
+    before = h5[i-1]['openBanks'] if r['year'] > 1 else 4249
+    ok(r['openBanks'] == before - r['failures'], k, 'open', before, r['failures'], r['openBanks'])
+    ok(len(r['list']) == r['failures'], k, 'list', len(r['list']), r['failures'])
+    ok(len(r['policy']) == len(r['outlooks']) == r['period']['months'] == 12, k, 'months')
+    ok(abs(sum(f['cost'] for f in r['list']) - c['fundCost']/1e9) <= .05*max(1, len(r['list'])) + 1e-9, k, 'cost', sum(f['cost'] for f in r['list']), c['fundCost'])
+    def tie(p, who, tol=.02):
+        T = {'interest': p['loanIncome']+p['securityIncome']+p['cashIncome']+p['otherIncome']-p['depositCost']-p['borrowingCost']+p['hedge']-p['interest'],
+             'net': p['interest']+p['fees']+p['gains']-p['provision']-p['expense']-p['tax']+p['bargain']-p['net'],
+             'pretax': p['pretax']-p['tax']-p['net'], 'provision': p['provision']-p['nco']-p['reserveChange'],
+             'earning': p['loans']+p['securities']+p['cash']+p['other']-p['earning'],
+             'retained': p['net']-p['dividends']-p['retained']}
+        for n, v in T.items():
+            worst[who+' '+n] = max(worst[who+' '+n], abs(v)); ok(abs(v) < (1e-14*p['assets']+tol), k, who, n, v)   # a year's mean of sums over 4,249 banks: rounding of doubles, a few parts in 1e15 of assets
+        for n, a, b in (('roa', p['net'], p['assets']), ('margin', p['interest'], p['earning'])):
+            if b: ok(abs(p[n]-a/b) < 1e-12, k, who, n)
+        ok(p['assets'] == 0 or abs(p['efficiency']-p['expense']/(p['interest']+p['fees'])) < 1e-12, k, who, 'efficiency')
+    p = r['period']; tie(p, 'industry')
+    for g in r['sizes']: tie(g['period'], 'sizes')
+    for n in ('net', 'interest', 'fees', 'expense', 'provision', 'tax', 'assets', 'loans', 'deposits', 'dividends', 'nco'):
+        d = abs(sum(g['period'][n] for g in r['sizes']) - p[n]); worst['sizes sum '+n] = max(worst['sizes sum '+n], d); ok(d < 1, k, 'sizes', n, d)
+    for g, q in zip(c['cohorts'], r['sizes']):
+        d = abs(g['total']-q['period']['fees']); worst['fees Capital/H5'] = max(worst['fees Capital/H5'], d); ok(g['size'] == q['size'] and d < .02, k, 'fee cohort', d)
+    # the bridge to year one: each part again from the two years' own figures
+    b = h5[i-(r['year']-1)]['period']; f = r['fromFirst']; scale = p['earning']/b['earning']
+    parts = lambda q: dict(loans=(q['loans'], q['loanIncome']), securities=(q['securities'], q['securityIncome']), cash=(q['cash'], q['cashIncome']), other=(q['other'], q['otherIncome']), term=(q['time'], -q['timeCost']), liquid=(q['deposits']-q['time']-q['nib'], q['timeCost']-q['depositCost']), borrowed=(q['borrowing'], -q['borrowingCost']))
+    A, B = parts(b), parts(p)
+    for l in f['lines']:
+        (b0, f0), (b1, f1) = A[l['name']], B[l['name']]
+        e = max(abs(l['volume']-f0*(scale-1)), abs(l['mix']-(b1-b0*scale)*f0/b0), abs(l['volume']+l['mix']+l['rate']+l['unbased']-(f1-f0)))
+        worst['bridge line'] = max(worst['bridge line'], e); ok(e < 1, k, 'bridge', l['name'], e)
+    e = abs(sum(f[n] for n in ('volume','mix','rate','unbased','hedge','fees','gains','expense','provision','tax','bargain'))-(p['net']-b['net']))
+    worst['bridge net'] = max(worst['bridge net'], e, abs(f['net']-(p['net']-b['net']))); ok(e < 1, k, 'bridge net', e)
+    e = abs(sum(f['margin'].values())-(p['margin']-b['margin'])); worst['bridge margin'] = max(worst['bridge margin'], e); ok(e < 1e-12, k, 'bridge margin', e)
+    worst['historyRounding'] = max(worst['historyRounding'], abs(r['historyRounding']))
+    ok(p['bargain'] >= 0, k, 'bargain')
+    for n in ('hedge','gains','special','property','discontinued','penalties','incidents','release','restoration'): 
+        if p[n]: gap[n] += 1
+    # the printed row
+    t = D['rows'][i].split(); ok(t[0] == r['seed'] and int(t[1]) == r['year'] and int(t[-1]) == r['openBanks'] and int(t[-2]) == r['problems'], k, 'row')
+    ok(any(x.rstrip('*') == f"{p['margin']*100:.2f}%" for x in t) and any(x.rstrip('*') == f"{p['roa']*100:.2f}%" for x in t), k, 'row margin/roa', t)
+print('misses', len(bad)); [print('  ', b) for b in bad[:20]]
+print('largest gaps in dollars (margin as a share):'); [print(f'   {n}: {v:.6g}') for n, v in worst.items()]
+print('fields not zero in some year:', dict(gap))
+print('bargain gains, sum $M', sum(r['period']['bargain'] for r in h5)/1e6, 'in years', sum(r['period']['bargain'] > 0 for r in h5))
+print('failures twice in a seed:', [x for x, n in Counter((f['seed'], f['name']) for f in fails).items() if n > 1][:5].__len__())
+for n in ('H5', 'Capital', 'fail'):
+    lines = D['raw'][n]; strip = {'H5': 3, 'Capital': 8, 'fail': 0}[n]
+    print(n, 'sha256 of the', len(lines), 'payloads with LF', hashlib.sha256(''.join(l[strip:]+'\n' for l in lines).encode()).hexdigest())

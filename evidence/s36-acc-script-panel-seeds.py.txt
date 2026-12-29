@@ -1,0 +1,10 @@
+import struct, json, glob, array
+p=glob.glob('/home/user/Bank-Analyzer/denovo/apps/web/public/data/*/institutions/')[0]
+j=json.load(open(p+'seeds.json')); b=open(p+'seeds.bin','rb').read(); n=struct.unpack('<I',b[4:8])[0]; h=json.loads(b[8:8+n])
+T={'u8':('B',1),'f64':('d',8),'f32':('f',4),'u16':('H',2),'i32':('i',4),'u32':('I',4),'i16':('h',2),'i8':('b',1)}
+base=0
+C={}
+for c in h['columns']:
+    t,w=T[c['type']]; C[c['name']]=struct.unpack_from('<%d%s'%(h['count'],t),b,c['offset'])
+if __name__=='__main__':
+    print([c['name'] for c in h['columns']][:400]); print(j['income']); 
