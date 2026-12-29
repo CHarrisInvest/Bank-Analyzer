@@ -1,0 +1,4 @@
+# Stage 34 U6, two points of capital: early review PASS, commit 5b9ae41, 25 December 2026
+By an independent session, by hand from both ledgers on five lines, 30 months each; Tier 2 to the cent, limit binding and not; the group 60 and 28 months; banks with no company the same hashes; 7 of 8 deliberate errors caught (the eighth is no finding).
+Not blocking, sent as a step (c): the companies' allowance stands in the assets of the tangible equity and leverage ratios, where only their debts belong (at most $2,511.86; 0.33 bp; strict side). The reviewer had missed it in part 1.
+For the owner's source check, Phase 12: the allowance over the 1.25% limit does not come off risk-weighted assets, at the bank or the group; inherited, strict side ($191,394.83 in one scene: total ratio 108.75% for 109.70%).

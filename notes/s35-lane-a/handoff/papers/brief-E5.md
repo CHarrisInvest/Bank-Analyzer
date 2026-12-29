@@ -1,0 +1,2 @@
+# E5: fund finance, asset-based lending, mortgage warehouse
+Read /tmp/claude-0/s/549235183359/scratchpad/s35/brief-E.md first. Lines: fund_finance, abl, warehouse_lending. One shape for the three: files, their collateral, advance rate, headroom, calls and cures, audits, takeouts, successor lender, concentrations, runoff. Checklist E.2 and the owner's answer 3: `notices`, `excluded`, `defaults` state outside facts: offer only what the last close shows, filled in.

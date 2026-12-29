@@ -1,0 +1,344 @@
+[
+ {
+  "name": "tangible equity against the bank's own assets alone",
+  "file": "packages/sim/src/bank/capital.ts",
+  "from": "ratio(tangibleEquity, measured);",
+  "to": "ratio(tangibleEquity, total);",
+  "tests": [
+   "packages/sim/test/owned-company-tangible.test.ts"
+  ]
+ },
+ {
+  "name": "tangible equity with every mark, against the bank's own assets alone",
+  "file": "packages/sim/src/bank/capital.ts",
+  "from": "ratio(tangibleEquityAllIn, measured + afterTax)",
+  "to": "ratio(tangibleEquityAllIn, total + afterTax)",
+  "tests": [
+   "packages/sim/test/owned-company-tangible.test.ts"
+  ]
+ },
+ {
+  "name": "the parent asked for too little",
+  "file": "packages/sim/src/corporate/supervision.ts",
+  "from": "(measuredAssets(bank) * tangible",
+  "to": "(bank.totalAssets * tangible",
+  "tests": [
+   "packages/sim/test/owned-company-tangible.test.ts"
+  ]
+ },
+ {
+  "name": "a company's allowance left out of the bank's Tier 2",
+  "file": "packages/sim/src/bank/capital.ts",
+  "from": "allowance + (inputs.companyDebts?.allowance ?? 0), itemsFor",
+  "to": "allowance, itemsFor",
+  "tests": [
+   "packages/sim/test/owned-company-tier2.test.ts"
+  ]
+ },
+ {
+  "name": "a financial subsidiary's allowance in the bank's Tier 2",
+  "file": "packages/sim/src/businesses/company-allowance.ts",
+  "from": "|| x.kind === 'financial_sub'))",
+  "to": "))",
+  "tests": [
+   "packages/sim/test/owned-company-tier2.test.ts"
+  ]
+ },
+ {
+  "name": "the parent's companies in the bank's Tier 2",
+  "file": "packages/sim/src/businesses/company-allowance.ts",
+  "from": "(x.owner !== 1 || x.kind === 'financial_sub')",
+  "to": "(x.kind === 'financial_sub')",
+  "tests": [
+   "packages/sim/test/owned-company-tier2.test.ts"
+  ]
+ },
+ {
+  "name": "a company's allowance left out of the group's Tier 2",
+  "file": "packages/sim/src/corporate/capital.ts",
+  "from": "const below = books.allowance ?? 0",
+  "to": "const below = 0",
+  "tests": [
+   "packages/sim/test/owned-company-tier2.test.ts"
+  ]
+ },
+ {
+  "name": "the group's loans weighed after their allowance",
+  "file": "packages/sim/src/corporate/capital.ts",
+  "from": "+ other + below - held",
+  "to": "+ other - held",
+  "tests": [
+   "packages/sim/test/owned-company-tier2.test.ts"
+  ]
+ },
+ {
+  "name": "a trial of a payout without the allowance",
+  "file": "packages/sim/src/corporate/payout.ts",
+  "from": "const allowance = funded ? 0 : companyAllowance(c, s.entityBooks, month - 1, 'group');",
+  "to": "const allowance = 0;",
+  "tests": [
+   "packages/sim/test/owned-company-tier2.test.ts"
+  ]
+ },
+ {
+  "name": "the allowance back in both divisors",
+  "file": "packages/sim/src/businesses/books.ts",
+  "from": "owed += classTotal(c, closing, 'liability') - (order",
+  "to": "owed += classTotal(c, closing, 'liability') - Number(closing[leafOf(c.chart, c.roles.allowance)]) - (order",
+  "tests": [
+   "packages/sim/test/owned-company-tangible.test.ts"
+  ]
+ },
+ {
+  "name": "the companies' loans weighed after their allowance at the bank",
+  "file": "packages/sim/src/bank/capital.ts",
+  "from": "(companyDebts?.owed ?? 0) + (companyDebts?.allowance ?? 0)),",
+  "to": "companyDebts?.owed ?? 0),",
+  "tests": [
+   "packages/sim/test/owned-company-tangible.test.ts"
+  ]
+ },
+ {
+  "name": "companies weigh nothing",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "return weigh(r, d) + (company ?",
+  "to": "return weigh(r, d) + (company && r.line==='brokerDealer' ?",
+  "tests": [
+   "packages/sim/test/common-costs.test.ts"
+  ]
+ },
+ {
+  "name": "a company counted at the platform's cost",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "d === 'platform' ? Math.min(1, company.platform) : weigh(company, d)",
+  "to": "weigh(company, d)",
+  "tests": [
+   "packages/sim/test/common-costs.test.ts"
+  ]
+ },
+ {
+  "name": "a closed company that earns interest still carries costs",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "if (!works(company) && !works(carrier)) continue;",
+  "to": "",
+  "tests": [
+   "packages/sim/test/common-costs.test.ts"
+  ]
+ },
+ {
+  "name": "the bank's own row of the line stops weighing",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "return weigh(r, d) + (company ?",
+  "to": "return (company ? 0 : weigh(r, d)) + (company ?",
+  "tests": [
+   "packages/sim/test/common-costs.test.ts"
+  ]
+ },
+ {
+  "name": "two rows for a line that has one at the bank",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "let carrier = units.find((r) => r.line === company.line && r.product.endsWith(id));",
+  "to": "let carrier: (typeof out)[number] | undefined;",
+  "tests": [
+   "packages/sim/test/common-costs.test.ts"
+  ]
+ },
+ {
+  "name": "an office's people nowhere",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "if(office?.month===month)f.fte=office.seats;",
+  "to": "",
+  "tests": [
+   "packages/sim/test/common-costs.test.ts"
+  ]
+ },
+ {
+  "name": "a servicer's year counted by rows",
+  "file": "packages/sim/src/businesses/servicing-economics.ts",
+  "from": "history.filter((x) => s.management.history[x.month]).length",
+  "to": "facts.length",
+  "tests": [
+   "packages/sim/test/common-costs.test.ts"
+  ]
+ },
+ {
+  "name": "a merchant company's share left out of its economics",
+  "file": "packages/sim/src/businesses/economics.ts",
+  "from": "if(service&&carried){",
+  "to": "if(service&&carried&&d.bank){",
+  "tests": [
+   "packages/sim/test/common-costs.test.ts"
+  ]
+ },
+ {
+  "name": "early repayment charged on all a desk holds",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "carried(live,'loan')*c.config.profit.optionLoan",
+  "to": "carried(live)*c.config.profit.optionLoan",
+  "tests": [
+   "packages/sim/test/community-study.test.ts"
+  ]
+ },
+ {
+  "name": "early repayment charged on nothing",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "+carried(live,'loan')*c.config.profit.optionLoan",
+  "to": "",
+  "tests": [
+   "packages/sim/test/community-study.test.ts"
+  ]
+ },
+ {
+  "name": "the study charges a fund for early repayment",
+  "file": "packages/sim/src/businesses/community-economics.ts",
+  "from": "overCurve(c,'fund')",
+  "to": "overCurve(c,'loan')",
+  "tests": [
+   "packages/sim/test/community-study.test.ts"
+  ]
+ },
+ {
+  "name": "the study forgets it on loans",
+  "file": "packages/sim/src/businesses/community-economics.ts",
+  "from": "1-at)-overCurve(c,'loan')",
+  "to": "1-at)-overCurve(c,'fund')",
+  "tests": [
+   "packages/sim/test/community-study.test.ts"
+  ]
+ },
+ {
+  "name": "the treasury invests what is promised",
+  "file": "packages/sim/src/game/month/treasury.ts",
+  "from": " + fallingDue(catalog, state, ctx.month),",
+  "to": ",",
+  "tests": [
+   "packages/sim/test/treasury-promised.test.ts"
+  ]
+ },
+ {
+  "name": "only what is due today is kept",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "promisedBy(c,s,month+rulesOf(c).loan.interval)",
+  "to": "promisedBy(c,s,month)",
+  "tests": [
+   "packages/sim/test/treasury-promised.test.ts"
+  ]
+ },
+ {
+  "name": "a corporation's promises kept in the bank's cash",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": ".filter(d=>!childOf(s.entityBooks,d.id)).reduce((n,d)=>n+bookOf(d).reduce((v,h)=>v+due(",
+  "to": ".reduce((n,d)=>n+bookOf(d).reduce((v,h)=>v+due(",
+  "tests": [
+   "packages/sim/test/treasury-promised.test.ts"
+  ]
+ },
+ {
+  "name": "what investors bought left out of the table",
+  "file": "packages/sim/bin/loan-market-filings.ts",
+  "from": "fills.map((f) =>",
+  "to": "fills.filter((f) => f.buyer !== 'outside').map((f) =>",
+  "tests": [
+   "packages/sim/test/loan-market-filings.test.ts"
+  ]
+ },
+ {
+  "name": "the price read as the gain",
+  "file": "packages/sim/bin/loan-market-filings.ts",
+  "from": "gain: sum((s) => s.paid - s.face) / 100",
+  "to": "gain: sum((s) => s.paid) / 100",
+  "tests": [
+   "packages/sim/test/loan-market-filings.test.ts"
+  ]
+ },
+ {
+  "name": "a draw may not use the lines",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "let raw=x.raw+(x.lines??0),",
+  "to": "let raw=x.raw,",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
+  ]
+ },
+ {
+  "name": "new loans take the draw's place",
+  "file": "packages/sim/src/game/month/lending.ts",
+  "from": "capacity - bills - promisedBy(catalog, state, ctx.month)",
+  "to": "capacity - bills",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the bank's cash counted in the lines too",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "Math.max(0,lend.capacity-ledgerBalance(c,s.bank.ledger,c.roles.cash))",
+  "to": "lend.capacity",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a hold on growth forgotten",
+  "file": "packages/sim/src/game/lending-room.ts",
+  "from": "if (Number.isFinite(borrowRoom)) {",
+  "to": "if (Number.isNaN(borrowRoom)) {",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the board's limits forgotten",
+  "file": "packages/sim/src/game/lending-room.ts",
+  "from": "if (chosen.limitsBind) {",
+  "to": "if (chosen.limitsBind && borrowRoom < 0) {",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
+  ]
+ },
+ {
+  "name": "lines shown in a save where no draw needed them",
+  "file": "packages/sim/src/businesses/community-validation.ts",
+  "from": "||book.reduce((n,x)=>n+due(q,x,m),0)<=Math.max(0,h.means.raw))",
+  "to": ")",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
+  ]
+ },
+ {
+  "name": "new holdings paid for on the lines",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "needs>x.free-drawn-invested",
+  "to": "needs>x.free+(x.lines??0)-drawn-invested",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
+  ]
+ },
+ {
+  "name": "lines asked for with nothing due",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "due(q,h,month),0)>Math.max(0,raw),lend",
+  "to": "due(q,h,month),0)>raw,lend",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a save with lines and nothing due let in",
+  "file": "packages/sim/src/businesses/community-validation.ts",
+  "from": "<=Math.max(0,h.means.raw))",
+  "to": "<=h.means.raw)",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the bank's own loan purchases take the promise's place",
+  "file": "packages/sim/src/game/month/loans.ts",
+  "from": "own - bills - promisedBy(c, s, s.meta.monthIndex)",
+  "to": "own - bills",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
+  ]
+ }
+]

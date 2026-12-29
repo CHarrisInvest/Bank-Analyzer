@@ -1,0 +1,2 @@
+# Stage 34, found by unit U8's long run, 26 December 2026, 02:12 UTC: the game stops
+Supplied data, as shipped, seed 2, month 73: "[corporate.ownership] Invalid subsidiary books, authority or settlement". An exam's report takes the holding company's standing away after the lock; the agency is suspended; clearing.ts:292 asks `survival` before lines 299-302 take the authority away, so that the counties renew the policies of twelve months before while insuranceClose renews none. Older than Stage 34 by reading. Into correction round 1 as point 5, blocking.

@@ -1,0 +1,6 @@
+# Correction round 2 of piece 3 B: the last one
+Your copy: SP/side/fx7 (HEAD 2434a8d9; index = all pieces joined; `git diff` is your change). Port 5200. Read SP/s36/common.md, checklist-3.md rows 26 to 30 and 32, rv10-report.md whole, fx5-handoff.md; its scripts in SP/s36/rv10 (copy, never edit).
+1. The three blocking findings, each at its root: the household savings' life in the change list, and by grep every number a line of the change list writes without a format; the reasons that contradict their own figures (`reasonText`): judged by what they show, as the alert beside them is, for every reason with two figures; marketing taken back by hand (counties and Advanced lines): the page shows what is in force and "Set marketing" puts in force what the page shows.
+2. The five errors no unit test caught: a test each where a player could be misled. The non-blocking findings: a line or two at the root, else why not.
+**This round is the last**: what is left serious after it goes to the owner. In every round the next fault came from the mend itself. Change as little as possible; say less; play each mended thing as a player who does the unexpected next.
+Hand in SP/s36/fx7-handoff.md, at most 25 lines.

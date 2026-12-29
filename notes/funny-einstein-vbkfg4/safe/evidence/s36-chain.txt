@@ -1,0 +1,77 @@
+run 52324225264	completed	failure
+plan=success:5s examples (1)=failure:199s static (typecheck)=success:78s static (list)=success:440s examples (2)=success:258s examples (0)=success:180s static (lint)=success:62s unit (4)=success:494s unit (3)=success:531s unit (5)=success:390s unit (7)=success:802s unit (8)=success:390s unit (2)=success:466s unit (1)=success:385s chain (deposits)=success:40s chain (failures)=success:341s chain (runs)=success:136s uni
+wall 890 s
+SUITE 6b0cf5300fe2fd53ec7b5b09693ee1a4ae86e6af Stage 36 first part, last version, whole chain
+TESTS 11134 in 521 files, passed 11134, failed 0 (0 expected), not run exactly once 0
+SLOWEST 43.1s r are refused for cause > of a group with companies at work, one approved and one proposed | 37.9s growth, a price asked for it, its closing, its first boxes, and the way overhead is shared | 33.4s ver signed it, in every order of signing: closed, with its price asked and money beside it | 31.8s ned it: > one order of a batch of the group’s money, or all of it, and the books it opened | 30.2s  page sa
+JOB plan success
+JOB static success
+JOB unit success
+JOB examples failure
+JOB play skipped
+JOB errors skipped
+JOB chain success
+TESTS browser 394 of 394, passed 394, each once: true
+RESULT FAIL
+CHAINLINE deposits PASS: every beta and the shift out of checking meet the rule.
+CHAIN deposits ok exit 0 17 s, 0 marked: pnpm sim:calibrate --layer deposits --markets
+CHAINLINE failures PASS: failures come at the rates the bands allow, and every invariant held.
+CHAINMARK failures FAILURES-1      3                    0     $0.0B         $0.0B (-)   3.74%    1.57%*        0.66%        36   4243
+CHAINMARK failures FAILURES-1      6    (after)         2     $1.1B      $0.0B (2.4%)   3.84%    1.63%*        0.74%        18   4238
+CHAINMARK failures FAILURES-1      9    (after)         0     $0.0B         $0.0B (-)   3.72%    1.61%*        0.56%        11   4233
+CHAINMARK failures FAILURES-1     10    (after)         0     $0.0B         $0.0B (-)   3.75%    1.53%*        0.40%        17   4233
+CHAINMARK failures FAILURES-3      5    (after)         0     $0.0B         $0.0B (-)   3.59%    1.57%*        0.47%        45   4240
+CHAINMARK failures 9                         78.6%*        66.6%         62.8%         61.2%         58.2%         56.8%         57.0%         56.1%
+CHAIN failures ok exit 0 316 s, 6 marked: pnpm sim:calibrate --layer failures --markets
+CHAINLINE runs PASS: runs fall where they should, and a bank built to the pattern of 2023 fails as those banks did.
+CHAIN runs ok exit 0 98 s, 0 marked: pnpm sim:calibrate --layer runs --markets
+CHAINLINE industry PASS: the first simulated quarter is within tolerance of the published figures.
+CHAINMARK industry MISS  Net interest margin, community banks          3.66%   published 3.81%, within 0.15%
+CHAINMARK industry MISS  Return on assets, without one-time items      1.27%   published 1.37%, within 0.10%
+CHAIN industry ok exit 0 4 s, 2 marked: pnpm sim:calibrate --layer industry
+CHAINLINE e2e2 197 passed (10.6m)
+CHAIN e2e2 ok exit 0 637 s, 0 marked: pnpm e2e --shard=2/2 --reporter=list,json
+CHAINLINE backtest PASS: every figure and every total meets the rule.
+CHAIN backtest ok exit 0 10 s, 0 marked: pnpm sim:calibrate --layer agents --markets
+CHAINLINE operations PASS: the default bank wins its customers within appendix B §8’s anchors and stands between its size’s quartiles, a leased branch breaks even within 13 §7.2’s range, and the bank scripted to grow stands between the quartiles in the middle of its years (207 s; the profit by month 36 is the ten-year game's own check).
+CHAINMARK operations December 2030      $193M  $100 million to $300 million      74.8%   56.4%-74.8%    56.7%-73.5%      3.36%* 2.20%-3.17%
+CHAINMARK operations December 2032      $457M  $300 million to $1 billion        71.4%*  54.8%-71.1%    56.3%-74.2%      2.83%  2.18%-2.99%
+CHAINMARK operations December 2030      $116M  $100 million to $300 million      73.1%   56.4%-74.8%    56.7%-73.5%      3.45%* 2.20%-3.17%
+CHAINMARK operations December 2031      $138M  $100 million to $300 million      63.7%   56.4%-74.8%    55.4%-73.5%      3.20%* 2.20%-3.17%
+CHAIN operations ok exit 0 210 s, 4 marked: pnpm sim:calibrate --layer operations --markets
+CHAINLINE stress PASS: every kind of loan held to the band is inside it, the failures are within theirs, and every bank ties.
+CHAIN stress ok exit 0 17 s, 0 marked: pnpm sim:calibrate --layer stress --markets
+CHAIN web-build ok exit 0 4 s, 0 marked: pnpm web:build
+CHAINLINE run Replay DE-NOVO 2026-06-30-ba8e91da0b 24 a6683bd91722f854
+CHAINLINE run Default replay checkpoints (cents, decimal ROA) {"quarter36":6040454,"release45":41564311,"year5Income":200917990,"year5Assets":186257304007,"year7Provision":435549165,"provision":1526993462,"pretax":1181251820,"income":834330838,"roa":0.012944544069581228,"assets":39176636765,"loans":20866716236,"cet1":3684330838}
+CHAINLINE run Replay DE-NOVO 2026-06-30-ba8e91da0b 120 51a5881f26086403
+CHAINLINE run State hash 51a5881f26086403
+CHAINLINE run Net income in the quarter to June 2029, the game's month 36: $0.06M.
+CHAINPINS [{"seed":"DE-NOVO","data":"2026-06-30-ba8e91da0b","months":24,"hash":"a6683bd91722f854","ok":true},{"seed":"DE-NOVO","data":"2026-06-30-ba8e91da0b","months":120,"hash":"51a5881f26086403","ok":true}]
+CHAIN run ok exit 0 109 s, 0 marked: pnpm sim:run --seed DE-NOVO --months 120 --industry --checkpoints --profit
+CHAINLINE e2e1 197 passed (12.8m)
+CHAIN e2e1 ok exit 0 767 s, 0 marked: pnpm e2e --shard=1/2 --reporter=list,json
+CHAINLINE credit PASS: every product and every kind of loan is within its band.
+CHAIN credit ok exit 0 38 s, 0 marked: pnpm sim:calibrate --layer credit
+CHAINMARK browser-list active-businesses.spec.ts:296:1 › brings home the money of a company that is over
+CHAINMARK browser-list clients.spec.ts:46:1 › merchant companies of the bank and of the holding company pass on card sales, and one hands its merchants over
+CHAINMARK browser-list looks.spec.ts:99:1 › looks right where a company’s state has taken it over
+CHAINMARK browser-list sponsor.spec.ts:22:1 › bids for a program within what its company takes, spends on finding customers, ends a program and hands one over
+CHAIN browser-list ok exit 0 13 s, 4 marked: pnpm --filter @denovo/web exec playwright test --list --reporter=json
+ Post job cleanup.
+ [command]/usr/bin/git version
+ EXAMPLE wealth-example only empty rows {"zeroRows":0,"zeroKeys":1,"named":3}
+ EXAMPLE trust-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE shocks-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE industry-lines-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":10}
+ EXAMPLE entity-books only empty rows {"zeroRows":0,"zeroKeys":4,"named":1}
+ EXAMPLE dealer-example DIFFERS {"zeroRows":0,"zeroKeys":0,"named":0} $.batch.active.flows.margin: 28214203 -> 28214179
+ EXAMPLE community-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":2}
+ EXAMPLE batch-a DIFFERS {"zeroRows":0,"zeroKeys":0,"named":0} $.interruption.statement.interestIncome: 68273030 -> 68273640
+ ##[error]Process completed with exit code 1.
+ $.interruption.statement.noninterestIncome: 3353173 -> 2711064
+ $.interruption.statement.noninterestExpense: 110374255 -> 110374203
+ $.interruption.statement.netInterestIncome: 61434320 -> 61434930
+ $.batch.active.company.pretax: -6262017 -> -6260457
+ $.batch.active.company.net: -6262017 -> -6260457
+ $.batch.active.company.capital: 37375677 -> 37375673

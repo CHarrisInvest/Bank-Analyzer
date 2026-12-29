@@ -1,0 +1,301 @@
+# W13, Stage 36 first part: 2434a8d9 (base) against tree 704dc5b3 (cand), three runs each in turn, idle machine
+After it only apps/web words and one hook changed (tree 6b0cf530).
+4
+6.18.44-fc-v5796
+v24.24.0
+Mem:           16087         803        8201          16        7436       15284
+2026-12-28T06:10:43Z
+## base-1
+load 1.58 2.54 2.65
+exit 0
+seconds 91
+4bc52e00020dce27e58582f824e0fdea79b55f920d178749b91b638889cdd85d  /tmp/claude-0/s/549235183359/scratchpad/s36/w13/base-1.log
+December 2029        117.6      62.4      89.1      28.1       0.4     24.2%     2.88%     4.03%     4.68%  recession
+                last 12 mo, annualized: tax-equivalent margin 4.725%, ROA 0.457%, net charge-offs / average loans 0.489%
+                closing month tax: combined 27.000%, current $6645.90, deferred $0.00, payable $19832.27, receivable $0.00, federal/state losses $1441911.94/$1441911.94, valuation allowance $719760.08
+December 2030        150.5      84.8     120.0      29.9       1.7     19.4%     2.13%     3.60%     4.28%
+                last 12 mo, annualized: tax-equivalent margin 4.491%, ROA 1.167%, net charge-offs / average loans 0.610%
+                closing month tax: combined 27.000%, current $41569.76, deferred $-33220.96, payable $61838.61, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $0.00
+December 2031        174.3     104.5     142.6      31.2       2.2     18.0%     4.13%     4.05%     3.46%
+                last 12 mo, annualized: tax-equivalent margin 4.733%, ROA 1.287%, net charge-offs / average loans 0.476%
+                closing month tax: combined 27.000%, current $71993.74, deferred $-15784.60, payable $214326.20, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $0.00
+December 2032        229.7     120.0     197.8      30.8      -1.4     13.3%     2.88%     3.10%     5.49%  recession
+                last 12 mo, annualized: tax-equivalent margin 4.325%, ROA -0.716%, net charge-offs / average loans 0.489%
+                closing month tax: combined 27.000%, current $75670.61, deferred $212382.33, payable $217881.22, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $1371846.25
+December 2033        281.4     125.6     245.4      34.4       2.0     11.5%     0.63%     2.37%     6.22%
+                last 12 mo, annualized: tax-equivalent margin 3.585%, ROA 0.757%, net charge-offs / average loans 1.421%
+                closing month tax: combined 27.000%, current $41046.26, deferred $-447696.15, payable $132607.81, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $805553.72
+December 2034        322.5     141.2     286.4      35.1       2.2     11.0%     1.13%     2.57%     5.58%
+                last 12 mo, annualized: tax-equivalent margin 3.695%, ROA 0.734%, net charge-offs / average loans 1.695%
+                closing month tax: combined 27.000%, current $67274.84, deferred $-301699.02, payable $180938.15, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $742561.59
+December 2035        363.9     174.2     328.0      34.9       1.2      9.7%     1.38%     2.73%     4.98%
+                last 12 mo, annualized: tax-equivalent margin 3.502%, ROA 0.350%, net charge-offs / average loans 1.365%
+                closing month tax: combined 27.000%, current $54489.99, deferred $-237655.36, payable $176061.82, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $1166268.91
+June 2036            391.8     208.7     354.5      36.1       2.8      9.5%     1.63%     2.98%     5.03%
+                last 12 mo, annualized: tax-equivalent margin 3.417%, ROA 0.759%, net charge-offs / average loans 1.293%
+                closing month tax: combined 27.000%, current $68906.76, deferred $-417027.65, payable $191332.49, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $684829.89
+120 months, 131 alerts, 668.23 ms a month, every invariant checked.
+Alerts, by kind (months): approvalGranted 1, banksClosed 15, borrowedFunds 12, craReport 2, disasterStruck 5, examFindings 5, examReport 7, examScheduled 7, findingsMet 5, insuranceRate 1, lendersAtCapacity 41, liquidityLimitBreached 1, moneyFundsDrawing 2, officesStruck 5, operationalIncident 2, platformAging 3, rateAssumptionOff 4, rateRiskLimitBreached 4, securitiesSoldForCash 2, technologyLive 7.
+Industry placements (dollars) {"attempts":344,"filled":268,"partial":194,"gross":16512347193,"fees":660493890,"issuers":192,"largest":{"bank":613,"filed":84,"target":0.1,"leverage":0.08967750192759144,"requested":10283255010,"closed":87,"gross":10283255010,"fee":411330200,"dilution":0.11867798769108004,"reason":"Filled"}}
+4230 other banks with $40.73 trillion of assets, each checked every month.
+3241 county markets with $36.47 trillion of deposits among 45700 holders, each checked every month.
+Rate survey of its counties: foreign 0.88%, ib_transaction 0.54%, mmda 0.64%, nib 0.00%, savings 0.64%, time 1.58%.
+Workouts: $543K of loans in foreclosure, $2789K on modified terms, $930K of property held; nonperforming assets 1.14% of loans and property.
+Loan sales: $6.8M of mortgages made for sale, $6.8M sold for a gain of $53K; $0K held for sale; margin today 73 bp.
+Programs: no approval; guarantors paid $0K; 0 partner programs, $0.0M lent through them for $0K in fees ($0K not yet expensed).
+Participations: $0.0M bought ($0K walked away from, $0K spent looking), $0.0M held; other banks hold $0K of loans the bank services, for $0K in fees.
+State hash 51a5881f26086403
+Net income in the quarter to June 2029, the game's month 36: $0.06M.
+Budgets (game.json), on the game as it ends, as at a phase's acceptance: forecast and preview each the middle of 15 runs:
+  Slowest quarter-end month                                      980 ms   budget 3000 ms
+  Mean month, every bank and county market                       668 ms   budget 1500 ms
+  Samples (ms): 146.37, 136.78, 136.41, 132.83, 130.52, 126.33, 123.69, 124.62, 121.28, 120.64, 118.67, 118.77, 118.10, 119.89, 123.05
+  A forecast of 24 months                                        124 ms   budget 150 ms
+  Samples (ms): 157.39, 152.25, 153.91, 156.87, 149.08, 144.59, 150.71, 154.74, 144.77, 144.69, 144.39, 141.48, 139.63, 140.30, 139.98
+  A preview of a change (two forecasts of 12 months)             145 ms   budget 300 ms
+  The save after 120 months                                     27.3 MB   budget 40.0 MB
+## cand-1
+load 1.61 2.32 2.56
+exit 0
+seconds 91
+76c1020ec2f900827842d27e0a30d257d4fcc4f19ecb8b9616786af459d0463f  /tmp/claude-0/s/549235183359/scratchpad/s36/w13/cand-1.log
+December 2029        117.6      62.4      89.1      28.1       0.4     24.2%     2.88%     4.03%     4.68%  recession
+                last 12 mo, annualized: tax-equivalent margin 4.725%, ROA 0.457%, net charge-offs / average loans 0.489%
+                closing month tax: combined 27.000%, current $6645.90, deferred $0.00, payable $19832.27, receivable $0.00, federal/state losses $1441911.94/$1441911.94, valuation allowance $719760.08
+December 2030        150.5      84.8     120.0      29.9       1.7     19.4%     2.13%     3.60%     4.28%
+                last 12 mo, annualized: tax-equivalent margin 4.491%, ROA 1.167%, net charge-offs / average loans 0.610%
+                closing month tax: combined 27.000%, current $41569.76, deferred $-33220.96, payable $61838.61, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $0.00
+December 2031        174.3     104.5     142.6      31.2       2.2     18.0%     4.13%     4.05%     3.46%
+                last 12 mo, annualized: tax-equivalent margin 4.733%, ROA 1.287%, net charge-offs / average loans 0.476%
+                closing month tax: combined 27.000%, current $71993.74, deferred $-15784.60, payable $214326.20, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $0.00
+December 2032        229.7     120.0     197.8      30.8      -1.4     13.3%     2.88%     3.10%     5.49%  recession
+                last 12 mo, annualized: tax-equivalent margin 4.325%, ROA -0.716%, net charge-offs / average loans 0.489%
+                closing month tax: combined 27.000%, current $75670.61, deferred $212382.33, payable $217881.22, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $1371846.25
+December 2033        281.4     125.6     245.4      34.4       2.0     11.5%     0.63%     2.37%     6.22%
+                last 12 mo, annualized: tax-equivalent margin 3.585%, ROA 0.757%, net charge-offs / average loans 1.421%
+                closing month tax: combined 27.000%, current $41046.26, deferred $-447696.15, payable $132607.81, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $805553.72
+December 2034        322.5     141.2     286.4      35.1       2.2     11.0%     1.13%     2.57%     5.58%
+                last 12 mo, annualized: tax-equivalent margin 3.695%, ROA 0.734%, net charge-offs / average loans 1.695%
+                closing month tax: combined 27.000%, current $67274.84, deferred $-301699.02, payable $180938.15, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $742561.59
+December 2035        363.9     174.2     328.0      34.9       1.2      9.7%     1.38%     2.73%     4.98%
+                last 12 mo, annualized: tax-equivalent margin 3.502%, ROA 0.350%, net charge-offs / average loans 1.365%
+                closing month tax: combined 27.000%, current $54489.99, deferred $-237655.36, payable $176061.82, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $1166268.91
+June 2036            391.8     208.7     354.5      36.1       2.8      9.5%     1.63%     2.98%     5.03%
+                last 12 mo, annualized: tax-equivalent margin 3.417%, ROA 0.759%, net charge-offs / average loans 1.293%
+                closing month tax: combined 27.000%, current $68906.76, deferred $-417027.65, payable $191332.49, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $684829.89
+120 months, 131 alerts, 667.02 ms a month, every invariant checked.
+Alerts, by kind (months): approvalGranted 1, banksClosed 15, borrowedFunds 12, craReport 2, disasterStruck 5, examFindings 5, examReport 7, examScheduled 7, findingsMet 5, insuranceRate 1, lendersAtCapacity 41, liquidityLimitBreached 1, moneyFundsDrawing 2, officesStruck 5, operationalIncident 2, platformAging 3, rateAssumptionOff 4, rateRiskLimitBreached 4, securitiesSoldForCash 2, technologyLive 7.
+Industry placements (dollars) {"attempts":344,"filled":268,"partial":194,"gross":16512347193,"fees":660493890,"issuers":192,"largest":{"bank":613,"filed":84,"target":0.1,"leverage":0.08967750192759144,"requested":10283255010,"closed":87,"gross":10283255010,"fee":411330200,"dilution":0.11867798769108004,"reason":"Filled"}}
+4230 other banks with $40.73 trillion of assets, each checked every month.
+3241 county markets with $36.47 trillion of deposits among 45700 holders, each checked every month.
+Rate survey of its counties: foreign 0.88%, ib_transaction 0.54%, mmda 0.64%, nib 0.00%, savings 0.64%, time 1.58%.
+Workouts: $543K of loans in foreclosure, $2789K on modified terms, $930K of property held; nonperforming assets 1.14% of loans and property.
+Loan sales: $6.8M of mortgages made for sale, $6.8M sold for a gain of $53K; $0K held for sale; margin today 73 bp.
+Programs: no approval; guarantors paid $0K; 0 partner programs, $0.0M lent through them for $0K in fees ($0K not yet expensed).
+Participations: $0.0M bought ($0K walked away from, $0K spent looking), $0.0M held; other banks hold $0K of loans the bank services, for $0K in fees.
+State hash 51a5881f26086403
+Net income in the quarter to June 2029, the game's month 36: $0.06M.
+Budgets (game.json), on the game as it ends, as at a phase's acceptance: forecast and preview each the middle of 15 runs:
+  Slowest quarter-end month                                      986 ms   budget 3000 ms
+  Mean month, every bank and county market                       667 ms   budget 1500 ms
+  Samples (ms): 147.23, 138.81, 136.26, 130.18, 126.85, 124.36, 122.67, 123.28, 118.80, 120.03, 117.06, 117.46, 115.31, 116.23, 118.92
+  A forecast of 24 months                                        123 ms   budget 150 ms
+  Samples (ms): 151.15, 146.02, 140.60, 148.12, 140.70, 136.58, 138.61, 135.09, 135.14, 135.87, 135.43, 136.44, 133.81, 135.44, 134.44
+  A preview of a change (two forecasts of 12 months)             136 ms   budget 300 ms
+  The save after 120 months                                     27.3 MB   budget 40.0 MB
+## base-2
+load 1.57 2.14 2.48
+exit 0
+seconds 88
+20ed1e5c790a6106a9d96b804f171668301c907003beaf036206812cdd27d435  /tmp/claude-0/s/549235183359/scratchpad/s36/w13/base-2.log
+December 2029        117.6      62.4      89.1      28.1       0.4     24.2%     2.88%     4.03%     4.68%  recession
+                last 12 mo, annualized: tax-equivalent margin 4.725%, ROA 0.457%, net charge-offs / average loans 0.489%
+                closing month tax: combined 27.000%, current $6645.90, deferred $0.00, payable $19832.27, receivable $0.00, federal/state losses $1441911.94/$1441911.94, valuation allowance $719760.08
+December 2030        150.5      84.8     120.0      29.9       1.7     19.4%     2.13%     3.60%     4.28%
+                last 12 mo, annualized: tax-equivalent margin 4.491%, ROA 1.167%, net charge-offs / average loans 0.610%
+                closing month tax: combined 27.000%, current $41569.76, deferred $-33220.96, payable $61838.61, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $0.00
+December 2031        174.3     104.5     142.6      31.2       2.2     18.0%     4.13%     4.05%     3.46%
+                last 12 mo, annualized: tax-equivalent margin 4.733%, ROA 1.287%, net charge-offs / average loans 0.476%
+                closing month tax: combined 27.000%, current $71993.74, deferred $-15784.60, payable $214326.20, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $0.00
+December 2032        229.7     120.0     197.8      30.8      -1.4     13.3%     2.88%     3.10%     5.49%  recession
+                last 12 mo, annualized: tax-equivalent margin 4.325%, ROA -0.716%, net charge-offs / average loans 0.489%
+                closing month tax: combined 27.000%, current $75670.61, deferred $212382.33, payable $217881.22, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $1371846.25
+December 2033        281.4     125.6     245.4      34.4       2.0     11.5%     0.63%     2.37%     6.22%
+                last 12 mo, annualized: tax-equivalent margin 3.585%, ROA 0.757%, net charge-offs / average loans 1.421%
+                closing month tax: combined 27.000%, current $41046.26, deferred $-447696.15, payable $132607.81, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $805553.72
+December 2034        322.5     141.2     286.4      35.1       2.2     11.0%     1.13%     2.57%     5.58%
+                last 12 mo, annualized: tax-equivalent margin 3.695%, ROA 0.734%, net charge-offs / average loans 1.695%
+                closing month tax: combined 27.000%, current $67274.84, deferred $-301699.02, payable $180938.15, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $742561.59
+December 2035        363.9     174.2     328.0      34.9       1.2      9.7%     1.38%     2.73%     4.98%
+                last 12 mo, annualized: tax-equivalent margin 3.502%, ROA 0.350%, net charge-offs / average loans 1.365%
+                closing month tax: combined 27.000%, current $54489.99, deferred $-237655.36, payable $176061.82, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $1166268.91
+June 2036            391.8     208.7     354.5      36.1       2.8      9.5%     1.63%     2.98%     5.03%
+                last 12 mo, annualized: tax-equivalent margin 3.417%, ROA 0.759%, net charge-offs / average loans 1.293%
+                closing month tax: combined 27.000%, current $68906.76, deferred $-417027.65, payable $191332.49, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $684829.89
+120 months, 131 alerts, 657.11 ms a month, every invariant checked.
+Alerts, by kind (months): approvalGranted 1, banksClosed 15, borrowedFunds 12, craReport 2, disasterStruck 5, examFindings 5, examReport 7, examScheduled 7, findingsMet 5, insuranceRate 1, lendersAtCapacity 41, liquidityLimitBreached 1, moneyFundsDrawing 2, officesStruck 5, operationalIncident 2, platformAging 3, rateAssumptionOff 4, rateRiskLimitBreached 4, securitiesSoldForCash 2, technologyLive 7.
+Industry placements (dollars) {"attempts":344,"filled":268,"partial":194,"gross":16512347193,"fees":660493890,"issuers":192,"largest":{"bank":613,"filed":84,"target":0.1,"leverage":0.08967750192759144,"requested":10283255010,"closed":87,"gross":10283255010,"fee":411330200,"dilution":0.11867798769108004,"reason":"Filled"}}
+4230 other banks with $40.73 trillion of assets, each checked every month.
+3241 county markets with $36.47 trillion of deposits among 45700 holders, each checked every month.
+Rate survey of its counties: foreign 0.88%, ib_transaction 0.54%, mmda 0.64%, nib 0.00%, savings 0.64%, time 1.58%.
+Workouts: $543K of loans in foreclosure, $2789K on modified terms, $930K of property held; nonperforming assets 1.14% of loans and property.
+Loan sales: $6.8M of mortgages made for sale, $6.8M sold for a gain of $53K; $0K held for sale; margin today 73 bp.
+Programs: no approval; guarantors paid $0K; 0 partner programs, $0.0M lent through them for $0K in fees ($0K not yet expensed).
+Participations: $0.0M bought ($0K walked away from, $0K spent looking), $0.0M held; other banks hold $0K of loans the bank services, for $0K in fees.
+State hash 51a5881f26086403
+Net income in the quarter to June 2029, the game's month 36: $0.06M.
+Budgets (game.json), on the game as it ends, as at a phase's acceptance: forecast and preview each the middle of 15 runs:
+  Slowest quarter-end month                                      948 ms   budget 3000 ms
+  Mean month, every bank and county market                       657 ms   budget 1500 ms
+  Samples (ms): 146.13, 137.04, 134.49, 130.11, 128.19, 122.60, 121.68, 124.64, 119.96, 119.19, 117.15, 118.48, 116.86, 119.06, 119.76
+  A forecast of 24 months                                        122 ms   budget 150 ms
+  Samples (ms): 150.63, 146.11, 144.16, 150.47, 145.16, 140.84, 143.77, 137.61, 138.47, 137.22, 135.65, 136.91, 138.09, 141.06, 138.91
+  A preview of a change (two forecasts of 12 months)             141 ms   budget 300 ms
+  The save after 120 months                                     27.3 MB   budget 40.0 MB
+## cand-2
+load 1.47 1.98 2.39
+exit 0
+seconds 87
+c8a65730894aaaa35b68be362a1410c72c8e659cde3cbd9c313b80f1c107dae4  /tmp/claude-0/s/549235183359/scratchpad/s36/w13/cand-2.log
+December 2029        117.6      62.4      89.1      28.1       0.4     24.2%     2.88%     4.03%     4.68%  recession
+                last 12 mo, annualized: tax-equivalent margin 4.725%, ROA 0.457%, net charge-offs / average loans 0.489%
+                closing month tax: combined 27.000%, current $6645.90, deferred $0.00, payable $19832.27, receivable $0.00, federal/state losses $1441911.94/$1441911.94, valuation allowance $719760.08
+December 2030        150.5      84.8     120.0      29.9       1.7     19.4%     2.13%     3.60%     4.28%
+                last 12 mo, annualized: tax-equivalent margin 4.491%, ROA 1.167%, net charge-offs / average loans 0.610%
+                closing month tax: combined 27.000%, current $41569.76, deferred $-33220.96, payable $61838.61, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $0.00
+December 2031        174.3     104.5     142.6      31.2       2.2     18.0%     4.13%     4.05%     3.46%
+                last 12 mo, annualized: tax-equivalent margin 4.733%, ROA 1.287%, net charge-offs / average loans 0.476%
+                closing month tax: combined 27.000%, current $71993.74, deferred $-15784.60, payable $214326.20, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $0.00
+December 2032        229.7     120.0     197.8      30.8      -1.4     13.3%     2.88%     3.10%     5.49%  recession
+                last 12 mo, annualized: tax-equivalent margin 4.325%, ROA -0.716%, net charge-offs / average loans 0.489%
+                closing month tax: combined 27.000%, current $75670.61, deferred $212382.33, payable $217881.22, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $1371846.25
+December 2033        281.4     125.6     245.4      34.4       2.0     11.5%     0.63%     2.37%     6.22%
+                last 12 mo, annualized: tax-equivalent margin 3.585%, ROA 0.757%, net charge-offs / average loans 1.421%
+                closing month tax: combined 27.000%, current $41046.26, deferred $-447696.15, payable $132607.81, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $805553.72
+December 2034        322.5     141.2     286.4      35.1       2.2     11.0%     1.13%     2.57%     5.58%
+                last 12 mo, annualized: tax-equivalent margin 3.695%, ROA 0.734%, net charge-offs / average loans 1.695%
+                closing month tax: combined 27.000%, current $67274.84, deferred $-301699.02, payable $180938.15, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $742561.59
+December 2035        363.9     174.2     328.0      34.9       1.2      9.7%     1.38%     2.73%     4.98%
+                last 12 mo, annualized: tax-equivalent margin 3.502%, ROA 0.350%, net charge-offs / average loans 1.365%
+                closing month tax: combined 27.000%, current $54489.99, deferred $-237655.36, payable $176061.82, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $1166268.91
+June 2036            391.8     208.7     354.5      36.1       2.8      9.5%     1.63%     2.98%     5.03%
+                last 12 mo, annualized: tax-equivalent margin 3.417%, ROA 0.759%, net charge-offs / average loans 1.293%
+                closing month tax: combined 27.000%, current $68906.76, deferred $-417027.65, payable $191332.49, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $684829.89
+120 months, 131 alerts, 654.06 ms a month, every invariant checked.
+Alerts, by kind (months): approvalGranted 1, banksClosed 15, borrowedFunds 12, craReport 2, disasterStruck 5, examFindings 5, examReport 7, examScheduled 7, findingsMet 5, insuranceRate 1, lendersAtCapacity 41, liquidityLimitBreached 1, moneyFundsDrawing 2, officesStruck 5, operationalIncident 2, platformAging 3, rateAssumptionOff 4, rateRiskLimitBreached 4, securitiesSoldForCash 2, technologyLive 7.
+Industry placements (dollars) {"attempts":344,"filled":268,"partial":194,"gross":16512347193,"fees":660493890,"issuers":192,"largest":{"bank":613,"filed":84,"target":0.1,"leverage":0.08967750192759144,"requested":10283255010,"closed":87,"gross":10283255010,"fee":411330200,"dilution":0.11867798769108004,"reason":"Filled"}}
+4230 other banks with $40.73 trillion of assets, each checked every month.
+3241 county markets with $36.47 trillion of deposits among 45700 holders, each checked every month.
+Rate survey of its counties: foreign 0.88%, ib_transaction 0.54%, mmda 0.64%, nib 0.00%, savings 0.64%, time 1.58%.
+Workouts: $543K of loans in foreclosure, $2789K on modified terms, $930K of property held; nonperforming assets 1.14% of loans and property.
+Loan sales: $6.8M of mortgages made for sale, $6.8M sold for a gain of $53K; $0K held for sale; margin today 73 bp.
+Programs: no approval; guarantors paid $0K; 0 partner programs, $0.0M lent through them for $0K in fees ($0K not yet expensed).
+Participations: $0.0M bought ($0K walked away from, $0K spent looking), $0.0M held; other banks hold $0K of loans the bank services, for $0K in fees.
+State hash 51a5881f26086403
+Net income in the quarter to June 2029, the game's month 36: $0.06M.
+Budgets (game.json), on the game as it ends, as at a phase's acceptance: forecast and preview each the middle of 15 runs:
+  Slowest quarter-end month                                      944 ms   budget 3000 ms
+  Mean month, every bank and county market                       654 ms   budget 1500 ms
+  Samples (ms): 144.65, 135.25, 133.27, 129.08, 126.08, 122.30, 120.13, 122.30, 118.28, 118.17, 115.35, 115.17, 113.99, 115.93, 117.60
+  A forecast of 24 months                                        120 ms   budget 150 ms
+  Samples (ms): 148.27, 144.96, 143.12, 148.97, 141.25, 136.65, 139.76, 136.35, 138.16, 137.34, 136.73, 136.57, 134.67, 137.91, 134.12
+  A preview of a change (two forecasts of 12 months)             138 ms   budget 300 ms
+  The save after 120 months                                     27.3 MB   budget 40.0 MB
+## base-3
+load 1.33 1.81 2.29
+exit 0
+seconds 88
+523caf0ac4249a8394ce8d3ac13cda9c3b9a06d0e3beaa37e99c69d216c03e00  /tmp/claude-0/s/549235183359/scratchpad/s36/w13/base-3.log
+December 2029        117.6      62.4      89.1      28.1       0.4     24.2%     2.88%     4.03%     4.68%  recession
+                last 12 mo, annualized: tax-equivalent margin 4.725%, ROA 0.457%, net charge-offs / average loans 0.489%
+                closing month tax: combined 27.000%, current $6645.90, deferred $0.00, payable $19832.27, receivable $0.00, federal/state losses $1441911.94/$1441911.94, valuation allowance $719760.08
+December 2030        150.5      84.8     120.0      29.9       1.7     19.4%     2.13%     3.60%     4.28%
+                last 12 mo, annualized: tax-equivalent margin 4.491%, ROA 1.167%, net charge-offs / average loans 0.610%
+                closing month tax: combined 27.000%, current $41569.76, deferred $-33220.96, payable $61838.61, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $0.00
+December 2031        174.3     104.5     142.6      31.2       2.2     18.0%     4.13%     4.05%     3.46%
+                last 12 mo, annualized: tax-equivalent margin 4.733%, ROA 1.287%, net charge-offs / average loans 0.476%
+                closing month tax: combined 27.000%, current $71993.74, deferred $-15784.60, payable $214326.20, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $0.00
+December 2032        229.7     120.0     197.8      30.8      -1.4     13.3%     2.88%     3.10%     5.49%  recession
+                last 12 mo, annualized: tax-equivalent margin 4.325%, ROA -0.716%, net charge-offs / average loans 0.489%
+                closing month tax: combined 27.000%, current $75670.61, deferred $212382.33, payable $217881.22, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $1371846.25
+December 2033        281.4     125.6     245.4      34.4       2.0     11.5%     0.63%     2.37%     6.22%
+                last 12 mo, annualized: tax-equivalent margin 3.585%, ROA 0.757%, net charge-offs / average loans 1.421%
+                closing month tax: combined 27.000%, current $41046.26, deferred $-447696.15, payable $132607.81, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $805553.72
+December 2034        322.5     141.2     286.4      35.1       2.2     11.0%     1.13%     2.57%     5.58%
+                last 12 mo, annualized: tax-equivalent margin 3.695%, ROA 0.734%, net charge-offs / average loans 1.695%
+                closing month tax: combined 27.000%, current $67274.84, deferred $-301699.02, payable $180938.15, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $742561.59
+December 2035        363.9     174.2     328.0      34.9       1.2      9.7%     1.38%     2.73%     4.98%
+                last 12 mo, annualized: tax-equivalent margin 3.502%, ROA 0.350%, net charge-offs / average loans 1.365%
+                closing month tax: combined 27.000%, current $54489.99, deferred $-237655.36, payable $176061.82, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $1166268.91
+June 2036            391.8     208.7     354.5      36.1       2.8      9.5%     1.63%     2.98%     5.03%
+                last 12 mo, annualized: tax-equivalent margin 3.417%, ROA 0.759%, net charge-offs / average loans 1.293%
+                closing month tax: combined 27.000%, current $68906.76, deferred $-417027.65, payable $191332.49, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $684829.89
+120 months, 131 alerts, 653.32 ms a month, every invariant checked.
+Alerts, by kind (months): approvalGranted 1, banksClosed 15, borrowedFunds 12, craReport 2, disasterStruck 5, examFindings 5, examReport 7, examScheduled 7, findingsMet 5, insuranceRate 1, lendersAtCapacity 41, liquidityLimitBreached 1, moneyFundsDrawing 2, officesStruck 5, operationalIncident 2, platformAging 3, rateAssumptionOff 4, rateRiskLimitBreached 4, securitiesSoldForCash 2, technologyLive 7.
+Industry placements (dollars) {"attempts":344,"filled":268,"partial":194,"gross":16512347193,"fees":660493890,"issuers":192,"largest":{"bank":613,"filed":84,"target":0.1,"leverage":0.08967750192759144,"requested":10283255010,"closed":87,"gross":10283255010,"fee":411330200,"dilution":0.11867798769108004,"reason":"Filled"}}
+4230 other banks with $40.73 trillion of assets, each checked every month.
+3241 county markets with $36.47 trillion of deposits among 45700 holders, each checked every month.
+Rate survey of its counties: foreign 0.88%, ib_transaction 0.54%, mmda 0.64%, nib 0.00%, savings 0.64%, time 1.58%.
+Workouts: $543K of loans in foreclosure, $2789K on modified terms, $930K of property held; nonperforming assets 1.14% of loans and property.
+Loan sales: $6.8M of mortgages made for sale, $6.8M sold for a gain of $53K; $0K held for sale; margin today 73 bp.
+Programs: no approval; guarantors paid $0K; 0 partner programs, $0.0M lent through them for $0K in fees ($0K not yet expensed).
+Participations: $0.0M bought ($0K walked away from, $0K spent looking), $0.0M held; other banks hold $0K of loans the bank services, for $0K in fees.
+State hash 51a5881f26086403
+Net income in the quarter to June 2029, the game's month 36: $0.06M.
+Budgets (game.json), on the game as it ends, as at a phase's acceptance: forecast and preview each the middle of 15 runs:
+  Slowest quarter-end month                                      954 ms   budget 3000 ms
+  Mean month, every bank and county market                       653 ms   budget 1500 ms
+  Samples (ms): 150.49, 139.60, 136.90, 129.76, 127.61, 123.15, 120.60, 122.48, 118.28, 117.23, 114.63, 115.25, 114.04, 115.57, 115.79
+  A forecast of 24 months                                        121 ms   budget 150 ms
+  Samples (ms): 144.10, 145.69, 142.92, 147.38, 146.23, 140.03, 139.99, 141.51, 141.94, 137.55, 141.30, 136.69, 136.68, 137.64, 135.03
+  A preview of a change (two forecasts of 12 months)             141 ms   budget 300 ms
+  The save after 120 months                                     27.3 MB   budget 40.0 MB
+## cand-3
+load 1.23 1.68 2.20
+exit 0
+seconds 88
+f96ee5ee463dc85b63dd268dd2890c6d25fa8c1701bccb97bb3c547424f15e27  /tmp/claude-0/s/549235183359/scratchpad/s36/w13/cand-3.log
+December 2029        117.6      62.4      89.1      28.1       0.4     24.2%     2.88%     4.03%     4.68%  recession
+                last 12 mo, annualized: tax-equivalent margin 4.725%, ROA 0.457%, net charge-offs / average loans 0.489%
+                closing month tax: combined 27.000%, current $6645.90, deferred $0.00, payable $19832.27, receivable $0.00, federal/state losses $1441911.94/$1441911.94, valuation allowance $719760.08
+December 2030        150.5      84.8     120.0      29.9       1.7     19.4%     2.13%     3.60%     4.28%
+                last 12 mo, annualized: tax-equivalent margin 4.491%, ROA 1.167%, net charge-offs / average loans 0.610%
+                closing month tax: combined 27.000%, current $41569.76, deferred $-33220.96, payable $61838.61, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $0.00
+December 2031        174.3     104.5     142.6      31.2       2.2     18.0%     4.13%     4.05%     3.46%
+                last 12 mo, annualized: tax-equivalent margin 4.733%, ROA 1.287%, net charge-offs / average loans 0.476%
+                closing month tax: combined 27.000%, current $71993.74, deferred $-15784.60, payable $214326.20, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $0.00
+December 2032        229.7     120.0     197.8      30.8      -1.4     13.3%     2.88%     3.10%     5.49%  recession
+                last 12 mo, annualized: tax-equivalent margin 4.325%, ROA -0.716%, net charge-offs / average loans 0.489%
+                closing month tax: combined 27.000%, current $75670.61, deferred $212382.33, payable $217881.22, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $1371846.25
+December 2033        281.4     125.6     245.4      34.4       2.0     11.5%     0.63%     2.37%     6.22%
+                last 12 mo, annualized: tax-equivalent margin 3.585%, ROA 0.757%, net charge-offs / average loans 1.421%
+                closing month tax: combined 27.000%, current $41046.26, deferred $-447696.15, payable $132607.81, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $805553.72
+December 2034        322.5     141.2     286.4      35.1       2.2     11.0%     1.13%     2.57%     5.58%
+                last 12 mo, annualized: tax-equivalent margin 3.695%, ROA 0.734%, net charge-offs / average loans 1.695%
+                closing month tax: combined 27.000%, current $67274.84, deferred $-301699.02, payable $180938.15, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $742561.59
+December 2035        363.9     174.2     328.0      34.9       1.2      9.7%     1.38%     2.73%     4.98%
+                last 12 mo, annualized: tax-equivalent margin 3.502%, ROA 0.350%, net charge-offs / average loans 1.365%
+                closing month tax: combined 27.000%, current $54489.99, deferred $-237655.36, payable $176061.82, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $1166268.91
+June 2036            391.8     208.7     354.5      36.1       2.8      9.5%     1.63%     2.98%     5.03%
+                last 12 mo, annualized: tax-equivalent margin 3.417%, ROA 0.759%, net charge-offs / average loans 1.293%
+                closing month tax: combined 27.000%, current $68906.76, deferred $-417027.65, payable $191332.49, receivable $0.00, federal/state losses $0.00/$0.00, valuation allowance $684829.89
+120 months, 131 alerts, 664.94 ms a month, every invariant checked.
+Alerts, by kind (months): approvalGranted 1, banksClosed 15, borrowedFunds 12, craReport 2, disasterStruck 5, examFindings 5, examReport 7, examScheduled 7, findingsMet 5, insuranceRate 1, lendersAtCapacity 41, liquidityLimitBreached 1, moneyFundsDrawing 2, officesStruck 5, operationalIncident 2, platformAging 3, rateAssumptionOff 4, rateRiskLimitBreached 4, securitiesSoldForCash 2, technologyLive 7.
+Industry placements (dollars) {"attempts":344,"filled":268,"partial":194,"gross":16512347193,"fees":660493890,"issuers":192,"largest":{"bank":613,"filed":84,"target":0.1,"leverage":0.08967750192759144,"requested":10283255010,"closed":87,"gross":10283255010,"fee":411330200,"dilution":0.11867798769108004,"reason":"Filled"}}
+4230 other banks with $40.73 trillion of assets, each checked every month.
+3241 county markets with $36.47 trillion of deposits among 45700 holders, each checked every month.
+Rate survey of its counties: foreign 0.88%, ib_transaction 0.54%, mmda 0.64%, nib 0.00%, savings 0.64%, time 1.58%.
+Workouts: $543K of loans in foreclosure, $2789K on modified terms, $930K of property held; nonperforming assets 1.14% of loans and property.
+Loan sales: $6.8M of mortgages made for sale, $6.8M sold for a gain of $53K; $0K held for sale; margin today 73 bp.
+Programs: no approval; guarantors paid $0K; 0 partner programs, $0.0M lent through them for $0K in fees ($0K not yet expensed).
+Participations: $0.0M bought ($0K walked away from, $0K spent looking), $0.0M held; other banks hold $0K of loans the bank services, for $0K in fees.
+State hash 51a5881f26086403
+Net income in the quarter to June 2029, the game's month 36: $0.06M.
+Budgets (game.json), on the game as it ends, as at a phase's acceptance: forecast and preview each the middle of 15 runs:
+  Slowest quarter-end month                                      959 ms   budget 3000 ms
+  Mean month, every bank and county market                       665 ms   budget 1500 ms
+  Samples (ms): 146.01, 136.27, 134.81, 129.98, 129.71, 123.15, 121.57, 121.25, 121.56, 121.02, 119.94, 117.26, 116.59, 117.33, 117.73
+  A forecast of 24 months                                        122 ms   budget 150 ms
+  Samples (ms): 148.48, 149.99, 145.50, 147.22, 147.69, 140.05, 138.80, 143.46, 139.91, 140.63, 143.04, 139.46, 137.79, 139.45, 136.05
+  A preview of a change (two forecasts of 12 months)             141 ms   budget 300 ms
+  The save after 120 months                                     27.3 MB   budget 40.0 MB

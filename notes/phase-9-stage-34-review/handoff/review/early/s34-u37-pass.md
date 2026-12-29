@@ -1,0 +1,2 @@
+# Stage 34, units U3 and U7 (the other banks' businesses): PASS by the same independent session, commit 3587d7b7, 25 December 2026, 22:13 UTC
+The sale of a whole bank to a buyer still growing the business saves and loads in 5 seeds of 5 (all refused before); 46 months of two of them; 11 sales more in play; the looser check of a wind-down still refuses what it should. One error survives, not blocking: the wind-down check made tight again (one altered save more would hold it). Not covered: calibrations, standard game, whole suite, speed: the stage's full check.
