@@ -15,6 +15,17 @@ Branch `claude/review-9-unit-b`, over the three joined stages (`claude/review-9-
 - **166 changes who may be paid in three ways besides the nine lines:** swap, municipal, community and investment banking companies cannot be formed in the last two months; an insurer or a dealer that was formed and never set up is given nothing more once it is stopped, since nobody is covered yet; and a trust department cannot be set up on an engagement about to end.
 - **169 changes what is posted**, for a title company that files in another state, and nothing else.
 
-## Checks
+## Inherited tests changed
 
-Still running: the results are written in when they are done.
+- `agreement-renewals`, one: it held that an advisory company at work is refused capital in the month before its agreement ends. That is what 166 changes.
+- `support-consents`: the cases that signed more than could be paid now sign the most that can. Two that needed a refusal have a bill that comes unforeseen.
+- `title-company-beside`, `-orders`, `-people`, one line each: the flat fee. `family-insurer`: an import moved.
+
+## Checks (Node 24)
+
+- The gate (38 and 113) and the pinned games (`save`, `economy-game`): passed, no pin moved.
+- With those four files, 69 files and 1,861 tests of the engine and the screens: all passed. Run on `0c673fc`; after it only an unused import was removed.
+- In the browser, `insurer`, `corporate` and `corporate-words`: 17 of 17. The contribution's ticket and the order for a license were looked at in light and dark.
+- Each mend taken out: 17 of 21 lines fail (166, on the old code), 6 tests fail without the bills and 1 without the debts (167), 2 with the flat fee (169).
+- Types of `sim` and `web`, and eslint on changed files.
+- Not run: the whole suite, `pnpm verify`, the other browser tests, calibrations, timing.
