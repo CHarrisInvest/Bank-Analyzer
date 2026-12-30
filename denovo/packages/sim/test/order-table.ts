@@ -3,7 +3,7 @@
  * and each kind of order such a field may carry. An order added to the engine and not here fails `order-gate.test.ts`, by its fields
  * as the engine reads them and by its kinds as the config's schemas and the engine's types list them.
  */
-import type { AbsOrder, BusinessCommand, CommonCommand, CommunityOrder, DisclosureCommand, DividendCommand, EntityOrder, InstrumentCommand, InsurerOrder, LeaseOrder, MortgageOrder, RatingCommand, SbaOrder, ServiceEdits, ServicesOrder, ServicingOrder, SwapOrder, SyndicationOrder, TitleCompanyOrder, TreasuryOrder, UnderwriterOrder } from '@denovo/config';
+import type { AbsOrder, BusinessCommand, CommonCommand, CommunityOrder, DisclosureCommand, DividendCommand, EntityOrder, HedgeInstrument, InstrumentCommand, InsurerOrder, Issue, LeaseOrder, MortgageOrder, OfficeKind, Platform, RatingCommand, SbaOrder, ServiceEdits, ServicesOrder, ServicingOrder, SwapOrder, SyndicationOrder, Tenure, TitleCompanyOrder, TreasuryOrder, TrustRelease, UnderwriterOrder } from '@denovo/config';
 import { handoverOf, renewAgreement } from '@denovo/config';
 import { exposure } from '../src/businesses/powers';
 import type { DecisionPatch, Engine, GameState, HedgeOrder, LoanActionKind, OfficeActionOrder, SecurityOrder } from '../src/index';
@@ -35,10 +35,11 @@ const note = (action: Extract<InstrumentCommand['action'], 'draw' | 'repay' | 'c
   const issue = engine.instruments(s).issues.find((i) => i.retired === null && (action === 'draw' || action === 'repay' ? i.terms.kind === 'line' : i.terms.kind === 'preferred'));
   return issue ? { instrument: { authorized: true, entity: issue.terms.entity, action, id: issue.id, amount: action === 'dividend' ? (issue.dividend ?? 0) : action === 'call' ? issue.par : 100_000 } } : null;
 };
-const issue = (kind: 'preferred' | 'line'): Make => ({ s }) => {
-  const line = kind === 'line';
-  if (line && !s.organization.parent) return null;
-  return { instrument: { authorized: true, entity: line ? 2 : 1, action: 'issue', kind, rate: line ? 'floating' : 'fixed', months: line ? 36 : 0, amount: 100_000_000 } as InstrumentCommand };
+/** The parties and terms an issue of each kind is made on. */
+const ISSUES = { preferred: [1, 'fixed', 0], sub: [1, 'fixed', 120], perpetual: [1, 'fixed', 0], line: [2, 'floating', 36], term: [2, 'fixed', 36], senior: [2, 'fixed', 60] } as const satisfies Readonly<Record<Issue['kind'], readonly [entity: 1 | 2, rate: Issue['rate'], months: number]>>;
+const issue = (kind: Issue['kind']): Make => ({ s }) => {
+  const [entity, rate, months] = ISSUES[kind];
+  return entity === 2 && !s.organization.parent ? null : { instrument: { authorized: true, entity, action: 'issue', kind, rate, months, amount: 100_000_000 } };
 };
 /** A class of security the bank may hold, by its id. */
 const classAt = ({ engine }: At, id: string) => engine.catalog.securities.findIndex((one) => one.id === id);
@@ -57,6 +58,11 @@ const renewed = (by: string): Make => (x) => {
 /** A desk of a line's own kept on the terms it has, by an order of its own. */
 const kept = (key: keyof DecisionPatch, book: string): Make => dated(key, ({ s, id }) => { const desk = ((book === 'mortgages' ? s.mortgages : (s.entityBooks as Record<string, unknown> | undefined)?.[book]) as { id: number; policy: object }[] | undefined)?.find((d) => d.id === id); return desk ? { policy: desk.policy } : null; });
 
+/** One sample for every name of a list the engine's types keep: a name left out, or one too many, does not compile. */
+const each = <K extends string>(names: Readonly<Record<K, true>>, make: (name: K) => Make): readonly Make[] => (Object.keys(names) as K[]).map(make);
+const opens = (kind: OfficeKind, county: number): Make => () => ({ offices: [{ county, kind }] });
+const space = (tenure: Tenure): Make => () => ({ headOfficeOrders: [{ tenure, seats: 10 }] });
+
 /** The orders: what is given once, for the month to be played. */
 export const ORDERS = {
   orders: {
@@ -68,7 +74,7 @@ export const ORDERS = {
   advanceOrders: { advance: () => ({ advanceOrders: [{ amount: 100_000_000, termMonths: 12 }] }) },
   depositOrders: { certificate: ({ engine }) => { const [one] = engine.catalog.certificates; return one ? { depositOrders: [{ product: one.terms.product, amount: 100_000_000 }] } : null; } },
   hedgeOrders: {
-    open: () => ({ hedgeOrders: [{ kind: 'open', instrument: 'payFixedSwap', notional: 100_000_000, termMonths: 24 }] }),
+    open: each<HedgeInstrument>({ payFixedSwap: true, receiveFixedSwap: true, cap: true, floor: true }, (instrument) => () => ({ hedgeOrders: [{ kind: 'open', instrument, notional: 100_000_000, termMonths: 24 }] })),
     close: ({ s }) => { const [held] = s.bank.hedges.held; return held ? { hedgeOrders: [{ kind: 'close', hedge: held.id }] } : null; },
   } satisfies Kinds<HedgeOrder['kind']>,
   filings: {
@@ -76,7 +82,7 @@ export const ORDERS = {
     charter: ({ s }) => ({ filings: { charter: s.setup.charter === 'national' ? 'stateNonmember' : 'national' } }), planAmendment: () => ({ filings: { planAmendment: { assets: 1.2 } } }),
   } satisfies Kinds<keyof NonNullable<DecisionPatch['filings']>>,
   instrument: {
-    issue: [issue('preferred'), issue('line')], draw: note('draw'), repay: note('repay'), call: note('call'), tender: note('tender'), purchase: note('purchase'), dividend: note('dividend'),
+    issue: (Object.keys(ISSUES) as Issue['kind'][]).map(issue), draw: note('draw'), repay: note('repay'), call: note('call'), tender: note('tender'), purchase: note('purchase'), dividend: note('dividend'),
     contribute: ({ s }) => (s.organization.parent ? { instrument: { authorized: true, action: 'contribute', entity: 2, amount: 200_000 } } : null),
     buyBond: ({ engine, s }) => { for (let issuer = 0; issuer < (engine.industry?.count ?? 0); issuer++) if (engine.bankNote(s, issuer)) return { instrument: { authorized: true, action: 'buyBond', entity: 1, issuer, amount: 10_000_000 } }; return null; },
     sellBond: ({ s }) => { const [held] = s.bank.finance.holdings; return held ? { instrument: { authorized: true, action: 'sellBond', entity: 1, id: held.id, amount: held.par } } : null; },
@@ -118,7 +124,7 @@ export const ORDERS = {
     terms: dated('treasury', (x) => { const terms = (deskOf(x) as { terms?: object } | undefined)?.terms; return terms ? { action: 'terms', terms } : null; }), boxes: () => null,
     transfer: dated('treasury', (x) => (deskOf(x)?.pool === 'treasury' ? { action: 'transfer', counterparty: 'successor', cost: 0 } : null)),
   } satisfies Kinds<TreasuryOrder['action']>,
-  agencyTransfer: { transfer: release('agencyTransfer') }, wealthTransfer: { transfer: release('wealthTransfer') }, trustTransfer: { transfer: release('trustTransfer') },
+  agencyTransfer: { transfer: release('agencyTransfer') } satisfies Kinds<TrustRelease['action']>, wealthTransfer: { transfer: release('wealthTransfer') } satisfies Kinds<TrustRelease['action']>, trustTransfer: { transfer: release('trustTransfer') } satisfies Kinds<TrustRelease['action']>,
   cardTransfer: { transfer: dated('cardTransfer', (x) => (deskOf(x)?.pool === 'cards' ? { action: 'transfer', counterparty: 'issuer', cost: 80_000 } : null)) },
   swaps: { policy: kept('swaps', 'swaps'), renew: renewed('swaps'), tickets: () => null, replace: () => null, close: () => null } satisfies Parts<SwapOrder>,
   underwriting: { policy: kept('underwriting', 'underwriters'), renew: renewed('underwriting'), takes: () => null, clear: () => null } satisfies Parts<UnderwriterOrder>,
@@ -135,18 +141,18 @@ export const ORDERS = {
   loanActions: {
     review: loans('review'), watch: loans('watch'), unwatch: loans('unwatch'), secure: loans('secure'), restructure: loans('restructure'), sell: loans('sell'), exitAtMaturity: loans('exitAtMaturity'), renewAtMaturity: loans('renewAtMaturity'), participate: loans('participate', { share: 0.4 }),
   } satisfies Kinds<LoanActionKind>,
-  poolSales: { paying: ({ engine, s }) => { const p = s.bank.loans.grid; const at = engine.catalog.loans.findIndex((_, i) => (p.balance as unknown as number[]).length > 0 && s.settings.loanOffered[i]); const own = engine.catalog.loans[at]; return own ? { poolSales: [{ product: own.id, share: 0.1, kind: 'paying' }] } : null; }, defaulted: ({ engine, s }) => { const own = engine.catalog.loans.find((_, i) => s.settings.loanOffered[i]); return own ? { poolSales: [{ product: own.id, share: 0.5, kind: 'defaulted' }] } : null; } },
+  poolSales: { paying: ({ engine, s }) => { const p = s.bank.loans.grid; const at = engine.catalog.loans.findIndex((_, i) => (p.balance as unknown as number[]).length > 0 && s.settings.loanOffered[i]); const own = engine.catalog.loans[at]; return own ? { poolSales: [{ product: own.id, share: 0.1, kind: 'paying' }] } : null; }, defaulted: ({ engine, s }) => { const own = engine.catalog.loans.find((_, i) => s.settings.loanOffered[i]); return own ? { poolSales: [{ product: own.id, share: 0.5, kind: 'defaulted' }] } : null; } } satisfies Kinds<NonNullable<DecisionPatch['poolSales']>[number]['kind']>,
   partnerActions: {
     accept: ({ s }) => { const offer = s.programs.partners.offers.find((o) => o.expires >= s.meta.monthIndex); return offer ? { partnerActions: [{ kind: 'accept', offer: offer.id }] } : null; },
     set: ({ s }) => { const [one] = s.programs.partners.programs; return one ? { partnerActions: [{ kind: 'set', program: one.id, tiers: 2, cap: 1_000_000 }] } : null; }, end: ({ s }) => { const [one] = s.programs.partners.programs; return one ? { partnerActions: [{ kind: 'end', program: one.id }] } : null; },
   } satisfies Kinds<NonNullable<DecisionPatch['partnerActions']>[number]['kind']>,
   participationOrders: { buy: ({ s }) => { const offer = s.programs.participations.offers.find((o) => o.expires >= s.meta.monthIndex); return offer ? { participationOrders: [{ offer: offer.id, amount: offer.amount }] } : null; } },
   approvals: { apply: ({ engine }) => { const [one] = engine.catalog.config.programs.approvals; return one ? { approvals: [one.id] } : null; } },
-  offices: { open: [() => ({ offices: [{ county: 1, kind: 'branch' }] }), () => ({ offices: [{ county: 2, kind: 'lpo' }] })] },
+  offices: { branch: opens('branch', 1), lpo: opens('lpo', 2), inStore: opens('inStore', 1), limited: opens('limited', 2), atm: opens('atm', 0) } satisfies Kinds<OfficeKind>,
   officeActions: { remodel: office('remodel'), close: office('close'), sell: office('sell'), relocate: office('relocate', { tenure: 'lease' }), convert: office('convert', { kind: 'limited' }) } satisfies Kinds<OfficeActionOrder['action']>,
-  headOfficeOrders: { lease: () => ({ headOfficeOrders: [{ tenure: 'lease', seats: 10 }] }) },
+  headOfficeOrders: { lease: space('lease'), buy: space('buy'), build: space('build') } satisfies Kinds<Tenure>,
   propertyActions: { sell: ({ s }) => { const [one] = s.bank.loans.workouts.properties; return one ? { propertyActions: [{ property: one.id, disposition: null }] } : null; } },
-  platformRefresh: { core: () => ({ platformRefresh: ['core'] }) },
+  platformRefresh: { refresh: each<Platform>({ core: true, digital: true, origination: true }, (platform) => () => ({ platformRefresh: [platform] })) },
   creativeRefresh: { search: () => ({ creativeRefresh: ['search'] }) },
   allocation: { revenue: ({ s }) => ({ allocation: { month: s.meta.monthIndex, method: 'revenue' } }), rwa: ({ s }) => ({ allocation: { month: s.meta.monthIndex, method: 'rwa' } }) },
   budget: { propose: () => ({ budget: { growth: 0.07, roa: 0.012, expenseRatio: 0.032 } }) },
