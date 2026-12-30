@@ -1,0 +1,29 @@
+import {openDesk,arranger,route,ticket} from '/tmp/claude-0/s/764432006832/scratchpad/r2/denovo/packages/sim/bin/securitization.ts';
+import {engine,play,sign} from '/tmp/claude-0/s/764432006832/scratchpad/r2/denovo/packages/sim/bin/servicing.ts';
+import {random,sound} from '/tmp/claude-0/s/764432006832/scratchpad/tools/kit/probe.mts';
+import {ledgerBalance} from '/tmp/claude-0/s/764432006832/scratchpad/r2/denovo/packages/sim/src/bank/bank.ts';
+const bench={engine,play:(s:any,n=1)=>play(s,n)};
+const c=engine.catalog;const child=(s:any)=>s.entityBooks.children.find((x:any)=>x.scope===1);
+const cash=(s:any)=>ledgerBalance(c,child(s).ledger,c.roles.cash),kept=(s:any)=>-Number(child(s).ledger.balances[c.chart.retainedEarnings]);
+const T0=(expires:number)=>openDesk({line:'securitizationOffice',arranger:{...arranger,expires},route} as any);
+const s=T0(60);console.log('open',s.meta.monthIndex,cash(s),kept(s),s.organization.parent?'parent':'no parent',child(s).owner);
+const money=(s:any,action:string,amount:number)=>({entityOrders:[{id:1,action,month:s.meta.monthIndex,amount}]});
+const why=(s:any,p:any)=>{const y=engine.load(engine.save(s));const r=engine.submitDecisions(y,p);return r.ok?'ok':r.issues[0].reason??r.issues[0].code;};
+for(const a of ['capitalize','distribute','advance','commit'])for(const n of [1,1000000,Math.floor(cash(s)*.6),cash(s),cash(s)+1,900000000,100000000000])console.log(a,n,why(s,money(s,a,n)));
+// each alone and beside an issue, both ways round
+const iss=(s:any,p='auto_direct')=>({securitization:{id:1,month:s.meta.monthIndex,issue:ticket(s,p)}});
+const m=s.meta.monthIndex;
+const pol=(s:any,x:any)=>({securitization:{id:1,month:s.meta.monthIndex,policy:{...s.entityBooks.trusts[0].policy,...x}}});
+for(const [l,f] of Object.entries({cap:(s:any)=>money(s,'capitalize',10000000),adv:(s:any)=>money(s,'advance',20000000),dist:(s:any)=>money(s,'distribute',1000)}))for(const order of [0,1]){
+ const y=engine.load(engine.save(s));const ps=[f,iss];if(order)ps.reverse();const r=ps.map(p=>engine.submitDecisions(y,p(y) as any)).map(q=>q.ok||q.issues[0].reason);
+ try{if(r.every(x=>x===true)){sound(bench as any,y,3);const h=y.entityBooks.trusts[0].history.find((h:any)=>h.month===m);console.log(l,order,'played; order',JSON.stringify(child(y).history.find((h:any)=>h.period===m).order),'deals',y.entityBooks.trusts[0].deals.length,'cash',cash(y));}else console.log(l,order,JSON.stringify(r));}catch(e:any){console.log('BAD',l,order,e.message)}
+}
+const u=(s:any,k:number)=>((s.meta.monthIndex*48271*k)%997)/997;
+const orders:any={issue:iss,cap:(s:any)=>money(s,'capitalize',[1,5000000,50000000][s.meta.monthIndex%3]),adv:(s:any)=>money(s,'advance',Math.max(1,Math.floor(cash(s)*u(s,3)*.8))),
+ dist:(s:any)=>money(s,'distribute',Math.max(1,Math.floor(Math.max(0,kept(s))*u(s,7)))),distAll:(s:any)=>money(s,'distribute',Math.max(1,Math.min(cash(s),kept(s)))),
+ renew:(s:any)=>({securitization:{id:1,month:s.meta.monthIndex,renew:{trustee:'trustee',expires:s.meta.monthIndex+2+s.meta.monthIndex%9,accepted:true}}}),
+ off:(s:any)=>pol(s,{review:false,mode:'manual'}),on:(s:any)=>pol(s,{review:true}),restart:(s:any)=>({business:{action:'restart',id:1,month:s.meta.monthIndex}}),commit:(s:any)=>money(s,'commit',1000000),
+ runoff:(s:any)=>s.meta.monthIndex%13?money(s,'capitalize',2000000):({business:{action:'runoff',id:1,month:s.meta.monthIndex}})};
+const after=(s:any)=>{if(child(s)&&cash(s)<0)throw Error('negative cash');};
+for(let seed=Number(process.argv[2]);seed<=Number(process.argv[3]);seed++)random(bench as any,T0(19+seed%7*4),orders,{seed,months:30,chance:.45,after});
+process.exit(0);

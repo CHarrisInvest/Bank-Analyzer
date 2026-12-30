@@ -1,0 +1,18 @@
+import {application,contract,partner} from '/tmp/claude-0/s/764432006832/scratchpad/r2/denovo/packages/sim/bin/cards.ts';
+import {engine,play,sign} from '/tmp/claude-0/s/764432006832/scratchpad/r2/denovo/packages/sim/bin/treasury.ts';
+import {openWealth,network,advice} from '/tmp/claude-0/s/764432006832/scratchpad/r2/denovo/packages/sim/bin/wealth.ts';
+import {handoverOf} from '/tmp/claude-0/s/764432006832/scratchpad/r2/denovo/packages/config/src/index.ts';
+import {random} from '/tmp/claude-0/s/764432006832/scratchpad/tools/kit/probe.mts';
+const mk:any={cards:()=>{const s=application(undefined,{...contract,expires:16});sign(s,{entityOrders:[{month:11,id:1,action:'commit',amount:partner.setupCents}]});play(s);return s;},
+ networking:()=>openWealth('networking',undefined,undefined,{...network,expires:20} as any),private:()=>openWealth('privateBanking',undefined,undefined,{...advice,expires:20} as any)};
+const mo=(x:any)=>x.meta.monthIndex,mine=(x:any)=>x.businesses.cases[0];
+const co:any={cards:'issuer',networking:'outside',private:null};
+const [kind,a,z]=process.argv.slice(2);
+const b=(action:string,more:any={})=>(x:any)=>({business:{action,id:1,month:mo(x),...more}});
+const ends=(x:any)=>mine(x).renewals?.at(-1)?.expires??(kind==='cards'?16:20);
+const orders:any={ext:(x:any)=>({business:{action:'extend',company:co[kind],accepted:true,id:1,month:mo(x),expires:Math.max(mo(x),ends(x))+1+mo(x)%4}}),ext2:(x:any)=>orders.ext(x),restart:b('restart'),restart2:b('restart'),offer:b('offer',{share:.5,askingCents:1e6}),renew:b('renew'),cancel:b('cancel'),
+ end:(x:any)=>mo(x)%17===16?b('runoff')(x):mo(x)%19===18&&engine.ordersOpen(x,1)?.handover?{business:{action:'convert',id:1,month:mo(x),...handoverOf(engine.ordersOpen(x,1)!.handover!)}}:b('restart')(x),
+ pull:(x:any)=>{const o=engine.signedOrders(x).find((o:any)=>!o.why);if(o)engine.withdraw(x,{key:o.key,action:o.action,id:o.id} as any);return {creditLimit:.03};}};
+const start=mk[kind]();
+for(let seed=Number(a);seed<=Number(z);seed++)random({engine,play} as any,engine.load(engine.save(start)),orders,{seed,months:26,chance:.6,after:(s:any)=>{for(const c of s.businesses.cases)if(c.pending)throw Error('pending left');}});
+process.exit(0);

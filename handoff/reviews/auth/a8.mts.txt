@@ -1,0 +1,17 @@
+import {companyBench,lineOf} from '/tmp/claude-0/s/764432006832/scratchpad/r2/denovo/packages/sim/bin/company-lines.ts';
+import {exposure} from '/tmp/claude-0/s/764432006832/scratchpad/r2/denovo/packages/sim/src/businesses/powers.ts';
+const b=companyBench(),{engine}=b;
+for(const [line,key] of [['securitizationOffice','arranger'],['swapOffice','swap']]){
+ const base=lineOf(line),end=30,s=b.opening(),[id]=b.authorize(s,{...base,terms:{...base.terms,[key]:{...(base.terms as any)[key],expires:end}}} as any) as any;
+ console.log(line,'approved, month',s.meta.monthIndex,'agreement ends',end);
+ while(s.meta.monthIndex<33){
+  const y=structuredClone(s),r=engine.submitDecisions(y,b.batch(y,[id,'capitalize',100000000]));
+  let after='';if(r.ok){engine.load(engine.save(y));b.play(y);const set=engine.submitDecisions(structuredClone(y),b.batch(y,[id,'commit',exposure(b.caseOf(y,id).terms.route)]));const back=engine.submitDecisions(structuredClone(y),b.batch(y,[id,'distribute',100000000]));
+   const ren=engine.partnerships(y).agreements.find((x:any)=>x.business===id)?.renewal;
+   after=' | then settled '+JSON.stringify(b.settled(y,id)?.action)+' cash '+b.cash(y,id)+' set up: '+(set.ok?'ok':set.issues[0].reason)+' | back: '+(back.ok?'ok':back.issues[0].reason)+' | renewal '+JSON.stringify(ren&&{how:ren.how,why:ren.why});
+   if(s.meta.monthIndex===31){b.play(y,3);console.log('   3 months on',b.caseOf(y,id).status,'cash',b.cash(y,id),JSON.stringify(engine.ordersOpen(y,id)?.acts.filter((a:any)=>!a.why).map((a:any)=>a.action)));}}
+  console.log(' month',s.meta.monthIndex,b.caseOf(s,id).status,'capitalize 1,000,000:',r.ok?'ACCEPTED':r.issues[0].reason,after);
+  b.play(s);
+ }
+}
+process.exit(0);

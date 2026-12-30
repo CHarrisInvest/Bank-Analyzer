@@ -1,0 +1,11 @@
+import {companyBench,lineOf} from '/tmp/claude-0/s/764432006832/scratchpad/r2/denovo/packages/sim/bin/company-lines.ts';
+import {openDesk} from '/tmp/claude-0/s/764432006832/scratchpad/r2/denovo/packages/sim/bin/securitization.ts';
+import {engine as e2} from '/tmp/claude-0/s/764432006832/scratchpad/r2/denovo/packages/sim/bin/servicing.ts';
+const b=companyBench(),{engine}=b,base=lineOf('securitizationOffice'),s=b.opening(),[id]=b.authorize(s,{...base,terms:{...base.terms,arranger:{...(base.terms as any).arranger,expires:26}}} as any) as any;
+while(s.meta.monthIndex<27)b.play(s);
+const send=(a:string,n:number)=>{const r=engine.submitDecisions(s,b.batch(s,[id,a as any,n]));console.log('month',s.meta.monthIndex,a,n,r.ok?'accepted':r.issues[0].reason);if(r.ok){engine.load(engine.save(s));b.play(s);}};
+send('capitalize',100000000);send('capitalize',100000000);send('advance',10000000);send('commit',1000000);
+console.log(b.caseOf(s,id).status,b.cash(s,id));
+b.sign(s,b.act(s,'runoff',id));const m0=s.meta.monthIndex;b.play(s);for(let k=0;k<40;k++){const r=engine.submitDecisions(structuredClone(s),b.batch(s,[id,'distribute',b.cash(s,id)]));if(r.ok){console.log('home after',s.meta.monthIndex-m0,'months');break;}b.play(s);}
+const x=openDesk();const r=e2.submitDecisions(x,{entityOrders:[{id:1,action:'commit',month:x.meta.monthIndex,amount:1000000}]});console.log('bank line second setup:',r.ok?'ACCEPTED':r.issues[0].reason);
+process.exit(0);

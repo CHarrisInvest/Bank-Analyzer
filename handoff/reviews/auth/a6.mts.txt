@@ -1,0 +1,21 @@
+import {launchCards} from '/tmp/claude-0/s/764432006832/scratchpad/r2/denovo/packages/sim/bin/cards.ts';
+import { engine, play, sign } from '/tmp/claude-0/s/764432006832/scratchpad/r2/denovo/packages/sim/bin/treasury.ts';
+import { processor as issuing,route } from '/tmp/claude-0/s/764432006832/scratchpad/r2/denovo/packages/sim/bin/issuing.ts';
+import {random,sound} from '/tmp/claude-0/s/764432006832/scratchpad/tools/kit/probe.mts';
+const bench={engine,play};
+const s=launchCards();play(s,8);let m=s.meta.monthIndex;
+sign(s,{business:{action:'launch',month:m,id:2,terms:{line:'ownCards',route,issuing:{...issuing,conversion:{agent:1,issuer:'issuer',release:true}}}}} as any);
+for(let k=0;s.businesses.cases[1].status!=='effective';k++){if(k>20)throw Error(s.businesses.cases[1].status);play(s);if(s.businesses.cases[1].status==='expired')sign(s,{business:{action:'renew',id:2,month:s.meta.monthIndex}} as any);}
+play(s);m=s.meta.monthIndex;console.log('own cards effective',m);
+const amount=(route as any).platformCents??(route as any).setupCents;
+const commit={entityOrders:[{action:'commit',id:2,month:m,amount}]},ext={business:{action:'extend',company:'issuer',month:m,id:1,accepted:true,expires:135}},off={business:{action:'runoff',month:m,id:1}};
+for(const [lab,ps] of Object.entries({commit:[commit],'commit+extend':[commit,ext],'extend+commit':[ext,commit],'one patch':[{...commit,...ext}],'commit+runoff':[commit,off],'runoff+commit':[off,commit]})){
+ const y=engine.load(engine.save(s));const r=(ps as any[]).map(p=>{const q=engine.submitDecisions(y,p);return q.ok||q.issues[0].reason});
+ try{if(r.every(x=>x===true)){sound(bench,y,4);console.log(lab,'played',y.businesses.cases.map((b:any)=>b.status).join(),y.entityBooks.services.desks.map((d:any)=>[d.id,d.exit,d.completed,d.history.at(-1).stock]).join('|'));}else console.log(lab,JSON.stringify(r));}catch(e:any){console.log('BAD',lab,e.message);}
+}
+// random play over the two desks
+const mo=(x:any)=>x.meta.monthIndex,b=(action:string,id:number,more:any={})=>(x:any)=>({business:{action,id,month:mo(x),...more}});
+const orders:any={ext1:(x:any)=>({business:{action:'extend',company:'issuer',accepted:true,id:1,month:mo(x),expires:mo(x)+3+(mo(x)*7)%20}}),ext2:(x:any)=>({business:{action:'extend',company:'processor',accepted:true,id:2,month:mo(x),expires:mo(x)+2+(mo(x)*5)%9}}),
+ run1:(x:any)=>mo(x)%7?b('restart',1)(x):b('runoff',1)(x),re1:b('restart',1),re2:b('restart',2),off2:(x:any)=>mo(x)%11?b('restart',2)(x):b('runoff',2)(x),offer1:b('offer',1,{share:.5,askingCents:1e6}),offer2:b('offer',2,{share:.5,askingCents:1e6}),commit:(x:any)=>({entityOrders:[{action:'commit',id:2,month:mo(x),amount}]})};
+for(let seed=Number(process.argv[2]);seed<=Number(process.argv[3]);seed++)random(bench as any,engine.load(engine.save(s)),orders,{seed,months:24,chance:.5});
+process.exit(0);

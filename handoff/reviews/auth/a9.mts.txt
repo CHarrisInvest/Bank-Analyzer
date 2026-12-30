@@ -1,0 +1,11 @@
+import {base,st,play,contribute,file,engine,bare,offer} from './fin.mts';
+const lg=(...a:any[])=>console.log(...a.map(x=>typeof x==='string'?x:JSON.stringify(x)));
+const show=(s:any)=>[st(s).req?.status,s.organization.parent.review.settled,s.bank.finance.orders.map((o:any)=>[o.command.amount,o.status,o.reason])];
+const A=40_000_000;
+{const s=base(8),cap=st(s).cap;file(s,{support:A});lg('1 B signed',contribute(s,cap-A-200_000).ok);play(s,3);lg('1 answer kept, own refused',show(s));}
+{const s=base(8);file(s,{support:A});play(s);lg('2 B signed',contribute(s,20_000_000).ok);play(s,2);lg('2 both paid in one month',show(s));}
+{const s=base(8);file(s,{support:A});play(s,2);const cap=st(s).cap;lg('3',st(s).req.status,contribute(structuredClone(s),cap-A+1).ok,contribute(structuredClone(s),cap-A).ok);}
+{const s=base(8);contribute(s,30_000_000);play(s,2);const cap=st(s).cap;lg('4 after a paid contribution, all of the rest may be answered',file(s,{support:cap}).ok,file(s,{support:cap+1}).ok);}
+{ // lapse of the answer takes the contribution with it
+ const s=base(8),cap=st(s).cap;file(s,{support:cap-420_000});play(s);const c1=st(s).cap;lg('5 room',c1-(cap-420_000),contribute(s,1000).ok);play(s,2);lg('5',show(s));}
+process.exit(0);

@@ -1,0 +1,67 @@
+import {base,st,play,contribute,file,engine,bare,offer,$} from './fin.mts';
+const seeds=process.argv.slice(2).map(Number);
+const cashCode=engine.catalog.roles.cash;
+for(let seed=seeds[0];seed<=seeds[1];seed++){
+ let z=seed*7919+17;const u=()=>{z=(z*48271)%2147483647;return z/2147483647;},pick=(a:any[])=>a[Math.floor(u()*a.length)];
+ const start=pick([5,6,7,8,8,9,12,14]);const inv=start+0;let s=base(start);const log:string[]=[],cnt:Record<string,number>={};
+ let paidAnswers=0;
+ const minutesLive=(x:any)=>x.governance.minutes.filter((m:any)=>m.proposal.kind==='support'&&m.accepted&&!m.withdrawn&&m.effective===null);
+ let f:any={};
+ try{
+ for(let m=0;m<7&&s.status==='active';m++){
+  f={};const now=s.meta.monthIndex;
+  const n=Math.floor(u()*6);
+  for(let k=0;k<n;k++){
+   const r=s.organization.parent.review,cap=r.capacity,A=()=>Math.max(0,Math.min(pick([1,100_000,cap>>1,Math.floor(cap/3),cap,cap-1,cap+1,cap-1_250_000,40_000_000,cap-840_000]),r.request?.need??Infinity));
+   const op=pick(['answer','answer','answer','contribute','contribute','noanswer','withdraw','charter','plan','waiver','fhc','common','issue','dividend','budgetlike','both','zero']);
+   let patch:any;
+   switch(op){
+    case 'answer':patch={filings:{...f,support:A()}};break;
+    case 'noanswer':{const {support,...rest}=f;patch={filings:rest};break;}
+    case 'zero':patch={filings:{...f,support:0}};break;
+    case 'withdraw':patch={filings:{}};break;
+    case 'charter':patch={filings:{...f,charter:pick(['national','state','stateMember','stateNonmember'])}};break;
+    case 'plan':patch={filings:{...f,planAmendment:{assets:1.2}}};break;
+    case 'waiver':patch={filings:{...f,brokeredWaiver:true}};break;
+    case 'fhc':patch={filings:{...f,fhc:true}};break;
+    case 'contribute':patch={instrument:{entity:2,action:'contribute',authorized:true,amount:Math.max(1,A())}};break;
+    case 'both':patch={filings:{...f,support:A()},instrument:{entity:2,action:'contribute',authorized:true,amount:Math.max(1,A())}};break;
+    case 'common':try{patch={common:offer(s,pick([1000,30000]))};}catch{continue;}break;
+    case 'issue':patch={instrument:{authorized:true,entity:pick([1,2]),action:'issue',kind:pick(['term','sub','preferred']),rate:pick(['floating','hybrid','reset']),months:pick([60,120,0]),amount:$(1e6),callable:pick([true,false])}};break;
+    case 'dividend':patch={dividend:{action:'special',entity:pick([1,2]),amount:100000,authorized:true,lag:0,declare:now,seekExcess:false}};break;
+    default:patch={creditLimit:0.03+u()*0.01};
+   }
+   const before=engine.hash(s),q=promisedOf(s);
+   const res=engine.submitDecisions(s,patch);
+   cnt[(res.ok?'ok ':'no ')+op]=(cnt[(res.ok?'ok ':'no ')+op]??0)+1;log.push(now+' '+JSON.stringify(patch)+' '+(res.ok?'ok':JSON.stringify(res.issues)));
+   if(res.ok&&patch.filings)f=patch.filings;
+   // own rule: every live consent of the month is one thing signed
+   const live=minutesLive(s).filter((x:any)=>x.month===now),wantA=f.support?1:0,ord=s.bank.finance.orders.filter((o:any)=>o.status==='pending'&&o.command.action==='contribute');
+   const wantC=ord.filter((o:any)=>o.filed===now).length;
+   if(live.length!==wantA+wantC)throw Error('live consents '+live.length+' signed '+(wantA+wantC));
+   const total=promisedOf(s);
+   if(res.ok&&(patch.filings?.support||patch.instrument?.action==='contribute')&&total>cap)throw Error('promised over capacity '+total+' '+cap);
+   if(!res.ok){ if(promisedOf(s)!==q)throw Error('refused changed promise'); }
+   const t=engine.load(engine.save(s));if(engine.hash(t)!==engine.hash(s))throw Error('reload');engine.loadForecast(engine.forecastPacket(s));
+  }
+  if(u()<.4)engine.forecast(s,{months:4});
+  const copy=engine.load(engine.save(s)),web=bare.load(engine.save(s));
+  const liveBefore=new Set(minutesLive(s).map((x:any)=>x.month+x.proposal.terms)),reqBefore=s.organization.parent.review?.request&&{...s.organization.parent.review.request},effBefore=new Set(s.governance.minutes.filter((x:any)=>x.effective!==null&&x.proposal.kind==='support').map((x:any)=>x.month+x.proposal.terms));
+  play(s);play(copy);play(web,1,bare);
+  if(engine.hash(copy)!==engine.hash(s)||engine.hash(web)!==engine.hash(s))throw Error('copies differ');engine.load(engine.save(s));
+  const inv=s.organization.parent.ledger.journal.filter((e:any)=>e.period===now&&e.source==='parent.invest').map((e:any)=>e.lines.find((l:any)=>l.amount>0).amount);
+  const bk=s.bank.ledger.journal.filter((e:any)=>e.period===now&&e.source==='bank.contribution').map((e:any)=>e.lines.find((l:any)=>l.amount>0).amount);
+  const newEff=s.governance.minutes.filter((x:any)=>x.proposal.kind==='support'&&x.effective===now&&!effBefore.has(x.month+x.proposal.terms));
+  const key=(a:number[])=>[...a].sort((a,b)=>a-b).join();
+  if(key(inv)!==key(bk)||key(inv)!==key(newEff.map((x:any)=>x.proposal.amount)))throw Error('payments '+key(inv)+' / '+key(bk)+' / consents '+key(newEff.map((x:any)=>x.proposal.amount)));
+  for(const x of newEff)if(!liveBefore.has(x.month+x.proposal.terms)||x.withdrawn)throw Error('paid without live consent');
+  const settledOrders=s.bank.finance.orders.filter((o:any)=>o.command.action==='contribute'&&o.due===now),rs=s.organization.parent.review.settled;
+  if(key(inv)!==key([...settledOrders.filter((o:any)=>o.status==='settled').map((o:any)=>o.command.amount),...(rs?[rs]:[])]))throw Error('orders vs paid');
+  if(reqBefore?.status==='approved'){const st2=rs?'settled':'lapsed';cnt['answer '+st2]=(cnt['answer '+st2]??0)+1;}
+  for(const o of settledOrders){const k='contribution '+o.status+(o.reason&&o.status==='denied'?': '+o.reason:'');cnt[k]=(cnt[k]??0)+1;}
+ }
+ console.log('PLAY',seed,start,s.meta.monthIndex,s.status,JSON.stringify(cnt));
+ }catch(e:any){console.log('BAD',seed,start,s.meta.monthIndex,e.stack.slice(0,400));console.log(log.slice(-8).join('\n'));}
+}
+function promisedOf(s:any){const a=s.settings.filings.find((f:any)=>f.kind==='support')?.amount??0,r=s.organization.parent.review?.request;return (a||(r&&['pending','approved'].includes(r.status)?r.amount:0))+s.bank.finance.orders.filter((o:any)=>o.status==='pending'&&o.command.action==='contribute').reduce((n:number,o:any)=>n+o.command.amount,0);}
+process.exit(0);

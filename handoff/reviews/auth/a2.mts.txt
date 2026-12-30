@@ -1,0 +1,20 @@
+import {base,st,play,contribute,file,engine,bare} from './fin.mts';
+const lg=(...a:any[])=>console.log(...a.map(x=>typeof x==='string'?x:JSON.stringify(x)));
+{ // full-capacity alone: answer, contribution
+ const s=base(8),cap=s.organization.parent.review.capacity;
+ for(const less of [0,1,400000,420000,830000,840000,850000,1260000]){
+  const a=structuredClone(s),b=structuredClone(s);
+  const ra=file(a,{support:cap-less}).ok, rb=contribute(b,cap-less).ok;
+  play(a,3);play(b,3);
+  lg('less',less,'answer signed',ra,st(a).req?.status,'| contribution signed',rb,st(b).orders.at(-1));
+ }
+ // both: A + B = cap - less
+ for(const less of [0,410000,420000,830000,840000]){
+  const a=structuredClone(s),A=40_000_000,B=cap-A-less;const r=[file(a,{support:A}).ok,contribute(a,B).ok];const c0=st(a).cash;play(a,3);
+  lg('both less',less,r,st(a).req?.status,st(a).orders.at(-1),'settled',a.organization.parent.review.settled,c0-st(a).cash);
+ }
+}
+{ // the standing shown with the contribution signed
+ const s=base(8);contribute(s,60_000_000);lg('support room',engine.applications(s).standing??Object.keys(engine.applications(s)));
+}
+process.exit(0);

@@ -1,0 +1,14 @@
+import { bankConfig } from '/tmp/claude-0/s/764432006832/scratchpad/r2/denovo/packages/config/src/index.ts';
+import { createEngine, marketRatesFromMacro, money } from '/tmp/claude-0/s/764432006832/scratchpad/r2/denovo/packages/sim/src/index.ts';
+import { writeFileSync, readFileSync, existsSync } from 'node:fs';
+export const $ = money.fromDollars;
+const rates = marketRatesFromMacro({fedFundsEffective:0.0363,interestOnReserves:0.0365,sofr:0.0363,primeRate:0.0675,mortgage30y:0.0649,treasury3m:0.0381,treasury6m:0.0387,treasury1y:0.0391,treasury2y:0.0411,treasury5y:0.0421,treasury10y:0.0447,treasury30y:0.0495} as any);
+export const setup:any={seed:'APPLICATIONS-1',bankName:'Test Bank',homeState:'CA',countyDeposits:2_000_000_000,commonStock:$(3_000_000),surplus:$(27_000_000),preOpeningCosts:$(1_500_000),rates};
+export const engine:any=createEngine(bankConfig,{checkInvariants:true}), bare:any=createEngine(bankConfig,{checkInvariants:false});
+export const play=(s:any,n=1,e=engine)=>e.advance(s,{target:{months:n},stopOn:[]});
+export const offer=(s:any,shares=300000)=>{const q=engine.common(s).prices.find((p:any)=>p.action==='placement')?.quote;return {authorized:true,action:'placement',shares,issuer:s.organization.parent?2:1,price:q.price,minimum:1,settle:s.meta.monthIndex+2};};
+export function funded(x:any){const s=engine.newGame(x);if(!engine.submitDecisions(s,{filings:{bhc:true}}).ok)throw 1;play(s,4);if(!engine.submitDecisions(s,{common:offer(s)}).ok)throw 2;play(s,4);return s;}
+export function base(months=8,deposits=50_000_000_000,seed='APPLICATIONS-1'){const f='/tmp/claude-0/s/764432006832/scratchpad/reviews/auth/base-'+months+'-'+deposits+'-'+seed+'.sav';if(!existsSync(f)){const s=funded({...setup,seed,countyDeposits:deposits});play(s,months);writeFileSync(f,engine.save(s));}return engine.load(readFileSync(f));}
+export const st=(s:any)=>{const r=s.organization.parent?.review;return {m:s.meta.monthIndex,status:s.status,req:r?.request&&{...r.request},cap:r?.capacity,cash:engine.organization(s).books?.parent.cash,orders:s.bank.finance.orders.map((o:any)=>[o.command.action,o.command.amount,o.status,o.reason,o.due])};};
+export const contribute=(s:any,amount:number)=>engine.submitDecisions(s,{instrument:{entity:2,action:'contribute',authorized:true,amount}});
+export const file=(s:any,f:any)=>engine.submitDecisions(s,{filings:f});

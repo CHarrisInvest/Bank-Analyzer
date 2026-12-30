@@ -1,0 +1,38 @@
+import {companyBench,lineOf} from '/tmp/claude-0/s/764432006832/scratchpad/r2/denovo/packages/sim/bin/company-lines.ts';
+import {renewAgreement,handoverOf} from '/tmp/claude-0/s/764432006832/scratchpad/r2/denovo/packages/config/src/index.ts';
+const b=companyBench(),{engine}=b;
+const KEYS=['cards','issuing','trust','wealth','syndication','underwriter','swap','arranger','community','merchant'];
+const stamped=(o:any,month:number)=>Object.fromEntries(Object.entries(o).map(([k,v]:any)=>[k,{...v,month}]));
+for(const line of process.argv.slice(2)){
+ try{
+ const base=lineOf(line),key=KEYS.find(k=>(base.terms as any)[k])!,end=36,terms:any={...base.terms,[key]:{...(base.terms as any)[key],expires:end}};
+ const s=b.opening(),[id]=b.authorize(s,{...base,terms}) as any;b.form(s,id);b.open(s,id);b.play(s,2);
+ const row=(x:any)=>{const p=engine.partnerships(x);return [...p.agreements,...p.own].find((r:any)=>r.business===id&&r.renewal?.agreement)?.renewal;};
+ const renewP=(x:any,more:number)=>{const r=row(x);if(!r?.agreement)return null;return stamped(renewAgreement(r.agreement.order,Math.min(r.agreement.most,r.agreement.least+more)),x.meta.monthIndex);};
+ const states:any[]=[['at work',structuredClone(s)]];
+ const t=structuredClone(s);while(t.meta.monthIndex<end)b.play(t);states.push(['last month',structuredClone(t)]);
+ while(b.caseOf(t,id).status!=='suspended'){if(t.meta.monthIndex>end+3)break;b.play(t);}
+ states.push(['stopped, run out',structuredClone(t)]);
+ const rp=renewP(t,3);const rr=rp&&engine.submitDecisions(t,rp);if(rr?.ok){b.play(t);states.push(['stopped, 3-4 left',structuredClone(t)]);b.play(t,2);states.push(['stopped, 1-2 left',structuredClone(t)]);b.play(t,1);states.push(['stopped, 0-1 left',structuredClone(t)]);}else console.log(line,'cannot renew stopped',JSON.stringify(rr?.issues));
+ for(const [name,x] of states){
+  const month=x.meta.monthIndex,R=renewP(x,20),ho=engine.ordersOpen(x,id)?.handover;
+  const acts:any={runoff:b.act(x,'runoff',id),restart:b.act(x,'restart',id),renew:b.act(x,'renew',id),cancel:b.act(x,'cancel',id),offer:{business:{action:'offer',id,month,share:.5,askingCents:1000000}},...(ho?{convert:{business:{action:'convert',id,month,...handoverOf(ho)}}}:{}),
+   capital:b.batch(x,[id,'capitalize',10000000]),advance:b.batch(x,[id,'advance',1000000]),dividend:b.batch(x,[id,'distribute',100000]),extend:R};
+  const out:string[]=[];
+  const run=(ps:any[],lab:string)=>{const y=engine.load(engine.save(x));const oks:any[]=[];for(const p of ps){const r=engine.submitDecisions(y,p);oks.push(r.ok?'ok':(r.issues[0].reason??r.issues[0].code));if(!r.ok)break;}
+   const all=oks.every(o=>o==='ok')&&oks.length===ps.length;
+   if(all){try{const z=engine.load(engine.save(y));engine.loadForecast(engine.forecastPacket(y));engine.forecast(y,{months:3});for(let k=0;k<2;k++){b.play(y);b.play(z);if(engine.hash(y)!==engine.hash(z))throw Error('differs');engine.load(engine.save(y));}
+     out.push(lab+': played -> '+b.caseOf(y,id).status+' '+y.businesses.events.filter((e:any)=>e.id===id&&e.month>=month).map((e:any)=>e.message.slice(0,60)).join('; '));}catch(e:any){console.log('BAD',line,name,lab,e.message.slice(0,200));}}
+   else out.push(lab+': '+oks.at(-1));
+  };
+  if(!R){console.log(line,name,'no renewal offered',JSON.stringify(row(x)));continue;}
+  run([R],'renewal');
+  for(const [n,p] of Object.entries(acts)){if(!p||n==='extend')continue;const alone=engine.submitDecisions({...x},p as any).ok;if(!alone){continue;}
+   run([p],n+' alone');run([R,p],'renewal+'+n);run([p,R],n+'+renewal');
+   const y=engine.load(engine.save(x));const both=engine.submitDecisions(y,{...R,...(p as any)});if(!(('business' in R)&&('business' in (p as any)))&&both.ok)run([{...R,...(p as any)}],'one patch renewal&'+n);
+  }
+  console.log('PAIRS',line,'|',name,'| month',month,b.caseOf(x,id).status);for(const o of out)console.log('   ',o.slice(0,230));
+ }
+ }catch(e:any){console.log('ERR',line,e.stack.slice(0,500));}
+}
+process.exit(0);

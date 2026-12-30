@@ -1,0 +1,32 @@
+import {base,st,play,contribute,file,engine,bare} from './fin.mts';
+const code=(f:()=>any)=>{try{f();return 'ok'}catch(e:any){return 'THROWS '+String(e.message).slice(0,110)}};
+// altered saves
+const A=40_000_000,B=30_000_000;
+const mk=(k=0)=>{const s=base(8);file(s,{support:A});contribute(s,B);if(k)play(s,k);return s;};
+const minute=(s:any,c:boolean)=>s.governance.minutes.findLast((m:any)=>m.proposal.kind==='support'&&m.accepted&&m.proposal.terms.includes('contribute')===c);
+const alter:Record<string,(s:any)=>void>={
+ 'none':()=>{},
+ 'answer consent withdrawn':s=>{minute(s,false).withdrawn=true},
+ 'answer consent removed':s=>{s.governance.minutes=s.governance.minutes.filter((m:any)=>m!==minute(s,false))},
+ 'answer consent amount only':s=>{minute(s,false).proposal.amount+=1},
+ 'answer consent terms':s=>{minute(s,false).proposal.terms=JSON.stringify({kind:'support',amount:A+1})},
+ 'answer consent month':s=>{const m=minute(s,false);m.month-=1;m.expires-=1},
+ 'answer consent expired':s=>{const m=minute(s,false);m.expires=m.month+1},
+ 'answer consent twice':s=>{s.governance.minutes.push(structuredClone(minute(s,false)))},
+ 'answer consent effective':s=>{const m=minute(s,false);m.effective=m.month},
+ 'contribution consent withdrawn':s=>{minute(s,true).withdrawn=true},
+ 'contribution consent removed':s=>{s.governance.minutes=s.governance.minutes.filter((m:any)=>m!==minute(s,true))},
+ 'contribution order amount':s=>{s.bank.finance.orders.at(-1).command.amount+=1},
+ 'contribution order gone':s=>{s.bank.finance.orders.pop()},
+ 'contribution order twice':s=>{const o=structuredClone(s.bank.finance.orders.at(-1));o.id=s.bank.finance.next++;s.bank.finance.orders.push(o)},
+ 'request amount':s=>{const r=s.organization.parent.review.request;if(r)r.amount+=1},
+ 'request amount up to cap':s=>{const r=s.organization.parent.review.request;if(r)r.amount=s.organization.parent.review.capacity},
+ 'filing amount':s=>{for(const f of s.settings.filings)if(f.kind==='support')f.amount+=1},
+ 'filing gone':s=>{s.settings.filings=[]},
+};
+for(const k of [0,1,2,3])for(const [n,f] of Object.entries(alter)){
+ const s=mk(k);let e='';try{f(s)}catch(x:any){e='n/a '+x.message}
+ let t:any=null;const l=code(()=>{t=engine.load(engine.save(s))});
+ console.log(k,n.padEnd(34),e||('load '+l+(t?' | play2 '+code(()=>play(t,2))+' | '+JSON.stringify([st(t).req?.status,t.bank.finance.orders.map((o:any)=>o.status+':'+o.reason)]):'')));
+}
+process.exit(0);
