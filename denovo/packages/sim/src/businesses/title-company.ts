@@ -218,13 +218,13 @@ function standing(c:Catalog,partner:boolean,x:Pick<Plan,'seats'|'severed'|'live'
  return {payroll:partner?0:each*((x.live||x.ending?x.seats:0)+notice*(x.severed+(x.ending?x.seats:0))),
   fixed:x.live?platform+(x.review?q.review:0):x.ending?platform*c.config.profit.terminationMonths:0};
 }
+/** What filing for a license in another state costs in a month, cents: at its prices, as every filing does (item 169). */
+export const stateFee=(c:Catalog,month:number):number=>filingCents(c,[c.config.titleCompany.state.filing/100],month)[0]??0;
 /**
  * The most closers a rule may let go in a month: as many as the company's own cash at the last close covers, with their notice, beside
  * the month's other people, its systems, a license it files for and a search for every file it has room for. By hand, and once
  * it closes, they go as told.
  */
-/** What filing for a license in another state costs in a month, cents: at its prices, as every filing does (item 169). */
-export const stateFee=(c:Catalog,month:number):number=>filingCents(c,[c.config.titleCompany.state.filing/100],month)[0]??0;
 function payable(c:Catalog,x:{cash:number;seats:number;fixed:number;filing:number;ramp:number}){
  const q=c.config.titleCompany,each=Math.round(q.salary*c.config.staffing.pay.loading/YEAR),notice=c.config.staffing.hiring.severanceMonths;
  return notice<=1?Infinity:Math.max(0,Math.floor((x.cash-each*x.seats-x.fixed-x.filing-Math.floor(x.seats*q.files*x.ramp)*q.search)/(each*(notice-1))));
