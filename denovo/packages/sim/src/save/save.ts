@@ -57,6 +57,7 @@ import type { IndustryModel } from '../industry/model';
 import { createIndustryBusinesses, type BusinessParts, type IndustryBusinesses } from '../industry/businesses';
 import { costsBuilt } from '../industry/costs';
 import { industryFailures, industryStateProblem } from '../industry/state';
+import { cblrBars } from '../bank/capital';
 import { settingsProblem } from '../game/decisions';
 import { programsProblem } from '../game/programs';
 import { runsStateProblem } from '../game/runs';
@@ -377,6 +378,7 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   // Every setting a bank opens with is there, and each list by product is as long as the catalog has it.
   const unset = settingsProblem(catalog, state.settings);
   if (unset !== null) return { code: 'corrupt', message: `the save does not hold a setting for every product (${unset})` };
+  if (state.settings.cblrElected && cblrBars(catalog, state.bank).length) return { code: 'corrupt', message: 'the save elects the community bank leverage ratio for a bank that does not meet its tests' };
   const decided = state.decisions;
   if (decided && (!Array.isArray(decided.depositRates) || decided.depositRates.length !== catalog.deposits.length || !Array.isArray(decided.loanPricingLevel) || decided.loanPricingLevel.length !== catalog.loans.length)) return { code: 'corrupt', message: 'the save does not hold a decision for every product' };
   if (state.meta.monthIndex !== header.monthIndex || state.meta.seed !== header.seed ||

@@ -299,6 +299,7 @@ export {
   type CapitalPosition,
   type CapitalTarget,
   type CblrStatus,
+  type CblrTest,
   type RiskWeightedItem,
 } from './bank/capital';
 export { capitalView, type CapitalView, type RatioView, type RiskGroup, type RiskItemView } from './game/capital-views';
