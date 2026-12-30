@@ -6,7 +6,9 @@ import { netAssets } from '../bank/measures';
 import { fundingMix } from '../bank/liquidity';
 import { collateralPosition } from '../bank/pledging';
 import { cashBalance, ledgerBalance } from '../bank/bank';
+import { isParent, profile } from '../businesses/powers';
 import { parentCatalog } from '../corporate/books';
+import { excise, retirement } from '../corporate/programs';
 import { ownerDue } from '../corporate/ratings';
 import { fromDollars } from '../core/money';
 import type { GameState } from '../game/state';
@@ -68,15 +70,30 @@ function supportRoom(state: GameState, kind: 'answer' | 'contribution') {
   const review = state.organization.parent?.review, { answer, contribution } = promised(state);
   return (review?.capacity ?? 0) - (kind === 'contribution' ? answer : review?.request?.status === 'approved' ? 0 : contribution);
 }
+/**
+ * What else is signed for out of the holding company's cash and is gone by the last close before month `paid`: capital for a company of
+ * its own, which settles in the month it is signed, a loan it pays back, and what goes to its shareholders, which an open request holds back.
+ */
+function signedFirst(catalog: Catalog, state: GameState, paid: number) {
+  const { businesses, entityBooks, bank, common, distributions, organization } = state, order = common.orders.at(-1);
+  const companies = (entityBooks?.pending ?? []).filter((o) => o.action === 'capitalize' && isParent(profile(catalog, businesses.cases.find((b) => b.id === o.id)?.terms.line ?? '')));
+  const loans = bank.finance.orders.flatMap(({ status, due, command: t }) => (status === 'pending' && due < paid && t.entity === 2 && t.action === 'repay' && bank.finance.issues.some((i) => i.id === t.id && (i.maturity ?? Infinity) > due) ? [t] : []));
+  const signed = [...companies, ...loans].reduce((n, o) => n + o.amount, 0);
+  if (organization.parent?.review?.request) return signed;
+  const dividends = distributions.orders.reduce((n, o) => n + (o.entity === 2 && o.execute < paid - 1 && ['scheduled', 'pending', 'approved'].includes(o.status) ? o.amount : 0), 0);
+  if (order?.status !== 'pending' || order.terms.issuer !== 2 || order.terms.settle >= paid - 1 || !retirement(order.terms.action)) return signed + dividends;
+  const { terms } = order, price = terms.shares * terms.price;
+  return signed + dividends + price + (terms.action === 'repurchase' ? 0 : excise(catalog, state, terms, terms.settle, price));
+}
 const promiseOf = (p: Proposal) => (answers(p) ? 'answer' : 'contribution');
 /**
- * The most the holding company may sign for now: that room, less every bill of its own that falls due before the promise is paid, as they
- * are known now and by the settlement's own reckoning. A contribution is paid once the bills of its month are set aside, an answer ahead
+ * The most the holding company may sign for now: that room, less what else is signed and paid first, and less every bill of its own that
+ * falls due before the promise is paid, as they are known now and by the settlement's own reckoning. A contribution is paid once the bills of its month are set aside, an answer ahead
  * of them. Asked as it is signed and never of what is signed: a bill that comes later takes no consent away, and is met at the settlement.
  */
 export function supportMost(catalog: Catalog, state: GameState, kind: 'answer' | 'contribution'): number {
   const month = state.meta.monthIndex, paid = month + 1 + (kind === 'answer' ? groupConfig.supervision.reviewMonths : catalog.config.instruments.review);
-  let most = supportRoom(state, kind);
+  let most = supportRoom(state, kind) - signedFirst(catalog, state, paid);
   if (state.organization.parent) for (let m = month; m < paid; m++) most -= ownerDue(catalog, state, m);
   return Math.max(0, most);
 }
