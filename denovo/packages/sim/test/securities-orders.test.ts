@@ -22,6 +22,7 @@ import {
   marketRatesFromMacro,
   markSecurities,
   money,
+  operatingMinimum,
   holdingPrice,
   securityYield,
   sellSecurities,
@@ -323,6 +324,42 @@ describe('selling out of held to maturity', () => {
     expect(securitiesCost(catalog, bank.securities)).toEqual({ afs: $(7_000_000), htm: $(3_000_000) });
   });
 
+  it('sells what a bank holds to maturity where it holds nothing else', () => {
+    const free = holding(0, buy('htm', 3_000_000));
+    expect(fillSecurityOrders(catalog, free, 1, rates, [sell('htm', 1)], 0).fills[0]?.gaveUp).toBe(true);
+    expect(securitiesCost(catalog, free.securities)).toEqual({ afs: 0, htm: 0 });
+    // With a part of it pledged, the rest.
+    const pledged = holding(1_000_000, buy('htm', 3_000_000));
+    const { spare } = collateralPosition(catalog, pledged, rates);
+    expect(spare).toBeGreaterThan($(1_500_000));
+    expect(Math.abs(spare - (fillSecurityOrders(catalog, pledged, 1, rates, [sell('htm', 1)], 0).fills[0]?.raised ?? 0))).toBeLessThan(10);
+  });
+
+  it('rounds each part down where a pledge limits a sale, so that no more is taken than the pledge leaves', () => {
+    const ladder: SecurityOrder = { kind: 'ladder', classIndex: note, designation: 'htm', stepMonths: 6, longestMonths: 120, amount: $(9_000_000) + 7 };
+    for (let i = 0; i < 12; i++) {
+      const bank = holding(1_000_000 + i * 333_333.33, ladder);
+      const { spare, heldToMaturity } = collateralPosition(catalog, bank, rates);
+      const share = spare / heldToMaturity;
+      expect(share).toBeLessThan(1);
+      const start = bank.securities.ladder.offsets[2 * note + 1] as number;
+      const parts = Array.from({ length: bank.securities.ladder.months[2 * note + 1] as number }, (_, k) => Math.floor((bank.securities.ladder.balance[start + k] as number) * share));
+      const { fills, reclassified } = fillSecurityOrders(catalog, bank, 1, rates, [sell('htm', 1)], 0);
+      expect(fills[0]?.raised).toBeGreaterThan(0);
+      expect($(9_000_000) + 7 - (reclassified ?? 0)).toBe(parts.reduce((sum, part) => sum + part, 0));
+      expect(collateralPosition(catalog, bank, rates).spare).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('gives nothing up where nothing is held to maturity', () => {
+    const bank = holding(0, buy('afs', 4_000_000));
+    const { fills, reclassified } = fillSecurityOrders(catalog, bank, 1, rates, [{ kind: 'transfer', to: 'afs' }, buy('htm', 1_000_000)], 0);
+    expect(fills[0]?.gaveUp).toBe(false);
+    expect(reclassified).toBeNull();
+    expect(heldToMaturityOpen(bank.securities, 1)).toBe(true);
+    expect(securitiesCost(catalog, bank.securities).htm).toBe($(1_000_000));
+  });
+
   it('takes what was frozen on the notes sold out of equity with them, and the rest as they are made available for sale', () => {
     const up = shiftRates(rates, 0.01);
     const bank = newBank();
@@ -407,6 +444,49 @@ describe('buying with the cash there is', () => {
     engine.submitDecisions(twin, { minimumCashShareOfDeposits: 0 });
     const most = (g: GameState) => news(play(engine, g, buy(48_000_000)))[0]?.[1] as number;
     expect(most(twin) - most(game)).toBeGreaterThan(deposits / 2);
+  });
+
+  it('keeps the house’s minimum under a department head, on the ticket and in the month', () => {
+    const engine = createEngine(bankConfig, { checkInvariants: true });
+    const game = third(engine);
+    const deposits = game.summaries.at(-1)?.deposits ?? 0;
+    const queue = (mode: 'manual' | 'delegated') => {
+      expect(engine.submitDecisions(game, { modes: { funding: mode }, minimumCashShareOfDeposits: 1 }).issues).toEqual([]);
+      return engine.securityQueue(game, [buy(48_000_000)]);
+    };
+    expect(queue('manual').minimumCash).toBeCloseTo(deposits / 100, 0);
+    const house = queue('delegated');
+    expect(house.minimumCash).toBeCloseTo((deposits / 100) * bankConfig.player.minimumCashShareOfDeposits, 0);
+    // The month keeps the same: with the player's own share in force it would have left the whole of its deposits in cash.
+    const own = engine.load(engine.save(game));
+    engine.submitDecisions(own, { modes: { funding: 'manual' }, minimumCashShareOfDeposits: 1 });
+    const most = (g: GameState) => news(play(engine, g, buy(48_000_000)))[0]?.[1] as number;
+    expect(most(game) - most(own)).toBeGreaterThan(deposits / 2);
+  });
+
+  it('keeps back what is promised to borrowers and not yet paid out', () => {
+    const bank = newBank();
+    const plain = operatingMinimum(catalog, bank, 0.03);
+    const { grid } = bank.loans;
+    const promised = { ...grid, interbank: { earmarked: 1 }, ndfi: { pending: 20 }, abl: { pending: 300 }, warehouse: { pending: 4_000 } } as unknown as typeof grid;
+    expect(operatingMinimum(catalog, { ...bank, loans: { ...bank.loans, grid: promised } }, 0.03)).toBe(plain + 4_321);
+  });
+
+  it('reckons the ticket as the month opens: what comes due is cash, and no longer there to sell', () => {
+    const engine = createEngine(bankConfig, { checkInvariants: true });
+    const game = engine.newGame(setup({ rates }));
+    engine.advanceMonth(game);
+    const billed = (share: number): SecurityOrder => ({ kind: 'sell', classIndex: bill, share });
+    play(engine, game, { kind: 'buy', classIndex: bill, designation: 'afs', maturityMonths: 3, amount: $(5_000_000) });
+    engine.advanceMonth(game);
+    engine.advanceMonth(game);
+    const [due] = engine.securities(game).lots;
+    expect(due).toMatchObject({ dueMonth: game.meta.monthIndex, par: 5_000_000 });
+    const queue = engine.securityQueue(game, [billed(1)]);
+    expect(queue.fills[0]?.raised).toBe(0);
+    const cash = (game.summaries.at(-1)?.cash as number) / 100;
+    expect(queue.free + queue.minimumCash).toBeGreaterThanOrEqual(cash + 5_000_000);
+    expect(news(play(engine, game, billed(1)))).toEqual([['securities.sold.ust_bill', 0]]);
   });
 
   it('cuts a ladder evenly, and buys nothing with no cash left', () => {

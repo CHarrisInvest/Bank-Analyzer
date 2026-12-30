@@ -37,13 +37,13 @@ describe('the trade ticket', () => {
     const free = engine.securityQueue(game, []).free;
     expect(free).toBeGreaterThan(17_000_000);
     // The sale pays for the purchase; without it, the ticket says how far the cash goes.
-    expect(shown(sell(), buy(25_000_000))).not.toContain('There is cash for');
-    expect(shown(buy(25_000_000))).toContain(`There is cash for ${formatMoney(free)} of it.`);
+    expect(shown(sell(), buy(25_000_000))).not.toContain('There is cash today for');
+    expect(shown(buy(25_000_000))).toContain(`There is cash today for ${formatMoney(free)} of it.`);
     // Four sales of one lot raise its cash once: the last three have nothing to sell, and the purchase no more to spend.
     const four = shown(sell(), sell(), sell(), sell(), buy(48_000_000), buy(1_000_000));
     expect(four.match(/Nothing is left to sell/g)).toHaveLength(3);
-    expect(four.match(/There is cash for \$2[67]\.\d+M of it\./g)).toHaveLength(1);
-    expect(four).toContain('There is no cash for it.');
+    expect(four.match(/There is cash today for \$2[67]\.\d+M of it\./g)).toHaveLength(1);
+    expect(four).toContain('There is no cash for it today.');
     expect(four).toContain('$0 free for purchases once the orders below are filled');
   });
 
@@ -51,6 +51,34 @@ describe('the trade ticket', () => {
     const { shown } = bank();
     expect(shown(buy(500_000, 'htm'), sell('htm'))).not.toContain('It is bought for sale');
     expect(shown(sell('htm'), buy(500_000, 'htm'))).toContain('It is bought for sale: an order before it gives up held to maturity.');
+  });
+
+  it('says that nothing moves into held to maturity because an order before gives it up, not that nothing is left', () => {
+    const { shown } = bank();
+    const move: SecurityOrder = { kind: 'transfer', to: 'htm', classIndex: note, share: 1 };
+    const reason = 'Nothing is moved: an order before it gives up held to maturity.';
+    for (const before of [{ kind: 'transfer', to: 'afs' } as const, sell('htm')]) {
+      const words = shown(before, move);
+      expect(words).toContain(reason);
+      expect(words).not.toContain('Nothing is left to move');
+    }
+    expect(shown(move)).not.toContain('is moved: an order');
+    // Where the orders before it did take it all, it says so.
+    expect(shown(sell(), move)).toContain('Nothing is left to move.');
+  });
+
+  it('says beside a purchase short of cash what is ordered in Funding and not counted', () => {
+    const { game, shown } = bank();
+    game.plan = null; // Its business plan holds what it raises in its first years: not what this is about.
+    const free = engine.securityQueue(game, []).free;
+    const orders = [buy(free + 2_000_000)];
+    expect(shown(...orders)).not.toContain('ordered in Funding is not counted');
+    expect(engine.submitDecisions(game, { depositOrders: [{ product: 'brokered_cd', amount: $(3_000_000) }] }).issues).toEqual([]);
+    expect(shown(...orders)).toContain(`There is cash today for ${formatMoney(free)} of it. The $3.00M ordered in Funding is not counted here: what is raised of it comes in first.`);
+    // An order with its cash is told of nothing left out; and the month, which raises the money first, buys it all.
+    expect(shown(buy(1_000_000))).not.toContain('ordered in Funding is not counted');
+    shown(...orders);
+    expect(engine.advanceMonth(game).changes.some((change) => change.control === 'securities.cut.ust_note')).toBe(false);
   });
 
   it('says how much of the cash there is lent overnight, where any is', () => {
