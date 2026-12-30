@@ -1,0 +1,54 @@
+
+ RUN  v5.1.2 /tmp/claude-0/s/764432006832/scratchpad/base/denovo
+
+ ❯ packages/sim/test/zz-replay.test.ts (3 tests | 1 failed | 2 skipped) 5397ms
+   ❯ any orders of any month can be taken back one by one, each to the game that never signed it, or are refused for cause (3)
+     × of a group with companies at work, one approved and one proposed 5394ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  packages/sim/test/zz-replay.test.ts > any orders of any month can be taken back one by one, each to the game that never signed it, or are refused for cause > of a group with companies at work, one approved and one proposed
+Error: Property failed after 1 tests
+{ seed: -145652405, path: "7", endOnFailure: true }
+Counterexample: [[[[250933,0,242565,403205]],[[608720,0,823190,132802]],[[546320,0,619010,909866],[721354,0,984803,913592],[982641,0,162207,723605],[132709,4,43940,407392],[145867,2,815619,562714],[717539,0,766212,819488],[968369,1,292337,841987],[881217,0,26818,696898],[600649,0,788448,240195]]]]
+Shrunk 0 time(s)
+
+Hint: Enable verbose mode in order to have the list of all failing values encountered during the run
+ ❯ buildError node_modules/.pnpm/fast-check@4.11.0/node_modules/fast-check/lib/fast-check.js:2497:16
+ ❯ throwIfFailed node_modules/.pnpm/fast-check@4.11.0/node_modules/fast-check/lib/fast-check.js:2504:8
+ ❯ reportRunDetails node_modules/.pnpm/fast-check@4.11.0/node_modules/fast-check/lib/fast-check.js:2520:14
+ ❯ Module.assert node_modules/.pnpm/fast-check@4.11.0/node_modules/fast-check/lib/fast-check.js:2711:53
+ ❯ packages/sim/test/zz-replay.test.ts:64:8
+     62|     ];
+     63|     const bytes = engine.save(s), back = { taken: 0, refused: 0 };
+     64|     fc.assert(fc.property(months, (all) => {
+       |        ^
+     65|       for (const { why } of play(engine, bytes, pool, all)) back[why =…
+     66|     }), { seed: -145652405, path: '7', endOnFailure: true });
+
+Caused by: AssertionError: titleCompany.order of swaps, style, titleCompany, business, style: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ packages/sim/test/withdraw-fixture.ts:67:29
+ ❯ everyWithdrawal packages/sim/test/withdraw-fixture.ts:55:36
+ ❯ play packages/sim/test/zz-replay.test.ts:37:10
+ ❯ packages/sim/test/zz-replay.test.ts:65:29
+ ❯ Property.predicate node_modules/.pnpm/fast-check@4.11.0/node_modules/fast-check/lib/fast-check.js:1379:99
+ ❯ Property.run node_modules/.pnpm/fast-check@4.11.0/node_modules/fast-check/lib/fast-check.js:1348:24
+ ❯ propertyExecution node_modules/.pnpm/fast-check@4.11.0/node_modules/fast-check/lib/fast-check.js:2589:23
+ ❯ run node_modules/.pnpm/fast-check@4.11.0/node_modules/fast-check/lib/fast-check.js:2685:91
+ ❯ runIt node_modules/.pnpm/fast-check@4.11.0/node_modules/fast-check/lib/fast-check.js:2582:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 skipped (3)
+   Start at  19:12:49
+   Duration  13.73s (tests 40%, transform 34%, import 26%)
+
