@@ -27,7 +27,7 @@ import { groupMoney, type GroupMoney } from '../businesses/group-money';
 import { launchAhead, openingMoney, type LaunchAhead, type OpeningMoney } from '../businesses/launch-ahead';
 import {editServices} from "../businesses/service";
 import { entityStatements } from '../corporate/reporting';
-import { periodRecord } from '../accounting/ledger';
+import { openPeriod, periodRecord } from '../accounting/ledger';
 import { leafOf } from '../accounting/coa';
 import { incomeTotals } from '../accounting/selectors';
 import { compactEntities, eliminate } from '../businesses/books';
@@ -95,6 +95,8 @@ import { loanSalesView, type LoanSalesView } from './sales-views';
 import { depositsView, type DepositsView } from './deposit-views';
 import { wholesaleView, type WholesaleView } from './wholesale-views';
 import { fundingView, type FundingView } from './funding-views';
+import type { SecurityOrder } from './decisions/securities';
+import { securityQueueView, type SecurityQueueView } from './securities-orders';
 import { securitiesView, type SecuritiesView } from './securities-views';
 import { rateRiskView, withDynamicIncome, type RateRiskView } from './rate-risk-views';
 import { homeLoanBankOpen } from '../bank/borrowing';
@@ -108,6 +110,10 @@ import { createIndustrySupervision, industryEnforcement } from '../industry/supe
 import { runsView, type RunsView } from './run-views';
 import type { HedgeOrder } from './decisions';
 import { fundingStandingOf } from './sales';
+import { cblrBars } from '../bank/capital';
+import { companyCreditFailures } from '../businesses/held-apart';
+import { cashSourceFailures } from '../corporate/cash-sources';
+import { lossFailures } from './reporting';
 import { brokeredAllowed } from '../bank/wholesale';
 import { loanMarketView, type LoanMarketView } from './loan-results';
 import { participationsView, programsView, type ParticipationsView, type ProgramsView } from './programs-views';
@@ -358,6 +364,8 @@ export interface Engine {
   funding(state: GameState): FundingView;
   /** Treasury > Securities and the trade ticket: the holdings lot by lot and class by class, what a new issue yields, the investment policy, and capital all in. */
   securities(state: GameState): SecuritiesView;
+  /** The trade ticket: what each of `orders` would do, filled today one after another by the rule the month fills them by. */
+  securityQueue(state: GameState, orders: readonly SecurityOrder[]): SecurityQueueView;
   /**
    * Treasury > Interest-rate risk and the ALCO summary: the gap report, net interest income and the economic value of equity under each shock to rates, the board's limits, and what the bank assumes of its deposits without a term.
    * With `dynamic`, net interest income is also taken from a forecast on the consensus and on each scenario's economy: a forecast for each, so many times the work.
@@ -623,6 +631,18 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         }
         return failures;
       },
+    },
+    {
+      id: 'corporate.company-loans-are-in-a-schedule',
+      check: (state) => companyCreditFailures(catalog, state, openPeriod(state.bank.ledger) - 1),
+    },
+    {
+      id: 'corporate.cash-sources-are-placed',
+      check: (state) => cashSourceFailures(catalog, state),
+    },
+    {
+      id: 'bank.gross-losses-tie-to-net',
+      check: lossFailures,
     },
     {
       id: 'industry.every-bank-ties',
@@ -963,6 +983,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         participations: new Map(participations.offers.filter((offer) => offer.expires >= state.meta.monthIndex).map((offer) => [offer.id, offer.amount])),
         wellCapitalized: state.bank.capital ? state.bank.capital.wellCapitalized : true,
         brokeredAllowed: brokeredAllowed(catalog, state.bank.capital, waiverHeld(state)),
+        cblrOpen: !cblrBars(catalog, state.bank).length,
         homeLoanBank: { member: state.bank.borrowings.member, open: homeLoanBankOpen(catalog, fundingStandingOf(catalog, state)) },
         heldToMaturityOpen: heldToMaturityOpen(state.bank.securities, state.meta.monthIndex),
         hedges: { held: state.bank.hedges.held.map((hedge) => hedge.id), open: hedgingOpen(catalog, fundingStandingOf(catalog, state)) },
@@ -1079,6 +1100,11 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     wholesale: (state) => wholesaleView(catalog, state),
     funding: (state) => fundingView(catalog, state),
     securities: (state) => securitiesView(catalog, state),
+    securityQueue(state, orders) {
+      const checked = applyPatch(catalog, state.settings, { orders }, null, state.meta.monthIndex).result;
+      if (!checked.ok) throw new RangeError(`these are no securities orders (${checked.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')})`);
+      return securityQueueView(catalog, state, orders, calendar.monthOfYear(state.meta.monthIndex));
+    },
     rateRisk(state, options) {
       const orders = options?.orders ?? [];
       if (orders.length > 0) {

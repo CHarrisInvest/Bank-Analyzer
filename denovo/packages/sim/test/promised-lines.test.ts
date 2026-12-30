@@ -85,7 +85,7 @@ describe('where the lines will not do',()=>{
  it('waits while they are closed, and the player is told; then both are paid in one month beside new loans',()=>{
   // Lines shut, new loans leave the draw its cash. The player's own order of securities takes that.
   const probe=eve();b.sign(probe,closed);play(probe);expect([last(probe).drawn,last(probe).means.lines]).toEqual([HALF,undefined]);
-  const s=eve();b.sign(s,{...closed,modes:{funding:'manual',securities:'manual'},spareCash:'reserves',orders:[{kind:'buy',classIndex:0,designation:'afs',maturityMonths:6,amount:last(probe).means.raw-HALF/2}]});play(s);
+  const s=eve();b.sign(s,{...closed,modes:{funding:'manual',securities:'manual'},spareCash:'reserves',minimumCashShareOfDeposits:0,orders:[{kind:'buy',classIndex:0,designation:'afs',maturityMonths:6,amount:last(probe).means.raw-HALF/2}]});play(s);
   const h=last(s);
   expect([h.drawn,h.missed]).toEqual([0,HALF]);expect(h.means.lines).toBeUndefined();
   expect(said(s)).toContain('the bank’s credit lines have too little room for them');
@@ -98,10 +98,11 @@ describe('where the lines will not do',()=>{
  });
  it('names the board’s limit where that is what holds the bank',()=>{
   const s=eve();
-  // The most liquid assets the board could ask, and an order that takes the cash.
+  // The most liquid assets the board could ask, and an order that takes the cash for municipal bonds, half of whose worth counts as liquid: it is the
+  // player's order that brings the bank to the limit. (It was its lending, until the review of Phase 9: bills were enough here.)
   b.sign(s,{liquidityLimits:{...s.settings.liquidityLimits,liquidity:.6}});
   const probe=e.load(e.save(s));play(probe);const {raw}=last(probe).means;
-  b.sign(s,{modes:{securities:'manual'},orders:[{kind:'buy',classIndex:0,designation:'afs',maturityMonths:6,amount:raw-HALF/2}]});
+  b.sign(s,{modes:{securities:'manual'},minimumCashShareOfDeposits:0,orders:[{kind:'buy',classIndex:c.securities.findIndex(x=>x.id==='muni_go'),designation:'afs',maturityMonths:60,amount:raw-HALF/2}]});
   play(s);
   expect([last(s).drawn,last(s).missed]).toEqual([0,HALF]);expect(last(s).means.lines).toBeUndefined();
   expect(said(s)).toContain('the board’s limit on liquid assets');
@@ -155,7 +156,7 @@ describe('the settlement, on paper',()=>{
 it('asks for no lines in a month with nothing due, though its cash after bills is below nothing',()=>{
  // The bank that promised nothing, in a month its loans and an order of securities take more than its cash.
  const probe=unpromised();play(probe);
- const s=unpromised();b.sign(s,{modes:{securities:'manual'},orders:[{kind:'buy',classIndex:0,designation:'afs',maturityMonths:6,amount:last(probe).means.raw+HALF}]});play(s);
+ const s=unpromised();b.sign(s,{modes:{securities:'manual'},minimumCashShareOfDeposits:0,orders:[{kind:'buy',classIndex:0,designation:'afs',maturityMonths:6,amount:last(probe).means.raw+HALF}]});play(s);
  expect(last(s).means.raw).toBeLessThan(0);expect(last(s).means.lines).toBeUndefined();
  expect(e.hash(e.load(e.save(s)))).toBe(e.hash(s));
  need(desk(s).history.at(-1)).means.lines=1000;expect(()=>e.load(e.save(s))).toThrow();

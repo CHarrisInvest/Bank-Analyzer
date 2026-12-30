@@ -101,7 +101,9 @@ describe('the words round the figures', () => {
     const line = (id: string) => need(view.lines.find((one) => one.id === id));
     expect(permitsOf(line('muniDealer'))).toEqual(['Registration as a municipal securities dealer']);
     expect(permitsOf(line('treasury'))).toEqual([]);
-    expect(reviewsOf(line('brokerDealer')).map((review) => [review.months, review.cost])).toEqual([[2, 2_500_000], [2, 0], [3, 0], [6, 500_000]]);
+    // At the prices of the month it would be filed in, rounded once (review 3.6).
+    const at = (dollars: number) => Math.round(dollars * 100 * (1 + bankConfig.opex.annualGrowth) ** (strong.meta.monthIndex / 12)), plan = at(25_000), all = at(30_000);
+    expect(reviewsOf(line('brokerDealer')).map((review) => [review.months, review.cost])).toEqual([[2, plan], [2, 0], [3, 0], [6, all - plan]]);
   });
   it('sets the bank beside the advice, which locks nothing', () => {
     expect(sizeText('abl', view)).toMatchObject({ below: true, says: '$2 billion of assets.' });

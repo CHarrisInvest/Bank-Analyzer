@@ -485,7 +485,7 @@ export function settleCommunity(c:Catalog,s:GameState,draw:(()=>number)|null,own
    rwa:riskItems(q,r.book,'',c.config.capital.riskWeights.pastDue).reduce((n,x)=>n+x.exposure*x.weight,0)});
   const paid=r.drawn+r.invested-(r.failed?0:p.deals.reduce((n,x)=>n+(x.offer.fund?first(x.amount,x.offer.draws):0),0));
   if(lines&&paid>Math.max(0,raw))log(s,b,'Draws of '+paid+' cents paid, '+(paid-Math.max(0,raw))+' of it on the bank’s credit lines.');
-  if(r.missed)log(s,b,'Draws of '+r.missed+' cents wait for cash'+(child?'':lend?.held?': the board’s limit on '+(lend.held==='wholesale'?'wholesale funding':'liquid assets')+' leaves too little to borrow':': the bank’s credit lines have too little room for them')+'. Nothing new is taken on before they are paid.',true);
+  if(r.missed)log(s,b,'Draws of '+r.missed+' cents wait for cash'+(child?'':lend?.held&&lend.held!=='growth'?': the board’s limit on '+(lend.held==='wholesale'?'wholesale funding':'liquid assets')+' leaves too little to borrow':': the bank’s credit lines have too little room for them')+'. Nothing new is taken on before they are paid.',true);
   if(r.failed)log(s,b,'New holdings not taken: '+r.failed+'.',true);
   else if(signing)log(s,b,'Took '+p.deals.map(x=>named(x.offer)).join(', ')+'. Paid out '+(r.lent+r.placed+p.deals.reduce((n,x)=>n+(x.offer.fund?first(x.amount,x.offer.draws):0),0))+' cents.');
   if(d.exit!==undefined&&!r.book.length&&!p.unpaid&&!p.cost)d.completed=month;

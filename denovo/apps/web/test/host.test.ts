@@ -566,7 +566,7 @@ describe('engine host', () => {
     const history = host.home().history;
     expect(second.end).toEqual({ totalAssets: history[5]?.totalAssets, loans: history[5]?.loans, deposits: history[5]?.deposits, equity: history[5]?.equity, leverageRatio: history[5]?.leverageRatio });
 
-    // A purchase larger than the bank's cash is covered by borrowing: the alert carries the month it was raised in.
+    // A purchase that takes all of the bank's cash leaves the month's costs to be borrowed: the alert carries the month it was raised in.
     const strapped = createHost({ checkInvariants: true });
     strapped.newGame(request({ style: 'handsOn' }));
     strapped.submitDecisions({ orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 60, amount: 2_900_000_000 }] });

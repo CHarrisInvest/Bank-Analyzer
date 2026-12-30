@@ -39,6 +39,9 @@ uses the static NII projection in §5, separating federal-exempt positions.
   significant credit deterioration or near maturity) **taints** the HTM portfolio: all HTM is
   reclassified to AFS and the bank cannot use HTM for 2 years. Transfers AFS → HTM allowed at
   fair value (unrealized loss frozen in AOCI and amortized).
+- **Orders** are filled in turn within the month, each on what the ones before it left. A sale takes
+  the lots it names; what a taint leaves is reclassified once the last order is filled. A purchase
+  stops at the cash above the operating minimum, money lent overnight included (9.R.6, 9.R.8).
 - **Pledging**: securities pledged for public funds, FHLB, discount window, and repo become
   encumbered (shown in liquidity metrics).
 - **Investment policy** (board-level): allowed classes, max duration, concentration limits,

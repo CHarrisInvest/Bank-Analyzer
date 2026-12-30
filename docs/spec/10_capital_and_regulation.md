@@ -102,7 +102,8 @@ Effective July 1, 2026: qualifying community banking organizations (< $10B total
 off-balance-sheet exposures ≤ 25% of total assets, trading assets + liabilities ≤ 5% of assets)
 may elect the CBLR framework and are deemed well capitalized with a leverage ratio > 8%. If the
 ratio falls but stays > 7%, a 4-quarter grace period applies (limit 8 quarters in any 5 years);
-at ≤ 7% the bank must use the risk-based framework immediately. The player's de novo can elect
+at ≤ 7% the bank must use the risk-based framework immediately. Only a bank that meets every test may elect,
+and grace is for one that met them and slipped (the owner, 9.R.1). The player's de novo can elect
 CBLR (simpler reporting = small cost saving; risk-based ratios still computed for display).
 
 ### 4.4 Holding company capital
@@ -354,6 +355,8 @@ its binding minimums, de novo leverage and directive. Estimate today's gap
 including dilution of leverage by new cash. Ask for a response within two
 months. Zero reports inability. Review a positive authorization in one
 month and recheck available funds at the following corporate settlement.
+A voluntary contribution may settle while a request is open, after an
+approved answer has had its cash (9.R.7, 9.R.10, 9.R.11).
 A cure ends the request. An unmet deadline starts remediation. Neither
 review nor approval alters the bank's closure date, liquidity waterfall,
 correspondent access, brokered restrictions or restoration plan.

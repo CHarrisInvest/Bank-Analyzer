@@ -207,7 +207,7 @@ describe('a month', () => {
 });
 
 describe('funding and failure', () => {
-  it('borrows overnight when a purchase leaves cash short, then repays as deposits arrive', () => {
+  it('borrows overnight when a purchase leaves no cash for the month’s costs, then repays as deposits arrive', () => {
     const state = engine.newGame(setup({ style: 'handsOn' }));
     engine.submitDecisions(state, { orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 60, amount: $(29_000_000) }] });
     const turn = engine.advanceMonth(state);
@@ -333,7 +333,7 @@ describe('auto-advance', () => {
     const run = engine.advance(state, { target: { months: 12 }, stopOn: ['quarterEnd'] });
     expect(run.stoppedBy).toBe('quarterEnd');
     expect(run.turns.length).toBe(3);
-    // A purchase of more than the cash the bank holds leaves it short.
+    // A purchase of more than the cash the bank holds takes all of it, and leaves the month’s costs to be borrowed.
     engine.submitDecisions(state, { orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 60, amount: cashBalance(catalog, state.bank) + $(1_000_000) }] });
     const borrowed = engine.advance(state, { target: { months: 12 }, stopOn: ['borrowedFunds'] });
     expect(borrowed.stoppedBy).toBe('borrowedFunds');

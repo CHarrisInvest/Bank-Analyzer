@@ -7,9 +7,10 @@
  * house's waterfall, terms and use of spare cash; and while funding is not run by hand the
  * bank's lending is held to the limits and its rule acts on them.
  */
-import { FUNDING_STEPS, LIQUIDITY_LIMITS, SPARE_CASH_USES, type FundingStep, type LiquidityLimit, type SpareCashUse } from '@denovo/config';
+import { FUNDING_STEPS, LIQUIDITY_LIMITS, SPARE_CASH_USES, type ControlMode, type FundingStep, type LiquidityLimit, type SpareCashUse } from '@denovo/config';
 import { decideFunding, fundingTermsOf, spareCashOf, waterfallOf } from '../../agents/assemble';
 import type { FundingCalls, FundingRule, FundingSignals } from '../../agents/funding-policy';
+import type { Catalog } from '../../bank/catalog';
 import { houseWaterfall, type WaterfallStep } from '../../bank/funding';
 import type { LiquidityLimits } from '../../bank/liquidity';
 import type { ChangeReason } from '../state';
@@ -84,6 +85,11 @@ export interface FundingPatch {
 }
 
 const order = (steps: readonly WaterfallStep[]): string => steps.map((entry) => entry.step).join(', ');
+
+/** The share of deposits kept in cash, in force: the player's own by hand and under a policy, and the house's under a department head. */
+export function minimumCashShare(catalog: Catalog, settings: FundingSettings & { readonly modes: { readonly funding: ControlMode } }): number {
+  return settings.modes.funding === 'delegated' ? catalog.config.player.minimumCashShareOfDeposits : settings.minimumCashShareOfDeposits;
+}
 
 export const fundingControls: ControlSet<FundingSettings, FundingDecisions> = {
   defaults: (catalog) => {
@@ -170,8 +176,7 @@ export const fundingControls: ControlSet<FundingSettings, FundingDecisions> = {
     const mode = settings.modes.funding;
     const calls = decideFunding(catalog, mode, settings, funding);
     return {
-      // A department head keeps the house's minimum.
-      minimumCashShareOfDeposits: mode === 'delegated' ? catalog.config.player.minimumCashShareOfDeposits : settings.minimumCashShareOfDeposits,
+      minimumCashShareOfDeposits: minimumCashShare(catalog, settings),
       homeLoanBank: settings.homeLoanBank || calls.join,
       waterfall: waterfallOf(catalog, mode, settings),
       fundingTerms: fundingTermsOf(catalog, mode, settings),

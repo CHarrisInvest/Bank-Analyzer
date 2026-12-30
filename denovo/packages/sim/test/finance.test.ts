@@ -619,6 +619,8 @@ describe('regulatory capital', () => {
 
     // About 7.6%: inside the grace range for four quarter ends, then out.
     const slipping = atQuarterEnd(sized(320_000_000, 0, 250_000_000));
+    // The framework held it at the close before (2026-12-29, the owner's decision 9.R.1).
+    slipping.capital = { ...measureCapital(catalog, slipping, 2, { monthsIntoQuarter: 3, monthsOpen: 40 }), cblr: 'qualifying' };
     slipping.cblrElected = true;
     for (let quarter = 0; quarter < 4; quarter++) {
       const capital = measureCapital(catalog, slipping, 2, { monthsIntoQuarter: 3, monthsOpen: 40 });

@@ -307,7 +307,7 @@
         "Capital category",
         "Well-capitalized status"
       ],
-      "risks": "The bank must keep its leverage ratio above the framework's minimum, which is higher than the ordinary well-capitalized line."
+      "risks": "A bank may elect it only while it meets all four of its tests, on assets, on what is off the balance sheet, on trading and on leverage. Its leverage line is higher than the ordinary well-capitalized one."
     },
     "securityOrder": {
       "what": "A purchase of securities with cash, settled when the month is played.",
@@ -316,7 +316,7 @@
         "Securities",
         "Interest income"
       ],
-      "risks": "An order that takes cash below the operating minimum is followed the same month by a sale of securities or overnight borrowing to restore it."
+      "risks": "An order is filled only as far as the cash above the operating minimum, and then the money lent to other banks overnight, goes when it is reached; the rest is not bought, and the month’s change list says so. To buy with borrowed money, order an advance or certificates in Funding: they come in first. An order that takes all the spare cash leaves the month’s costs to be borrowed."
     },
     "fundingBand": {
       "what": "The share of deposits and capital you want lent out. Above the band, automated pricing pays more for deposits and prices loans dearer; below it, the opposite.",
@@ -697,7 +697,7 @@
         "Cash coming due",
         "Interest-rate risk"
       ],
-      "risks": "Longer rungs pay more and lose more value when rates rise."
+      "risks": "Longer rungs pay more and lose more value when rates rise. Where cash falls short of the order, a smaller ladder is bought over the same rungs."
     },
     "securitySale": {
       "what": "Sells a share of the holdings chosen when the month is played, at what they are then worth.",

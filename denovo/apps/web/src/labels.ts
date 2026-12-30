@@ -1,7 +1,7 @@
 /** The words for what the engine reports by key: alerts, changes, modes, charters. */
 import type { ApplicationKind, CreditDriver, BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, DepositType, EconomicVolatility, FundingStep, HedgedItem, HedgeInstrument, InvestMethod, LiquidityLimit, LoanFamily, ManagementStyle, PcaCategory, SecuritySector, SpareCashUse } from '@denovo/config';
 import { applicationsConfig, corporateRecordsUi, homeUi, depositBehaviorConfig, enforcementConfig, feesConfig, officesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, technologyConfig, tiersConfig, workoutsConfig } from '@denovo/config';
-import type { Alert, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition, ValidationResult } from '@denovo/sim';
+import type { Alert, CblrTest, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition, ValidationResult } from '@denovo/sim';
 import { formatMoney, formatMonth, formatNumber, formatPercent, formatShareSet } from '@denovo/ui/format';
 import { asReckoned } from './typed-figures';
 import { businessChange, eventText, isBusinessChange, refusalReason, type LineOf } from './business-words';
@@ -209,6 +209,9 @@ export const PROGRAM_NAMES: Readonly<Record<string, string>> = { bsaAml: 'BSA/AM
 const money = (dollars: number | undefined) => formatMoney(dollars ?? 0);
 const ratio = (value: number | undefined) => formatPercent(value ?? 0, { kind: 'ratio' });
 
+/** The framework's four tests, as a row names them. */
+export const CBLR_TEST_NAMES: Record<CblrTest, string> = { assets: 'Total assets', offBalance: 'Off the balance sheet, of assets', trading: 'Trading assets and liabilities, of assets', leverage: 'Tier 1 leverage ratio' };
+
 /** One sentence per alert: what happened, with its figure. */
 export function alertText(alert: NamedAlert): string {
   switch (alert.kind) {
@@ -220,10 +223,14 @@ export function alertText(alert: NamedAlert): string {
       return `Cash ended the month ${money(alert.amount)} below the operating minimum.`;
     case 'loansTurnedAway':
       return alert.limit === 'liquidity'
-        ? `The bank turned away ${money(alert.amount)} of loans: lending more would have taken its liquid assets under the least the board allows.`
+        ? `The bank turned away ${money(alert.amount)} of loans: with its bills and the draws its borrowers have asked for to pay, and before the month’s repayments, lending more would have taken its liquid assets under the least the board allows.`
         : alert.limit === 'wholesale'
           ? `The bank turned away ${money(alert.amount)} of loans: funding them would have taken its wholesale funding over the most the board allows.`
-          : `The bank turned away ${money(alert.amount)} of loans it had no money to fund.`;
+          : alert.policy === 'undrawnLines'
+            ? `The bank turned away ${money(alert.amount)} of loans: the money it could still raise stands behind lines its borrowers may yet draw.`
+            : alert.policy === 'growthHeld'
+              ? `The bank turned away ${money(alert.amount)} of loans: the hold on its growth, by its business plan or its supervisors, left it no room to fund them.`
+              : `The bank turned away ${money(alert.amount)} of loans it had no money to fund.`;
     case 'lendersAtCapacity':
       return `Borrowers approved for ${money(alert.amount)} went to other lenders: the bank’s lenders could not close their loans in time.`;
     case 'overLendingLimit':
@@ -281,7 +288,7 @@ export function alertText(alert: NamedAlert): string {
     case 'liquidityLimitBreached':
       return limitText(alert);
     case 'heldToMaturityTainted':
-      return `The bank sold or moved securities out of held to maturity. All ${money(alert.amount)} it held there is now available for sale and marked to market, and it may hold nothing to maturity for ${investmentConfig.heldToMaturity.taintMonths} months.`;
+      return `The bank sold or moved securities out of held to maturity. ${(alert.amount ?? 0) > 0 ? `All ${money(alert.amount)} left there is now available for sale and marked to market, and it` : 'Nothing is left there, and it'} may hold nothing to maturity for ${investmentConfig.heldToMaturity.taintMonths} months.`;
     case 'investmentPolicyBreached':
       return policyText(alert);
     case 'unrealizedLossesLarge':
@@ -446,6 +453,7 @@ export function alertText(alert: NamedAlert): string {
     case 'cblrGrace':
       return `The bank no longer meets the community bank leverage ratio’s tests, its leverage ratio at ${ratio(alert.ratio)}. It keeps the framework, and is still deemed well capitalized, for up to four quarters of grace if its leverage stays over 7%.`;
     case 'cblrLeft':
+      if (alert.policy) return `The bank’s election of the community bank leverage ratio did not take hold. At the month’s end it missed ${alert.policy.includes(',') ? 'these tests' : 'a test'}: ${alert.policy.split(',').map((id) => (CBLR_TEST_NAMES[id as CblrTest] ?? id).toLowerCase()).join('; ')}. It is judged on its risk-based ratios, and the framework holds it from the first month end at which it meets all four tests.`;
       return `The community bank leverage ratio no longer holds the bank, its leverage ratio at ${ratio(alert.ratio)}. It is now judged on its risk-based ratios, like any other bank.`;
     case 'criticallyUndercapitalized':
       return `The bank is critically undercapitalized, with tangible equity at ${ratio(alert.ratio)} of assets.`;
@@ -613,7 +621,7 @@ export const STOP_TEXT: Record<StopCondition | 'removal' | 'failure', string> = 
   propertyPastLimit: 'Stopped because property has been held past the limit the law sets.',
   hedgesUndesignated: 'Stopped because hedges outgrew what they hedge.',
   cblrGrace: 'Stopped because the community bank leverage ratio’s grace period began.',
-  cblrLeft: 'Stopped because the community bank leverage ratio no longer holds the bank.',
+  cblrLeft: 'Stopped because the community bank leverage ratio does not hold the bank.',
   enforcementAction: 'Stopped because the regulator put the bank under an enforcement action.',
   enforcementLifted: 'Stopped because the regulator eased or lifted an enforcement action.',
   problemBankListed: 'Stopped because the bank is on the list of problem banks.',
@@ -1110,6 +1118,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'product' && rest[0] === 'stopped') what = `Stopped offering ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'waterfall' && rest[0] === 'use') what = `Funding waterfall: ${FUNDING_STEP_NAMES[rest[1] as FundingStep] ?? rest[1] ?? ''}`;
   else if (head === 'securities' && rest[0] === 'bought') what = `Bought ${nameOf(rest.slice(1).join('.'))}`;
+  else if (head === 'securities' && rest[0] === 'cut') what = `Not bought for want of cash: ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'securities' && rest[0] === 'sold') what = `Sold ${nameOf(rest.slice(1).join('.'))}`;
   else if (head === 'securities' && rest[0] === 'transferred') what = `Moved ${nameOf(rest.slice(1).join('.'))} to held to maturity`;
   else if (head === 'investmentLimit' && rest[0] === 'sector') what = `Investment policy: most of the portfolio in ${(SECURITY_SECTOR_NAMES[rest[1] as SecuritySector] ?? rest[1] ?? '').toLowerCase()}`;

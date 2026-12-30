@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { agencyUi, clientsUi, wealthUi } from '@denovo/config';
+import { agencyUi, bankConfig, clientsUi, wealthUi } from '@denovo/config';
 import { goToBusiness, openBusinesses } from './business-saves';
-import { walkPage } from './support';
+import { feeNow, walkPage } from './support';
 
 /** The broker-dealer and the insurance agencies, by the screens alone (Stage 35, E8): net capital, accounts brought over from the outside broker, a license that ran out and its new one, a launch with what it sells and a second insurer, and why an order is not open. */
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, ...(typeof name === 'string' ? { exact: true } : {}) });
@@ -56,7 +56,7 @@ test('files for a new license of a stopped agency, waits for the answer and star
   }
   await expect(page.getByRole('region', { name: 'Orders for this business' }).getByRole('link', { name: `Go to “${license.name}”` })).toBeVisible();
   await orders(page).getByRole('button', { name: license.name }).press('Enter');
-  await expect(orders(page)).toContainText('and costs $1,500');
+  await expect(orders(page)).toContainText(`and costs ${await feeNow(page, bankConfig.agency.filing)}`);
   await walkPage(page, 'Full insurance agency', true);
   await plain(page);
   await orders(page).getByRole('button', { name: new RegExp(`^${license.sign} in `) }).press('Enter');

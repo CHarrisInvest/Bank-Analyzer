@@ -266,11 +266,14 @@ it('the limits on a loan it leads and on parts it bought are told as what each i
 }, 60_000);
 
 describe('the reviews and the licenses', () => {
+  /** What filings of these fees made in one month cost, cents: at the month's prices, rounded once and divided so that they add up (review 3.6). */
+  const atPrices = (fees: readonly number[], month: number) => { const through = (n: number) => Math.round(fees.slice(0, n).reduce((sum, fee) => sum + fee, 0) * 100 * (1 + bankConfig.opex.annualGrowth) ** (month / 12)); return fees.map((_, i) => through(i + 1) - through(i)); };
   /** The table of reviews, by each business's own filings: the month asked, the month answered or due, and what the bank paid, in dollars. */
   const reviews = (engine: Engine, s: GameState) => {
     const now = s.meta.monthIndex, out: { readonly due: number; readonly pending: boolean; readonly row: readonly string[] }[] = [];
     for (const b of s.businesses.cases) {
-      const over = ['refused', 'cancelled', 'expired'].includes(b.status), all = [...b.reviews.map((one) => ({ ...one, filed: b.filed })), ...(b.relicensing ?? [])];
+      const over = ['refused', 'cancelled', 'expired'].includes(b.status), costs = atPrices(b.reviews.map((one) => one.cost), b.filed ?? 0);
+      const all = [...b.reviews.map((one, i) => ({ ...one, filed: b.filed, cost: need(costs[i]) / 100 })), ...(b.relicensing ?? []).map((one) => ({ ...one, cost: need(atPrices([one.cost], one.filed)[0]) / 100 }))];
       for (const one of all) {
         const pending = one.granted === null && !over, says = pending ? `Pending: due ${monthText(one.due)}` : one.granted === null ? 'Ended with the proposal, unanswered' : `${one.granted ? 'Granted' : 'Refused'}, ${monthText(one.due)}`;
         if (pending || one.due >= now - 12) out.push({ due: one.due, pending, row: [monthText(need(one.filed)), says, one.cost > 0 ? formatMoney(one.cost) : 'Nothing'] });
@@ -285,8 +288,9 @@ describe('the reviews and the licenses', () => {
     expect(rowsOf(<LineReviews cases={engine.businesses(s).cases} rules={engine.lineRules(s)} now={nowOf(s)} />, 'Licenses of the businesses').map((row) => row.slice(1))).toEqual(want);
 
   it('of proposals are told with the month asked, the month due or answered and what each cost, until each is decided, and a year long', () => {
-    const { engine, game: s } = play('answering'), cost = config.applications.kinds.planAmendment.cost, seen = new Set<string>();
-    expect(reviews(engine, s).filter((row) => row[1]?.startsWith('Pending') && row[2] === formatMoney(cost)).length).toBeGreaterThan(2);
+    const { engine, game: s } = play('answering'), seen = new Set<string>();
+    const plan = config.applications.kinds.planAmendment.cost, costs = new Set(s.businesses.cases.map((one) => formatMoney(need(atPrices([plan], one.filed ?? 0)[0]) / 100)));
+    expect(reviews(engine, s).filter((row) => row[1]?.startsWith('Pending') && costs.has(row[2] ?? '')).length).toBeGreaterThan(2);
     for (let k = 0; k < 16; k++) { go(engine, s); for (const row of reviews(engine, s)) seen.add(need(row[1]).split(/[ ,:]/)[0] ?? ''); }
     expect([...seen].toSorted()).toEqual(expect.arrayContaining(['Granted', 'Pending', 'Refused']));
   }, 30_000);
@@ -331,7 +335,7 @@ describe('the reviews and the licenses', () => {
     expect(engine.submitDecisions(s, { business: { action: 'relicense', id: 1, month: s.meta.monthIndex, evidence: evidence as never } })).toMatchObject({ ok: true });
     go(engine, s);
     const again = () => need(need(s.businesses.cases[0]).relicensing?.[0]);
-    expect(reviews(engine, s)).toContainEqual([monthText(s.meta.monthIndex - 1), `Pending: due ${monthText(again().due)}`, formatMoney(again().cost)]);
+    expect(reviews(engine, s)).toContainEqual([monthText(s.meta.monthIndex - 1), `Pending: due ${monthText(again().due)}`, formatMoney(need(atPrices([again().cost], again().filed)[0]) / 100)]);
     while (again().granted === null) go(engine, s);
     expect(again().granted).toBe(true);
     reviews(engine, s);

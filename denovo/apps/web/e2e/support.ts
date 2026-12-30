@@ -212,3 +212,10 @@ export async function removalSave(): Promise<Buffer> {
   if (game.status !== 'removed' || game.failure) throw Error('Expected dismissal in September');
   return Buffer.from(engine.save(game, '2026-12-16T00:00:00.000Z'));
 }
+
+/** What a filing of a fee given in dollars of the start costs in the month on the banner, as a screen writes it: whole dollars at that month's prices. */
+export async function feeNow(page: Page, fee: number): Promise<string> {
+  const [name = '', year = ''] = ((await page.getByRole('banner').getByText(/^[A-Z][a-z]+ 20\d\d$/).first().textContent()) ?? '').split(' ');
+  const month = (Number(year) - 2026) * 12 + new Date(`${name} 1, ${year} UTC`).getUTCMonth() - 6;
+  return `$${Math.round(fee * (1 + bankConfig.opex.annualGrowth) ** (month / 12)).toLocaleString('en-US')}`;
+}

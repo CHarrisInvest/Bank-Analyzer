@@ -85,8 +85,8 @@ export function approve(catalog: Catalog, state: GameState, month: number, month
     });
   }
   if (g.proposal) {
-    const m = consentFor(state, 'budget', month);
-    if (!m || m.proposal.terms !== JSON.stringify(g.proposal)) throw Error('Missing budget mandate');
+    const m = consentFor(state, { kind: 'budget', terms: JSON.stringify(g.proposal) }, month);
+    if (!m) throw Error('Missing budget mandate');
     m.effective = month + 1;
   }
   g.plans.push(plan);

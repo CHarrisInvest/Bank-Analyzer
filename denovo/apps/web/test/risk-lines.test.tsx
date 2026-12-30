@@ -48,7 +48,7 @@ describe('a name for every risk-weighted item', () => {
     ['customers’ swaps', async () => { const { oneSwap } = await import('../../../packages/sim/bin/swap-corrections'), { engine } = await import('../../../packages/sim/bin/customer-derivatives'); const s = oneSwap(); engine.advance(s, { target: { months: 1 }, stopOn: [] }); return [engine, s]; }, ['swap:0:customer', 'swap:0:dealer']],
     ['a pool sold', async () => { const { openDesk, issue, ticket } = await import('../../../packages/sim/bin/securitization'), { engine } = await import('../../../packages/sim/bin/servicing'), s = openDesk(); issue(s, ticket(s)); engine.advance(s, { target: { months: 2 }, stopOn: [] }); return [engine, s]; }, ['trust:0:0']],
     ['client banks', async () => { const { engine, opening, play: on } = await import('../../../packages/sim/bin/correspondent'), s = opening(); on(s, 8); return [engine, s]; }, ['dueFrom']],
-    ['lending on bills and stock', async () => { const { engine, opening, play: on } = await import('../../../packages/sim/bin/abl'), s = opening(); on(s, 10); return [engine, s]; }, ['loan:abl', 'deferredCommitmentFee:abl']],
+    ['lending on bills and stock', async () => { const { engine, opening, play: on } = await import('../../../packages/sim/bin/abl'), s = opening(); /* The month its first line opens: one sooner since the review of Phase 9 (2.5). */ on(s, 9); return [engine, s]; }, ['loan:abl', 'deferredCommitmentFee:abl']],
     ['lending to funds', async () => { const { engine, opening, play: on } = await import('../../../packages/sim/bin/ndfi'), s = opening(); on(s, 10); return [engine, s]; }, ['loan:ndfi_fund_finance']],
     ['community development', async () => { const { ask, bench, takes } = await import('../../../packages/sim/bin/community'), { engine, play: on, working, send } = bench(), s = working(); send(s, takes(...ask(s, [{ kind: 'loan', amount: 25_000_000 }]))); on(s); return [engine, s]; }, ['community:0:loans']],
   ])('of %s', async (_, make, ids) => {
@@ -113,9 +113,10 @@ describe('the limits of the lines', () => {
     engine.advance(game, { target: { months: 1 }, stopOn: [] });
     const asked = rows();
     expect(asked.length).toBeGreaterThan(1);
-    // A filing's cost is kept in dollars, unlike a business's own money: what the bank paid for it is what the table says.
-    const paid = bankConfig.applications.kinds.planAmendment.cost;
-    expect(asked.every((one) => one.cost === paid)).toBe(true);
+    // What the bank paid for a filing is what the table says: its fee at the prices of the month it was filed in (review 3.6).
+    const at = (filings: number) => Math.round(filings * bankConfig.applications.kinds.planAmendment.cost * 100 * (1 + bankConfig.opex.annualGrowth) ** ((game.meta.monthIndex - 1) / 12)), paid = at(1) / 100;
+    // Those of one business add up to what was paid for them all, rounded once.
+    for (const id of new Set(asked.map((one) => one.id))) { const mine = asked.filter((one) => one.id === id); expect(mine.reduce((sum, one) => sum + Math.round(one.cost * 100), 0)).toBe(at(mine.length)); }
     expect(textOf(<LineReviews cases={engine.businesses(game).cases} rules={{ licenses: [] }} now={nowOf(game)} />)).toContain(formatMoney(paid));
     expect(asked.every((one) => one.pending && one.says.startsWith('Pending: due') && one.filed === game.meta.monthIndex - 1)).toBe(true);
     const [first] = engine.businesses(game).cases, review = need(first?.reviews[0]), now = nowOf(game), as = (status: string, granted: boolean | null, route = need(first).terms.route) => reviewRows([{ ...need(first), status, terms: { ...need(first).terms, route }, reviews: [{ ...review, granted }] } as never], now)[0]?.says;

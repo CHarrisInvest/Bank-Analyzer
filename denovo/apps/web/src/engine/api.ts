@@ -53,6 +53,8 @@ import type {
   RateRiskView,
   RunsView,
   SecuritiesView,
+  SecurityOrder,
+  SecurityQueueView,
   WholesaleView,
   CreditQualityView,
   LendingView,
@@ -504,6 +506,8 @@ export interface EngineApi {
   funding(): FundingView;
   /** Treasury > Securities and Trade ticket. */
   securities(): SecuritiesView;
+  /** The trade ticket: what each of `orders` would do, filled today one after another. */
+  securityQueue(orders: readonly SecurityOrder[]): SecurityQueueView;
   /** Treasury > Interest-rate risk. With `orders`, everything is measured as it would stand had those hedges been struck or closed today. */
   rateRisk(orders?: readonly HedgeOrder[]): RateRiskView;
   /** Treasury > Hedges. */

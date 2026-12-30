@@ -337,23 +337,21 @@ export function beginSecuritiesMonth(catalog: Catalog, book: SecuritiesBook, led
     post(catalog.chart, ledger, { period, phase: 'securities', source: 'securities.principalRepaid', lines: paid });
   }
 
-  // What is frozen is amortized in equal parts over the months a holding has left.
-  if (book.frozenTotal !== 0) {
-    for (let l = 1; l < months.length; l += 2) {
-      const start = offsets[l] as number;
-      for (let k = 0, length = months[l] as number; k < length; k++) {
-        const frozen = book.frozen[start + k] as number;
-        if (frozen === 0) continue;
-        const part = roundHalfAway(frozen / (k + 2));
-        book.frozen[start + k] = frozen - part;
-        amortized += part;
-      }
+  // What is frozen is amortized in equal parts over the months a holding has left: holding by holding, since gains and losses that add to nothing are each still there.
+  for (let l = 1; l < months.length; l += 2) {
+    const start = offsets[l] as number;
+    for (let k = 0, length = months[l] as number; k < length; k++) {
+      const frozen = book.frozen[start + k] as number;
+      if (frozen === 0) continue;
+      const part = roundHalfAway(frozen / (k + 2));
+      book.frozen[start + k] = frozen - part;
+      amortized += part;
     }
-    if (amortized !== 0) {
-      book.frozenTotal -= amortized;
-      // A loss frozen in equity shrinks as it is amortized: the adjustment to what the securities are carried at moves back toward nothing, through other comprehensive income.
-      post(catalog.chart, ledger, { period, phase: 'securities', source: 'securities.transferAmortized', lines: frozenLines(catalog, -amortized, accounts.transferredOci) });
-    }
+  }
+  if (amortized !== 0) {
+    book.frozenTotal -= amortized;
+    // A loss frozen in equity shrinks as it is amortized: the adjustment to what the securities are carried at moves back toward nothing, through other comprehensive income.
+    post(catalog.chart, ledger, { period, phase: 'securities', source: 'securities.transferAmortized', lines: frozenLines(catalog, -amortized, accounts.transferredOci) });
   }
 }
 
@@ -646,9 +644,11 @@ export function transferToHeldToMaturity(catalog: Catalog, book: SecuritiesBook,
     const part = roundHalfAway(par * share);
     if (part === 0) return;
     const worth = roundHalfAway(part * holdingPrice(catalog, rates, classIndex, coupon, k, par, book.made[cell] as number)) - part;
-    const made = ((book.made[cell] as number) * part) / par;
+    // The whole of a holding takes the whole of what was bought of it: worked out as a share it can come a hair from it, and leave a trace in a cell that holds nothing.
+    const bought = book.made[cell] as number;
+    const made = part === par ? bought : (bought * part) / par;
     book.ladder.balance[cell] = par - part;
-    book.made[cell] = (book.made[cell] as number) - made;
+    book.made[cell] = part === par ? 0 : bought - made;
     placeOnLadder(book.ladder, 0, into, k + 1, part, coupon);
     book.made[to + k] = (book.made[to + k] as number) + made;
     book.frozen[to + k] = (book.frozen[to + k] as number) + worth;

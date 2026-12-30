@@ -3,7 +3,7 @@ import { settleCommon } from '../../corporate/common';
 import { settleInstruments } from '../../corporate/instruments';
 import { bill } from '../../corporate/ratings';
 import { duePayments, declarations } from '../../corporate/dividends';
-import { authorizedFiling, consentFor } from '../../governance/consent';
+import { authorizedFiling, consentFor, filingTerms } from '../../governance/consent';
 /** Federal Reserve decisions lock first. Only effective transactions reach the open books. */
 import { monitor } from '../../corporate/monitor';
 import { supportOrder } from '../../corporate/supervision';
@@ -53,8 +53,9 @@ export function organizationSteps({ catalog, calendar, industry }: EngineParts, 
       if (filing.filed === month && filing.filingCents) charge('bhc.application', filing.filingCents);
       if (filing.status === 'approved' && filing.effective === month) {
         // A report or order since approval can still prevent execution.
-        const mandate = consentFor(state, filing.kind, filing.filed);
-        if (!mandate || !authorizedFiling(catalog, state, filing.kind, filing.filed, JSON.stringify({ kind: filing.kind })) || !qualifies(catalog, state, filing.kind, month)) {
+        const terms = filingTerms({ kind: filing.kind });
+        const mandate = consentFor(state, { kind: filing.kind, terms }, filing.filed);
+        if (!mandate || !authorizedFiling(catalog, state, filing.kind, filing.filed, terms) || !qualifies(catalog, state, filing.kind, month)) {
           filing.status = 'lapsed';
           if (!org.parent && (calendar.monthOfYear(month) - 1) % MONTHS_PER_QUARTER === 0) payIncomeTax(catalog, bank, month);
           notify(state, month, 'The Federal Reserve approval lapsed before it could take effect.', 'red');
@@ -94,8 +95,9 @@ export function organizationSteps({ catalog, calendar, industry }: EngineParts, 
       if (orders.length) {
         const order = orders[0];
         const request = last?.request;
-        const mandate = consentFor(state, 'support', request?.response ?? -1);
-        if (!mandate || !order || !authorizedFiling(catalog, state, 'support', mandate.month, JSON.stringify({ kind: 'support', amount: request?.amount })))
+        const terms = filingTerms({ kind: 'support', amount: request?.amount ?? 0 });
+        const mandate = consentFor(state, { kind: 'support', terms }, request?.response ?? -1);
+        if (!mandate || !order || !authorizedFiling(catalog, state, 'support', mandate.month, terms))
           throw Error('Missing source-of-strength mandate');
         mandate.effective = month;
       }
