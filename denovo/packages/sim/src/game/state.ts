@@ -171,6 +171,7 @@ export interface Alert {
    * For `operationalIncident`: the kind of incident (`INCIDENT_KINDS`; "keyPerson:consumer" names the kind of loan whose lenders left), with what it cost in `amount` (cents; none for lenders leaving) and, for lenders leaving, how many in `ratio`.
    * For `disasterStruck`: the hazards that struck the bank's counties (`REGIONAL_HAZARDS`) joined by commas, with what was destroyed there in `amount`, the largest share of a county's buildings in `ratio` and how many counties in `assumed`.
    * For `officesStruck`: how many of the bank's offices storms shut in `ratio`, the most months any is shut for in `assumed`, and what repairs and clearing up cost in `amount`.
+   * For `loansTurnedAway`: "undrawnLines" where the money left stands behind lines already promised (where it is a limit of the board's, that is in `limit`).
    * For `supplierFailed`: the company in `policy`, what it cost the bank in `amount` and the months its work stops in `ratio`.
    * For `thresholdCrossed`: the thresholds first crossed (their ids, `craIntermediate` and `craLarge` for the act's sizes) joined by commas, with what they cost once in `amount` (cents) and a year in `assumed` (dollars), at today's prices.
    */

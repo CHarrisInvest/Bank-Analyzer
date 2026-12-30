@@ -223,10 +223,12 @@ export function alertText(alert: NamedAlert): string {
       return `Cash ended the month ${money(alert.amount)} below the operating minimum.`;
     case 'loansTurnedAway':
       return alert.limit === 'liquidity'
-        ? `The bank turned away ${money(alert.amount)} of loans: lending more would have taken its liquid assets under the least the board allows.`
+        ? `The bank turned away ${money(alert.amount)} of loans: with its bills and the draws its borrowers have asked for to pay, and before the month’s repayments, lending more would have taken its liquid assets under the least the board allows.`
         : alert.limit === 'wholesale'
           ? `The bank turned away ${money(alert.amount)} of loans: funding them would have taken its wholesale funding over the most the board allows.`
-          : `The bank turned away ${money(alert.amount)} of loans it had no money to fund.`;
+          : alert.policy === 'undrawnLines'
+            ? `The bank turned away ${money(alert.amount)} of loans: the money it could still raise stands behind lines its borrowers may yet draw.`
+            : `The bank turned away ${money(alert.amount)} of loans it had no money to fund.`;
     case 'lendersAtCapacity':
       return `Borrowers approved for ${money(alert.amount)} went to other lenders: the bank’s lenders could not close their loans in time.`;
     case 'overLendingLimit':
