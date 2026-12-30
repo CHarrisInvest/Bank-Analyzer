@@ -13,22 +13,28 @@ import type { GameState } from './state';
 
 /**
  * Above its operating minimum, cents (`lendingSources`). While funding is not run by hand it goes no further than keeps the bank inside the
- * board's limits on liquidity (26 §1; 08 §7.2), and `held` names the one that held it; `funds` is what it could raise whatever those limits.
- * `borrowRoom` is what the month's hold on the bank's growth leaves (enforcement, prompt corrective action, its business plan): then it pays out of its own cash and no further than that room,
- * and what it would raise by selling securities counts against the room too, for the waterfall may borrow it first.
+ * board's limits on liquidity (26 §1; 08 §7.2), and `held` names the one that held it; `cover` is what stands behind lines still undrawn: what
+ * its liquid assets are over the floor, and all its credit lines would lend it. `borrowRoom` is what the month's hold on the bank's growth
+ * leaves (enforcement, prompt corrective action, its business plan): then it pays out of its own cash and no further than that room, and what
+ * it would raise by selling securities counts against the room too, for the waterfall may borrow it first.
  */
-export function moneyToLend(c: Catalog, s: GameState, chosen: PlayerDecisions, borrowRoom: number): { readonly capacity: number; readonly held: LiquidityLimit | null; readonly funds: number } {
+export function moneyToLend(c: Catalog, s: GameState, chosen: PlayerDecisions, borrowRoom: number): { readonly capacity: number; readonly held: LiquidityLimit | null; readonly cover: number } {
   const { bank, rates } = s;
   const minimumCash = roundHalfAway(totalDeposits(c, bank.ledger.balances) * chosen.minimumCashShareOfDeposits), standing = fundingStandingOf(c, s);
   const position = collateralPosition(c, bank, rates, undefined, standing.facility === true);
   const sources = lendingSources(c, bank, rates, minimumCash, standing, chosen.waterfall, position);
-  let funds = Math.max(0, Math.floor(sources.cash + sources.borrowed));
-  let capacity = funds, held: LiquidityLimit | null = null;
-  if (chosen.limitsBind) ({ capacity, held } = lendingWithinLimits(fundingMix(c, bank, rates, position), chosen.liquidityLimits, sources.cash, sources.borrowed, sources));
+  let cover = Math.max(0, Math.floor(sources.cash + sources.borrowed));
+  let capacity = cover, held: LiquidityLimit | null = null;
+  if (chosen.limitsBind) {
+    const mix = fundingMix(c, bank, rates, position), limits = chosen.liquidityLimits, over = Math.max(0, mix.liquidAssets - limits.liquidity * mix.totalAssets);
+    ({ capacity, held } = lendingWithinLimits(mix, limits, sources.cash, sources.borrowed, sources));
+    cover = lendingWithinLimits(mix, { ...limits, liquidity: 0 }, Math.min(sources.cash, over), sources.borrowed).capacity;
+  }
   if (Number.isFinite(borrowRoom)) {
     const own = cashBalance(c, bank) - minimumCash;
-    funds = Math.min(funds, Math.max(0, Math.floor(own + Math.min(Math.max(0, sources.cash - own) + sources.borrowed, borrowRoom))));
-    capacity = Math.min(capacity, funds);
+    const most = Math.max(0, Math.floor(own + Math.min(Math.max(0, sources.cash - own) + sources.borrowed, borrowRoom)));
+    capacity = Math.min(capacity, most);
+    cover = Math.min(cover, most);
   }
-  return { capacity, held, funds };
+  return { capacity, held, cover };
 }
