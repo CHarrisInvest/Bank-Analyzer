@@ -22,7 +22,7 @@ export const reportsUiSchema = versioned(1, {
   spans: keyed('month', 'quarter', 'ytd', 'trailing', 'year'),
   pages: keyed(...REPORT_PAGES),
   gaps: keyed('first', 'parent', 'child', 'untied', 'crossing'),
-  notes: keyed('zero', 'returns', 'sums', 'funds', 'noFunds', 'lines', 'linesLink', 'businesses', 'noBusinesses', 'common', 'filed', 'managed', 'parent'),
+  notes: keyed('zero', 'returns', 'sums', 'funds', 'noFunds', 'lines', 'linesLink', 'businesses', 'noBusinesses', 'common', 'filed', 'managed', 'parent', 'uncounted'),
   forms: keyed('callReport', 'y9c'),
   /** What moved equity, by the source of the entry; `other` for any it does not name. */
   equity: named.refine((names) => ['begin', 'netIncome', 'otherComprehensiveIncome', 'end', 'other'].every((key) => names[key]), 'It must name the two ends, both kinds of income and the rest'),

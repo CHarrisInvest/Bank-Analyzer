@@ -122,7 +122,7 @@ test('an incompatible slot is identified before load and exports the stored byte
   expect([...createHash('sha256').update(readFileSync(await (await download).path())).digest()]).toEqual(fingerprint);
 });
 
-test('a stopped live worker reports an interrupted turn and reload opens the committed revision', async ({ page }) => {
+test('a stopped live worker reports an interrupted turn, and the committed revision is open again without a reload', async ({ page }) => {
   await prepare(page);
   await page.addInitScript(() => {
     const send = Worker.prototype.postMessage;
@@ -139,14 +139,16 @@ test('a stopped live worker reports an interrupted turn and reload opens the com
   const banner = page.getByRole('banner');
   await expect(banner.getByText('Saved', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('Reload the page to reopen your last saved position');
-  await expect(page.getByRole('dialog')).not.toContainText('Unsaved changes');
+  await expect(page.getByRole('dialog')).toContainText('The game engine stopped and was started again. The game has been returned to its last autosave, of July 2026. What came after that was not kept.');
   await page.keyboard.press('Escape');
   await expect(banner.getByText('Saved', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })))).toBe(true);
-  await page.reload();
-  await page.getByRole('button', { name: /^Load .*July 2026/ }).click();
   await expect(banner).toContainText('July 2026');
+  // The month and what the screen asks for are read from the engine started again, and a reload finds the same.
   await playMonth(page);
+  await expect(banner).toContainText('August 2026');
+  await expect(page.getByRole('heading', { name: 'Total assets' }).or(page.getByText('Total assets')).first()).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: /^Load .*August 2026/ }).click();
   await expect(banner).toContainText('August 2026');
 });

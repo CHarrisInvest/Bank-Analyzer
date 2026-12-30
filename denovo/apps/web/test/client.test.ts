@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 
 vi.mock('comlink', () => ({ wrap: () => ({ home: () => new Promise(() => undefined) }) }));
 
-it.each(['error', 'messageerror'])('settles every live request and refuses more work until reload on %s', async (event) => {
+it.each(['error', 'messageerror'])('settles every live request on %s and refuses more work until it is started again', async (event) => {
   vi.resetModules();
   const client = await import('../src/engine/client');
   const thread = Object.assign(new EventTarget(), { terminate: vi.fn() });
@@ -18,6 +18,10 @@ it.each(['error', 'messageerror'])('settles every live request and refuses more 
     expect(outcome).toEqual(Array(3).fill(expect.objectContaining({ status: 'rejected', reason: expect.any(Error) })));
     expect(thread.terminate).toHaveBeenCalledOnce();
     expect(notify).toHaveBeenCalledOnce();
+    expect(Worker).toHaveBeenCalledOnce();
+    client.restartEngine();
+    void client.engine().home();
+    expect(Worker).toHaveBeenCalledTimes(2);
   } finally {
     vi.unstubAllGlobals();
   }

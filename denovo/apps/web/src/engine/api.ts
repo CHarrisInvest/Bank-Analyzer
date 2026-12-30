@@ -463,7 +463,7 @@ export interface EngineApi {
    */
   setStartingData(macro: MacroInitialState, regional?: RegionalAssets, industry?: NonNullable<EngineAssets['industry']>, markets?: NonNullable<EngineAssets['markets']>, dataVersion?: string): void;
   identity(): SaveIdentity;
-  loadGame(bytes: Uint8Array): Outcome<Snapshot>;
+  loadGame(bytes: Uint8Array, after?: number): Outcome<Snapshot>;
   saveGame(savedAt: string): SavedGame;
   closeGame(): void;
   submitDecisions(patch: DecisionPatch): { readonly result: ValidationResult; readonly snapshot: Snapshot };

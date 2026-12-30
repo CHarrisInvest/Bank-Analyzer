@@ -27,6 +27,10 @@ export function saveMonth(next: MonthRef, status: 'active' | 'failed' | 'removed
   return status !== 'active' ? monthAt(next, next.period - 1) : next;
 }
 
+/** The month a save is of, as every list and sentence names it. */
+export const savedMonth = (save: { readonly monthIndex: number; readonly year: number; readonly monthOfYear: number; readonly status: 'active' | 'failed' | 'removed' }) =>
+  monthName(saveMonth({ period: save.monthIndex, year: save.year, monthOfYear: save.monthOfYear }, save.status));
+
 export const monthNameAt = (now: MonthRef, period: number) => monthName(monthAt(now, period));
 
 /** A span of months as it reads in a sentence: "3 months", "1 year", "18 months", "5 years". */

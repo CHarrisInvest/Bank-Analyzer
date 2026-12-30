@@ -1,4 +1,4 @@
-import { credit, debit, entriesBetween, grossLoans, impactBetween, incomeStatement, leafOf, money, periodRecord, playerExamFigures, post, totalAssets } from '@denovo/sim';
+import { credit, debit, entriesBetween, grossLoans, impactBetween, incomeStatement, leafOf, money, periodRecord, playerExamFigures, post, readSaveHeader, totalAssets } from '@denovo/sim';
 import { applicationsConfig, authority, newGameConfig, officesConfig, operationsConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import type { EngineApi, NewGameRequest } from '../src/engine/api';
@@ -1191,7 +1191,11 @@ it('captures one exact revision before asynchronous compression and recovers its
   host.advance({ target: { months: 1 }, stopOn: [] });
   const earlier = await writing;
   expect(earlier.revision).toBe(original.revision);
-  expect(Buffer.compare(earlier.bytes, original.bytes)).toBe(0);
+  // The browser's compressor and fflate make other bytes of the same game: what they hold is compared, header and all.
+  expect(earlier.stateHash).toBe(original.stateHash);
+  expect(readSaveHeader(earlier.bytes)).toEqual(readSaveHeader(original.bytes));
+  const engine = buildEngine({ checkInvariants: true, assets: { macro: macroFixture() } });
+  expect(engine.hash(engine.load(earlier.bytes))).toBe(original.stateHash);
   expect(host.saveGame('now').revision).toBeGreaterThan(earlier.revision);
 });
 
