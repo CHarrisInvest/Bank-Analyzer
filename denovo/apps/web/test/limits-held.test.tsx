@@ -39,7 +39,8 @@ async function deskOf(key: Desk, limit: number, more: object = {}) {
 }
 
 describe('the limits of a desk that lends against collateral', () => {
-  it.each<[Desk, number, number, object]>([['warehouse', 90_000_000, 53, {}], ['ndfi', 50_300_000, 60, { segment: 'specialty' }], ['abl', 108_900_000, 64, {}]])('on all: no room opens no line, and past it none is renewed either, but by the asset-based desk: %s', async (key, limit, until, more) => {
+  // The asset-based bank's months: since the review of Phase 9 (2.5) it is held inside its board's floor, opens each line at another month, and passes the limit on all in month 64.
+  it.each<[Desk, number, number, object]>([['warehouse', 90_000_000, 53, {}], ['ndfi', 50_300_000, 60, { segment: 'specialty' }], ['abl', 108_900_000, 66, {}]])('on all: no room opens no line, and past it none is renewed either, but by the asset-based desk: %s', async (key, limit, until, more) => {
     const { month, play, s } = await deskOf(key, limit, more), seen = { inside: 0, renewedFull: 0, outside: 0, renewedOutside: 0 };
     play(s, 1);
     while (s.meta.monthIndex < until) {
@@ -58,7 +59,7 @@ describe('the limits of a desk that lends against collateral', () => {
     expect([seen.inside > 0, seen.renewedFull > 0, seen.outside > 0, seen.renewedOutside > 0]).toEqual([true, true, true, key === 'abl']);
   }, 60_000);
 
-  it.each<[Desk, number, number]>([['warehouse', 90_000_000, 27], ['abl', 100_000_000, 54]])('on one borrower: a line of the terms that is over it by a cent is opened and renewed for nobody, and one at it is: %s', async (key, limit, at) => {
+  it.each<[Desk, number, number]>([['warehouse', 90_000_000, 27], ['abl', 100_000_000, 53]])('on one borrower: a line of the terms that is over it by a cent is opened and renewed for nobody, and one at it is: %s', async (key, limit, at) => {
     const { copy, engine, month, play, s } = await deskOf(key, limit);
     play(s, at - s.meta.monthIndex);
     for (const [most, able, text] of [[limit + 1, true, standing.inside], [limit, true, bars.promisedOne.full], [limit - 1, false, 'over this limit: none is opened or renewed for anyone']] as const) {

@@ -61,7 +61,7 @@ describe('the reason for a change', () => {
   });
   it('says of liquid assets over the limit what the certificates that come due would take from them, and of those under it where they stand', () => {
     const rule = { joinHomeLoanBank: true, useNetwork: true, bidForPublicFunds: false }, plan = { order: [{ step: 'brokered' as const, use: true }], brokeredMonths: 12, lot: 100_000 };
-    const quiet: FundingSignals = { liquidityRatio: 0.6, liquidityFloor: 0.46, liquidShort: 0, liquidShortOnceDue: 0, survivalDays: 360, survivalLimit: 90, survivalShort: 0, concentration: 0.1, concentrationLimit: 0.25, borrowedOvernight: 0, member: true, lenderOpen: true, networkOpen: true, inNetwork: false, advanceRoom: 0, certificateRoom: 1e12 };
+    const quiet: FundingSignals = { liquidityRatio: 0.6, liquidityFloor: 0.46, liquidShort: 0, liquidShortOnceDue: 0, survivalDays: 360, survivalLimit: 90, survivalShort: 0, concentration: 0.1, concentrationLimit: 0.25, borrowedOvernight: 0, member: true, lenderOpen: true, networkOpen: true, inNetwork: false, advanceRoom: 0, certificateRoom: 1e12, wholesaleRoom: 1e12 };
     /** What the change list says of the rule's own call, for a bank of $100M with these liquid assets and certificates due next month, in cents. */
     const line = (liquid: number, due: number, floor = 0.46) => {
       const assets = 10_000_000_000, short = (of: number, has: number) => Math.max(0, Math.ceil(floor * of - has));
