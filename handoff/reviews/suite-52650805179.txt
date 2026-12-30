@@ -1,0 +1,71 @@
+TESTS 11753 in 537 files, passed 11727, failed 26 (0 expected), not run exactly once 0
+FAILED apps/web/test/limits-held.test.tsx: the limits of a desk that lends against collateral > on all: no room opens no line, and past it none is renewed either, but by the asset-based desk: abl 
+   AssertionError: expected [ true, true, false, false ] to deeply equal [ true, true, true, true ]
+FAILED apps/web/test/limits-held.test.tsx: the limits of a desk that lends against collateral > on one borrower: a line of the terms that is over it by a cent is opened and renewed for nobody, and one at it is: abl 
+   AssertionError: expected 0 to be greater than 0
+FAILED apps/web/test/risk-lines.test.tsx: a name for every risk-weighted item > of lending on bills and stock 
+   AssertionError: expected [ 'cash', 'loan:auto_direct', …(66) ] to deeply equal ArrayContaining{…}
+FAILED packages/sim/test/warehouse.test.ts: rebuilds day weights and matches actual principal, deferred fees, FTP, RWA and both reserve legs 
+   AssertionError: expected { name: 'warehouse_lending', …(38) } to match object { ftp: -3284825, …(6) }
+FAILED packages/sim/test/abl-corrections.test.ts: reconciles immediate, interrupted and repriced verified sales with real cash, ACL and principal 
+   Error: Unexpected opening file
+FAILED packages/sim/test/abl-corrections.test.ts: preserves claims until a dated review clears junior 
+   Error: [{"service":{"month":29,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that borrower owes."}]},[{"id":1,"terms":{"l
+FAILED packages/sim/test/abl-corrections.test.ts: preserves claims until a dated review clears unowned 
+   Error: [{"service":{"month":29,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that borrower owes."}]},[{"id":1,"terms":{"l
+FAILED packages/sim/test/abl-corrections.test.ts: preserves claims until a dated review clears disputed 
+   Error: [{"service":{"month":29,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that borrower owes."}]},[{"id":1,"terms":{"l
+FAILED packages/sim/test/abl-corrections.test.ts: preserves claims until a dated review clears auditFailed 
+   Error: [{"service":{"month":29,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that borrower owes."}]},[{"id":1,"terms":{"l
+FAILED packages/sim/test/abl-corrections.test.ts: invalidates an earlier correction on new adverse evidence without losing the tender 
+   Error: [{"service":{"month":29,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104,"collateral":"verified","hold":true}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that bor
+FAILED packages/sim/test/abl-corrections.test.ts: keeps a signed correction over a platform outage, bounded forecast, saved continuation and runoff 
+   Error: [{"service":{"month":29,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104,"collateral":"verified"}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that borrower owes."
+FAILED packages/sim/test/abl-corrections.test.ts: defers both the exam and cash at zero capacity, then performs the exam once 
+   AssertionError: expected { input: { …(20) }, …(46) } to match object { recovered: +0, …(2) }
+FAILED packages/sim/test/abl-corrections.test.ts: requires fresh evidence for an unsupported positive sale and accepts an explicit final zero only once 
+   Error: [{"service":{"month":31,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104,"collateral":"verified","mark":0}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that borrow
+FAILED packages/sim/test/abl-corrections.test.ts: rejects wrong failure dates, duplicate orders, overclaims, invalid percentages and missing evidence atomically 
+   Error: [{"service":{"month":29,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104,"collateral":"verified","hold":true}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that bor
+FAILED packages/sim/test/abl-corrections.test.ts: does not erase, replay or invent dated receipts or repair evidence on import 
+   Error: [{"service":{"month":29,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104,"collateral":"verified","hold":true}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that bor
+FAILED packages/sim/test/abl-corrections.test.ts: keeps a pending estate separate from cash on player-bank failure 
+   Error: [{"service":{"month":29,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104,"collateral":"verified","hold":true}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that bor
+FAILED packages/sim/test/abl-corrections.test.ts: revalues a held sale downward immediately and requires examination for a later uplift 
+   Error: [{"service":{"month":29,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104,"hold":true,"mark":0.1}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that borrower owes."}
+FAILED packages/sim/test/abl-corrections.test.ts: posts a single aggregate receipt for concurrent estates while keeping each frozen draw separate 
+   Error: [{"service":{"month":29,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104,"hold":true},{"id":2,"failedAt":28,"verified":true,"status":"liquidate","proceeds":12345}]}}]}},{"ok":false,"issues":[{"control":"service","
+FAILED packages/sim/test/warehouse-corrections.test.ts: rejects changed lock and capacity even with a refreshed input check and no change in awards 
+   AssertionError: expected 1050950838 to be 690234401 // Object.is equality
+FAILED packages/sim/test/warehouse-corrections.test.ts: ties actual installation, replacement false, competing false, retain true 
+   AssertionError: expected 1320612304 to be 1320611970 // Object.is equality
+FAILED packages/sim/test/warehouse-corrections.test.ts: ties actual installation, replacement true, competing false, retain true 
+   AssertionError: expected 1227224192 to be 1227240310 // Object.is equality
+FAILED packages/sim/test/warehouse-corrections.test.ts: ties actual installation, replacement true, competing true, retain true 
+   AssertionError: expected 1219036449 to be 1219066692 // Object.is equality
+FAILED packages/sim/test/abl.test.ts: reconstructs file, closing, principal, interest, fees, audits, provision and RWA from separate records 
+   AssertionError: expected { id: 1, limit: 200000000, …(20) } to match object { …(4) }
+FAILED packages/sim/test/abl.test.ts: renews only on express clean authority and atomically rejects exit conflicts 
+   Error: [{"service":{"month":57,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"status":"renew"}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"The business has no such borrower."}]},[{"id":1,"terms":{"line":"abl","route":{"mode":"build","producers":1,"rampM
+FAILED packages/sim/test/abl.test.ts: keeps a blocked draw inside unused through maturity and permits verified withdrawal during runoff 
+   Error: [{"service":{"month":57,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"status":"normal","collateral":"junior","hold":true}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"The business has no such borrower."}]},[{"id":1,"terms":{"line":"abl","route":{
+FAILED packages/sim/test/abl.test.ts: tests 36 actual installation months with simultaneous respondent lending and cash refusals 
+   AssertionError: expected [ 31 ] to deeply equal [ 31, 32, 33 ]
+EXAMPLE warehouse-corrections DIFFERS {"zeroRows":0,"zeroKeys":0,"named":0} $.0.peak: 1320611970 -> 1320612304
+EXAMPLE ndfi-example DIFFERS {"zeroRows":0,"zeroKeys":0,"named":0} $.active.payroll: 4601886 -> 4596744
+EXAMPLE warehouse-example DIFFERS {"zeroRows":0,"zeroKeys":0,"named":0} $.active.payroll: 4521403 -> 4521456
+EXAMPLE abl-corrections FAILED /home/runner/work/Bank-Analyzer/Bank-Analyzer/denovo/packages/sim/bin/abl-corrections.ts:37
+EXAMPLE dealer-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1} 
+EXAMPLE trust-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1} 
+EXAMPLE abl-example DIFFERS {"zeroRows":0,"zeroKeys":0,"named":0} $.active.room: 2 -> 6
+EXAMPLE wealth-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":3} 
+CHAIN backtest ok exit 0 9 s, 0 marked: pnpm sim:calibrate --layer agents --markets
+CHAIN runs ok exit 0 77 s, 0 marked: pnpm sim:calibrate --layer runs --markets
+CHAIN deposits ok exit 0 18 s, 0 marked: pnpm sim:calibrate --layer deposits --markets
+CHAIN operations ok exit 0 236 s, 4 marked: pnpm sim:calibrate --layer operations --markets
+CHAIN failures ok exit 0 410 s, 6 marked: pnpm sim:calibrate --layer failures --markets
+CHAIN industry ok exit 0 4 s, 2 marked: pnpm sim:calibrate --layer industry
+CHAINPINS [{"seed":"DE-NOVO","data":"2026-06-30-ba8e91da0b","months":24,"hash":"a6683bd91722f854","ok":true},{"seed":"DE-NOVO","data":"2026-06-30-ba8e91da0b","months":120,"hash":"51a5881f26086403","ok":true}]
+CHAIN run ok exit 0 77 s, 0 marked: pnpm sim:run --seed DE-NOVO --months 120 --industry --checkpoints --profit
+CHAIN credit ok exit 0 38 s, 0 marked: pnpm sim:calibrate --layer credit
+CHAIN stress ok exit 0 14 s, 0 marked: pnpm sim:calibrate --layer stress --markets
