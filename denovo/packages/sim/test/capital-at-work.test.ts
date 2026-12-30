@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState } from '../src/index';
 import { exposure } from '../src/businesses/powers';
 import { companyBench, lineOf, LINES, need } from '../bin/company-lines';
+import * as swaps from '../bin/customer-derivatives';
 
 /** Capital for a company the group owns, before it is set up, as it is, and at work (review 3.5): only setting it up asks whether it is set up already. */
 const b = companyBench(), { engine } = b, MORE = 10_000_000;
@@ -103,5 +104,18 @@ describe('one rule for an agreement or a license about to end, on every line tha
       if (before) expect([month, taken]).toEqual([month, true]);
       if (taken) paidIn(structuredClone(atWork), id);
     }
+  });
+});
+
+describe('a swap line of the bank’s own, which has no books of a company to say it is set up', () => {
+  const setup = (s: GameState) => swaps.engine.submitDecisions(s, { entityOrders: [{ id: 1, action: 'commit', month: s.meta.monthIndex, amount: swaps.route.platformCents }] });
+  it('is set up and paid for once', () => {
+    const s = swaps.openDesk();
+    expect(s.entityBooks?.swaps).toHaveLength(1);
+    expect(setup(s)).toMatchObject({ ok: false, issues: [{ reason: 'It is set up already.' }] });
+  });
+  it.each(['isda', 'csa'])('is not set up without its %s, which its approval does not ask for', (paper) => {
+    // It is approved, and the order that would set it up is what is refused.
+    expect(() => swaps.openDesk({ line: 'customerSwaps', swap: { ...swaps.swap, [paper]: false }, route: swaps.route })).toThrow('An agreement or a license it rests on is not in hand');
   });
 });
