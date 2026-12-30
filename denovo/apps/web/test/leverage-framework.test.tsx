@@ -51,4 +51,5 @@ it('tells of an election that came to nothing, and why', () => {
   capital.cblr.minLeverage = bankConfig.capital.cblr.minLeverage;
   const told = s.alerts.filter((x) => x.kind === 'cblrLeft').map((x) => alertText(x));
   expect(told).toEqual(['The bank’s election of the community bank leverage ratio did not take hold. At the month’s end it missed a test: tier 1 leverage ratio. It is judged on its risk-based ratios, and the framework holds it from the first month end at which it meets all four tests.']);
+  expect(alertText({ kind: 'cblrLeft', severity: 'amber', month: 0, policy: 'assets,leverage' })).toContain('it missed these tests: total assets; tier 1 leverage ratio.');
 });

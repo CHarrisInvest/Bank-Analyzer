@@ -64,6 +64,8 @@ it.each([['books that do not tie', breakBooks], ['a figure no file can hold', ()
   expect(game().autosave).toBe('saved');
   const good = game().savedId as number, writes = vi.mocked(writeSave).mock.calls.length, hash = slots.get(good)?.stateHash;
   damage();
+  // As a change does: the position is no longer the one saved.
+  useGame.setState({ savedId: null, autosave: 'saving' });
   expect(await game().save('auto')).toBe(false);
   expect(await game().save('manual', 'Mine')).toBe(false);
   expect(writeSave).toHaveBeenCalledTimes(writes);

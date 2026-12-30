@@ -328,7 +328,7 @@ export function DealPanel({ deal, now }: { readonly deal: PoolDeal; readonly now
                   <td className={table.num}>{short(note.face)}</td>
                   <td className={table.num}>{short(note.kept)}</td>
                   <td className={table.num}>{note.rank === 'residual' ? 'What is left' : rate(note.rate)}</td>
-                  <td className={table.num}>{note.face > 0 ? priceText(note.price) : deal.notes.slice(0, k).some((first) => first.face > 0) ? 'Written off' : 'Repaid'}</td>
+                  <td className={table.num}>{note.face > 0 ? priceText(note.price) : deal.notes.slice(0, k).some((first) => first.face > 0) ? 'Written off' : deal.notes.slice(k).some((later) => later.face > 0) ? 'Repaid' : 'Nothing owed'}</td>
                   {paid ? [note.interest, note.principal, note.loss, note.short].map((cents, i) => (
                     <td key={i} className={table.num}>
                       {short(cents)}
