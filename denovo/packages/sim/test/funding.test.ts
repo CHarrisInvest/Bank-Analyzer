@@ -635,7 +635,8 @@ describe('funding in a game', () => {
 
   it('tells of a limit in the month the bank goes outside it, and not again while it stays there', () => {
     const game = engine.newGame(setup());
-    expect(refused(game, { liquidityLimits: { liquidity: 0.6 } })).toEqual([]);
+    // Run by hand, so that it goes outside: by policy the bank lends no further than the limit leaves, and since the review of Phase 9 that keeps it inside.
+    expect(refused(game, { modes: { funding: 'manual' }, liquidityLimits: { liquidity: 0.6 } })).toEqual([]);
     let told = 0;
     let entered = 0;
     let monthsOutside = 0;

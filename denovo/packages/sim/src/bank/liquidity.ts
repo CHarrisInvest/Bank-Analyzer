@@ -365,9 +365,9 @@ export function limitsBreached(measures: LiquidityMeasures, limits: LiquidityLim
  * What the bank may lend in a month and stay inside the board's limits on liquidity, cents
  * (08 §7.2; 26 §1: a policy and a department head never break them): `cash` is what it could
  * lend out of the cash it has and the securities it could sell, `borrowed` what the steps of its
- * waterfall that fund lending would lend it. Out of cash and securities it lends no further than
- * leaves its liquid assets at the least the board allows, and nothing while they are under it; and
- * on borrowed money no further than its most wholesale funding. Loans to deposits are not held
+ * waterfall that fund lending would lend it. It lends no further than leaves its liquid assets at
+ * the least the board allows of its assets as they are once it has borrowed, and nothing while
+ * they are under it; and on borrowed money no further than its most wholesale funding. Loans to deposits are not held
  * here: that is what the bank's pricing steers, month by month, and a bank does not stop lending
  * the day its deposits first pass its equity. `held` names the limit that held it back the most,
  * null where none did.
@@ -384,9 +384,12 @@ export function lendingWithinLimits(measures: FundingMix, limits: Pick<Liquidity
       held = limit;
     }
   };
-  // Liquid assets over the least the board allows: what may be lent out of them. Borrowing to lend leaves them as they are.
-  const spare = measures.liquidAssets - limits.liquidity * measures.totalAssets;
-  hold('liquidity', spare > 0 ? Math.min(own, spare) + lent : 0);
+  // What liquid assets are over the least the board allows. A dollar lent out of them takes a dollar of it; a dollar
+  // borrowed to lend leaves them as they are but adds to assets, and takes the floor's share of a dollar. The bank pays
+  // for its loans in cash and borrows at the month's end what it is then short (`fundBank`), so its own money is counted
+  // first: counted after the borrowing it would allow more, and the cash paid out would leave the bank under the floor.
+  const spare = Math.max(0, measures.liquidAssets - limits.liquidity * measures.totalAssets);
+  hold('liquidity', spare < own ? spare : own + (spare - own < limits.liquidity * lent ? (spare - own) / limits.liquidity : lent));
   if (measures.mixJudged) {
     // Wholesale funding as a share of liabilities once `x` more is borrowed is (w + x) / (l + x).
     const more = limits.wholesale < 1 ? (limits.wholesale * measures.liabilities - measures.wholesaleFunding) / (1 - limits.wholesale) : Number.POSITIVE_INFINITY;
