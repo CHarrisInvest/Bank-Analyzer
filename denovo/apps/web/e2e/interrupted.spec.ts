@@ -91,7 +91,8 @@ test('a closing whose save cannot be written stands in the game, is said not to 
   await signed(page).getByRole('button', { name: /^Withdraw the order/ }).press('Enter');
   await page.getByRole('dialog').getByRole('button', { name: 'Withdraw the order' }).press('Enter');
   await expect(signed(page).getByRole('button')).toHaveCount(0);
-  await expect(banner(page)).toContainText('Not saved');
+  // The game is again exactly what its last save holds: that is not written a second time, and it is saved.
+  await saved(page);
   await close(page);
   await expect(signed(page).getByRole('row', { name: /Close it\./ })).toHaveCount(1);
   await expect(banner(page)).toContainText('Not saved');

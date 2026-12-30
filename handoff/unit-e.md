@@ -46,7 +46,7 @@ On this machine, shipped data. Other work was running during some of these, so t
 2. A position that cannot be saved cannot be exported either, since the file would not open. It may be played on.
 3. “Started once more” counts again after a month has been played. Other course: once for each page.
 4. A failed game with no storage goes back to the last checked file, held on the page (about 25 MB, only while storage fails).
-5. Rotation still keeps three autosaves for a game, not for a line: an old save played on for three months still pushes out the later line's autosaves. Other course: three for each line, at about 25 MB each.
+5. Replaced by the review: see below.
 6. The file is offered once for each line of play, and again after storage has worked and failed.
 7. A browser without locks is told so in Settings; the look-up still protects “Saved”.
 8. The graphics failure keeps its present words and link to the list, without showing the list in place.
@@ -61,7 +61,7 @@ On this machine, shipped data. Other work was running during some of these, so t
 - **Pinned games:** `save.test.ts` and `economy-game.test.ts` pass unchanged.
 - **Shared files:** `sim/src/game/loop.ts` (one method), `sim/src/index.ts`, `config/src/index.ts`, `labels.ts`, `Shell.tsx`, `router.tsx`.
 - **Records:** `01_architecture.md` §§6 and 7 still say that a lost engine needs a reload and that fflate's worker compresses. Rows for the defaults above.
-- **Reference images:** none should need taking again. The Map, Saves and Title screens change only in the states above. This was not compared on Windows. All changed states were looked at in light and dark, except the “page could not be shown” panel, which was only tested.
+- **Reference images:** `vault-comfortable-saves` and `ledger-comfortable-saves` need taking again: the hint under the name says how autosaves are kept. The Map and Title screens change only in the states above. This was not compared on Windows. All changed states were looked at in light and dark.
 
 ## Checks
 - Passed: types of all packages; eslint on changed files; 16 unit files, 108 tests, run together before the last commits (`host.test.ts` in full once, with one failure, the test above, which then passed alone).
@@ -71,3 +71,28 @@ On this machine, shipped data. Other work was running during some of these, so t
 
 ## Other faults seen
 None beyond the review's.
+
+# After the review of stage 2
+
+All 13 findings are mended. 14 of the guards were each broken on purpose and their tests failed; the older faults the review names are mended with finding 1.
+
+| | Mend | Test |
+|---|---|---|
+| 1 | A new autosave keeps the last three of its line and the newest of every other line (`rotation` in `persist/db.ts`), and Settings says so. A tab taken over looks its save up again as saves change, says when it has gone, is held on closing, and offers a copy or a file. The question before a take-over asks the other tab where it stands and names both months. Saved games are read again when another tab saves or deletes, and on focus | `rotation.test.ts`; `tabs.spec.ts` “taking over an older month…”, “a second tab is told…” |
+| 2 | The claim itself remembers that it was taken, and is asked as the game comes on screen | “a game taken over while the first tab still opens it…” |
+| 3 | A position that is the newest of its line already is not written again; its time in the list is renewed | “two tabs at one position…”, `rotation.test.ts` |
+| 4 | Recovery leaves what is drafted on the page marked as not in force | `saving.spec.ts` “a draft on the page…”, `lines-of-play.test.ts` |
+| 5 | After a second stop the message and Settings name the month this page alone holds, with the file beside it | “after a second stop…” |
+| 6 | Tests made of `p20` and `p12` | “a save under way…”, “storage that stalls…” |
+| 7 to 12 | Settings names the other tab; the focus goes back to the button; the banner says “Taken over by another tab” beside a button “What you can do”; the file offer names the last save; a draft stays on the page when a copy is kept; the raw fault is folded away under “What to send with a report” | `tabs.spec.ts`, `saving.spec.ts`, `trouble.spec.ts` |
+| 13 | A test for each guard named. The header's is the same save with blanks added, so that only its length is against it | `save-limits.test.ts`, `lines-of-play.test.ts` (three), `tabs.spec.ts` “a save that cannot be opened…” |
+
+**Taken by default**
+- A tab that does not answer within 0.7 s (asleep, or still opening) is said not to answer, and that it may have been played on. Other course: name the newest save, which need not be where that tab stands.
+- Of a line left behind only the newest autosave stays, not its last three. Lines left behind are never removed by the game, so each costs a file until the player deletes it.
+- Where a player goes on with the same line in the second tab, its three saves do take the first tab's place. The first tab is then told, held and offered the file.
+- After the file is downloaded, a taken-over tab is still held on closing: the page cannot know that the file was kept.
+
+**Inherited test changed:** `interrupted.spec.ts` “a closing whose save cannot be written…” expected “Not saved” after the order was withdrawn. The game is then exactly what its last save holds, so by finding 3's rule it is saved.
+
+**Checks after the review:** types of all packages; eslint on changed files; 11 unit files, 115 tests; 56 browser tests of saving, tabs, trouble, recovery, save list, interrupted and game (55 passed at once; the one above passed once changed). The changed states were looked at in light and dark. No engine code changed, so the pinned games were not run again. Not run: the whole suites, `pnpm verify`, other browsers, the take-over on the shipped data (`p15`), and memory was not measured again.
