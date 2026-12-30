@@ -65,7 +65,6 @@ export function fundingSignals(catalog: Catalog, state: GameState): FundingSigna
   const wellCapitalized = bank.capital ? bank.capital.wellCapitalized : true;
   // What the limits on the mix of funding leave to be raised: nothing holds a bank whose deposits are no more than its equity.
   const within = (limit: number, held: number, of: number) => (!measures.mixJudged ? Number.POSITIVE_INFINITY : limit < 1 ? Math.max(0, (limit * of - held) / (1 - limit)) : Number.POSITIVE_INFINITY);
-  const wholesaleRoom = within(limits.wholesale, measures.wholesaleFunding, measures.liabilities);
   const c = catalog.brokeredCertificate;
   const entry = catalog.certificates[c];
   // The brokered certificates that come due in the coming month: the first rung of their ladder.
@@ -87,8 +86,9 @@ export function fundingSignals(catalog: Catalog, state: GameState): FundingSigna
     lenderOpen,
     networkOpen: catalog.reciprocal >= 0 && (wellCapitalized || brokeredAllowed(catalog, bank.capital, standing.waiver)),
     inNetwork: settings.wholesale.reciprocal,
-    advanceRoom: book.member && lenderOpen ? Math.max(0, Math.min(advanceLimit(catalog, bank) - advancesOwed(book), position.room.advances, wholesaleRoom)) : 0,
-    certificateRoom: entry && brokeredAllowed(catalog, bank.capital, standing.waiver) ? Math.max(0, Math.min(certificateDepth(catalog, c, measures.totalAssets), wholesaleRoom, within(limits.brokered, measures.brokered, measures.deposits))) : 0,
+    advanceRoom: book.member && lenderOpen ? Math.max(0, Math.min(advanceLimit(catalog, bank) - advancesOwed(book), position.room.advances)) : 0,
+    certificateRoom: entry && brokeredAllowed(catalog, bank.capital, standing.waiver) ? Math.max(0, Math.min(certificateDepth(catalog, c, measures.totalAssets), within(limits.brokered, measures.brokered, measures.deposits))) : 0,
+    wholesaleRoom: within(limits.wholesale, measures.wholesaleFunding, measures.liabilities),
   };
 }
 
