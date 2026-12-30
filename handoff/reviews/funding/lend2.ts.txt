@@ -1,0 +1,71 @@
+// usage: lend1.ts <root> <seed> <trials> : random banks, lend all allowed, fund, measure
+import fs from 'node:fs';
+const root = process.argv[2]!, seed0 = Number(process.argv[3]), N = Number(process.argv[4]), only = process.argv[5];
+const main = async () => {
+const I: any = await import(root + '/packages/sim/src/index.ts');
+const { bankConfig } = await import(root + '/packages/config/src/index.ts');
+const F: any = await import(root + '/packages/sim/src/bank/funding.ts'), P: any = await import(root + '/packages/sim/src/bank/pledging.ts'), G: any = await import(root + '/packages/sim/src/accounting/ledger.ts'), B: any = await import(root + '/packages/sim/src/bank/borrowing.ts');
+const $ = (d: number) => Math.round(d * 100);
+const z = -0.005;
+const rates = I.marketRatesFromMacro({ fedFundsEffective: z, interestOnReserves: z, sofr: z, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: z, treasury6m: z, treasury1y: z, treasury2y: z, treasury5y: z, treasury10y: z, treasury30y: z });
+const real0 = 1; const real = I.marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
+const usedRates = process.env.REAL ? real : rates;
+const e = I.createEngine(bankConfig, { checkInvariants: false }), c = e.catalog;
+const g0 = e.newGame({ seed: 'FUND-1', bankName: 'Test Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates: real });
+e.submitDecisions(g0, { homeLoanBank: true, spareCash: 'reserves', modes: { securities: 'manual' } }); e.advance(g0, { target: { months: 24 }, stopOn: [] });
+let s = seed0 >>> 0; const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const cls = ['ust_note', 'agency_mbs_30', 'muni_go', 'ust_bill'].map(id => c.securities.findIndex((x: any) => x.id === id));
+const mort = c.loans.findIndex((p: any) => p.id === 'res_1st_fixed30');
+const copy = (b: any) => structuredClone(b);
+const lend = (b: any, x: number) => { if (x > 0) G.post(c.chart, b.ledger, { period: G.openPeriod(b.ledger), phase: 'originations', source: 't', lines: [G.debit('1690', x), G.credit(c.roles.cash, x)] }); };
+const measure = (b: any, st: any) => I.fundingMix(c, b, usedRates, P.collateralPosition(c, b, usedRates, undefined, st.facility === true));
+const out: any = { n: 0, bound: 0, floorBreach: 0, capBreach: 0, shortfall: 0, tight: 0 }; const worst: any[] = [];
+for (let n = 0; n < N; n++) {
+  s = (seed0 * 1000003 + n * 7919) >>> 0;
+  const b = copy(g0.bank); b.borrowings.member = rnd() < 0.6; if (!b.borrowings.member) { /* stock stays an asset */ }
+  const all = ['fedFunds', 'homeLoanBankOvernight', 'repurchase', 'sellSecurities', 'homeLoanBankTerm', 'brokered', 'discountWindow'];
+  let order = [...all]; const house = rnd() < 0.35;
+  if (!house) { order.sort(() => rnd() - 0.5); order = order.slice(0, 1 + Math.floor(rnd() * 7)); } else order = ['fedFunds', 'homeLoanBankOvernight', 'sellSecurities', 'homeLoanBankTerm', 'brokered', 'discountWindow'];
+  const steps = [...order.map(step => ({ step, use: true })), ...all.filter(x => !order.includes(x)).map(step => ({ step, use: false }))].sort(() => house ? 0 : rnd() < 0.5 ? 0 : 0);
+  const cash = () => I.cashBalance(c, b);
+  const rnd2 = process.env.SPARE ?? '';
+  const each = [rnd(), rnd(), rnd(), rnd()];
+  for (let k = 0; k < 4; k++) if (rnd() < 0.5) { const a = Math.floor(cash() * each[k]! * 0.6); if (a > 100000) I.buySecurities(c, b.securities, b.ledger, G.openPeriod(b.ledger), usedRates, { classIndex: cls[k], designation: rnd() < 0.3 ? 'htm' : 'afs', maturityMonths: cls[k] === cls[1] ? 360 : cls[k] === cls[3] ? 6 : 60, amount: a }); }
+  if (rnd() < 0.5) { const m = Math.floor(cash() * rnd() * 0.6); lend(b, m); const { grid } = b.loans; grid.balance[mort * grid.tiers * grid.buckets] += m; }
+  const standing = rnd() < 0.2 ? { ...I.ORDINARY_STANDING, run: true, windowInTime: rnd() < 0.5 ? 0.25 : 1, facility: rnd() < 0.3 } : rnd() < 0.2 ? { ...I.ORDINARY_STANDING, category: 'adequatelyCapitalized', marketStress: rnd() } : I.ORDINARY_STANDING;
+  const minShare = rnd() * 0.08, min = Math.round(I.totalDeposits(c, b.ledger.balances) * minShare);
+  const period = G.openPeriod(b.ledger);
+  const plan = (m: number) => ({ ...F.houseFundingPlan(c, m), steps, ...(process.env.TERM ? { advanceMonths: 120 } : {}), ...(rnd2 ? { spareCash: rnd2 } : {}) }); 
+  // a bank which already owes overnight: fund it at a higher minimum first, then spend that cash
+  const wind = !!process.env.WIND, same = !!process.env.SAME; const owes = wind || same || rnd() < 0.35;
+  if (owes) { const x = Math.floor(cash() * (0.6 + rnd() * 0.6)); const mm = Math.max(0, cash()); lend(b, x); B.beginBorrowingMonth(c, b, period); b.deposits.inflow.fill(0); F.fundBank(c, b, period, usedRates, standing, { ...F.houseFundingPlan(c, 0), steps: (same || wind ? order : [...order].sort(() => rnd() - 0.5)).map(step => ({ step, use: true })) }); if (rnd() < 0.5) lend(b, Math.floor(cash() * rnd())); if (wind) { const y = $(1e6 + rnd() * 20e6); G.post(c.chart, b.ledger, { period: G.openPeriod(b.ledger), phase: 'runoff', source: 't.back', lines: [G.debit(c.roles.cash, y), G.credit('1690', y)] }); } }
+  // sometimes under its operating minimum
+  if (rnd() < 0.25) lend(b, Math.max(0, cash() - Math.floor(min * rnd())));
+  B.beginBorrowingMonth(c, b, period); b.deposits.inflow.fill(0); B.settleStock(c, b, period);
+  const wind0 = !!process.env.WIND, owed0 = b.borrowed + b.borrowings.overnightAdvances + b.borrowings.repurchase + b.borrowings.discountWindow;
+  const pos = P.collateralPosition(c, b, usedRates, undefined, standing.facility === true), mix = I.fundingMix(c, b, usedRates, pos);
+  const src = F.lendingSources(c, b, usedRates, min, standing, steps, pos); const ahead = F.fundingAhead(c, b, usedRates, min, standing, steps, P.holdingsOf(c, b, usedRates, standing.facility === true));
+  const ratio = mix.liquidAssets / mix.totalAssets, share = mix.wholesaleFunding / mix.liabilities;
+  const floor = Math.max(0, Math.round((ratio * (0.3 + rnd() * 0.75)) * 100) / 100), cap = rnd() < 0.5 ? 1 : Math.min(1, share + rnd() * 0.15);
+  const { capacity, held } = I.lendingWithinLimits(mix, { liquidity: floor, wholesale: cap }, src.cash, src.borrowed, ahead);
+  const after = (x: number) => { const k = copy(b); lend(k, x); const r = F.fundBank(c, k, period, usedRates, standing, plan(min)); const m = measure(k, standing);
+    return { floor: m.liquidAssets - floor * m.totalAssets, cap: m.mixJudged ? cap * m.liabilities - m.wholesaleFunding : Infinity, capShare: m.wholesaleFunding / m.liabilities, ratio: m.liquidAssets / m.totalAssets, short: r.shortfall, last: 0, r }; };
+  const idle = after(0), a = after(capacity); out.n++; if (held) out.bound++;
+  const tol = $(process.env.REAL ? 2100 : 2100);
+  const info = (extra: any) => ({ n, house, order: order.join('>'), member: b.borrowings.member, owes, run: !!standing.run, min: min / 1e8, assets: mix.totalAssets / 1e8, inHand: (I.cashBalance(c, b) - min) / 1e8, cash: src.cash / 1e8, borrowed: src.borrowed / 1e8, floor, cap: +cap.toFixed(4), ratio: +ratio.toFixed(4), share: +share.toFixed(4), held, capacity: capacity / 1e8, afterRatio: +a.ratio.toFixed(4), afterShare: +a.capShare.toFixed(4), short: a.short / 1e8, ...extra });
+  if (capacity > 0 && a.floor < -tol && idle.floor >= 0) { out.floorBreach++; worst.push({ kind: 'floor', by: -a.floor / 1e8, ...info({}) }); }
+  if (wind0 && capacity > 0 && a.floor < -tol) { out.windFloor = (out.windFloor ?? 0) + 1; worst.push({ kind: 'wind', by: -a.floor / 1e8, idleRatio: +idle.ratio.toFixed(4), owed: owed0 / 1e8, owedAfter: undefined, ...info({}) }); }
+  if (capacity > 0 && a.cap < -tol && idle.cap >= 0) { out.capBreach++; worst.push({ kind: 'cap', by: -a.cap / 1e8, ...info({}) }); }
+  if (capacity > 0 && (a.short > tol || a.last > tol) && idle.short <= 100 && idle.last <= 0) { out.shortfall++; worst.push({ kind: 'short', by: (a.short + a.last) / 1e8, ...info({}) }); }
+  if (capacity > 0 && idle.floor < -100 && a.floor < idle.floor - tol) { out.under = (out.under ?? 0) + 1; worst.push({ kind: 'under', by: (idle.floor - a.floor) / 1e8, idleRatio: idle.ratio, ...info({}) }); }
+  if (capacity > 0 && idle.cap < -100 && a.cap < idle.cap - tol) { out.undercap = (out.undercap ?? 0) + 1; worst.push({ kind: 'undercap', by: (idle.cap - a.cap) / 1e8, idleShare: idle.capShare, ...info({}) }); }
+  // how much more within every limit
+  const okay = (x: number) => { const v = after(x); return v.floor >= -100 && v.cap >= -100 && v.short === 0 && v.last <= 0; };
+  if (capacity >= 0 && held && idle.floor >= 0 && idle.cap >= 0 && okay(capacity) && !process.env.QUICK) { let lo = capacity, hi = Math.max(capacity, src.cash + src.borrowed); if (okay(hi)) lo = hi; else for (let t = 0; t < 22; t++) { const m = Math.floor((lo + hi) / 2); if (okay(m)) lo = m; else hi = m; }
+    if (lo - capacity > $(50_000)) { out.tight++; worst.push({ kind: 'tight', by: (lo - capacity) / 1e8, more: lo / 1e8, moreRatio: +after(lo).ratio.toFixed(4), ...info({}) }); } }
+}
+worst.sort((p, q) => q.by - p.by);
+console.log(JSON.stringify(out));
+for (const k of ['wind', 'under', 'undercap', 'floor', 'cap', 'short', 'tight']) { const w = worst.filter(x => x.kind === k); console.log(k, w.length, 'max', w[0]?.by, 'median', w[w.length >> 1]?.by); for (const x of w.slice(0, 4)) console.log('  ', JSON.stringify(x)); for (const x of w.filter(x=>x.house&&!x.owes&&!x.run).slice(0, 3)) console.log('  house', JSON.stringify(x)); for (const x of w.filter(x=>!x.owes).slice(0, 2)) console.log('  not owing', JSON.stringify(x)); }
+process.exit(0); };
+void main();

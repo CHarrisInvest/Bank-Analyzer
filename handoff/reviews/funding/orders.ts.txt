@@ -1,0 +1,21 @@
+const root = process.argv[2]!, only = process.argv[3];
+const main = async () => {
+const A: any = await import(root + '/packages/sim/bin/abl.ts'), F: any = await import(root + '/packages/sim/src/bank/funding.ts'), S: any = await import(root + '/packages/sim/src/game/sales.ts'), L: any = await import(root + '/packages/sim/src/bank/liquidity.ts'), P: any = await import(root + '/packages/sim/src/bank/pledging.ts'), M: any = await import(root + '/packages/sim/src/game/lending-room.ts');
+const e = A.engine, c = e.catalog, idx = (id: string) => c.securities.findIndex((x: any) => x.id === id);
+const cases: any = { plain: {}, mixed: { p: { securitiesPolicy: { mix: { ust_note: 0.1, agency_mbs_30: 0.6, muni_go: 0.3 } } } }, fundsPlain: { p: { spareCash: 'fedFundsSold', modes: { securities: 'manual' } } }, buyNote: { p: { modes: { securities: 'manual' }, spareCash: 'fedFundsSold' }, buy: 'ust_note' }, buyMuni: { p: { modes: { securities: 'manual' }, spareCash: 'fedFundsSold' }, buy: 'muni_go' }, buyMbs: { p: { modes: { securities: 'manual' }, spareCash: 'fedFundsSold' }, buy: 'agency_mbs_30' } };
+for (const [name, v] of Object.entries(cases) as any) for (const cap of [0.25, 0.08]) { if (only && only !== name) continue;
+  const s = A.opening(A.terms, false); const p0 = e.submitDecisions(s, { ...(v.p ?? {}), liquidityLimits: { wholesale: cap, liquidity: 0.15 } }); if (!p0.ok) { console.log(name, JSON.stringify(p0.issues)); continue; }
+  const r: any = { name, cap, months: 0, under: 0, underIdle: 0, worst: 9, over: 0, worstShare: 0, coverBinds: 0, coverGap: 0, noMoneyWords: 0, forecastOff: 0, maxOff: 0, bought: 0 }; const under: any[] = [];
+  for (let k = 0; k < 46; k++) {
+    if (v.buy) { const o = e.submitDecisions(s, { orders: [{ kind: 'buy', classIndex: idx(v.buy), designation: 'afs', maturityMonths: v.buy === 'agency_mbs_30' ? 360 : 60, amount: 30e8 }] }); if (!o.ok) { console.log(name, JSON.stringify(o.issues)); break; } }
+    const q = M.moneyToLend(c, s, s.decisions, Infinity, 0); if (q.cover < q.capacity - 1e6) { r.coverBinds++; r.coverGap = Math.max(r.coverGap, (q.capacity - q.cover) / 1e8); }
+    const f1 = e.forecast(s, { months: 1 }).months[0], f2 = e.forecast(e.loadForecast(e.forecastPacket(s)), { months: 1 }).months[0]; if (JSON.stringify(f1) !== JSON.stringify(f2)) console.log('packet');
+    const start = { w: 0 }; const t = e.advanceMonth(s); const x = L.fundingMix(c, s.bank, s.rates, P.collateralPosition(c, s.bank, s.rates)); const lr = x.liquidAssets / x.totalAssets, ws = x.mixJudged ? x.wholesaleFunding / x.liabilities : 0;
+    const off = Math.abs(f1.totalAssets - s.summaries.at(-1).totalAssets) / s.summaries.at(-1).totalAssets, offL = Math.abs(f1.loans - s.summaries.at(-1).loans) / s.summaries.at(-1).loans; r.maxOff = Math.max(r.maxOff, off); r.maxOffLoans = Math.max(r.maxOffLoans ?? 0, offL);
+    const made = s.bank.loans.flows.originated.reduce((n: number, y: number) => n + y, 0), al = s.alerts.filter((y: any) => y.month === s.meta.monthIndex - 1);
+    r.months++; r.worst = Math.min(r.worst, lr); r.worstShare = Math.max(r.worstShare, ws); if (lr < 0.15 - 1e-4) { r.under++; if (made === 0) r.underIdle++; under.push([s.meta.monthIndex - 1, lr.toFixed(3), (made / 1e8).toFixed(1), (s.bank.borrowed / 1e8).toFixed(1)].join('/')); } if (ws > cap + 1e-3) { r.over++; under.push(['cap', s.meta.monthIndex - 1, ws.toFixed(3), (made / 1e8).toFixed(1)].join('/')); }
+    const a = al.find((y: any) => y.kind === 'loansTurnedAway'); if (a && !a.limit && !a.policy) r.noMoneyWords++; r.bought += t.changes.filter((y: any) => /securities.bought/.test(y.control)).reduce((n: number, y: any) => n + y.to, 0) / 1e8;
+  }
+  for (const k of Object.keys(r)) if (typeof r[k] === 'number') r[k] = +r[k].toFixed(4); console.log(JSON.stringify(r), under.slice(0, 14).join(' ')); }
+process.exit(0); };
+void main();

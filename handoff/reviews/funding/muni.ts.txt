@@ -1,0 +1,16 @@
+const root = process.argv[2]!;
+const main = async () => {
+const A: any = await import(root + '/packages/sim/bin/warehouse.ts'), L: any = await import(root + '/packages/sim/src/bank/liquidity.ts'), P: any = await import(root + '/packages/sim/src/bank/pledging.ts'), M: any = await import(root + '/packages/sim/src/game/lending-room.ts');
+const I: any = await import(root + '/packages/sim/src/index.ts'), { bankConfig } = await import(root + '/packages/config/src/index.ts');
+const $ = (d: number) => Math.round(d * 100);
+const rates = I.marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
+const e = I.createEngine(bankConfig, { checkInvariants: true }), c = e.catalog, idx = (id: string) => c.securities.findIndex((x: any) => x.id === id);
+for (const seed of ['TREASURY-1', 'M-2']) for (const mix of ['muni', 'policyMix']) for (const back of [0.01, 0.04, 0.1]) {
+  const s = e.newGame({ seed, bankName: 'Alder Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates });
+  const p = e.submitDecisions(s, mix === 'policyMix' ? { securitiesPolicy: { mix: { ust_note: 0.1, agency_mbs_30: 0.6, muni_go: 0.3 } } } : { modes: { securities: 'manual' }, investmentLimits: { sectors: { municipal: 1 } }, orders: [{ kind: 'buy', classIndex: idx('muni_go'), designation: 'afs', maturityMonths: 60, amount: 25e8 }] }); if (!p.ok) { console.log(JSON.stringify(p.issues)); continue; }
+  e.advance(s, { target: { months: 18 }, stopOn: [] }); s.plan = null; const now = e.funding(s).limits.find((l: any) => l.id === 'liquidity').value; e.submitDecisions(s, { liquidityLimits: { liquidity: Math.min(0.6, Math.floor((now - back) * 100) / 100) } });
+  const f = s.settings.liquidityLimits.liquidity; const r: any = { seed, mix, back, floor: f, under: 0, worst: 9, binds: 0, gap: 0, words: 0, away: 0 };
+  for (let k = 0; k < 24; k++) { const q = M.moneyToLend(c, s, s.decisions, Infinity, 0); if (q.cover < q.capacity) { r.binds++; r.gap = Math.max(r.gap, (q.capacity - q.cover) / 1e8); } e.advanceMonth(s); const x = L.fundingMix(c, s.bank, s.rates, P.collateralPosition(c, s.bank, s.rates)), lr = x.liquidAssets / x.totalAssets; r.worst = Math.min(r.worst, lr - f); if (lr < f - 1e-4) r.under++; const a = s.alerts.find((y: any) => y.month === s.meta.monthIndex - 1 && y.kind === 'loansTurnedAway'); if (a) { r.away += a.amount / 1e8; if (!a.limit) { r.words++; r.noMoneyLiq = lr.toFixed(3); r.cap ??= [q.capacity / 1e8, q.cover / 1e8, x.liquidAssets / 1e8]; } } }
+  console.log(JSON.stringify(r)); }
+process.exit(0); };
+void main();

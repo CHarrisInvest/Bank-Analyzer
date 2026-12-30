@@ -1,0 +1,9 @@
+// a bank with municipal bonds and no line promised: which binds, and what the player is told
+const root = process.argv[2]!;
+const main = async () => {
+const A: any = await import(root + '/packages/sim/bin/abl.ts'), M: any = await import(root + '/packages/sim/src/game/lending-room.ts'), L: any = await import(root + '/packages/sim/src/bank/liquidity.ts'), P: any = await import(root + '/packages/sim/src/bank/pledging.ts');
+const T: any = await import(root + '/packages/sim/bin/treasury.ts'); const e = A.engine, c = e.catalog, idx = (id: string) => c.securities.findIndex((x: any) => x.id === id);
+for (const amt of [8, 14, 20]) for (const cap of [0.25, 1]) { const s = e.newGame(T.setup); const p = e.submitDecisions(s, { modes: { securities: 'manual' }, liquidityLimits: { wholesale: cap }, orders: [{ kind: 'buy', classIndex: idx('muni_go'), designation: 'afs', maturityMonths: 60, amount: amt * 1e8 }] }); if (!p.ok) { console.log(JSON.stringify(p.issues)); continue; }
+ for (let k = 0; k < 40; k++) { const q = s.decisions ? M.moneyToLend(c, s, s.decisions, Infinity, 0) : null; e.advanceMonth(s); const x = L.fundingMix(c, s.bank, s.rates, P.collateralPosition(c, s.bank, s.rates)); const a = s.alerts.find((y: any) => y.month === s.meta.monthIndex - 1 && y.kind === 'loansTurnedAway'); if (a && !a.limit) console.log(amt, cap, 'month', s.meta.monthIndex - 1, 'alert', JSON.stringify(a), 'month end liq', (x.liquidAssets / x.totalAssets).toFixed(3), 'ws', (x.wholesaleFunding / x.liabilities).toFixed(3), 'as last month closed: capacity', q && (q.capacity / 1e8).toFixed(2), 'cover', q && (q.cover / 1e8).toFixed(2), q?.held); } console.log(amt, cap, 'done'); }
+process.exit(0); };
+void main();

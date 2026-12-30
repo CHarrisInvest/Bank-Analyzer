@@ -1,0 +1,17 @@
+// at each month end of a lending-desk game: what moneyToLend allows, lent and funded, and the most my own search allows
+const root = process.argv[2]!, key = process.argv[3], cap0 = Number(process.argv[4]);
+const main = async () => {
+const F: any = await import(root + '/packages/sim/src/bank/funding.ts'), S: any = await import(root + '/packages/sim/src/game/sales.ts'), L: any = await import(root + '/packages/sim/src/bank/liquidity.ts'), P: any = await import(root + '/packages/sim/src/bank/pledging.ts'), G: any = await import(root + '/packages/sim/src/accounting/ledger.ts'), M: any = await import(root + '/packages/sim/src/game/lending-room.ts'), D: any = await import(root + '/packages/sim/src/game/decisions/index.ts'), B: any = await import(root + '/packages/sim/src/bank/borrowing.ts');
+const A: any = await import(root + `/packages/sim/bin/${key}.ts`); const e = A.engine, c = e.catalog; const s = A.opening(A.terms, false);
+if (cap0) { const r = e.submitDecisions(s, { liquidityLimits: { wholesale: cap0 } }); if (!r.ok) console.log(JSON.stringify(r.issues)); }
+const decisionsOf = D.decisionsOf ?? (await import(root + '/packages/sim/src/game/state.ts') as any).decisionsOf ?? ((x: any) => x.decisions);
+for (let k = 0; k < 46 && s.status === 'active'; k++) { A.play(s); const g = e.load(e.save(s)); const d = decisionsOf(g), lim = d.liquidityLimits, st = S.fundingStandingOf(c, g); if (!d.limitsBind) continue;
+  B.beginBorrowingMonth(c, g.bank, G.openPeriod(g.bank.ledger)); g.bank.deposits.inflow.fill(0); B.settleStock(c, g.bank, G.openPeriod(g.bank.ledger)); const { capacity, held } = M.moneyToLend(c, g, d, Infinity, 0); const min = F.operatingMinimum(c, g.bank, d.minimumCashShareOfDeposits);
+  const after = (x: number) => { const b = structuredClone(g.bank), p = G.openPeriod(b.ledger); b.deposits.inflow.fill(0); const cc = F.lendingSources; if (x > 0) G.post(c.chart, b.ledger, { period: p, phase: 'originations', source: 't', lines: [G.debit('1690', x), G.credit(c.roles.cash, x)] });
+    const r = F.fundBank(c, b, p, g.rates, st, { minimumCash: min, steps: d.waterfall, advanceMonths: 3, brokeredMonths: 3, spareCash: 'reserves', targetCash: min, autoInvest: null }); const m = L.fundingMix(c, b, g.rates, P.collateralPosition(c, b, g.rates, undefined, st.facility === true)); return { lr: m.liquidAssets / m.totalAssets, ws: m.mixJudged ? m.wholesaleFunding / m.liabilities : 0, ok: r.shortfall === 0 && r.certificatesSold === 0 && b.borrowings.discountWindow === 0 }; };
+  const good = (x: number) => { const v = after(x); return v.ok && v.lr >= lim.liquidity && v.ws <= lim.wholesale; };
+  const a = after(capacity), z = after(0); let lo = 0, hi = 6e9; if (!good(0)) lo = -1; else for (let t = 0; t < 26; t++) { const m = Math.floor((lo + hi) / 2); if (good(m)) lo = m; else hi = m; }
+  const mix = L.fundingMix(c, g.bank, g.rates, P.collateralPosition(c, g.bank, g.rates));
+  console.log(g.meta.monthIndex - 1, 'floor', lim.liquidity, 'cap', lim.wholesale, 'stands', (mix.liquidAssets / mix.totalAssets).toFixed(4), (mix.wholesaleFunding / mix.liabilities).toFixed(4), 'may lend', (capacity / 1e8).toFixed(2), held, '-> liq', a.lr.toFixed(4), 'ws', a.ws.toFixed(4), a.lr < lim.liquidity - 5e-4 ? 'UNDERFLOOR' : '', a.ws > lim.wholesale + 5e-4 ? 'OVERCAP' : '', '| nothing lent -> liq', z.lr.toFixed(4), '| most', lo < 0 ? 'none' : (lo / 1e8).toFixed(2), lo - capacity > 2e7 ? 'TIGHT' : ''); }
+process.exit(0); };
+void main();

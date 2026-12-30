@@ -1,0 +1,15 @@
+// each month of a game: the same month without and with one purchase of the player's waiting
+const root = process.argv[2]!;
+const main = async () => {
+const A: any = await import(root + '/packages/sim/bin/abl.ts'), L: any = await import(root + '/packages/sim/src/bank/liquidity.ts'), P: any = await import(root + '/packages/sim/src/bank/pledging.ts');
+const e = A.engine, c = e.catalog, idx = (id: string) => c.securities.findIndex((x: any) => x.id === id);
+for (const cap of [0.25, 0.12]) for (const spare of ['securities', 'fedFundsSold']) { const s = A.opening(A.terms, false); e.submitDecisions(s, { homeLoanBank: true, spareCash: spare, modes: spare === 'fedFundsSold' ? { securities: 'manual' } : {}, liquidityLimits: { wholesale: cap, liquidity: 0.15 } });
+ const tot: any = {}; const ex: any[] = [];
+ for (let k = 0; k < 46; k++) { const saved = e.save(s); const look = (g: any) => { const x = L.fundingMix(c, g.bank, g.rates, P.collateralPosition(c, g.bank, g.rates)); return { lr: x.liquidAssets / x.totalAssets, ws: x.mixJudged ? x.wholesaleFunding / x.liabilities : 0, owed: g.bank.borrowed + g.bank.borrowings.overnightAdvances, made: g.bank.loans.flows.originated.reduce((n: number, y: number) => n + y, 0) }; };
+  const owes = s.bank.borrowed + s.bank.borrowings.overnightAdvances; e.advanceMonth(s); const a = look(s);
+  for (const id of ['ust_note', 'muni_go']) { const g = e.load(saved); const o = e.submitDecisions(g, { orders: [{ kind: 'buy', classIndex: idx(id), designation: 'afs', maturityMonths: 60, amount: 100e8 }] }); if (!o.ok) { console.log(JSON.stringify(o.issues)); continue; } const f = e.forecast(g, { months: 1 }).months[0]; const t = e.advanceMonth(g), b = look(g); const z = g.summaries.at(-1);
+   const q = tot[id] ??= { months: 0, floorNew: 0, capNew: 0, worstFloor: 9, worstCap: 0, fcAssets: 0, fcBorrowed: 0 }; q.months++; if (a.lr >= .15 && b.lr < .15 - 1e-4) { q.floorNew++; q.worstFloor = Math.min(q.worstFloor, b.lr); } if (a.ws <= cap + 1e-3 && b.ws > cap + 1e-3) { q.capNew++; q.worstCap = Math.max(q.worstCap, b.ws); ex.push(`${id} m${g.meta.monthIndex - 1} owed at start ${(owes / 1e8).toFixed(1)} lent ${(b.made / 1e8).toFixed(1)} ws ${a.ws.toFixed(3)}->${b.ws.toFixed(3)}`); } if (a.lr >= .15 && b.lr < .15 - 1e-4) ex.push(`${id} m${g.meta.monthIndex - 1} lent ${(b.made / 1e8).toFixed(1)} liq ${a.lr.toFixed(3)}->${b.lr.toFixed(3)}`);
+   q.fcAssets = Math.max(q.fcAssets, Math.abs(f.totalAssets / z.totalAssets - 1)); q.fcSec = Math.max(q.fcSec ?? 0, Math.abs(f.securities - z.securities) / z.totalAssets); } }
+ console.log(cap, spare, JSON.stringify(tot)); console.log('  ', ex.slice(0, 8).join('; ')); }
+process.exit(0); };
+void main();

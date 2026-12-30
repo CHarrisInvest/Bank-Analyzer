@@ -1,0 +1,45 @@
+import subprocess,sys,re
+R='/tmp/claude-0/s/764432006832/scratchpad/r5-log/denovo/'
+S='packages/sim/src/'
+L,F,A,P,M=S+'bank/liquidity.ts',S+'bank/funding.ts',S+'agents/funding-policy.ts',S+'game/policy.ts',S+'game/lending-room.ts'
+N=S+'game/month/lending.ts'
+T=['packages/sim/test/'+x+'.test.ts' for x in ['funding','lending-room','desk-room','treasury-policies','promised-lines']]
+X=[
+# the nine again
+('1 walk not handed the game',M,', { ...ahead, liquid: ahead.liquid - asked })',')'),
+('2 asked not charged',M,'liquid: ahead.liquid - asked','liquid: ahead.liquid'),
+('3 cover not asked',N,'Math.min(capacity, cover - committed)','capacity'),
+('4 cover ignores wholesale',M,'{ ...limits, liquidity: 0 }','{ liquidity: 0, wholesale: 1 }'),
+('5 cover counts under-floor cash',M,'Math.min(sources.cash, over)','sources.cash'),
+('6 cover not held by growth hold',M,'    cover = Math.min(cover, most);\n',''),
+('7 hold ignores sale',M,'Math.max(0, sources.cash - own) + sources.borrowed','sources.borrowed'),
+('8 facility at market',M,'holdingsOf(c, bank, rates, standing.facility === true)','holdingsOf(c, bank, rates)'),
+('9 liquid share 1',S+'bank/pledging.ts','Math.floor(Math.max(0, position.spare) * (position.liquidWorth / worth))','Math.floor(Math.max(0, position.spare))'),
+# the walk parts from the funding step
+('walk: a run leaves every step standing',F,'    const up = stands(step);\n','    const up = true;\n'),
+('walk: window not in time',F,'discountWindowOpen(catalog, standing) ? Math.min(room, before.discountWindow + windowInTime(standing, Math.max(0, room - before.discountWindow))) : 0;\n        draw(','discountWindowOpen(catalog, standing) ? room : 0;\n        draw('),
+('walk: window open to all',F,"step === 'repurchase' ? room : discountWindowOpen(catalog, standing) ? Math","step === 'repurchase' ? room : true ? Math"),
+('walk: brokers open to all',F,'if (!entry || !up || !brokeredAllowed(catalog, bank.capital, standing.waiver)) break;\n        const amount','if (!entry || !up) break;\n        const amount'),
+('walk: brokers no matter what was sold',F,'certificateDepth(catalog, c, assets) - (bank.deposits.inflow[entry.product] as number)','certificateDepth(catalog, c, assets)'),
+('walk: member shut out borrows',F,'const lends = book.member && homeLoanBankOpen(catalog, standing);\n  const lot','const lends = book.member;\n  const lot'),
+('walk: advances past the lender limit',F,'Math.min(Math.floor(assets * maxShareOfAssets) - owed.advances, at.room.advances)','at.room.advances'),
+('walk: repurchase not walked',F,"const amount = !up ? 0 : step === 'repurchase' ? room","const amount = !up || step === 'repurchase' ? 0 : false ? room"),
+('walk: step off is walked',F,'    if (!use) continue;\n    const up','    const up'),
+('walk: overnight lent not back',F,'cashBalance(catalog, bank) + book.fedFundsSold + released','cashBalance(catalog, bank) + released'),
+('walk: stock not released',F,'const released = book.member ? book.activityStock - activityStockRequired(catalog, term.owed) : 0;','const released = 0;'),
+('walk: debt stays',F,'const repaid = before.fedFunds + before.advances + before.repurchase + before.discountWindow;','const repaid = 0;'),
+('walk: sale in one part',F,'const SALE_PARTS = 8','const SALE_PARTS = 1'),
+('walk: line does not shrink',F,'assets += amount - before.fedFunds;','assets += amount;'),
+('minimum without draws asked',M,'operatingMinimum(c, bank, chosen.minimumCashShareOfDeposits)','minimumCash'),
+('step: fundBank sells before pledges',F,"const most = open ? Math.min(limit, collateral().room.advances) : 0;","const most = open ? Math.min(limit / 2, collateral().room.advances) : 0;"),
+('words: always the limit',N,"(committed > 0 ? { policy: 'undrawnLines' } : {})",'(held ? { limit: held } : {})'),
+]
+for n,f,a,b in X:
+    s=open(R+f).read()
+    if s.count(a)!=1: print('??',n,s.count(a),flush=True); continue
+    open(R+f,'w').write(s.replace(a,b))
+    try:
+        r=subprocess.run(['timeout','400','pnpm','exec','vitest','run',*T],cwd=R,capture_output=True,text=True)
+        o=re.sub(r'\x1b\[[0-9;]*m','',r.stdout+r.stderr); w=sorted(set(re.findall(r'× (.*?)(?: \d+ms)?$',o,re.M)))
+        print('CAUGHT' if r.returncode else 'SURVIVED',n,'|',' ; '.join(x[:70] for x in w[:4]),flush=True)
+    finally: open(R+f,'w').write(s)
