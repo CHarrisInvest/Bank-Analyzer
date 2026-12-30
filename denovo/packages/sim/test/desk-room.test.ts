@@ -5,12 +5,12 @@ import * as ndfi from '../bin/ndfi';
 import * as warehouse from '../bin/warehouse';
 import type { GameState } from '../src/index';
 
-/** Plays month by month: what was turned away for the floor, and the least liquid assets were over it at a month's end, as shares of assets. */
+/** Plays month by month: what was turned away for the floor, or for want of cover for the lines, and the least liquid assets were over it at a month's end, as shares of assets. */
 function follow(desk: typeof ndfi | typeof warehouse, s: GameState, months: number) {
   let turned = 0, least = Infinity, unused = 0;
   for (let m = 0; m < months; m++) {
     desk.play(s);
-    turned += s.alerts.filter((a) => a.kind === 'loansTurnedAway' && a.limit === 'liquidity').reduce((n, a) => n + (a.amount ?? 0), 0);
+    turned += s.alerts.filter((a) => a.kind === 'loansTurnedAway' && (a.limit === 'liquidity' || a.policy === 'undrawnLines')).reduce((n, a) => n + (a.amount ?? 0), 0);
     const limit = desk.engine.funding(s).limits.find((l) => l.id === 'liquidity');
     if (!limit || limit.value === null) throw Error('No measure of liquidity');
     least = Math.min(least, limit.value - limit.limit);

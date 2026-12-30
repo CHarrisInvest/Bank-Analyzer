@@ -2,7 +2,7 @@
 import type { LiquidityLimit } from '@denovo/config';
 import { cashBalance } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
-import { lendingSources } from '../bank/funding';
+import { fundingAhead, lendingSources, operatingMinimum } from '../bank/funding';
 import { fundingMix, lendingWithinLimits } from '../bank/liquidity';
 import { totalDeposits } from '../bank/measures';
 import { collateralPosition } from '../bank/pledging';
@@ -12,13 +12,14 @@ import { fundingStandingOf } from './sales';
 import type { GameState } from './state';
 
 /**
- * Above its operating minimum, cents (`lendingSources`). While funding is not run by hand it goes no further than keeps the bank inside the
- * board's limits on liquidity (26 §1; 08 §7.2), and `held` names the one that held it; `cover` is what stands behind lines still undrawn: what
- * its liquid assets are over the floor, and all its credit lines would lend it. `borrowRoom` is what the month's hold on the bank's growth
- * leaves (enforcement, prompt corrective action, its business plan): then it pays out of its own cash and no further than that room, and what
- * it would raise by selling securities counts against the room too, for the waterfall may borrow it first.
+ * Above its operating minimum, cents (`lendingSources`). While funding is not run by hand it goes no further than leaves the bank inside the
+ * board's limits on liquidity once the month's funding has run (26 §1; 08 §7.2), and `held` names the one that held it; `asked` is what the
+ * borrowers of its desks have asked for and are paid as the next month opens, which is to leave it inside the floor too. `cover` is what stands
+ * behind lines still undrawn: what its liquid assets are over the floor, and all its credit lines would lend it. `borrowRoom` is what the
+ * month's hold on the bank's growth leaves (enforcement, prompt corrective action, its business plan): then it pays out of its own cash and no
+ * further than that room, and what it would raise by selling securities counts against the room too, for the waterfall may borrow it first.
  */
-export function moneyToLend(c: Catalog, s: GameState, chosen: PlayerDecisions, borrowRoom: number): { readonly capacity: number; readonly held: LiquidityLimit | null; readonly cover: number } {
+export function moneyToLend(c: Catalog, s: GameState, chosen: PlayerDecisions, borrowRoom: number, asked = 0): { readonly capacity: number; readonly held: LiquidityLimit | null; readonly cover: number } {
   const { bank, rates } = s;
   const minimumCash = roundHalfAway(totalDeposits(c, bank.ledger.balances) * chosen.minimumCashShareOfDeposits), standing = fundingStandingOf(c, s);
   const position = collateralPosition(c, bank, rates, undefined, standing.facility === true);
@@ -27,7 +28,8 @@ export function moneyToLend(c: Catalog, s: GameState, chosen: PlayerDecisions, b
   let capacity = cover, held: LiquidityLimit | null = null;
   if (chosen.limitsBind) {
     const mix = fundingMix(c, bank, rates, position), limits = chosen.liquidityLimits, over = Math.max(0, mix.liquidAssets - limits.liquidity * mix.totalAssets);
-    ({ capacity, held } = lendingWithinLimits(mix, limits, sources.cash, sources.borrowed, sources));
+    const ahead = fundingAhead(c, bank, rates, operatingMinimum(c, bank, chosen.minimumCashShareOfDeposits), standing, chosen.waterfall, position);
+    ({ capacity, held } = lendingWithinLimits(mix, limits, sources.cash, sources.borrowed, { ...ahead, liquid: ahead.liquid - asked }));
     cover = lendingWithinLimits(mix, { ...limits, liquidity: 0 }, Math.min(sources.cash, over), sources.borrowed).capacity;
   }
   if (Number.isFinite(borrowRoom)) {

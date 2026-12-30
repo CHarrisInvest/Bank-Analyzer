@@ -66,8 +66,23 @@ export function loanCollateral(catalog: Catalog, loans: LoanBook): { homeLoanBan
   return { homeLoanBank: value[LOAN_LENDERS.indexOf('homeLoanBank')] as number, discountWindow: value[LOAN_LENDERS.indexOf('discountWindow')] as number };
 }
 
+/** What the bank has to pledge, cents, its securities valued once: what they are worth, how much of it counts as liquid, and what each lender takes them for, over all of them and over those for sale. */
+export interface Holdings {
+  readonly required: number;
+  readonly customerRepo: number;
+  readonly loans: CollateralPosition['loans'];
+  readonly fundingForSecurities: number;
+  readonly availableForSale: number;
+  readonly heldToMaturity: number;
+  readonly liquidWorth: number;
+  /** By lender of `SECURED_LENDERS`. */
+  readonly taken: readonly number[];
+  readonly forSale: { readonly liquidWorth: number; readonly taken: readonly number[] };
+}
+
 /** Where the bank's collateral stands, cents; securities at today's market value. */
 export interface CollateralPosition {
+  readonly holdings: Holdings;
   /** What its secured deposits require. */
   readonly required: number;
   /** Same market marks as the pledges, before excluding the pledged share. */
@@ -105,31 +120,66 @@ function securitiesFor(owed: number, loans: number, lendable: number): number {
  * the emergency facility is open (08 §8).
  */
 export function collateralPosition(catalog: Catalog, bank: PlayerBank, rates: MarketRates, owed: SecuredBorrowing = securedBorrowing(bank), atCost = false): CollateralPosition {
-  const required = collateralRequired(catalog, bank.deposits);
   let liquidWorth = 0;
   let fundingForSecurities = 0;
   let availableForSale = 0;
   let heldToMaturity = 0;
-  const weighted = SECURED_LENDERS.map(() => 0);
+  let saleLiquid = 0;
+  const taken = SECURED_LENDERS.map(() => 0);
+  const saleTaken = SECURED_LENDERS.map(() => 0);
   const forSale = new Float64Array(catalog.securities.length);
   const toMaturity = new Float64Array(catalog.securities.length);
   classMarketValues(catalog, bank.securities, rates, forSale, toMaturity);
   catalog.securities.forEach((_, classIndex) => {
     const afs = forSale[classIndex] as number;
     const htm = toMaturity[classIndex] as number;
-    liquidWorth += (afs + htm) * Number(catalog.securityLiquid[classIndex]);
+    const liquid = Number(catalog.securityLiquid[classIndex]);
+    liquidWorth += (afs + htm) * liquid;
+    saleLiquid += afs * liquid;
     fundingForSecurities += (afs + htm) * Number(catalog.securityRequiredFunding[classIndex]);
     availableForSale += afs;
     heldToMaturity += htm;
-    for (let l = 0; l < weighted.length; l++) weighted[l] = (weighted[l] as number) + (afs + htm) * ((catalog.securityLendable[l] as Float64Array)[classIndex] as number);
+    for (let l = 0; l < taken.length; l++) {
+      const lendable = (catalog.securityLendable[l] as Float64Array)[classIndex] as number;
+      taken[l] = (taken[l] as number) + (afs + htm) * lendable;
+      saleTaken[l] = (saleTaken[l] as number) + afs * lendable;
+    }
   });
+  if (atCost) {
+    const cost = securitiesCost(catalog, bank.securities);
+    taken[DISCOUNT_WINDOW] = cost.afs + cost.htm;
+    saleTaken[DISCOUNT_WINDOW] = cost.afs;
+  }
+  return pledge({ required: collateralRequired(catalog, bank.deposits), customerRepo: bank.borrowings.customerRepo ?? 0, loans: loanCollateral(catalog, bank.loans), fundingForSecurities, availableForSale, heldToMaturity, liquidWorth, taken, forSale: { liquidWorth: saleLiquid, taken: saleTaken } }, owed);
+}
+
+/** What the bank holds once `amount` of what is for sale is sold, the same share of every holding. */
+export function sellFrom(holdings: Holdings, amount: number): Holdings {
+  const share = holdings.availableForSale > 0 ? amount / holdings.availableForSale : 0;
+  const { forSale } = holdings;
+  return {
+    ...holdings,
+    availableForSale: holdings.availableForSale - amount,
+    liquidWorth: holdings.liquidWorth - forSale.liquidWorth * share,
+    taken: holdings.taken.map((value, l) => value - (forSale.taken[l] as number) * share),
+    forSale: { liquidWorth: forSale.liquidWorth * (1 - share), taken: forSale.taken.map((value) => value * (1 - share)) },
+  };
+}
+
+/** What of the bank's securities counts as liquid, cents: those no pledge holds, after a haircut for each class. */
+export function liquidSecurities(position: CollateralPosition): number {
+  const worth = position.availableForSale + position.heldToMaturity;
+  return worth > 0 ? Math.floor(Math.max(0, position.spare) * (position.liquidWorth / worth)) : 0;
+}
+
+/** Those holdings against what is owed. */
+export function pledge(holdings: Holdings, owed: SecuredBorrowing): CollateralPosition {
+  const { required, customerRepo, loans, liquidWorth, fundingForSecurities, availableForSale, heldToMaturity, taken } = holdings;
   const worth = availableForSale + heldToMaturity;
-  const share = (l: number) => (worth > 0 ? (weighted[l] as number) / worth : 0);
-  const cost = atCost ? securitiesCost(catalog, bank.securities) : null;
-  const lendable = { homeLoanBank: share(HOME_LOAN_BANK), discountWindow: cost ? (worth > 0 ? (cost.afs + cost.htm) / worth : 0) : share(DISCOUNT_WINDOW), repurchase: share(REPURCHASE) };
-  const loans = loanCollateral(catalog, bank.loans);
+  const share = (l: number) => (worth > 0 ? (taken[l] as number) / worth : 0);
+  const lendable = { homeLoanBank: share(HOME_LOAN_BANK), discountWindow: share(DISCOUNT_WINDOW), repurchase: share(REPURCHASE) };
   const pledged = {
-    repurchase: securitiesFor(owed.repurchase+(bank.borrowings.customerRepo??0), 0, lendable.repurchase),
+    repurchase: securitiesFor(owed.repurchase + customerRepo, 0, lendable.repurchase),
     advances: securitiesFor(owed.advances, loans.homeLoanBank, lendable.homeLoanBank),
     discountWindow: securitiesFor(owed.discountWindow, loans.discountWindow, lendable.discountWindow),
   };
@@ -137,6 +187,7 @@ export function collateralPosition(catalog: Catalog, bank: PlayerBank, rates: Ma
   const spare = worth - held;
   const free = Math.max(0, spare);
   return {
+    holdings,
     required,
     liquidWorth,
     fundingForSecurities,
