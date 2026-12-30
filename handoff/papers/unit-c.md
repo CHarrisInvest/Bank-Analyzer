@@ -1,0 +1,20 @@
+# Unit C. Reports and capital: 3.1, 3.2, 3.3, 3.4, 3.7, 3.8
+
+Files: `packages/sim/src/corporate/reporting.ts`, `history.ts`, `common.ts`, `books.ts`; `businesses/held-apart.ts`; `game/reporting.ts`; `bank/capital.ts`; `game/capital-views.ts`; `game/decisions/corporate.ts`; `apps/web/src/screens/Capital.tsx`. 3.1 touches `businesses/trust-pool.ts` and `businesses/securitization.ts` alone: give it to one agent of your own in a separate copy and join it by hand. Hand in as `handoff/unit-c.md`. The three finance tests in `kit/review-finance.test.ts.txt` that are yours (3, 4 and 5) are kept as they are.
+
+**3.1 The residual goes to outside investors after a write-down.** `distribute` gives the bank `interest * held / par` of each note, so nothing once the junior's par is zero, while the junior still receives all the excess. The right to the residual follows ownership: all of it on secured funding (9.24.7), the retained share on a true sale. Both are short today. Round as holdings are rounded, never more than the whole. The value and price of a note at issue, and marks, discount the same flows: say what moves in them.
+Tests: `kit/review-probes/biz-waterfall-ui.mts` ($966,171.57 to nothing); borrowers' interest = servicing + outside coupons + income kept, each month through runoff, both routes, several stress paths; the posting to 5240 and cash.
+
+**3.2 Company credit schedules leave out a leasing subsidiary's losses.** Loans count it; allowance, provision, late loans, charge-offs and ratios do not. Community lending is added by hand and leases are not: count the same entities in both, from one list, so that the next kind of company cannot be forgotten. Flows are by period: `heldApart` gives those of the last month. The bank's own view must not move by a cent, and nothing may be counted twice.
+Tests: test 4 of the kit ($1,485.13 allowance, $209.75 provision, $53.60 charged off at index 20); each period; after a reload; a year to date.
+
+**3.3 Resale of a matched loan is shown as operating cash.** Add `loans.matchedSale` to loan investing, with its gain or loss treated as other loan sales are. Then a test that names every source that posts to cash, plays games that reach them, and fails on one that is neither classified nor listed as operating on purpose. A further misplaced source is reported with its size, not mended.
+Tests: test 3 of the kit ($20,065.99), a premium and a discount, against the journal.
+
+**3.4 Two figures for parent double leverage.** `corporate/books.ts` counts direct investment in companies; `reporting.ts` and `common.ts` do not. One function for all, by period, `valuation.ts` too. Test 5 of the kit; a company owned directly and one owned through the bank, which must not be counted twice.
+
+**3.7 Gross losses miss recoveries.** `lossDetail` knows two journal sources. Take gross charge-offs and recoveries from the credit flows by product and company, and tie them to net. Tests: a matched loan and equipment, each with a month of nothing but a recovery.
+
+**3.8 The leverage framework** (the owner's decision, 9.R.1). Show the fourth test: trading assets and liabilities, the limit and the outcome. A bank can elect the framework only while it meets all four tests; the control says why not. Grace is for one that met them and slipped, whichever test it slipped on; at or under the lower leverage line it is out at once. One that is out comes back only by meeting all four again. The last reported position is saved, and may be enough to tell these apart without a new saved field: if not, ask before adding one. Settle and list: an election in a month that ends no quarter; a bank with no reported position yet; a standing election at the month it is made; the house's styles and rules, if any elects.
+The test "gives grace to a bank with more than a quarter of its assets in unused commitments" changes with the decision: it becomes a bank that qualified first. Tests: each of the four failing alone, at election and afterwards; the limits of 4 and 8 quarters as before.
+Look at the changed screen in light and dark.
