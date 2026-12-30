@@ -355,6 +355,41 @@ describe('the funding rule', () => {
     expect(survivalShortfall({ ...measures, stressSources: $(50_000_000) } as LiquidityMeasures, 90)).toBe(0);
   });
 
+  it('asks for an early shortfall however many days the bank is to survive', () => {
+    // $10M leaves in the first month, $0.5M in each of the next two; $12M to draw on, $3M of it not in the first month: $1M short at day 30, and none at day 90.
+    const early = { stressOutflows: [$(10_000_000), $(500_000), $(500_000)], stressSources: $(12_000_000), stressSlow: $(3_000_000) };
+    for (const days of [30, 31, 45, 60, 90]) expect(survivalShortfall(early, days)).toBe($(1_000_000));
+    // It lasts 27 days, and is short of a target of any more: part of a day counts as a day, as in the days it lasts.
+    expect(survivalShortfall(early, 27)).toBe(0);
+    expect(survivalShortfall(early, 27.5)).toBe(survivalShortfall(early, 28));
+    expect(survivalShortfall(early, 28)).toBe(Math.ceil(($(10_000_000) * 28) / 30 - $(9_000_000)));
+  });
+
+  it('never asks for less over more days, asks for nothing exactly where the bank lasts them, and for enough to last them', () => {
+    // A bank as it stands after two years, with its waterfall, with none of it and with the discount window alone.
+    const bank = played(frozen, { ...founded, rates }, 24).bank;
+    const house = houseWaterfall(catalog);
+    const lasts = [house, house.map((entry) => ({ ...entry, use: false })), house.map((entry) => ({ ...entry, use: entry.step === 'discountWindow' }))].map((steps) => {
+      const measures = liquidityMeasures(catalog, bank, rates, ORDINARY_STANDING, steps);
+      for (let days = 1; days <= 360; days++) expect(survivalShortfall(measures, days) === 0).toBe(measures.survivalDays >= days);
+      return measures.survivalDays;
+    });
+    expect(Math.min(...lasts)).toBeLessThan(360);
+    const cents = fc.integer({ min: 0, max: $(50_000_000) });
+    fc.assert(
+      fc.property(fc.array(cents, { minLength: 12, maxLength: 12 }), cents, fc.double({ min: 0, max: 1, noNaN: true }), fc.integer({ min: 1, max: 360 }), fc.integer({ min: 1, max: 360 }), (stressOutflows, stressSources, share, one, other) => {
+        const run = { stressOutflows, stressSources, stressSlow: Math.floor(stressSources * share) };
+        const [fewer, more] = [Math.min(one, other), Math.max(one, other)];
+        const short = survivalShortfall(run, more);
+        expect(survivalShortfall(run, fewer)).toBeLessThanOrEqual(short);
+        // With what it was short in hand, and a cent for the rounding, it lasts them.
+        expect(survivalShortfall({ ...run, stressSources: stressSources + short + 1 }, more)).toBe(0);
+        // And a dollar less than that is not enough.
+        if (short > 100) expect(survivalShortfall({ ...run, stressSources: stressSources + short - 100 }, more)).toBeGreaterThan(0);
+      }),
+    );
+  });
+
   it('has a department head apply to the Home Loan Bank the month after the bank first borrows overnight, join once it is granted, and say why', () => {
     const game = costly.newGame({ ...founded, rates, style: 'chair' });
     let applied: ChangeEntry[] = [];

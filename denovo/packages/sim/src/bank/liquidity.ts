@@ -222,20 +222,8 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
     leftUninsured *= 1 - leaving.uninsured;
     leftUndrawn *= 1 - commitmentsDrawnPerMonth;
   }
-  let gone = 0;
-  let survivalDays = horizonMonths * DAYS_PER_MONTH;
-  let survivalCapped = true;
   const firstMonth = leaves[0] ?? 0;
-  for (let m = 0; m < horizonMonths; m++) {
-    const out = leaves[m] as number;
-    const within = m === 0 ? sources - slow : sources;
-    if (gone + out > within) {
-      survivalDays = Math.max(0, Math.floor((m + (within - gone) / out) * DAYS_PER_MONTH));
-      survivalCapped = false;
-      break;
-    }
-    gone += out;
-  }
+  const { days: survivalDays, capped: survivalCapped } = daysLasted({ stressOutflows: leaves, stressSources: sources, stressSlow: slow });
 
   // The estimates of coverage and stable funding: for a screen.
   const estimates = brief
@@ -304,19 +292,43 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
   };
 }
 
+/** What leaves in the stress scenario and what the bank has to meet it with: all its days of survival, and its shortfall, turn on. */
+type StressRun = Pick<LiquidityMeasures, 'stressOutflows' | 'stressSources' | 'stressSlow'>;
+
+/** What the bank could draw on by a day of the scenario's month `m`: what cannot be pledged in time is missing only from the first. */
+const drawnBy = (run: StressRun, m: number): number => (m === 0 ? run.stressSources - run.stressSlow : run.stressSources);
+
+/** The whole days the bank lasts in the scenario; `capped` where it outlasts it. */
+function daysLasted(run: StressRun): { readonly days: number; readonly capped: boolean } {
+  const { stressOutflows } = run;
+  let gone = 0;
+  for (let m = 0; m < stressOutflows.length; m++) {
+    const out = stressOutflows[m] as number;
+    const within = drawnBy(run, m);
+    if (gone + out > within) return { days: Math.max(0, Math.floor((m + (within - gone) / out) * DAYS_PER_MONTH)), capped: false };
+    gone += out;
+  }
+  return { days: stressOutflows.length * DAYS_PER_MONTH, capped: true };
+}
+
 /**
- * What the bank would be short, cents, if it had to last `days` of the stress scenario: what
- * leaves in them beyond what it could draw on. Nothing where it lasts them.
+ * What the bank would be short, cents, if it had to last `days` of the stress scenario: the most
+ * that has left by any day up to then beyond what it could draw on by that day. A shortfall early
+ * in the scenario is not made good by what can be had only later. Nothing exactly where
+ * `survivalDays`, which counts whole days, reaches `days`.
  */
-export function survivalShortfall(measures: LiquidityMeasures, days: number): number {
-  const months = Math.max(0, days) / DAYS_PER_MONTH;
-  let out = 0;
-  measures.stressOutflows.forEach((leaving, m) => {
-    out += leaving * Math.min(1, Math.max(0, months - m));
-  });
-  // What cannot be pledged in time is missing only from the scenario's first month.
-  const within = months <= 1 ? measures.stressSources - measures.stressSlow : measures.stressSources;
-  return Math.max(0, Math.ceil(out - within));
+export function survivalShortfall(run: StressRun, days: number): number {
+  const target = Math.min(Math.ceil(days), run.stressOutflows.length * DAYS_PER_MONTH);
+  if (daysLasted(run).days >= target) return 0;
+  const months = target / DAYS_PER_MONTH;
+  let gone = 0;
+  let short = 0;
+  // Money leaves evenly within a month, so the most the bank is short in one is at its end, or at the last day asked for.
+  for (let m = 0; m < months; m++) {
+    gone += (run.stressOutflows[m] as number) * Math.min(1, months - m);
+    short = Math.max(short, gone - drawnBy(run, m));
+  }
+  return Math.max(1, Math.ceil(short));
 }
 
 /** The limits a bank sets, by id. */
