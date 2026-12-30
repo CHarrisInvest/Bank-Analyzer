@@ -96,3 +96,12 @@ All 13 findings are mended. 14 of the guards were each broken on purpose and the
 **Inherited test changed:** `interrupted.spec.ts` “a closing whose save cannot be written…” expected “Not saved” after the order was withdrawn. The game is then exactly what its last save holds, so by finding 3's rule it is saved.
 
 **Checks after the review:** types of all packages; eslint on changed files; 11 unit files, 115 tests; 56 browser tests of saving, tabs, trouble, recovery, save list, interrupted and game (55 passed at once; the one above passed once changed). The changed states were looked at in light and dark. No engine code changed, so the pinned games were not run again. Not run: the whole suites, `pnpm verify`, other browsers, the take-over on the shipped data (`p15`), and memory was not measured again.
+
+# After the recheck
+
+- **A.** Leaving, switching and closing write nothing where the position on screen is still in storage, under whatever slot, a named one too (`checkpoint` no longer forces a write). An opened save that is only looked at therefore puts nothing on the new line, so the line begins with the first change or month. `save-list.spec.ts` “looking at a save and leaving it…”: four looks at a named save, “Continue”, going from one save to another, and an import looked at and left. It failed after the first look without the mend.
+- **B.** The save is looked up again once a game has finished opening, once a stopped engine is back, and at the moment of a take-over. `tabs.spec.ts` “a game taken over and played on while the first tab still opens it…”; it failed without the mend.
+- **Finding 1 again:** the same looking test then plays four months from the named save. The line left keeps its newest autosave, unchanged. `rotation.test.ts` and `tabs.spec.ts` “taking over an older month…” pass.
+- **What follows:** a save looked at and left is not moved to the top of the list, so the title screen's main button goes on offering what was played last. “Retry autosave” writes only where the position is not stored.
+- **Own test changed:** `unsavable.test.ts` broke the books without a change of position and relied on the forced write. It now marks the position as changed, as the game does.
+- **Checks:** 41 browser tests of save list, tabs, saving, recovery and interrupted; 4 unit files, 29 tests; types of the web app; eslint on changed files. No screen, engine or config changed. Not run: the whole suites, `pnpm verify`, other browsers, the shipped data.

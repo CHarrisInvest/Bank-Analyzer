@@ -217,6 +217,27 @@ test('a game taken over while the first tab still opens it stops there', async (
   await saved(other);
 });
 
+test('a game taken over and played on while the first tab still opens it is not said to be saved there', async ({ page }) => {
+  const first = await page.context().newPage();
+  await wired(first);
+  await prepare(first);
+  await page.close({ runBeforeUnload: false });
+  await first.goto('');
+  await holdBack(first, 'loadGame');
+  await first.getByRole('button', { name: /^Continue Quarry Lane Bank/ }).click();
+  await expect.poll(() => waiting(first, 'loadGame')).toBe(1);
+  const other = await second(first);
+  await other.getByRole('button', { name: /^Continue Quarry Lane Bank/ }).click();
+  await take(other);
+  for (let i = 0; i < 3; i++) await playMonth(other);
+  expect((await slots(other)).map((slot) => slot.monthIndex)).toEqual([1, 2, 3]);
+  await holdBack(first);
+  await letThrough(first, 'first');
+  // Nothing else tells it: no focus, and no save in the other tab.
+  await expect(over(first)).toContainText('this page alone has it');
+  expect(await guarded(first)).toBe(true);
+});
+
 test('two tabs at one position leave each other’s save alone', async ({ page }) => {
   const without = () => { delete (Navigator.prototype as { locks?: unknown }).locks; };
   await page.addInitScript(without);
