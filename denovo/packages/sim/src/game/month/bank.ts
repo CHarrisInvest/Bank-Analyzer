@@ -20,7 +20,7 @@ import { beginBankMonth, cashBalance, ledgerBalance } from '../../bank/bank';
 import { borrowedMoney } from '../../bank/borrowing';
 import { requirements } from '../../corporate/capital';
 import { limitMeasure, limitsBreached, liquidityMeasures } from '../../bank/liquidity';
-import { measureCapital, targetRatio, targetsMissed, type CapitalPosition, type CapitalTarget } from '../../bank/capital';
+import { cblrMissed, measureCapital, targetRatio, targetsMissed, type CapitalPosition, type CapitalTarget } from '../../bank/capital';
 import { recordDepositDecay } from '../../bank/rate-risk';
 import { shiftedLines } from '../../bank/deposit-behavior';
 import { accrueDepositInterest, applyDepositFlows, beginDepositMonth, recordDepositCosts, shiftDeposits } from '../../bank/deposit-book';
@@ -144,6 +144,8 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     const was = before?.cblr ?? 'notElected';
     if (capital.cblr === 'grace' && was !== 'grace') alert({ kind: 'cblrGrace', severity: 'amber', ratio: capital.leverageRatio });
     if (capital.cblr === 'notQualifying' && (was === 'qualifying' || was === 'grace')) alert({ kind: 'cblrLeft', severity: 'red', ratio: capital.leverageRatio });
+    // An election that came to nothing: a test was missed at its first month end.
+    if (capital.cblr === 'notQualifying' && was === 'notElected') alert({ kind: 'cblrLeft', severity: 'amber', policy: cblrMissed(catalog, bank).join(','), ratio: capital.leverageRatio });
   }
 
   /**

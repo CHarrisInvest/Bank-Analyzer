@@ -79,6 +79,8 @@ export interface PatchStanding {
   /** On its capital as last measured: whether the bank is well capitalized, and whether it may sell brokered deposits. */
   readonly wellCapitalized: boolean;
   readonly brokeredAllowed: boolean;
+  /** Whether the bank may elect the community bank leverage ratio (`cblrBars`). */
+  readonly cblrOpen: boolean;
   /** The Federal Home Loan Bank: whether the bank is a member, and whether its capital lets it join and take advances. */
   readonly homeLoanBank: { readonly member: boolean; readonly open: boolean };
   /** False while the bank may put nothing into held to maturity: it sold or moved securities out of it. */

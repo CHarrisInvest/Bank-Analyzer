@@ -1,6 +1,6 @@
 import { commissions, details, eliminate, interests } from '../businesses/books';
 import { insurerBonds } from '../businesses/insurer-capital';
-import { corporationFigures } from '../businesses/community';
+import { companyCredit } from '../businesses/held-apart';
 import { adjustedShares,dividendScale } from './register';
 import {preferredCost} from './terms';
 import { shares } from './dividends';
@@ -18,7 +18,7 @@ import { cents } from '../core/money';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
 import { financialPeriod, releaseBenefit, reportingMonth } from '../game/reporting';
 import type { GameState } from '../game/state';
-import { externalPayable, consolidatedClose, parentCatalog } from './books';
+import { consolidatedClose, doubleLeverage, externalPayable, investedBy, parentCatalog } from './books';
 import { emptyFlows, sum, type Close, type Flows } from './history';
 
 export type Scope = 'company' | 'bank' | 'parent' | 'consolidated';
@@ -69,18 +69,26 @@ function companyLedger(catalog: Catalog, state: GameState, from: number, to: num
   return ledger;
 }
 
-/** Community development beside a close: the bank's own, and in a view that takes in the subsidiaries' books their corporations' too. */
-function communityOf(catalog: Catalog, state: GameState, row: Close, combined: boolean) {
-  const own = row.bank.community, more = combined && state.entityBooks?.communities ? corporationFigures(catalog, state, row.period) : undefined;
-  if (!own || !more) return own ?? more;
-  return Object.fromEntries((Object.keys(more) as (keyof typeof more)[]).map(k => [k, own[k] + more[k]])) as typeof more;
+/** The loans behind a close, by product, and those to community development funds beside them: the bank's own, and in a view that takes in the
+ * subsidiaries' books their loans too. Everything a report says of allowances, losses and late loans is read from here. */
+function creditOf(catalog: Catalog, state: GameState, row: Close, combined: boolean) {
+  const { credit, community: own } = row.bank, more = combined ? companyCredit(catalog, state, row.period) : null;
+  if (!more) return { credit, community: own, uncounted: null };
+  const theirs = more.community, { uncounted } = more;
+  return {
+    uncounted: uncounted.loans || uncounted.allowance ? uncounted : null,
+    credit: credit.map((p, i) => more.products.reduce((sum, x) => x.product !== i ? sum : { ...sum, days30: sum.days30 + x.days30, days60: sum.days60 + x.days60,
+      nonaccrual: sum.nonaccrual + x.nonaccrual, chargedOff: sum.chargedOff + x.chargedOff, recovered: sum.recovered + x.recovered,
+      provision: sum.provision + x.provision, allowance: sum.allowance + x.allowance }, p)),
+    community: own && theirs ? Object.fromEntries((Object.keys(theirs) as (keyof typeof theirs)[]).map(k => [k, own[k] + theirs[k]])) as typeof theirs : own ?? theirs,
+  };
 }
 function management(catalog: Catalog, ledger: Ledger, rows: Close[], parentOnly: boolean, state: GameState, combined: boolean) {
   const { chart } = catalog;
   const securities = catalog.config.securities.ledger;
   let equity = 0;
   const months = rows.map((row) => {
-    const { period, bank } = row, community = parentOnly ? undefined : communityOf(catalog, state, row, combined);
+    const { period, bank } = row, held = parentOnly ? null : creditOf(catalog, state, row, combined), community = held?.community;
     const { closing, activity } = periodRecord(ledger, period);
     const balance = (code: string) => closing[leafOf(chart, code)] as number;
     const income = incomeTotals(chart, activity);
@@ -92,7 +100,7 @@ function management(catalog: Catalog, ledger: Ledger, rows: Close[], parentOnly:
     return reportingMonth(catalog, ledger, {
       month: period, ...income, totalAssets: totalAssets(catalog, closing),
       cash: balance(catalog.roles.cash), loans: grossLoans(catalog, closing), deposits: totalDeposits(catalog, closing),
-      netChargeOffs: parentOnly ? 0 : bank.credit.reduce((total,p) => total + p.chargedOff - p.recovered, 0) + (community ? community.chargedOff - community.recovered : 0),
+      netChargeOffs: (held?.credit ?? []).reduce((total,p) => total + p.chargedOff - p.recovered, 0) + (community ? community.chargedOff - community.recovered : 0),
       securities: balance('1330')+balance('1335')+balance(securities.availableForSale) + balance(securities.heldToMaturity) +
         balance(securities.unrealized) + balance(securities.transferred),
     }, benefit);
@@ -104,8 +112,7 @@ function management(catalog: Catalog, ledger: Ledger, rows: Close[], parentOnly:
   const end = periodRecord(ledger, last.month).closing;
   const closingEquity = classTotal(catalog, end, 'equity');
   const oreo = end[leafOf(chart, catalog.roles.otherRealEstateOwned)] as number;
-  const loanDetail = parentOnly ? [] : row.bank.credit;
-  const community = parentOnly ? undefined : communityOf(catalog, state, row, combined);
+  const { credit: loanDetail, community } = parentOnly ? { credit: [], community: undefined } : creditOf(catalog, state, row, combined);
   const nonaccrual = loanDetail.reduce((v,p) => v + p.nonaccrual, 0) + (community?.late ?? 0);
   const noncurrent = nonaccrual + loanDetail.reduce((v,p) => v + p.days90, 0);
   const acl = loanDetail.reduce((v,p) => v + p.allowance, 0) + (community?.allowance ?? 0);
@@ -133,12 +140,13 @@ function schedules(state:GameState,catalog: Catalog, ledger: Ledger, rows: Close
     return [{ account: a.code, name: a.name, line: ref.line, detail: ref.detail ?? null,
       amount: cents(naturalSign(a.class) * (balances[a.leaf] as number)) }];
   });
-  const credit = last.bank.credit.map((p,i) => {
+  const held = rows.map(row => creditOf(catalog, state, row, combined)), ending = held.at(-1) as (typeof held)[number];
+  const credit = ending.credit.map((p,i) => {
     let chargedOff = 0;
     let recovered = 0;
     let provision = 0;
-    for (const row of rows) {
-      const item = row.bank.credit[i];
+    for (const row of held) {
+      const item = row.credit[i];
       if (item?.id !== p.id) throw new Error('Missing loan schedule');
       chargedOff += item.chargedOff;
       recovered += item.recovered;
@@ -254,7 +262,7 @@ function schedules(state:GameState,catalog: Catalog, ledger: Ledger, rows: Close
   return { form, from: first.period, to: last.period, averages, averageMonths: observations.length,
     // Loans to community development funds are no product's: an account of their own, where there are any.
     loansByAccount: [...byAccount(catalog.loans, 1), ...byAccount([{ id: 'community', ledger: { balance: catalog.config.community.accounts.loans } }], 1).filter(x => x.amount)], depositsByAccount: byAccount(catalog.deposits, -1),
-    lines,detail,credit,...(communityOf(catalog,state,last,combined)?{community:{...communityOf(catalog,state,last,combined),...Object.fromEntries((['chargedOff','recovered','provision'] as const).map(k=>[k,rows.reduce((n,r)=>n+(communityOf(catalog,state,r,combined)?.[k]??0),0)]))}}:{}),...(hasWealth?{wealth}:{}),...(hasTrust?{fiduciary,rcT:consolidated?null:fiduciary}:{}),
+    lines,detail,credit,...(ending.uncounted?{uncounted:ending.uncounted}:{}),...(ending.community?{community:{...ending.community,...Object.fromEntries((['chargedOff','recovered','provision'] as const).map(k=>[k,held.reduce((n,r)=>n+(r.community?.[k]??0),0)]))}}:{}),...(hasWealth?{wealth}:{}),...(hasTrust?{fiduciary,rcT:consolidated?null:fiduciary}:{}),
     servicing:{rights,deducted:rights-(item?.exposure??0),weighted:(item?.exposure??0)*(item?.weight??0)},
     equity: equityRollForward(chart, ledger, first.period, last.period),
     securities: combined ? withInsurers(catalog, state, last) : last.bank.holdings, hedges: last.bank.hedges,
@@ -271,7 +279,7 @@ function withInsurers(catalog: Catalog, state: GameState, last: Close) {
 }
 
 /** LP/SP-style parent schedule. No bank regulatory ratios or bank deposits. */
-function parentSchedule(catalog: Catalog, ledger: Ledger, from: number, to: number) {
+function parentSchedule(catalog: Catalog, ledger: Ledger, from: number, to: number, bank: Catalog, state: GameState) {
   const { chart, roles } = catalog;
   const closing = periodRecord(ledger, to).closing;
   const stock = (code: string) => closing[leafOf(chart, code)] as number;
@@ -287,7 +295,7 @@ function parentSchedule(catalog: Catalog, ledger: Ledger, from: number, to: numb
   const equity = classTotal(catalog, closing, 'equity');
   const result = incomeStatement(chart, ledger, from, to).totals;
   return { from, to, cash: stock(roles.cash), investment, due: stock(groupConfig.dividendDue.code),
-    debt, expensesPayable: -stock(roles.accruedExpenses), equity, doubleLeverage: ratio(investment, equity),
+    debt, expensesPayable: -stock(roles.accruedExpenses), equity, doubleLeverage: doubleLeverage(investedBy(bank, investment, state.entityBooks, to), equity),
     debtToEquity: ratio(debt, equity), separatePretax: result.pretaxIncome - pickup, pickup, oci,
     tax: result.incomeTax, netIncome: result.netIncome };
 }
@@ -394,8 +402,8 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
     balance, income, comprehensiveIncome: income.totals.comprehensiveIncome, equity, measures,
     cashFlow: { opening, netIncome: income.totals.netIncome, operating, investing, financing, closing, detail: flows },
     returns, schedules: schedulesForPeriod,
-    parent: parentOnly ? parentSchedule(catalog, ledger, from, to) : null,
-    parentFiled: parentOnly && calendar.isQuarterEnd(end) ? parentSchedule(catalog, ledger, Math.max(since, to-offset), to) : null,
+    parent: parentOnly ? parentSchedule(catalog, ledger, from, to, bank, state) : null,
+    parentFiled: parentOnly && calendar.isQuarterEnd(end) ? parentSchedule(catalog, ledger, Math.max(since, to-offset), to, bank, state) : null,
     // Filed income runs from January (or the first month of this issuer).
     filed: filing ? schedules(state,catalog, group ? companyLedger(bank, state, fileFrom, to, since) : ledger,
       state.closes.slice(fileFrom, to+1), group, true,combined) : null,

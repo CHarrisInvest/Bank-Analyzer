@@ -388,9 +388,9 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**The independent review of Phase 9 comes first** (the owner, 29 December 2026). Its 22 findings are mended in three stages by the approved [plan](PHASE_9_REVIEW_PLAN.md): *1* orders and saves, *2* recovery and reports, *3* funding rules. **Stage 1 is built and reviewed** ([log](24_design_decisions_and_realism_notes.md#2026-12-30--phase-9-the-independent-review--stage-1-orders-and-saves)); it waits for the owner to merge its pull request. Stages 2 and 3 are built and in review on temporary branches (`claude/review-9-*`). Each ends with a pull request into `de-novo`.
+**The independent review of Phase 9 comes first** (the owner, 29 December 2026). Its 22 findings are mended in three stages by the approved [plan](PHASE_9_REVIEW_PLAN.md): *1* orders and saves, *2* recovery and reports, *3* funding rules. **Stages 1 and 2 are built and reviewed** ([stage 1](24_design_decisions_and_realism_notes.md#2026-12-30--phase-9-the-independent-review--stage-1-orders-and-saves), pull request #403; [stage 2](24_design_decisions_and_realism_notes.md#2026-12-30--phase-9-the-independent-review--stage-2-recovery-and-reports), waiting for the owner to merge). Stage 3 is built and in review on a temporary branch. Each ends with a pull request into `de-novo`.
 
-**Regenerate screenshots** of the trade ticket (`treasury-trade`, `treasury-trade-sale`) with those of Phase 12.
+**Regenerate screenshots** of the trade ticket (`treasury-trade`, `treasury-trade-sale`), Bank > Capital and the saves page (`comfortable-saves`) with those of Phase 12.
 
 **Phase 10, M&A, comes after it, on the owner's word alone.** What it needs first is at the end of the [Stage 36 handoff](#stage-36-handoff). What follows is the record of how Phase 9 was run.
 
@@ -951,6 +951,9 @@ Added by Stage 36, acceptance:
 167. A contribution or an answer within about two months of the holding company's own bills (some $8,300 in the example) of all its free cash is signed and then refused, since the bills are paid first. Older. Safe: the player is told that the cash was short. The owner. Closed when the most that may be signed leaves the bills out.
 168. A save altered by hand to withdraw the consent of an answer waiting with the Federal Reserve opens, and stops the game in the month it is due. Older. Safe: no order of the player's reaches it. Phase 12. Closed when a load checks that consent as it does a charter's.
 169. The license of a title company in another state costs a flat sum at any date, where every other fee follows prices. Older. Safe: quoted and paid alike. The owner. Closed by a fee at the month's prices, or a reason.
+170. Three kinds of cash stand as operating in the statement of cash flows and are investing by nature: the sale of the guaranteed parts of small business loans (`sba.delivery`, $22,920 to $105,419 a month in the example), government-insured home loans bought back and collected (`mortgage.buyout`, `.shortfall`, `.collection`, some $16,000 each way, and the like inside `servicing.N`, $14,775 to $19,219 a month), and what a bank lends its parent (`affiliate.advance`, `.collect`; no game orders it). Older. Safe: total cash ties, and `corporate/cash-sources.ts` names each as misplaced. The owner. Closed when each is moved, with its test.
+171. A sale's residual with its last cent of par is held whole by the bank, so it is given that month's whole residual. Older. Safe: rare, a month's interest at most. Phase 12. Closed by the share of ownership in that month.
+172. The leverage framework's grace counters in a save are not checked against its closes, and the alert of grace always says four quarters, also where fewer are left in the window. Older. Safe: only a save altered by hand carries false counters. Phase 12. Closed by the check and the words.
 
 #### Stage 35 handoff
 

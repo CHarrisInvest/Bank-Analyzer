@@ -33,8 +33,10 @@ export interface CorporatePatch {
 
 export const corporateControls: ControlSet<CorporateSettings, CorporateDecisions> = {
   defaults: (catalog) => ({ cblrElected: false, capitalTargets: { ...catalog.config.capital.targets.default } }),
-  patch({ catalog, patch, next, issues, inRange }) {
+  patch({ catalog, patch, settings, next, standing, issues, inRange }) {
     if (patch.cblrElected !== undefined) next.cblrElected = patch.cblrElected === true;
+    // It is elected by a bank that meets all four tests (the owner, 9.R.1). One made already stands.
+    if (next.cblrElected && !settings.cblrElected && standing?.cblrOpen !== true) issues.push({ control: 'cblrElected', code: 'notAllowed' });
     const { lowest, highest } = catalog.config.capital.targets;
     for (const [id, value] of Object.entries(patch.capitalTargets ?? {})) {
       const control = `capitalTargets.${id}`;

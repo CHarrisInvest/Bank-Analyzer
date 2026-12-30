@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { foundBank, playMonth, prepare, rail } from './support';
 
 test('upgrade keeps existing slots and lists and rotates them without reading every payload', async ({ page }) => {
@@ -122,7 +122,7 @@ test('an incompatible slot is identified before load and exports the stored byte
   expect([...createHash('sha256').update(readFileSync(await (await download).path())).digest()]).toEqual(fingerprint);
 });
 
-test('a stopped live worker reports an interrupted turn and reload opens the committed revision', async ({ page }) => {
+test('a stopped live worker reports an interrupted turn, and the committed revision is open again without a reload', async ({ page }) => {
   await prepare(page);
   await page.addInitScript(() => {
     const send = Worker.prototype.postMessage;
@@ -139,14 +139,96 @@ test('a stopped live worker reports an interrupted turn and reload opens the com
   const banner = page.getByRole('banner');
   await expect(banner.getByText('Saved', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('Reload the page to reopen your last saved position');
-  await expect(page.getByRole('dialog')).not.toContainText('Unsaved changes');
+  await expect(page.getByRole('dialog')).toContainText('The game engine stopped and was started again. The game has been returned to its last autosave, of July 2026. What came after that was not kept.');
   await page.keyboard.press('Escape');
   await expect(banner.getByText('Saved', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })))).toBe(true);
-  await page.reload();
-  await page.getByRole('button', { name: /^Load .*July 2026/ }).click();
   await expect(banner).toContainText('July 2026');
+  // The month and what the screen asks for are read from the engine started again, and a reload finds the same.
   await playMonth(page);
   await expect(banner).toContainText('August 2026');
+  await expect(page.getByRole('heading', { name: 'Total assets' }).or(page.getByText('Total assets')).first()).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: /^Load .*August 2026/ }).click();
+  await expect(banner).toContainText('August 2026');
+});
+
+/** Every save as it stands: its number, its month and what it holds. */
+const stored = (page: Page) => page.evaluate(async () => {
+  const db = await new Promise<IDBDatabase>((resolve) => {
+    const request = indexedDB.open('de-novo');
+    request.onsuccess = () => resolve(request.result);
+  });
+  const rows = await new Promise<{ id: number; kind: string; line?: string; monthIndex: number; stateHash: string }[]>((resolve) => {
+    const request = db.transaction('slots').objectStore('slots').getAll();
+    request.onsuccess = () => resolve(request.result);
+  });
+  db.close();
+  return rows.map(({ id, kind, line, monthIndex, stateHash }) => ({ id, kind, line, monthIndex, stateHash }));
+});
+const isSaved = (page: Page) => expect(page.getByRole('banner').getByText('Saved', { exact: true })).toBeVisible();
+async function leave(page: Page) {
+  await rail(page, 'Settings').click();
+  await page.getByRole('button', { name: 'Return to the title screen' }).click();
+  await page.getByRole('button', { name: 'Save and leave' }).click();
+  await expect(page.getByRole('heading', { name: 'De Novo' })).toBeVisible();
+}
+
+test('looking at a save and leaving it, or going on to another, writes nothing and removes nothing', async ({ page }) => {
+  test.setTimeout(120_000);
+  await prepare(page);
+  await foundBank(page);
+  await playMonth(page);
+  await playMonth(page);
+  await rail(page, 'Settings').click();
+  await page.getByLabel('Name for the save').fill('Mine');
+  await page.getByRole('button', { name: 'Save game' }).click();
+  await expect(page.getByText('Saved as "Mine".')).toBeVisible();
+  await playMonth(page);
+  const file = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download a save file' }).click();
+  const path = await (await file).path();
+  const was = await stored(page);
+  expect(was.map((slot) => [slot.kind, slot.monthIndex])).toEqual([['auto', 1], ['auto', 2], ['manual', 2], ['auto', 3]]);
+  await leave(page);
+  expect(await stored(page)).toEqual(was);
+  const mine = page.getByRole('button', { name: /^Load Quarry Lane Bank, September 2026, Mine/ });
+  for (let look = 0; look < 4; look++) {
+    await mine.click();
+    await isSaved(page);
+    await leave(page);
+    expect(await stored(page), `after look ${String(look + 1)}`).toEqual(was);
+  }
+  // The main button still goes to what was played last.
+  await page.getByRole('button', { name: 'Continue Quarry Lane Bank, October 2026' }).click();
+  await isSaved(page);
+  await rail(page, 'Settings').click();
+  // From one to another without the title screen between.
+  await mine.click();
+  await expect(page.getByRole('banner')).toContainText('September 2026');
+  await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
+  await rail(page, 'Settings').click();
+  await page.getByRole('button', { name: /^Load Quarry Lane Bank, August 2026/ }).click();
+  await expect(page.getByRole('banner')).toContainText('August 2026');
+  await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
+  await isSaved(page);
+  await leave(page);
+  expect(await stored(page)).toEqual(was);
+  // A file is a game of its own from when it is opened: written then, and not again.
+  await page.locator('input[type=file]').setInputFiles(path);
+  await isSaved(page);
+  await leave(page);
+  const imported = await stored(page);
+  expect(imported.slice(0, -1)).toEqual(was);
+  expect(imported.at(-1)).toMatchObject({ kind: 'auto', monthIndex: 3, stateHash: was.at(-1)?.stateHash });
+  await page.getByRole('button', { name: /^Load Quarry Lane Bank, October 2026/ }).first().click();
+  await isSaved(page);
+  await leave(page);
+  expect(await stored(page)).toEqual(imported);
+  // A month played from the named save is a line of its own, and the newest of the line left stays through three more.
+  await mine.click();
+  for (let i = 0; i < 4; i++) await playMonth(page);
+  const after = await stored(page), left = was.at(-1);
+  expect(after.filter((slot) => slot.line === left?.line)).toEqual([was[2], left]);
+  expect(after.filter((slot) => slot.line !== left?.line && slot.id !== imported.at(-1)?.id).map((slot) => slot.monthIndex)).toEqual([4, 5, 6]);
 });

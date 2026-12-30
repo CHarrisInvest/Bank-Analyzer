@@ -1,6 +1,6 @@
 /** Player reports (06 §3, 20 §2). Read only closed records. */
 import { leafOf } from '../accounting/coa';
-import { entriesBetween, journalFrom, periodRecord, type Ledger } from '../accounting/ledger';
+import { periodRecord, type Ledger } from '../accounting/ledger';
 import { annualized, bookPeriod, ratio, trailingYear } from '../accounting/period';
 import { incomeTotals } from '../accounting/selectors';
 import { totalAssets } from '../bank/measures';
@@ -43,20 +43,25 @@ export function reportingMonth<T extends MonthlyBalances>(catalog: Catalog, ledg
 }
 export type ReportingMonth = ReturnType<typeof reportingMonth<MonthSummary>>;
 
-/** Dollar drill-down. The summary already includes forgiveness and losses on defaulted
- * notes. Recover the gross side from the ACL credits, never from provision or changes in ACL. */
-export function lossDetail(catalog: Catalog, ledger: Ledger, months: readonly MonthSummary[]) {
-  const first = months[0];
-  const last = months.at(-1);
-  if (!first || !last || first.month < journalFrom(ledger)) return null;
-  const allowance = leafOf(catalog.chart, catalog.roles.allowance);
-  let recovered = 0;
-  for (const entry of entriesBetween(ledger, first.month, last.month)) {
-    if (entry.source !== 'loans.recovered' && entry.source !== 'community.recovered') continue;
-    for (const line of entry.lines) if (line.account === allowance) recovered -= line.amount;
+/** Dollar drill-down. Gross losses and recoveries by the credit records of each close, every product's and those of community development, whatever
+ * entry posted them: a journal entry names the kind of loan it came of, and a new kind another. The engine's checks tie them to the net of the summaries. */
+export function lossDetail(state: GameState, months: readonly MonthSummary[]) {
+  if (!months.length) return null;
+  let chargedOff = 0, recovered = 0;
+  for (const { month } of months) {
+    const bank = state.closes[month]?.bank;
+    if (!bank) return null;
+    for (const row of [...bank.credit, ...(bank.community ? [bank.community] : [])]) {
+      chargedOff += row.chargedOff;
+      recovered += row.recovered;
+    }
   }
-  const net = months.reduce((sum, m) => sum + m.netChargeOffs, 0);
-  return { chargedOff: (net + recovered) / 100, recovered: recovered / 100, net: net / 100 };
+  return { chargedOff: chargedOff / 100, recovered: recovered / 100, net: (chargedOff - recovered) / 100 };
+}
+/** For the engine's checks: the last month's gross losses less recoveries are its net charge-offs. A projection keeps no closes. */
+export function lossFailures(state: GameState): string[] {
+  const last = state.summaries.at(-1), detail = last && lossDetail(state, [last]);
+  return detail && Math.round(detail.net * 100) !== last.netChargeOffs ? [`gross losses less recoveries come to ${detail.net} in month ${last.month}, and net charge-offs to ${last.netChargeOffs / 100}`] : [];
 }
 
 /** Sum flows before annualizing. Each closed month contributes one balance. */
@@ -121,7 +126,7 @@ export function playerFigures(catalog: Catalog, state: GameState, quality: Credi
     assets: (last?.totalAssets ?? totalAssets(catalog, ledger.balances)) / 100, months: year.length, figures, comparable,
     costRatio: period.costRatio,
     detail: last ? {
-      losses: lossDetail(catalog, ledger, year),
+      losses: lossDetail(state, year),
       averageLoans: period.averageLoans / 100,
       averageEarning: period.averageEarning / 100,
       averageAssets: period.averageAssets / 100,
