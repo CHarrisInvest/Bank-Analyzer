@@ -153,7 +153,7 @@ it('knows of what the month ahead brings: a fee signed for, closers who come or 
  const thin=(x:GameState)=>{const at=need(b.c.chart.leafByCode.get('1120')),{closing}=need(child(x).ledger.periods.at(-1)),spare=own(x)-8_000_000;(closing as Float64Array)[at]=Number(closing[at])-spare;child(x).ledger.balances[at]=Number(child(x).ledger.balances[at])-spare;return x;};
  const a=thin(engine.load(save(s)));expect(kept(a)).toBeGreaterThan(8_000_000-bills(1));expect(child(a).tax.payable).toBeGreaterThan(0);
  expect(own(a)).toBe(8_000_000);expect(ceiling(a)).toBe(8_000_000-bills(1));
- need(a.entityBooks?.titleCompanies?.[0]).pending={id:1,month:month(a),license:'NV'};expect(ceiling(a)).toBe(8_000_000-bills(1)-q.state.filing);
+ need(a.entityBooks?.titleCompanies?.[0]).pending={id:1,month:month(a),license:'NV'};expect(ceiling(a)).toBe(8_000_000-bills(1)-Math.round(q.state.filing*(1+bankConfig.opex.annualGrowth)**(month(a)/12)));
  const more=engine.load(save(s));sign(more,b.policy(more,{closers:3}));play(more,3);expect(need(desk(more).change).due).toBe(month(more));thin(more);expect(ceiling(more)).toBe(8_000_000-bills(3));
  const less=engine.load(save(s));sign(less,b.policy(less,{closers:3}));play(less,4);expect(last(less).seats).toBe(3);sign(less,b.policy(less,{closers:1}));play(less,2);
  expect(need(desk(less).change).due).toBe(month(less));thin(less);expect(ceiling(less)).toBe(8_000_000-bills(1,2));

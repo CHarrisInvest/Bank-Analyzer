@@ -3,7 +3,7 @@ import {bankConfig,ENFORCEMENT_ACTIONS,marketDynamicsConfig} from '@denovo/confi
 import type {GameState} from '../src/index';
 import {consensusPath} from '../src/index';
 import {marketAssets} from '../bin/insurer-market';
-import {busyBench,desk,last,line,need,sells,titleBench} from '../bin/title-company';
+import {busyBench,child,desk,last,line,need,sells,titleBench} from '../bin/title-company';
 import {flowOf} from '../src/businesses/title-company';
 import {openMortgageDesk} from '../bin/title-company-cycle';
 
@@ -52,8 +52,12 @@ describe('by state (A2)',()=>{
   const s=engine.load(both),nv=()=>need(last(s).places.find(x=>x.state==='NV')).share;
   play(s);expect(nv()).toBeGreaterThan(0);expect(last(s).states).toEqual(['CA']);expect(last(s).licensed).toBeCloseTo(1-nv(),12);sound(s);
   expect(b.allowed(s,b.license(s,'CA'))).toBe(false);expect(b.allowed(s,b.license(s,'TX'))).toBe(false);
-  const before=last(s).cost;sign(s,b.license(s,'NV'));play(s);sound(s);const filed=last(s).month;
-  expect(last(s).filing).toBe(250_000);expect(last(s).cost).toBeGreaterThan(before);expect(b.allowed(s,b.license(s,'NV'))).toBe(false);
+  const before=last(s).cost,quoted=(engine.familyView(s,1) as {stateFee:number}|null)?.stateFee,without=engine.load(engine.save(s));sign(s,b.license(s,'NV'));play(s);play(without);
+  expect(b.balance(child(without).ledger,'1120')-b.balance(child(s).ledger,'1120')).toBe(quoted);
+  sound(s);const filed=last(s).month;
+  // At the prices of the month it is filed in, as every fee is (item 169): quoted, paid out of its own cash and told alike.
+  const fee=Math.round(250_000*(1+bankConfig.opex.annualGrowth)**(filed/12));expect(fee).toBeGreaterThan(250_000);
+  expect([quoted,last(s).filing]).toEqual([fee,fee]);expect(last(s).cost).toBeGreaterThan(before);expect(b.allowed(s,b.license(s,'NV'))).toBe(false);
   play(s,2);expect(last(s).states).toEqual(['CA']);play(s);
   const x=need(desk(s).licenses[0]);expect(x).toMatchObject({filed,due:filed+3,granted:true,expires:filed+27});
   expect(last(s).month).toBe(filed+3);expect(last(s).states).toEqual(['CA','NV']);expect(last(s).licensed).toBeCloseTo(1,12);sound(s);
