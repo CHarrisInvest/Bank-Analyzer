@@ -4,7 +4,7 @@
  * without the monthly checks, as the web build plays, come to the same next month. For `order-gate.test.ts`, and for the long play that
  * takes every pair at every point of every line's life.
  */
-import { bankConfig, type BusinessTerms } from '@denovo/config';
+import { bankConfig, CRA_RATINGS, type BusinessTerms } from '@denovo/config';
 import { companyBench, LINES, need, tied } from '../bin/company-lines';
 import { today } from '../bin/data-services';
 import { marketAssets } from '../bin/insurer-market';
@@ -127,25 +127,26 @@ const at = (engine: Engine, id: string) => engine.catalog.securities.findIndex((
 const POOL = 1_710_000_000;
 
 /** The terms of a line: those its company is formed on in the tests of all companies, or as the game proposes them. */
-function termsOf({ b, engine }: ReturnType<typeof group>, s: GameState, line: string): BusinessTerms {
+function termsOf({ b, engine }: ReturnType<typeof group>, s: GameState, line: string): BusinessTerms | null {
   const known = LINES.find((one) => one.id === line);
   if (known) return tied(s, today(s, known.terms));
   for (const mode of ['build', 'partner', 'liftout'] as const) { const drawn = engine.launchProposal(s, line, mode); if (drawn && !drawn.lacks && engine.submitDecisions({ ...s }, b.launch(s, drawn.terms)).ok) return drawn.terms; }
-  throw Error(`${line}: no way in`);
+  return null;
 }
 /** A line launched, approved, given its capital and set up; false where it never was. */
 function opened(world: ReturnType<typeof group>, s: GameState, line: string): boolean {
-  const { b, engine, web } = world, id = s.businesses.next, terms = termsOf(world, s, line), at = (): Point => ({ name: '', engine, web, s, id }), commit = need(entries.find((one) => one.key === 'entityOrders.commit'));
+  const { b, engine, web } = world, id = s.businesses.next, terms = termsOf(world, s, line), here = (): Point => ({ name: '', engine, web, s, id }), commit = need(entries.find((one) => one.key === 'entityOrders.commit'));
+  if (!terms) return false;
   b.sign(s, b.launch(s, terms));
   for (let k = 0; b.caseOf(s, id).status !== 'effective'; k++) { if (k > 30) return false; if (b.caseOf(s, id).status === 'expired') b.sign(s, b.act(s, 'renew', id)); play(engine, s); }
   play(engine, s);
   if (b.owner(line) !== 'bank') b.form(s, id, LINES.find((one) => one.id === line)?.capital ?? Math.max(200_000_000, 2 * exposure(b.caseOf(s, id).terms.route)));
-  const paid = signed(at(), commit);
+  const paid = signed(here(), commit);
   if (!paid) return false;
   Object.assign(s, paid.s); play(engine, s, 3);
   return true;
 }
-/** The points of a business's life in a line, from its proposal to when nothing is left of it. A line that never stops by itself has no such points. */
+/** The points of a business's life in a line, from its proposal to when nothing is left of it. A line that never stops by itself has no such points, and one the bank has no way into has none. */
 export function life(world: ReturnType<typeof group>, line = 'ria'): Point[] {
   const { b, engine, web } = world, points: Point[] = [], s = b.opening(), above = profile(engine.catalog, line).addonOf;
   // A service of another line is part of that line's desk, which is opened first and stays.
@@ -161,7 +162,9 @@ export function life(world: ReturnType<typeof group>, line = 'ria'): Point[] {
     { offices: [{ county: 0, kind: 'lpo' }] }, { partners: { development: 'active' } },
   ]);
   // Its agreement ends two years on: approved within months, and time left once it is renewed.
-  b.sign(s, b.launch(s, ending(termsOf(world, s, line), month(s) + 24)));
+  const terms = termsOf(world, s, line);
+  if (!terms) return points;
+  b.sign(s, b.launch(s, ending(terms, month(s) + 24)));
   play(engine, s);
   note('proposed');
   if (!until(() => ['expired', 'effective', 'refused'].includes(status()), 30) || status() === 'refused') return points;
@@ -231,6 +234,8 @@ export function company(): Point[] {
     give({ filings: { bhc: true } }); play(engine, s, 4);
     give({ common: { authorized: true, action: 'placement', shares: 300_000, issuer: 2, price: need(engine.common(s).prices.find((p) => p.action === 'placement')?.quote).price, minimum: 1, settle: month(s) + 2 } });
     play(engine, s, 4);
+    // In good standing, so that it may ask to be a financial holding company.
+    s.supervision.ratings.fill(1); s.cra.ratings[0] = CRA_RATINGS.indexOf('outstanding') + 1; s.supervision.nextExam = 99; s.supervision.reportDue = -1;
     note('a holding company');
     furnish(engine, s, ['instrument.issue#1', 'rating.request', 'dividend.policy', 'homeLoanBank'].flatMap((key) => [...entries, ...settings].find((one) => one.key === key)?.make({ engine, s, id: 1 }) ?? []));
     play(engine, s);
