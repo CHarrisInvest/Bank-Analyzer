@@ -44,7 +44,7 @@ export const OPERATING: ReadonlySet<string> = new Set([
   'parent.paid', 'property.costs', 'property.rent', 'public.services', 'rating.fee', 'staff.paid',
   // The lines of business: their fees, their people and what they owe and are owed by the month.
   'business.abl', 'business.cards', 'business.correspondent', 'business.insurance', 'business.merchant', 'business.ndfi', 'business.programs', 'business.treasury', 'business.warehouse', 'business.wealth', 'community.office', 'equipment.N',
-  'insurer.collected', 'insurer.cover', 'insurer.estate', 'insurer.office', 'insurer.premium', 'insurer.settlement', 'merchant.bounty', 'merchant.recovery', 'merchant.residual', 'mortgage.buyout', 'mortgage.collection', 'mortgage.insuranceReceived', 'mortgage.insuranceRemitted', 'mortgage.operations', 'mortgage.share', 'mortgage.shortfall', 'processing.collection', 'processing.deposit', 'processing.paid', 'processing.settled', 'processing.termination', 'sba.N', 'servicing.N', 'swaps.office',
+  'insurer.collected', 'insurer.cover', 'insurer.estate', 'insurer.office', 'insurer.premium', 'insurer.settlement', 'merchant.bounty', 'merchant.recovery', 'merchant.residual', 'mortgage.insuranceReceived', 'mortgage.insuranceRemitted', 'mortgage.operations', 'mortgage.share', 'processing.collection', 'processing.deposit', 'processing.paid', 'processing.settled', 'processing.termination', 'sba.N', 'servicing.N', 'swaps.office',
   'syndications.advanced', 'syndications.agentFee', 'syndications.collected', 'syndications.funded', 'syndications.office', 'syndications.passed', 'syndications.remitted', 'title.closings', 'title.mistakes', 'title.office', 'title.remitted', 'treasury.boxes', 'trust.advance', 'trust.collection', 'trust.custody', 'trust.execution', 'trust.failed', 'trust.office', 'trust.service', 'underwriting.office',
   // Loans made to be sold, bonds and swaps dealt in, and hedges with the cash posted on them.
   'hedges.closed', 'hedges.collateralInterest', 'hedges.collateralPosted', 'hedges.collateralReturned', 'hedges.premiumPaid', 'hedges.settled', 'loans.heldForSaleSold', 'loans.madeForSale', 'mortgage.tba', 'swaps.trading', 'underwriting.agency',
@@ -54,8 +54,13 @@ export const OPERATING: ReadonlySet<string> = new Set([
   // Before the first month, in no statement.
   'opening.capitalRaised', 'opening.preOpeningCosts', 'opening.premises',
 ]);
-/** Shown as operating and not meant to be: the guaranteed parts of loans to small businesses, sold. Told with the review of Phase 9, 29 December 2026, and left as it is until it is decided. */
-export const MISPLACED: ReadonlySet<string> = new Set(['sba.delivery']);
+/**
+ * Shown as operating, where it stands today, and more like lending. Told with the review of Phase 9, 29 and 30 December 2026, and left as
+ * it is until it is decided: the guaranteed parts of loans to small businesses, sold; and government-insured home loans bought back out of
+ * their pools, what of that is lost, and what the insurer pays for them a month on. The servicing desk's own buybacks are of the same
+ * kind, and stand in `servicing.N` among its fees and costs.
+ */
+export const MISPLACED: ReadonlySet<string> = new Set(['sba.delivery', 'mortgage.buyout', 'mortgage.shortfall', 'mortgage.collection']);
 
 /** An entry that a test posts by hand is no source of the engine's: "test.loss", "fixture". */
 const byHand = (source: string) => /^(test|fixture)(\.|$)/.test(source);
