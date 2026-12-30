@@ -1,7 +1,6 @@
 import { Button, Seal } from '@denovo/ui';
 import { useState } from 'react';
-import { saveMonth } from '../figures';
-import { monthName } from '../labels';
+import { savedMonth } from '../figures';
 import { readSave } from '../persist/db';
 import { downloadBytes } from '../persist/download';
 import type { SaveInfo } from '../persist/db';
@@ -53,7 +52,7 @@ export function SaveList({ saves, onOpen, onDelete, busy, currentGame }: SaveLis
       </thead>
       <tbody>
         {saves.map((save) => {
-          const month = monthName(saveMonth({ year: save.year, monthOfYear: save.monthOfYear, period: save.monthIndex }, save.status));
+          const month = savedMonth(save);
           // Imported files can have exactly the same bank, month and time as the original.
           const label = save.kind === 'auto' ? 'Autosave' : save.name || 'Named save';
           const here = save.gameId === currentGame ? ', this game' : '';
