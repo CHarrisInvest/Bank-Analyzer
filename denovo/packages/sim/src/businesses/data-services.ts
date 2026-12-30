@@ -24,8 +24,7 @@ import {invalidTax,overdueTax} from './insurer';
 import {log} from './lifecycle';
 import {isParent,profile} from './powers';
 import {parentCatalog} from '../corporate/books';
-import {parentCosts} from '../corporate/operations';
-import {annualFee,feeDue} from '../corporate/ratings';
+import {ownerBills} from '../corporate/ratings';
 import {deskCash} from './service';
 import {safe} from './settle';
 import {takenBack} from './who-decides';
@@ -112,11 +111,6 @@ function ownCash(c:Catalog,s:GameState,id:number){
 }
 /** What the holding company can pay in on an order signed now: its free cash, less its own bills of the month, which are paid before any order. */
 export const ownerFree=(c:Catalog,s:GameState)=>Math.max(0,(s.organization.parent?.review?.capacity??0)-ownerBills(c,s));
-/** The holding company's own bills of the coming month, or of a later one as they are known now. */
-export function ownerBills(c:Catalog,s:GameState,month:number=s.meta.monthIndex){
- const fee=feeDue(s,2,month)?annualFee:0;
- return parentCosts(parentCatalog(c),month,false,fee,s.access.at(-1)).reduce((n,x)=>n+x.amount,0);
-}
 /** Why an order for its money would come to nothing if it were signed, or nothing. Whether an advance is inside Regulation W is asked as it settles, as for every line; what the month ahead costs, in `servicesConflict`. */
 export function servicesOrderBar(c:Catalog,s:GameState,b:BusinessCase,o:EntityOrder){
  if(!b.terms.dataServices)return '';

@@ -4,7 +4,7 @@ import type { Catalog } from '../bank/catalog';
 import { filingStanding, applicationMonths, applicationOdds } from '../game/applications';
 import { priceLevel } from '../game/compliance';
 import type { GameState } from '../game/state';
-import { promised } from '../governance/consent';
+import { promised, supportMost } from '../governance/consent';
 import { externalPayable, groupStatements, parentCatalog } from './books';
 import { canFile, fhcEligibility, insuredStanding, structure } from './organization';
 
@@ -38,6 +38,8 @@ export function organizationView(catalog: Catalog, state: GameState) {
     responseLimit: filingStanding(catalog,state).support,
     /** What a contribution signed and not yet paid holds of the support capacity. */
     contribution: promised(state).contribution,
+    /** The most a contribution signed now may be; null without a holding company. */
+    contributionLimit: state.organization.parent ? supportMost(catalog, state, 'contribution') : null,
     queued: state.settings.filings.find(f => f.kind === 'bhc' || f.kind === 'fhc')?.kind ?? null,
     bhc: { canFile: canFile(catalog, state, 'bhc', month), months: applicationMonths(catalog, state, 'bhc', ''),
       odds: applicationOdds(catalog, state, 'bhc').odds, application: prices * kinds.bhc.cost, formation: prices * organization.formationCost },

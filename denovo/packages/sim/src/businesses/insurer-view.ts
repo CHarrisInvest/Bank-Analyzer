@@ -24,7 +24,7 @@ import { investing } from './insurer-float';
 import { appointmentBar, basisOf } from './insurer-policies';
 import { exposure } from './powers';
 import { deskCash } from './service';
-import { ownerBills } from './data-services';
+import { ownerBills } from '../corporate/ratings';
 
 const KEPT_MONTHS = 2 * MONTHS_PER_YEAR;
 

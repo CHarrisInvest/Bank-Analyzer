@@ -124,7 +124,7 @@ export function Start({ active, children }: { active: boolean; children: ReactNo
 /** That a signed contribution holds part of the support capacity: told while an answer can still be given, or changed, and has the rest. */
 export function HeldByContribution({ org }: { readonly org: Pick<Context['org'], 'contribution' | 'responseLimit'> }) {
   return org.contribution > 0 && org.responseLimit !== null && org.responseLimit !== undefined ? (
-    <p>A contribution of {cash(org.contribution)} is signed and not yet paid. An answer may have what it leaves of the support capacity.</p>
+    <p>A contribution of {cash(org.contribution)} is signed and not yet paid. An answer may have what that and the company’s own bills leave of the support capacity.</p>
   ) : null;
 }
 function Structure({ org, active, reset }: Context) {

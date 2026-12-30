@@ -1,7 +1,7 @@
 import { DEALER_FAILED, dealersFailed } from '../shocks/companies';
 import { endsIn } from './agreement';
 import {swapDesk} from './swaps';
-import {ownerBills,ownerFree,servicesCredit,servicesDesk,servicesHeld,servicesOrderBar,servicesSupport} from './data-services';
+import {ownerFree,servicesCredit,servicesDesk,servicesHeld,servicesOrderBar,servicesSupport} from './data-services';
 import {underwritingDesk} from './capital-markets';
 import {isDealer} from './dealer';
 import {capitalBar,insurerBars,insurerDesk,seizedAt,shortfall,supports} from './insurer';
@@ -37,6 +37,7 @@ import { createCalendar, MONTHS_PER_QUARTER } from '../core/time';
 import { checkCovered, type Covered } from '../corporate/affiliates';
 import { adoptLedger, parentCatalog, workingCopy } from '../corporate/books';
 import { trial } from '../corporate/payout';
+import { ownerBills } from '../corporate/ratings';
 import { emptyFlows } from '../corporate/history';
 import type { ValidationResult } from '../game/decisions';
 import type { GameState } from '../game/state';
