@@ -27,7 +27,7 @@ import { groupMoney, type GroupMoney } from '../businesses/group-money';
 import { launchAhead, openingMoney, type LaunchAhead, type OpeningMoney } from '../businesses/launch-ahead';
 import {editServices} from "../businesses/service";
 import { entityStatements } from '../corporate/reporting';
-import { periodRecord } from '../accounting/ledger';
+import { openPeriod, periodRecord } from '../accounting/ledger';
 import { leafOf } from '../accounting/coa';
 import { incomeTotals } from '../accounting/selectors';
 import { compactEntities, eliminate } from '../businesses/books';
@@ -110,6 +110,10 @@ import { createIndustrySupervision, industryEnforcement } from '../industry/supe
 import { runsView, type RunsView } from './run-views';
 import type { HedgeOrder } from './decisions';
 import { fundingStandingOf } from './sales';
+import { cblrBars } from '../bank/capital';
+import { companyCreditFailures } from '../businesses/held-apart';
+import { cashSourceFailures } from '../corporate/cash-sources';
+import { lossFailures } from './reporting';
 import { brokeredAllowed } from '../bank/wholesale';
 import { loanMarketView, type LoanMarketView } from './loan-results';
 import { participationsView, programsView, type ParticipationsView, type ProgramsView } from './programs-views';
@@ -312,6 +316,8 @@ export interface Engine {
   forecastPacket(state: GameState): Uint8Array;
   loadForecast(bytes: Uint8Array): GameState;
   save(state: GameState, savedAt?: string | null): Uint8Array;
+  /** Why a save of the game as it stands would not open again, or null: asked before one is written over the last that does. */
+  saveProblem(state: GameState): string | null;
   /** Opens a save file; throws `SaveError` if it cannot be opened. */
   load(bytes: Uint8Array): GameState;
   /** Fingerprint of the whole state: equal for two games exactly when they are identical. */
@@ -625,6 +631,18 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         }
         return failures;
       },
+    },
+    {
+      id: 'corporate.company-loans-are-in-a-schedule',
+      check: (state) => companyCreditFailures(catalog, state, openPeriod(state.bank.ledger) - 1),
+    },
+    {
+      id: 'corporate.cash-sources-are-placed',
+      check: (state) => cashSourceFailures(catalog, state),
+    },
+    {
+      id: 'bank.gross-losses-tie-to-net',
+      check: lossFailures,
     },
     {
       id: 'industry.every-bank-ties',
@@ -965,6 +983,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         participations: new Map(participations.offers.filter((offer) => offer.expires >= state.meta.monthIndex).map((offer) => [offer.id, offer.amount])),
         wellCapitalized: state.bank.capital ? state.bank.capital.wellCapitalized : true,
         brokeredAllowed: brokeredAllowed(catalog, state.bank.capital, waiverHeld(state)),
+        cblrOpen: !cblrBars(catalog, state.bank).length,
         homeLoanBank: { member: state.bank.borrowings.member, open: homeLoanBankOpen(catalog, fundingStandingOf(catalog, state)) },
         heldToMaturityOpen: heldToMaturityOpen(state.bank.securities, state.meta.monthIndex),
         hedges: { held: state.bank.hedges.held.map((hedge) => hedge.id), open: hedgingOpen(catalog, fundingStandingOf(catalog, state)) },
@@ -1388,6 +1407,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     },
     loadForecast: bytes => decodeSave(catalog, bytes, regional, industry, markets, identity(), true, shocks),
     save: (state, savedAt = null) => encodeSave(catalog, state, savedAt, identity()),
+    saveProblem: (state) => gameProblem(catalog, state, identity(), regional, industry, markets, shocks),
     load: (bytes) => decodeSave(catalog, bytes, regional, industry, markets, identity(), false, shocks),
     hash: (state) => stateHash(state),
     project: (state, months) => forecast(state, { months }).months,
