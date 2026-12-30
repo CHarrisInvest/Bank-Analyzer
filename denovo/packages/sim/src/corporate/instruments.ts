@@ -1,6 +1,7 @@
 import { groupConfig, instrumentCommand, type InstrumentCommand } from '@denovo/config';
 import { openPeriod } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
+import { refused } from '../businesses/refusals';
 import { roundHalfAway } from '../core/money';
 import { MONTHS_PER_QUARTER as Q } from '../core/time';
 import type { GameState } from '../game/state';
@@ -70,7 +71,7 @@ export function authorize(
   };
   const minute = { ...deliberate(c, s, proposal(o), true), effective: null, withdrawn: false };
   s.governance = { ...s.governance, minutes: [...s.governance.minutes, minute] };
-  if (!minute.accepted) return no;
+  if (!minute.accepted) return t.action === 'contribute' ? refused('instrument', minute.reason) : no;
   s.bank = { ...s.bank, finance: { ...f, next: f.next + 1, orders: [...f.orders, o] } };
   return null;
 }

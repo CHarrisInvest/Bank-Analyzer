@@ -369,3 +369,7 @@ it('shows the most an answer in place of the signed one could be, where a bill h
   // What is shown is taken and not a cent more, while the signed sum may be sent again as it is.
   expect([now, now + 1, most - 1, most].map((amount) => answer(structuredClone(s), amount))).toEqual([true, false, false, true]);
 });
+it('says why a contribution of more than the most is refused', () => {
+  const s = base();
+  expect(engine.submitDecisions(s, { instrument: { ...instrument, amount: mostOwn(s) + 1 } })).toEqual({ ok: false, issues: [{ control: 'instrument', code: 'notAllowed', reason: 'Lacks unencumbered parent cash' }] });
+});
