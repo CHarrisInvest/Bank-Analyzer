@@ -53,6 +53,20 @@ describe('a securitization company whose agreement runs out', () => {
     expect(b.caseOf(s, id).status).toBe('suspended');
     expect(why(s, id, 'capitalize', MORE)).toEqual(expect.any(String));
   });
+  it('is neither formed nor given more once it can no longer be set up, beside one at work that is', () => {
+    const line = lineOf('securitizationOffice'), terms = { ...line.terms, arranger: { ...need(line.terms.arranger), expires: 30 } }, from = b.opening(), [id = 0] = b.authorize(from, { ...line, terms });
+    const formed = structuredClone(from), atWork = structuredClone(from), taken: (string | boolean)[][] = [];
+    b.form(formed, id); b.form(atWork, id); b.open(atWork, id);
+    for (let month = 27; month <= 32; month++) {
+      const row = [from, formed, atWork].map((s) => { while (s.meta.monthIndex < month) b.play(s); return why(s, id, 'capitalize', line.capital) === null; });
+      taken.push([String(month), ...row]);
+      // What sets it up is taken as long as its money is, and no longer.
+      expect([month, why(formed, id, 'commit', 1_000_000) === null]).toEqual([month, row[1]]);
+    }
+    // Two months before the end and later there is nothing left to pay for but a company at work, to the last month of its agreement.
+    expect(taken).toEqual([['27', true, true, true], ['28', true, true, true], ['29', false, false, true], ['30', false, false, false], ['31', false, false, false], ['32', false, false, false]]);
+    expect(why(formed, id, 'advance' as 'commit', 100_000)).toEqual(expect.any(String));
+  });
   it('that cannot pay its bills is cured by capital, and started again', () => {
     const line = lineOf('securitizationOffice'), s = b.opening(), [id = 0] = b.authorize(s, line);
     b.form(s, id, 1_000_000);
