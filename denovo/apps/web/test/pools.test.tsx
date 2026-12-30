@@ -93,13 +93,14 @@ describe('an issue of loans', () => {
     issue(x, { ...ticket(x), isolated: false, fundInstead: true });
     play(x, 2);
     const deal = need(poolsOf(x).deals[0]), owed = (...faces: number[]) => ({ ...deal, notes: deal.notes.map((note, i) => ({ ...note, face: need(faces[i]) })) });
-    const says = (of: typeof deal) => ['Safest', 'Middle', 'Last'].map((_, i) => { const row = need([...renderToStaticMarkup(<DealPanel deal={of} now={now(x)} />).matchAll(/<tr>.*?<\/tr>/g)][i + 1])[0]; return row.includes('Written off') ? 'written off' : row.includes('Repaid') ? 'repaid' : 'owed'; });
+    const says = (of: typeof deal) => ['Safest', 'Middle', 'Last'].map((_, i) => { const row = need([...renderToStaticMarkup(<DealPanel deal={of} now={now(x)} />).matchAll(/<tr>.*?<\/tr>/g)][i + 1])[0]; return row.includes('Written off') ? 'written off' : row.includes('Repaid') ? 'repaid' : row.includes('Nothing owed') ? 'nothing' : 'owed'; });
     expect(says(owed(9000, 500, 100))).toEqual(['owed', 'owed', 'owed']);
     expect(says(owed(9000, 500, 0))).toEqual(['owed', 'owed', 'written off']);
     expect(says(owed(9000, 0, 0))).toEqual(['owed', 'written off', 'written off']);
     expect(says(owed(0, 500, 0))).toEqual(['repaid', 'owed', 'written off']);
     expect(says(owed(0, 0, 100))).toEqual(['repaid', 'repaid', 'owed']);
-    expect(says(owed(0, 0, 0))).toEqual(['repaid', 'repaid', 'repaid']);
+    // With none owed any more, a pool kept for what its collector is due does not say which was paid and which was lost.
+    expect(says(owed(0, 0, 0))).toEqual(['nothing', 'nothing', 'nothing']);
   });
   it('runs on terms between their bounds', () => {
     for (const draft of [{ utilization: '1' }, { mode: 'policy', utilization: '100', override: true }, { mode: 'manual', review: false }] as const) {

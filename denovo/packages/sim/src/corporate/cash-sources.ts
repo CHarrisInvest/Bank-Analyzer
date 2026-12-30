@@ -36,7 +36,7 @@ export function cashGroup(source: string) {
 export const OPERATING: ReadonlySet<string> = new Set([
   // Interest and dividends, received and paid.
   'bond.interestPaid', 'cash.interestEarned', 'dealer.interest', 'deposits.interestPaid', 'discountWindow.interestPaid', 'fedFundsSold.interestEarned', 'funding.interestPaid', 'homeLoanBank.dividend', 'homeLoanBank.interestPaid',
-  'insurer.coupon', 'loans.interest', 'loans.matchedOpening', 'loans.interestCollected', 'loans.interestOnCatchingUp', 'loans.heldForSaleInterest', 'note.interestPaid', 'parent.dividendCollected', 'reserveBank.dividend', 'securities.interestCollected', 'treasury.interest',
+  'insurer.coupon', 'loans.interest', 'loans.matchedOpening', 'loans.interestCollected', 'loans.interestOnCatchingUp', 'loans.heldForSaleInterest', 'note.interestPaid', 'parent.dividendCollected', 'repurchase.interestPaid', 'reserveBank.dividend', 'securities.interestCollected', 'treasury.interest',
   'trust.coupon', 'trust.interest', 'underwriting.coupon', 'community.interest',
   // Fees and costs, those put off over a loan's life with them.
   'bhc.application', 'bhc.formation', 'business.commit', 'business.officer', 'business.powers', 'compliance.penalty', 'deposits.feesCollected', 'deposits.feesPaid', 'depositInsurance.paid', 'enforcement.penalty', 'entity.commit', 'entity.fee',
@@ -58,9 +58,9 @@ export const OPERATING: ReadonlySet<string> = new Set([
  * Shown as operating, where it stands today, and more like lending. Told with the review of Phase 9, 29 and 30 December 2026, and left as
  * it is until it is decided: the guaranteed parts of loans to small businesses, sold; and government-insured home loans bought back out of
  * their pools, what of that is lost, and what the insurer pays for them a month on. The servicing desk's own buybacks are of the same
- * kind, and stand in `servicing.N` among its fees and costs.
+ * kind, and stand in `servicing.N` among its fees and costs. And what the bank lends its holding company, and collects of it.
  */
-export const MISPLACED: ReadonlySet<string> = new Set(['sba.delivery', 'mortgage.buyout', 'mortgage.shortfall', 'mortgage.collection']);
+export const MISPLACED: ReadonlySet<string> = new Set(['sba.delivery', 'mortgage.buyout', 'mortgage.shortfall', 'mortgage.collection', 'affiliate.advance', 'affiliate.collect']);
 
 /** An entry that a test posts by hand is no source of the engine's: "test.loss", "fixture". */
 const byHand = (source: string) => /^(test|fixture)(\.|$)/.test(source);
