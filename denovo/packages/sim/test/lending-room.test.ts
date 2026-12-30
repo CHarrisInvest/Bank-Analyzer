@@ -5,6 +5,8 @@
 import { expect, it } from 'vitest';
 import * as abl from '../bin/abl';
 import * as ndfi from '../bin/ndfi';
+import { shockBench } from '../bin/shocks';
+import { setup } from '../bin/treasury';
 import { credit, debit, openPeriod, post } from '../src/accounting/ledger';
 import { cashBalance } from '../src/bank/bank';
 import { fundBank, houseFundingPlan, operatingMinimum } from '../src/bank/funding';
@@ -133,4 +135,44 @@ it('holds new loans to what covers the lines already promised, and says that it 
   expect(shut.alert).toMatchObject({ policy: 'undrawnLines' });
   expect(shut.alert?.limit).toBeUndefined();
   expect(shut.lent).toBeLessThan(open.lent);
+});
+
+it('holds a bank with municipal bonds and no lines promised to the walk alone, and names the floor', () => {
+  // Half of what the bonds are worth is liquid: selling one takes half its worth off what is over the floor. Nothing is promised, so nothing needs cover.
+  const s = engine.newGame(setup);
+  abl.sign(s, { modes: { securities: 'manual' }, orders: [{ kind: 'buy', classIndex: c.securities.findIndex((x) => x.id === 'muni_go'), designation: 'afs', maturityMonths: 120, amount: 20e8 }] });
+  let told = 0, tighter = 0;
+  for (let month = 0; month < 9; month++) {
+    if (s.decisions) {
+      const { capacity, cover } = moneyToLend(c, s, s.decisions, Infinity);
+      if (cover < capacity) tighter += 1;
+    }
+    abl.play(s);
+    const alert = s.alerts.find((one) => one.kind === 'loansTurnedAway');
+    if (!alert) continue;
+    told += 1;
+    expect(alert).toMatchObject({ limit: 'liquidity' });
+    expect(alert.policy).toBeUndefined();
+  }
+  expect(told).toBeGreaterThan(0);
+  expect(tighter).toBeGreaterThan(0);
+});
+
+it('names the hold on growth where it is what binds, and not a limit of the board’s', () => {
+  const s = invested(), d = chosen(s), free = moneyToLend(c, s, d, Infinity);
+  expect(free.held).toBe('liquidity');
+  const own = cashBalance(c, s.bank) - roundHalfAway(totalDeposits(c, s.bank.ledger.balances) * d.minimumCashShareOfDeposits);
+  expect(own).toBeLessThan(free.capacity);
+  expect(moneyToLend(c, s, d, 0)).toMatchObject({ capacity: Math.max(0, own), held: 'growth' });
+  // Room beyond what the limits leave holds nothing, and the limit is named.
+  expect(moneyToLend(c, s, d, 1e13)).toMatchObject({ capacity: free.capacity, held: 'liquidity' });
+});
+
+it('tells the player so in the month: a new bank held to its business plan', () => {
+  // The bank of the storm examples in a calm game: in month 20 its plan leaves it less to lend than the wholesale cap would.
+  const bench = shockBench(), s = bench.play(bench.open(), 20);
+  bench.play(s);
+  const alert = s.alerts.find((one) => one.kind === 'loansTurnedAway');
+  expect(alert).toMatchObject({ month: 20, policy: 'growthHeld' });
+  expect(alert?.limit).toBeUndefined();
 });

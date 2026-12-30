@@ -136,9 +136,10 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // would have the money, but were every line drawn at once it would pay first out of its liquid assets, and could end under the floor.
         const asked = (funds?.pending??0)+(live?.pending??0)+(w?.pending??0)+(r?.payable??0)+(r?.accrued??0);
         const { capacity, held, cover } = moneyToLend(catalog, state, chosen, work.hold.borrowRoom, asked);
-        let room = Math.max(0, Math.min(capacity, cover - committed) - first);
-        // What the player is told held new loans back: the board's limit, or the lines already promised.
-        const heldBy = cover - committed < capacity ? (committed > 0 ? { policy: 'undrawnLines' } : {}) : held ? { limit: held } : {};
+        const covered = committed > 0 ? cover - committed : capacity;
+        let room = Math.max(0, Math.min(capacity, covered) - first);
+        // What the player is told held new loans back: the lines already promised, the hold on the bank's growth, or the board's limit.
+        const heldBy = covered < capacity ? { policy: 'undrawnLines' } : held === 'growth' ? { policy: 'growthHeld' } : held ? { limit: held } : {};
         let leased = 0;
         if (state.entityBooks?.leases) {
           const index = product(catalog);

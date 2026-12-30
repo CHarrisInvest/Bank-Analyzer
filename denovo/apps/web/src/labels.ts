@@ -228,7 +228,9 @@ export function alertText(alert: NamedAlert): string {
           ? `The bank turned away ${money(alert.amount)} of loans: funding them would have taken its wholesale funding over the most the board allows.`
           : alert.policy === 'undrawnLines'
             ? `The bank turned away ${money(alert.amount)} of loans: the money it could still raise stands behind lines its borrowers may yet draw.`
-            : `The bank turned away ${money(alert.amount)} of loans it had no money to fund.`;
+            : alert.policy === 'growthHeld'
+              ? `The bank turned away ${money(alert.amount)} of loans: the hold on its growth, by its business plan or its supervisors, left it no room to fund them.`
+              : `The bank turned away ${money(alert.amount)} of loans it had no money to fund.`;
     case 'lendersAtCapacity':
       return `Borrowers approved for ${money(alert.amount)} went to other lenders: the bank’s lenders could not close their loans in time.`;
     case 'overLendingLimit':
