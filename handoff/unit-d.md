@@ -31,6 +31,8 @@ The securities are valued once. `pledging.ts` now has the valuation (`holdingsOf
 
 **The gap that is left.** What is allowed is under the most that fits by about $0.03M in $200M of assets, because the month's interest makes assets a little smaller than the walk takes them for. It can be over by whole lots, and by the parts a sale is reckoned in (eight): under a dollar in ten thousand of assets.
 
+**What a bank may lend on:** its cash over the operating minimum, the securities it could sell, and the steps of its waterfall marked as funding lending, never brokered certificates or the discount window (“never plans to lend on its last resorts…”, `lending-room.test.ts`).
+
 **What the month sets aside.** Draws already asked for are paid as the next month opens, and count against the floor in the walk. Undrawn lines are held to `cover`: what is over the floor and what the credit lines would lend under the wholesale cap, as at the base. The alert on borrowers turned away now says which it was: the limit (with bills, draws asked for and the month's repayments named), or the lines already promised.
 
 **The asset-based bank is rightly held.** Months 12 to 51: under its 15% floor at 32 of 40 month ends at the base (lowest 8.7%), over its wholesale cap at 2, loans of $198.0M at the end. Now under it at none (lowest 19.1%), over the cap at none, loans of $127.1M. A new test keeps this bank as it is.
@@ -71,6 +73,7 @@ Each commit against the one before, in a worktree of its own, Node 24, checks on
 - `treasury-policies.test.ts`, “raises money and turns borrowers away…”: starts at month 30, not 24. At month 24 the bank was inside the limit and only the old rule took it outside.
 - `funding.test.ts`, “tells of a limit in the month…”: funding is run by hand. By policy the bank no longer goes outside.
 - `labels.ts` has one more sentence for borrowers turned away and a fuller one for the floor; no test held the old words.
+- `shocks-projection.test.ts`: the storm's bank is allowed 35% of wholesale funding by the player. It stood over the 25% cap from month 13 (26% to 33%), so the cap now decided its loans, storm or none. All 7 tests pass, no assertion touched.
 - `promised-lines.test.ts`, “names the board’s limit…”: the player's order buys municipal bonds, not bills. The month's lending used to break the limit; now the order has to.
 - **The asset-based desk (21 tests in four files): no lower floor was needed.** Held inside 15%, the bank still opens its lines, the first in month 20 and not 21, and the borrower's file is the same to the cent one month earlier. A lower floor only moves it further (month 19 at 10% and under).
   - `abl-corrections.test.ts` and `bin/abl-corrections.ts` (14 tests): every month is one less; no amount changed.
@@ -85,13 +88,26 @@ The kit's `funding-mechanics.ts` needs `wholesaleRoom:$` added to its invented b
 ## Other faults seen, left alone
 
 1. **What a bank could lend where no limit holds** does not net the Home Loan Bank's stock: one that lends it all sells up to $0.8M of brokered certificates or goes to the window (the review's; older).
-2. **The order of the month.** Loans are made before the month's repayments come in, and large ones close whole later, so a bank held to its floor ends over it. The asset-based bank in month 25: $5.9M over its floor when it lends, $4.2M at the end ($2.1M asked for and due next month, $1.3M allotted to loans that close later, $0.4M of bills kept back, $0.4M of repayments). Older than this unit; the coordinator agreed to leave it.
+2. **The order of the month, and room set aside for large loans that close later.** Loans are made before the month's repayments come in. And room is set aside for every loan approved, though a large one is paid out whole in a later month, when it is counted again. Both are older than this unit. They cost nothing while limits were not truly held; now they cost a bank near one some of its lending.
+   - The cards bank in month 18: it lends at 24.3% of a 25% wholesale cap. $2.03M is approved and has room set aside, $0.64M is paid out, $0.48M of repayments come after, and two months' bills are kept back. It refuses $0.57M, and at the base, lending it all, it ended at 21.3%.
+   - The asset-based bank in month 25: $5.9M over its floor when it lends, $4.2M at the end ($2.1M asked for and due next month, $1.3M allotted to loans that close later, $0.4M of bills, $0.4M of repayments).
+
+   | Held though the base ended inside | Months | Refused beyond the base |
+   |---|---|---|
+   | `--cards-example` | 1 of 28 | $0.57M of $2.03M |
+   | `--issuing-example` | 1 of 120 | $0.65M of $2.03M |
+   | `--brokerage-example` | 1 of 116 | $0.40M of $2.34M |
+   | `--brokerage-corrections` | 1 of 34 | $0.40M of $2.34M |
+   | `--wealth-example` | 2 of 294 | $0.56M of $4.69M |
+   | `--shocks-example`, games played (turn about in one log: a size, not to the cent) | 7 of 168 | $8.47M of $31.36M |
+
+   **The mend I would make**, in the forming of loans and not in the funding rules: set aside only what the month will pay, that is the ordinary closings and the large loans that close whole in it, and count a waiting loan once, when it is paid. It touches every bank near a limit. The coordinator agreed to leave it for the owner.
 3. **The player's own queued advances and certificates are not taken from the funding rule's allowance** in Policy mode. Found by reading.
 4. **The Funding screen's “What the bank could lend this month”** ignores the board's limits where they bind (the review's, by reading; older).
 
 ## Shared files and records
 
-No file here is named for another unit in the plan. `bank/funding.ts`, `bank/pledging.ts` and `apps/web/src/labels.ts` are touched too, which the brief does not list. **`operatingMinimum` in `bank/funding.ts` is Unit A's own function, copied to the letter so that the two join**; `month/treasury.ts` is left to Unit A, whose version calls it. `packages/sim/test/funding.test.ts` and `promised-lines.test.ts` are the likeliest to meet another's change. Records need: the design log's entry, the three defaults above as rows of the owner's decisions (the first for the owner), and the four points put to the owner. The examples that print other figures: `--abl-example`, `--abl-corrections` and `--ndfi-example` (its specialty lender closes a $2.03M loan a month later, month 21, for want of room over the floor). `handoff/unit-d-readme.md` lists the figures of `denovo/README.md` that move. `--warehouse-example`, `--warehouse-corrections` and `--batch-a` print the base's to the byte. No config changed and no spec line contradicts the mends.
+No file here is named for another unit in the plan. `bank/funding.ts`, `bank/pledging.ts` and `apps/web/src/labels.ts` are touched too, which the brief does not list. **`operatingMinimum` in `bank/funding.ts` is Unit A's own function, copied to the letter so that the two join**; `month/treasury.ts` is left to Unit A, whose version calls it. `packages/sim/test/funding.test.ts` and `promised-lines.test.ts` are the likeliest to meet another's change. Records need: the design log's entry, the three defaults above as rows of the owner's decisions (the first for the owner), and the four points put to the owner. The examples that print other figures: `--abl-example`, `--abl-corrections` and `--ndfi-example` (its specialty lender closes a $2.03M loan a month later, month 21, for want of room over the floor). With the stages joined, `--cards-example`, `--issuing-example`, `--brokerage-example`, `--brokerage-corrections`, `--wealth-example` and `--shocks-example` print other figures too. `handoff/unit-d-readme.md` lists the figures of `denovo/README.md` that move. `--warehouse-example`, `--warehouse-corrections` and `--batch-a` print the base's to the byte. No config changed and no spec line contradicts the mends.
 
 ## Checks
 
@@ -106,3 +122,5 @@ Node 24.24.0, at the code of `5270445`; after it only a comment in `state.ts` wa
 - **Forecast of 24 months** on the ten-year game at month 120 (middle of 15 runs, base and mended turn about, nothing else running): base 149, 142, 144 ms; now 152, 146, 146 ms, 2% on average. A stage allows 225.
 
 **Not run:** the whole suite, `pnpm verify`, the calibrations and the browser tests (the coordinator's).
+
+**On the joined tree** (`2d1c37d` and this commit's tests): shocks-projection (7) and lending-room (7), types of `sim`, eslint on both files. The new test of last resorts fails when lending is let past its own money. The rest of the joined tree was run by the coordinator.

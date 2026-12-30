@@ -34,7 +34,9 @@ function scene(...parts: readonly Part[]) {
   const b = shockBench({ config: only(...parts) });
   const s = b.open();
   s.plan = null;
-  expect(b.engine.submitDecisions(s, { modes: { marketing: 'manual', rateRisk: 'manual', loanPricing: 'manual', depositPricing: 'manual' }, marketing: { budget: 0 } } as never).ok).toBe(true);
+  // Its board allows it more wholesale funding than the house's 25%, or the cap would decide its loans, storm or none: this bank stood over it at 26% to
+  // 33% from month 13, and since the review of Phase 9 (2.5) it is held inside.
+  expect(b.engine.submitDecisions(s, { modes: { marketing: 'manual', rateRisk: 'manual', loanPricing: 'manual', depositPricing: 'manual' }, marketing: { budget: 0 }, liquidityLimits: { wholesale: 0.35 } } as never).ok).toBe(true);
   b.play(s, 2);
   const calm = structuredClone(s);
   b.strike(s, [0, DAMAGE]);

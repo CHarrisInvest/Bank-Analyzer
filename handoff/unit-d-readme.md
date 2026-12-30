@@ -60,3 +60,46 @@ The table of the interrupted case (lines 4320 to 4327) moves one month and its l
 | Ending 1423 across the book | $849,113.52 | $715,487.35 | $831,554.53 |
 
 The months in the text of that section (failure at 28, evidence at 29, payment at 30) are each one less. The worked close of `--abl-example` at index 27 (lines 3998 to 4022) still holds for file 1 at index 26, to the cent; at 27 the example now shows the month after it.
+
+# The examples that move once the three stages are joined
+
+Beside the list above: these move with the walk (`d276278`), and were compared on the joined tree, stages 1 and 2 alone (`0893c34`) against all three (`2d1c37d`). Line numbers are of `denovo/README.md` in the joined tree. Every number of three digits or more in the section is looked up as it stands and in cents: one that the example printed before and does not now is listed. The cause is the same in all: the wholesale cap holds the bank in one month (17 or 18), or in the storm games from month 20.
+
+## `--cards-example` (lines 1560 to 1696)
+
+1 figures on 1 lines move; 45 still print.
+
+| Line | Figures |
+|---|---|
+| 1681 | $2.376 |
+
+## `--issuing-example` (lines 1697 to 1838)
+
+2 figures on 2 lines move; 43 still print.
+
+| Line | Figures |
+|---|---|
+| 1733 | $4,000 |
+| 1818 | 1434 |
+
+## `--wealth-example` (lines 1953 to 2006)
+
+No printed figure moves (64 looked up); the output does.
+
+## `--brokerage-example` (lines 2055 to 2140)
+
+No printed figure moves (46 looked up); the output does.
+
+## `--brokerage-corrections` (lines 2141 to 2182)
+
+No printed figure moves (10 looked up); the output does.
+
+## `--shocks-example` (lines 8772 to 8814)
+
+4 figures on 3 lines move; 14 still print.
+
+| Line | Figures |
+|---|---|
+| 8797 | $5.48, $7.05 |
+| 8798 | $68.15 |
+| 8799 | $27.31 |

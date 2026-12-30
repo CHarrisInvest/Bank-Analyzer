@@ -81,6 +81,18 @@ it('sells what it holds to lend, and says so whatever holds its growth', () => {
   expect(moneyToLend(c, s, alone, 1e13).capacity).toBe(own + collateralPosition(c, s.bank, s.rates).freeToSell);
 });
 
+it('never plans to lend on its last resorts: brokered certificates and the discount window', () => {
+  const s = invested(), limits = { ...need(s.decisions).liquidityLimits, liquidity: 0, wholesale: 1 }, { waterfall } = need(s.decisions), last = ['brokered', 'discountWindow'];
+  expect(waterfall.filter(({ step, use }) => use && last.includes(step))).toHaveLength(2);
+  const may = (steps: typeof waterfall, limitsBind: boolean) => moneyToLend(c, s, chosen(s, { waterfall: steps, limitsBind, liquidityLimits: limits }), Infinity).capacity;
+  const without = waterfall.map(({ step, use }) => ({ step, use: use && !last.includes(step) })), first = [...waterfall].sort((a, b) => Number(last.includes(b.step)) - Number(last.includes(a.step)));
+  // With no limit near, it may lend the same with them, without them, and with them first in the waterfall; by hand and by policy.
+  for (const steps of [waterfall, without, first]) for (const limitsBind of [true, false]) expect(may(steps, limitsBind)).toBe(may(waterfall, false));
+  // And with them alone to turn to, its own cash and no more.
+  const own = cashBalance(c, s.bank) - roundHalfAway(totalDeposits(c, s.bank.ledger.balances) * need(s.decisions).minimumCashShareOfDeposits);
+  expect(may(waterfall.map(({ step }) => ({ step, use: last.includes(step) })), true)).toBe(own);
+});
+
 it('stands behind undrawn lines with what is over the floor and what it could borrow inside the wholesale cap', () => {
   const s = invested(), limits = need(s.decisions).liquidityLimits, mix = fundingMix(c, s.bank, s.rates, collateralPosition(c, s.bank, s.rates));
   const under = (wholesale: number) => moneyToLend(c, s, chosen(s, { liquidityLimits: { ...limits, wholesale } }), Infinity).cover;
