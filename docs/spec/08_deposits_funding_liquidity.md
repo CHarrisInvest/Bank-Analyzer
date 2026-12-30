@@ -183,6 +183,10 @@ measures do not add funds or borrowing room to the bank.
 Minimum liquidity ratio, maximum LTD, maximum wholesale/brokered share, minimum survival
 horizon, maximum concentration. Breaches create inbox items and board/regulator pressure.
 
+Lending under a policy or a department head is held to the floor and the wholesale cap by a walk of
+what the month's funding will do, in the waterfall's order (9.R.22). A shortfall of survival is the
+worst at any day up to the target.
+
 ### 7.3 Contingency funding waterfall (automatic shortfall coverage)
 
 Each month after flows, if cash < operating minimum, the engine executes the player's ordered
