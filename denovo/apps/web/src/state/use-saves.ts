@@ -3,7 +3,7 @@ import { SAVE_VERSION, type SaveIdentity } from '@denovo/data-schema';
 import { engine } from '../engine/client';
 import { gameDataIfAvailable } from '../data/use-game-data';
 import { useGame } from './game';
-import { listSaves, type SaveInfo } from '../persist/db';
+import { listSaves, onSavesChanged, type SaveInfo } from '../persist/db';
 
 function compatibility(info: SaveInfo, now: SaveIdentity | null) {
   const prior = info.identity;
@@ -34,6 +34,18 @@ export function useSaves(): { saves: readonly (SaveInfo & { compatibility: strin
   // Back navigation can reach the title while the active game is still saving.
   const savedId = useGame((s) => s.savedId);
   useEffect(refresh, [refresh, savedId]);
+  // Another tab may save or delete while this list stands: it is read again when told of it, and on coming back.
+  useEffect(() => {
+    const shown = () => { if (!document.hidden) refresh(); };
+    const off = onSavesChanged(refresh);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', shown);
+    return () => {
+      off();
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', shown);
+    };
+  }, [refresh]);
   const remove = useCallback(
     async (id: number) => {
       try {

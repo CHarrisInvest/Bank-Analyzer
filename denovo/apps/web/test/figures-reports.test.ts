@@ -172,7 +172,10 @@ describe('the forms', () => {
     expect(amount('equity').Amount).toBe(equity);
     expect(amount('investment').Amount).toBe(equity - all);
     expect(amount('investment').Amount).toBe(booked(engine, s.bank.ledger.balances, '1', '2'));
-    expect(amount('doubleLeverage')).toMatchObject({ Amount: null, Ratio: expect.closeTo((equity - all) / equity, 10) as number });
+    // 2026-12-29, the review of Phase 9 (3.4): with its bank it has the insurer it owns itself, whose worth stands on the insurer's own books.
+    const insurers = need(s.entityBooks).children.filter((x) => x.owner === 2).reduce((n, x) => n - booked(engine, x.ledger.balances, '3'), 0);
+    expect(insurers).toBeGreaterThan(0);
+    expect(amount('doubleLeverage')).toMatchObject({ Amount: null, Ratio: expect.closeTo((equity - all + insurers) / equity, 10) as number });
     expect(amount('netIncome').Amount).toBe(need(periods.at(-1)).netIncome);
     expect(amount('tax').Amount).toBe(booked(engine, activity, '90'));
     expect(amount('pickup').Amount).toBe(need(s.bank.ledger.periods.at(-1)).netIncome);

@@ -14454,3 +14454,32 @@ Findings 1.1, 1.2, 1.3, 2.1, 2.2, 3.5, 3.6 and 3.9 of the [plan](PHASE_9_REVIEW_
 | The gate's long play | Run [52655949032](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52655949032): 195 runs over 58 lines, the company and a bank asked for support; the result is in the pull request |
 | The review's evidence kit | Its scripts for these findings print the mended result; two of its five finance tests pass, and the other three are stage 2's |
 
+### 2026-12-30 — Phase 9, the independent review — Stage 2, recovery and reports
+
+Findings 3.1 to 3.4, 3.7, 3.8 and 4.1 to 4.5 of the [plan](PHASE_9_REVIEW_PLAN.md). [Decisions 9.R.1 and 9.R.13–20](OWNER_DECISIONS.md#phase-9-the-independent-review). Rule 65: an earlier save is refused. Save 121 stays; a slot in the browser carries its line of play.
+
+**Built.**
+- *3.1.* What a pool pays above its notes stays with the residual's owners once losses have written it off: all of it on secured funding, the retained share on a sale. Value, price and weight of a residual move where a projection wipes it out, also while it still has par.
+- *3.2, 3.7.* Company credit schedules, ratios and gross losses count every company whose loans the group's figures count, by period: leases, community lending and what a broker-dealer lends its clients.
+- *3.3.* The resale of a matched loan is investing cash. Every posting that moves cash is asked, in development and tests, whether its source has a place in the statement of cash flows (`corporate/cash-sources.ts`); the shipped build carries none of it.
+- *3.4.* One figure for the holding company's double leverage.
+- *3.8.* The fourth test is shown, and the framework is elected on all four (the owner, 9.R.1).
+- *Before “Saved”.* A position is asked what a load would ask before it is written. A refused one takes no good save away.
+- *4.1, 4.4.* One tab writes a game; “saved” is looked up again; a game goes back to its own line of play; a stopped engine needs no reload.
+- *4.2.* A save is compressed in the engine's own worker, in pieces, by the browser's compressor or fflate. Every wait has a limit.
+- *4.3, 4.5.* A missing map file, or a page that fails, leaves the shell and the way to export. A file too large is refused before it takes memory.
+
+**Found, older, left**: [open items 170 to 172](STATUS.md#open-items), and item 158, which stays open.
+
+**Review.** Two reviewers who had built none of it. Reports: no wrong figure in 144,287 pool months and 14,000 checks against companies' ledgers; the first form of the cash check missed most sources, and was replaced. Browser: thirteen findings, one of which could erase months while “was saved” stood on the screen; all mended, and a second round for what the first mend had brought. The whole suite found what neither had met: a group with a broker-dealer could not show its reports. Both halves passed. Known and left: with three failed reads of storage in a row, a save only looked at leaves one copy on a line of its own.
+
+| Measure | Result |
+|---|---|
+| Pins of the standard game, 24 and 120 months | `a6683bd91722f854` / `51a5881f26086403`, as before |
+| The review's cases | 3.1's $966,171.57 is nothing; three finance tests pass as they were written; the blocked worker opens and saves; a missing map leaves the game |
+| The check before “Saved” | 25 to 110 ms in the first year, 160 to 280 ms after ten; no part of a month |
+| Compression after ten years | 0.81 s, and the engine held 19 ms at the longest |
+| Whole browser, a ten-year game, peak MB before → now | Import 1,248 → 1,143; export at once 1,361 → 1,255; four quick months 1,614 → 1,521; but at rest after them 1,255 → 1,385. The engine's worker still passes 600 MB (item 158) |
+| W13, medians of three, stage 1 → this | Mean month 856 → 844 ms, slowest quarter-end 1,226 → 1,226, forecast 163 → 167 (225 at a stage; 150 at acceptance is missed by both), preview 189 → 188; save 27.3 MB, one hash six times |
+| Whole suite on GitHub | Run [52667035562](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52667035562): 11,875 unit tests in 551 files and 441 browser tests, each once; lint, types, web build, 44 worked examples as after stage 1. Both backtests, every calibration and both pins in run [52665620946](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52665620946), before one last line of `state/game.ts` |
+

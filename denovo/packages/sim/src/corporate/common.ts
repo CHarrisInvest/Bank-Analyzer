@@ -9,7 +9,7 @@ import type { ValidationResult } from '../game/decisions';
 import type { MonthHold } from '../game/enforcement';
 import type { GameState } from '../game/state';
 import { currentConsent, deliberate, type Proposal } from '../governance/consent';
-import { parentCatalog } from './books';
+import { doubleLeverage, parentCatalog } from './books';
 import { capacity } from './payout';
 import { affiliate, retirement, registeredSale, program, termsAt } from './programs';
 import { adjustedShares, parAt, scale } from './register';
@@ -389,10 +389,7 @@ export function perShare(s: GameState) {
     weighted,
     access: s.access.at(-1) ?? null,
     transaction,
-    doubleLeverage:
-      v.capital.investment !== null && v.capital.parentEquity !== null && v.capital.parentEquity > 0
-        ? v.capital.investment / v.capital.parentEquity
-        : null,
+    doubleLeverage: v.capital.investment !== null && v.capital.parentEquity !== null ? doubleLeverage(v.capital.investment, v.capital.parentEquity) : null,
     downstream: parent?.review?.capacity ?? null,
     bankLimits: s.bank.tax.limits ? structuredClone(s.bank.tax.limits) : null,
     parentLimits: parent?.tax.limits ? structuredClone(parent.tax.limits) : null,
