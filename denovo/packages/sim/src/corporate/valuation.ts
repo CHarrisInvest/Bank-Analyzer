@@ -5,7 +5,6 @@ import {fromDollars} from '../core/money';
 import { factor,sharesAt } from './register';
 import { ratings, type ValuationRules } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
-import { investedBy } from './books';
 import { treasuryYield } from '../bank/market-rates';
 import { roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR as Y } from '../core/time';
@@ -84,7 +83,7 @@ export function estimate(
     bankEquity: cap.tangibleEquity,
     parentEquity: group?.parent.equity ?? null,
     parentCash: group?.parent.cash ?? null,
-    investment: group ? investedBy(c, group.investment, s.entityBooks, m) : null,
+    investment: group?.investment ?? null,
     unpaid: review?.input.unpaid ?? 0,
     cet1,
     allIn,

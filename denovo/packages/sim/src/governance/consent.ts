@@ -53,10 +53,12 @@ const answers = (p: Proposal) => p.kind === 'support' && p.terms === filingTerms
  * the Federal Reserve, and as a contribution of its own. One purse pays for both, so each is held to what the other leaves.
  */
 export function promised(state: GameState) {
-  const request = state.organization.parent?.review?.request;
+  const review = state.organization.parent?.review, request = review?.request;
+  // An approved answer there is no longer the cash for lapses in its month, and holds nothing.
+  const owed = request?.status === 'pending' || (request?.status === 'approved' && request.amount <= (review?.capacity ?? 0));
   const signed = state.governance.minutes.findLast(m => m.month === state.meta.monthIndex && answers(m.proposal) && m.accepted && !m.withdrawn && m.effective === null);
   return {
-    answer: signed?.proposal.amount ?? (request && ['pending', 'approved'].includes(request.status) ? request.amount : 0),
+    answer: signed?.proposal.amount ?? (request && owed ? request.amount : 0),
     contribution: state.bank.finance.orders.reduce((sum, o) => sum + (o.status === 'pending' && o.command.action === 'contribute' ? o.command.amount : 0), 0),
   };
 }
@@ -65,6 +67,8 @@ function supportRoom(state: GameState, p: Proposal) {
   const review = state.organization.parent?.review, { answer, contribution } = promised(state);
   return (review?.capacity ?? 0) - (answers(p) ? (review?.request?.status === 'approved' ? 0 : contribution) : answer);
 }
+/** Whether there is too little cash for a promise of support beside the other: the board's consent to it may stand as it was. */
+export const supportShort = (state: GameState, p: Proposal) => p.kind === 'support' && (p.amount ?? 0) > supportRoom(state, p);
 export function requiresBoard(catalog: Catalog, p: Proposal, equity: number) {
   return p.kind !== 'raise' || p.amount === undefined || p.amount > catalog.config.governance.majorRaise * equity;
 }
@@ -112,7 +116,7 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
   if (!authorized || state.status !== 'active' || !Number.isSafeInteger(cost) || cost < 0 || !p.terms || (equity <= 0 && !home)) {
     decision = 'refused';
     reason = 'No valid player mandate or positive capital';
-  } else if (kind === 'support' && (p.amount ?? 0) > supportRoom(state, p)) {
+  } else if (supportShort(state, p)) {
     decision = 'refused';
     reason = 'Lacks unencumbered parent cash';
   } else if (!corrective && ((!p.common || kind!=='raise') && ((stressed && kind !== 'bhc' && !relief) || (review?.restricted && !home)) || sentiment < hurdle || (!paid && cost > capacity))) {

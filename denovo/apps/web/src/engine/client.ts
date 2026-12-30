@@ -10,13 +10,8 @@ export function onEngineFailure(handler: () => void): void {
   failureHandler = handler;
 }
 
-/** Lets the next request start a new worker in the place of one that stopped. It has neither the starting data nor a game until it is given them. */
-export function restartEngine(): void {
-  client = null;
-}
-
-/** A dead live worker cannot resume from a partial month. Settle the command queue,
- * and refuse whatever arrives after the error, until the worker is started again. */
+/** A dead live worker cannot resume from a partial month. Settle the command queue
+ * and require reload from storage, including for requests arriving after the error. */
 export function engine(): EngineClient {
   if (client) return client;
   const worker = new Worker(new URL('../workers/engine.worker.ts', import.meta.url), { type: 'module', name: 'de-novo-engine' });
@@ -25,7 +20,7 @@ export function engine(): EngineClient {
   let stopped: Error | null = null;
   const failed = () => {
     if (stopped) return;
-    stopped = new Error('The game engine stopped.');
+    stopped = new Error('The game engine stopped. Reload to open a saved game.');
     worker.terminate();
     for (const reject of pending) reject(stopped);
     pending.clear();

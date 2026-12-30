@@ -3,7 +3,6 @@ import { Reports } from './screens/corporate/Reports';
 import { Plan } from './screens/corporate/Plan';
 import { createHashHistory, createRootRoute, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router';
 import { ProblemDialog } from './components/ProblemDialog';
-import { ScreenTrouble } from './components/Trouble';
 import { AlcoScreen } from './screens/Alco';
 import { CapitalScreen } from './screens/Capital';
 import { FailuresScreen, SupervisionScreen } from './screens/IndustryRegulation';
@@ -208,9 +207,8 @@ const routeTree = root.addChildren([
   ]),
 ]);
 
-// Each screen has a boundary of its own: one that fails takes neither the shell nor the way to a save file with it.
 // Hash URLs work on any static host without server rewrites.
-export const router = createRouter({ routeTree, history: createHashHistory(), defaultPreload: false, defaultErrorComponent: ScreenTrouble });
+export const router = createRouter({ routeTree, history: createHashHistory(), defaultPreload: false });
 
 declare module '@tanstack/react-router' {
   interface Register {

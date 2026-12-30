@@ -6,8 +6,7 @@ import { MONTHS_PER_QUARTER as Q } from '../core/time';
 import type { GameState } from '../game/state';
 import type { ValidationResult } from '../game/decisions';
 import { restrictionsOf, type MonthHold } from '../game/enforcement';
-import { currentConsent, deliberate, promised, type Proposal } from '../governance/consent';
-import { supportOrder } from './supervision';
+import { currentConsent, deliberate, promised, supportShort, type Proposal } from '../governance/consent';
 import type { IndustryModel } from '../industry/model';
 import { feeDue } from './ratings';
 import { capacity } from './payout';
@@ -79,6 +78,7 @@ export function authorize(
 export function dividendDue(i: Contract) {
   return roundHalfAway((i.par * i.coupon) / 4);
 }
+const SHORT = 'Support cash committed or unavailable';
 function execute(c: Catalog, s: GameState, m: number, o: Ticket, hold: MonthHold, model: IndustryModel | null) {
   const r = c.config.instruments;
   const t = o.command,
@@ -102,10 +102,10 @@ function execute(c: Catalog, s: GameState, m: number, o: Ticket, hold: MonthHold
       : 0);
   if (!cap || s.status !== 'active') return 'Inactive issuer';
   if (t.action === 'contribute') {
-    // Beside an answer to a request for support, if there is money for both: the answer's share is kept until the month it is paid in.
-    const answer = review && !supportOrder(review.request, m, review.capacity).length ? promised(s).answer : 0;
+    // Beside an answer to a request for support, if there is money for both: the answer's share is kept until the month it is due in, when it has just been paid, or has lapsed.
+    const answer = review?.request?.status === 'approved' ? 0 : promised(s).answer;
     if (!parent || !review || a > Math.min(free - answer, review.capacity) || debtDefault(f, 2))
-      return 'Support cash committed or unavailable';
+      return SHORT;
     book('parent.invest', groupConfig.investment.code, cash, a);
     entry(c, s, m, 1, o.id).book('bank.contribution', cash, c.roles.surplus, a);
     return null;
@@ -275,7 +275,7 @@ export function settleInstruments(
       (v) => v.accepted && v.month === o.filed && v.proposal.terms === p.terms,
     );
     const error =
-      minute && currentConsent(c, s, minute, p) ? execute(c, s, m, o, hold, model) : 'Authority lapsed';
+      minute && currentConsent(c, s, minute, p) ? execute(c, s, m, o, hold, model) : minute && supportShort(s, p) ? SHORT : 'Authority lapsed';
     o.status = error ? 'denied' : 'settled';
     o.reason = error ?? 'Non-objection and settlement';
     if (!error && minute) minute.effective = m;

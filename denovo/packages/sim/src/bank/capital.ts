@@ -122,8 +122,6 @@ export interface CapitalInputs {
   readonly taxRate?: number;
   /** Under an order to keep a set level of capital: at best adequately capitalized. None where left out. */
   readonly directive?: boolean;
-  /** Where the leverage framework stood at the close before; a stored position measured again gives its own, which says the same of whether it was in grace. Not in it where left out. */
-  readonly cblr?: CblrStatus;
 }
 
 /** The assets tangible equity is measured against (10 §4.1), cents: the bank's own, with what the companies it owns owe, as the leverage ratio's average has it. */
@@ -161,43 +159,6 @@ export function capitalRoom(position: CapitalPosition, targets: Readonly<Record<
   let assets = byTarget.leverage;
   if (density > 0) assets = Math.min(assets, Math.round(byTarget.cet1 / density), Math.round(byTarget.total / density));
   return { byTarget, assets };
-}
-
-/** The four tests of the community bank leverage ratio (10 §4.3) on one close, cents and shares: assets, what is off the balance sheet, trading assets and liabilities, and leverage. Every page and rule that asks whether a bank meets them asks here. */
-export function cblrTests(catalog: Catalog, closing: ArrayLike<number>, position: Pick<CapitalPosition, 'totalAssets' | 'offBalanceSheet' | 'leverageRatio'>) {
-  const rule = catalog.config.capital.cblr, { totalAssets: total, offBalanceSheet, leverageRatio } = position;
-  const leaf = (code: string) => closing[catalog.chart.leafByCode.get(code) as number] as number;
-  const trading = leaf('1340') + leaf('1345') + leaf('1350') - leaf('2375');
-  return {
-    assets: { value: total, limit: rule.maxTotalAssets * 100, pass: total < rule.maxTotalAssets * 100 },
-    offBalance: { value: offBalanceSheet, limit: rule.maxOffBalanceShareOfAssets * total, pass: offBalanceSheet <= rule.maxOffBalanceShareOfAssets * total },
-    trading: { value: trading, limit: catalog.config.securitization.tradingLimit * total, pass: trading <= catalog.config.securitization.tradingLimit * total },
-    leverage: { value: leverageRatio, limit: rule.minLeverage, pass: leverageRatio > rule.minLeverage },
-  };
-}
-export type CblrTest = keyof ReturnType<typeof cblrTests>;
-const failed = (tests: ReturnType<typeof cblrTests>) => (Object.keys(tests) as CblrTest[]).filter((id) => !tests[id].pass);
-
-const inFramework = (status: CblrStatus | undefined): boolean => status === 'qualifying' || status === 'grace';
-
-/**
- * Where a bank stands with the framework at a close, `before` being where it stood at the one before. One that meets all four tests
- * qualifies. One the framework held that slips on any of them keeps it for a few quarters, and no more than so many in any window,
- * while its leverage is above the grace line; at or under that line it is out at once. One that is out, or has yet to qualify, is not in
- * grace: it comes in by meeting all four (the owner, 9.R.1).
- */
-export function cblrStatus(catalog: Catalog, closing: ArrayLike<number>, position: Pick<CapitalPosition, 'cblrElected' | 'cblrGraceQuartersUsed' | 'cblrGraceHistory' | 'totalAssets' | 'offBalanceSheet' | 'leverageRatio'>, before: CblrStatus | undefined): CblrStatus {
-  if (!position.cblrElected) return 'notElected';
-  if (!failed(cblrTests(catalog, closing, position)).length) return 'qualifying';
-  const rule = catalog.config.capital.cblr;
-  const graceLeft = position.cblrGraceQuartersUsed < rule.graceQuarters && bitsSet(position.cblrGraceHistory) < rule.graceQuartersInWindow;
-  return inFramework(before) && position.leverageRatio > rule.graceMinLeverage && graceLeft ? 'grace' : 'notQualifying';
-}
-
-/** The tests that keep a bank from electing the framework, by its last close. None for one whose election is in force, which may be taken back and made again within the month, nor for a new bank with no close yet: its first one says. */
-export function cblrBars(catalog: Catalog, bank: PlayerBank): CblrTest[] {
-  if (bank.cblrElected || !bank.capital) return [];
-  return failed(cblrTests(catalog, periodRecord(bank.ledger, bank.capital.period).closing, bank.capital));
 }
 
 /** Bits set in a whole number. */
@@ -501,10 +462,20 @@ export function capitalFrom(
   const cet1AllIn = cet1 + (accumulatedOci - accumulatedOciIncluded) + afterTax;
   const tangibleEquityAllIn = tangibleEquity + afterTax;
 
-  // The community bank leverage ratio (10 §4.3): a bank it holds is deemed well capitalized.
+  // The community bank leverage ratio (10 §4.3): a bank that qualifies on its size, what it has off the balance sheet and its leverage
+  // is deemed well capitalized. One that slips with its leverage still above the grace line keeps the framework for a few quarters,
+  // and no more than so many in any window; at or under that line it is out at once.
   const offBalanceSheet = inputs.offBalanceSheet ?? 0;
-  const cblr = cblrStatus(catalog, record.closing, { ...inputs, totalAssets: total, offBalanceSheet, leverageRatio }, inputs.cblr);
-  const framework = inFramework(cblr);
+  let cblr: CblrStatus = 'notElected';
+  if (inputs.cblrElected) {
+    const rule = rules.cblr;
+    const qualifies = leaf("1340")+leaf("1345")+leaf("1350")-leaf("2375")<=catalog.config.securitization.tradingLimit*total && total < rule.maxTotalAssets * 100 && offBalanceSheet <= rule.maxOffBalanceShareOfAssets * total && leverageRatio > rule.minLeverage;
+    const graceLeft = inputs.cblrGraceQuartersUsed < rule.graceQuarters && bitsSet(inputs.cblrGraceHistory) < rule.graceQuartersInWindow;
+    if (qualifies) cblr = 'qualifying';
+    else if (leverageRatio > rule.graceMinLeverage && graceLeft) cblr = 'grace';
+    else cblr = 'notQualifying';
+  }
+  const framework = cblr === 'qualifying' || cblr === 'grace';
   // A bank on the framework is not held to the buffer; nor is one with nothing at risk.
   const buffer = framework || !(riskWeightedAssets > 0) ? null : conservationBuffer(rules, { cet1: cet1Ratio, tier1: tier1Ratio, total: totalRatio });
   return {
@@ -597,7 +568,7 @@ export function measureCapital(catalog: Catalog, bank: PlayerBank, period: numbe
     catalog,
     bank,
     period,
-    { ...inputs, ...(companyDebts ? { companyDebts } : {}), ...(bank.capital ? { cblr: bank.capital.cblr } : {}), offBalanceSheet: inputs.offBalanceSheet ?? unusedCommitments(catalog, bank, undrawn) + (bank.community ? bank.community.unfunded + bank.community.promisedBelow : 0), cblrElected: bank.cblrElected, cblrGraceQuartersUsed: bank.cblrGraceQuartersUsed, cblrGraceHistory: bank.cblrGraceHistory },
+    { ...inputs, ...(companyDebts ? { companyDebts } : {}), offBalanceSheet: inputs.offBalanceSheet ?? unusedCommitments(catalog, bank, undrawn) + (bank.community ? bank.community.unfunded + bank.community.promisedBelow : 0), cblrElected: bank.cblrElected, cblrGraceQuartersUsed: bank.cblrGraceQuartersUsed, cblrGraceHistory: bank.cblrGraceHistory },
     dta,
     allowanceOf(bank),
     (deducted, kept) => riskWeightedItems(catalog, bank, deducted, kept, undrawn, optOut, inputs.rates, (companyDebts?.owed ?? 0) + (companyDebts?.allowance ?? 0)),

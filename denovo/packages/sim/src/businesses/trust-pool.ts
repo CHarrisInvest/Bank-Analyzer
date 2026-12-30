@@ -112,8 +112,7 @@ function mark(q:Rules,p:Pool,m:Market){
   x.price=x.par>x.held?v.outside/(x.par-x.held):x.par?v.held/x.par:0;
   x.short=v.short;
   x.impaired=v.impaired;
-  // The first loss at its thinnest: what a residual with no balance left is still worth carries the full charge.
-  x.weight=x.value&&!x.par?1/q.capitalRate:total?ssfa(q,below/total,(below+x.par)/total,p.t.weight,late):0;
+  x.weight=total?ssfa(q,below/total,(below+x.par)/total,p.t.weight,late):0;
   below+=x.par;
  }
 }
@@ -145,7 +144,6 @@ function distribute(q:Rules,p:Pool,m:Market,available:number,terminate:boolean){
  if(f.owed)p.missed=f.owed;else delete p.missed;
  p.due=f.recovery;
  p.age++;p.remaining=Math.max(0,p.remaining-1);
- const owned=(i:number)=>!p.sale&&i===2?1:p.retained;
  const out=p.notes.map(x=>({rank:x.rank,interest:0,principal:0,loss:0,keptInterest:0,keptPrincipal:0,keptLoss:0,short:0}));
  let cash=f.interest-fee;
  let loss=f.defaults-f.recovery;
@@ -154,21 +152,20 @@ function distribute(q:Rules,p:Pool,m:Market,available:number,terminate:boolean){
   const x=need(p.notes[i]),r=need(out[i]);
   const due=i===2?cash:round(x.par*x.coupon/12);
   r.interest=Math.min(due,cash);r.short=due-r.interest;cash-=r.interest;
-  // A residual written off is still owed what the loans pay above the notes: it goes to its owners.
-  r.keptInterest=x.par?round(r.interest*x.held/x.par):share(r.interest,owned(i));
+  r.keptInterest=x.par?round(r.interest*x.held/x.par):0;
   if(r.short)p.revolving=false;
  }
  // Write down junior first. Remaining collections retire senior first.
  for(let i=2;i>=0;i--){
   const x=need(p.notes[i]),r=need(out[i]);
   r.loss=Math.min(loss,x.par);loss-=r.loss;x.par-=r.loss;
-  const held=share(x.par,owned(i));
+  const held=share(x.par,!p.sale&&i===2?1:p.retained);
   r.keptLoss=x.held-held;x.held=held;
  }
  for(let i=0;i<3;i++){
   const x=need(p.notes[i]),r=need(out[i]);
   r.principal=Math.min(principal,x.par);principal-=r.principal;x.par-=r.principal;
-  const held=share(x.par,owned(i));
+  const held=share(x.par,!p.sale&&i===2?1:p.retained);
   r.keptPrincipal=x.held-held;x.held=held;
  }
  if(principal||loss||sum(p.notes.map(x=>x.par))!==p.stock+p.due)throw Error('Unbalanced trust');

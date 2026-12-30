@@ -123,6 +123,11 @@ export interface SecurityQueueView {
   readonly free: number;
   readonly lentOvernight: number;
   readonly minimumCash: number;
+  /**
+   * Advances and certificates ordered for the same month, which come in before the securities orders are filled. They are counted in nothing here:
+   * how much of them is raised rests on what holds the bank's growth in the month, and that on the deposits the month itself brings.
+   */
+  readonly ordered: number;
   /** Order by order, as `SecurityFill` has them. */
   readonly fills: readonly Omit<SecurityFill, 'order'>[];
 }
@@ -141,6 +146,7 @@ export function securityQueueView(catalog: Catalog, state: GameState, orders: re
     free: free / CENTS,
     lentOvernight: state.bank.borrowings.fedFundsSold / CENTS,
     minimumCash: minimumCash / CENTS,
+    ordered: [...settings.advanceOrders, ...settings.depositOrders].reduce((sum, order) => sum + order.amount, 0) / CENTS,
     fills: fills.map((fill) => ({ bought: fill.bought / CENTS, cut: fill.cut / CENTS, raised: fill.raised / CENTS, gain: fill.gain / CENTS, moved: fill.moved / CENTS, gaveUp: fill.gaveUp, free: fill.free / CENTS, lentOvernight: fill.lentOvernight / CENTS })),
   };
 }

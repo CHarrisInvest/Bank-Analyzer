@@ -207,12 +207,9 @@ describe('the community bank leverage ratio', () => {
     const bank = atQuarterEnd(lent(200_000_000, { ci_line: 40_000_000 }));
     const { used } = bank.loans.grid;
     if (!used) throw new Error('the bank keeps no record of what is drawn');
-    // 2026-12-29, the owner's decision 9.R.1: grace is for a bank that met the tests and slipped. All of it drawn, it meets them.
-    used[cellOf(bank, 'ci_line')] = 1;
-    bank.cblrElected = true;
-    expect(quarterEnd(bank).cblr).toBe('qualifying');
     // A fifth drawn: four times as much again may be drawn, $160M against about $230M of assets.
     used[cellOf(bank, 'ci_line')] = 0.2;
+    bank.cblrElected = true;
     const position = quarterEnd(bank);
     expect(position.leverageRatio).toBeGreaterThan(0.08);
     expect(position.offBalanceSheet).toBe($(160_000_000));
@@ -225,8 +222,6 @@ describe('the community bank leverage ratio', () => {
   it('allows no more than eight quarters of grace in any twenty', () => {
     // About 7.6%: inside the grace range.
     const bank = atQuarterEnd(lent(320_000_000, { ci_term: 125_000_000, res_1st_fixed30: 125_000_000 }));
-    // The framework held it at the close before (2026-12-29, the owner's decision 9.R.1).
-    bank.capital = { ...quarterEnd(bank), cblr: 'qualifying' };
     bank.cblrElected = true;
     // Seven quarters of grace in the window, none of them the last: grace again.
     bank.cblrGraceHistory = 0b1111111_0000;
@@ -238,8 +233,6 @@ describe('the community bank leverage ratio', () => {
     // Seven, the oldest of them at the window's far end: grace again.
     bank.cblrGraceHistory = 0b1111111_0000_0000_0000_0;
     bank.cblrGraceQuartersUsed = 0;
-    bank.capital = { ...quarterEnd(bank), cblr: 'qualifying' };
-    bank.cblrGraceHistory = 0b1111111_0000_0000_0000_0;
     expect(quarterEnd(bank).cblr).toBe('grace');
     check(bank);
   });

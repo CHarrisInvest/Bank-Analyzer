@@ -1,16 +1,10 @@
 /**
  * Loans on the bank's ledger that stand in no cohort and among no desk's positions: the leases of its own desks, and the loans behind a
  * securitization it kept on its books. Whatever adds up the bank's loans, those behind, their losses or the allowance adds these, once
- * (`credit-views.ts`, `workouts.ts`, `history.ts` and the rest). A company the group owns keeps its own on its own books: a view that takes
- * in those books adds `companyCredit`.
+ * (`credit-views.ts`, `workouts.ts`, `history.ts` and the rest). A company the bank owns keeps its own on its own books.
  */
-import { leafOf } from '../accounting/coa';
-import { periodRecord } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
-import { grossLoans } from '../bank/measures';
 import type { GameState } from '../game/state';
-import { corporationFigures } from './community';
-import type { LeaseDesk } from './equipment';
 import { exposure } from './trust-pool';
 
 /** Cents. A lease is late at 30 and 60 days, and off accrual at 90. A trust reports its late loans in one figure, most of them a month or two behind: they are read as 30 days late, as the statements read them, and those that go no further are written off within it. */
@@ -54,32 +48,4 @@ export function addHeldApart(catalog: Catalog, bank: GameState['bank'], out: Flo
   const add = (id: string, amount: number) => { if (amount) { const p = catalog.loans.findIndex((x) => x.id === id); out[p] = (out[p] as number) + amount; } };
   add('equipment_lease', bank.loans.equipment?.investment ?? 0);
   for (const x of bank.trustPositions ?? []) add(x.product, x.loan);
-}
-
-/** A lease book at any close still kept. A lease in its third month behind is written off in the next, so each stage follows from the months about it; the last close is read off the leases themselves. */
-function leasesAt(desk: LeaseDesk, month: number): Omit<HeldApart, 'product'> | null {
-  const i = desk.history.findIndex((x) => x.month === month), h = desk.history[i];
-  if (!h) return null;
-  const nonaccrual = desk.history[i + 1]?.chargeOff ?? desk.cohorts.reduce((n, x) => n + Number(x.late[2]), 0);
-  return { balance: h.stock, days30: h.missed, days60: h.late - h.missed - nonaccrual, nonaccrual, allowance: h.acl, provision: h.provision, chargedOff: h.chargeOff, recovered: h.recovered };
-}
-
-/**
- * The loans of the companies the group owns at the close of `month`, with that month's flows: leases by product, and loans to community
- * development funds, which are no product's. What they carry as loans and hold against them is tied to their own ledgers, so that a
- * company whose loans are not counted here is told, not left out.
- */
-export function companyCredit(catalog: Catalog, state: GameState, month: number) {
-  const { entityBooks: books } = state, products: HeldApart[] = [], lessor = catalog.loans.findIndex((p) => p.id === 'equipment_lease');
-  const community = books?.communities ? corporationFigures(catalog, state, month) : undefined;
-  const left = { loans: -(community?.loans ?? 0), allowance: -(community?.allowance ?? 0) };
-  for (const x of books?.children ?? []) {
-    if (x.since > month) continue;
-    const { closing } = periodRecord(x.ledger, month), desk = books?.leases?.find((d) => d.id === x.scope), row = desk && leasesAt(desk, month);
-    if (row) products.push({ product: lessor, ...row });
-    left.loans += grossLoans(catalog, closing) - (row?.balance ?? 0);
-    left.allowance -= Number(closing[leafOf(catalog.chart, catalog.roles.allowance)]) + (row?.allowance ?? 0);
-  }
-  if (left.loans || left.allowance) throw new Error(`Loans of a company are in no credit schedule: ${JSON.stringify(left)}`);
-  return { products, community };
 }

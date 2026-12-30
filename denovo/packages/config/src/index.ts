@@ -103,7 +103,6 @@ export { corporateRecordsUi, corporateRecordsUiSchema, type CorporateRecordsUi }
 export { performanceUi, performanceUiSchema, type PerformanceUi } from './performance-ui';
 export { CAPITAL_LINES, CREDIT_LINES, FLOW_LINES, PARENT_LINES, REPORT_AMOUNTS, REPORT_PAGES, REPORT_RATIOS, reportsUi, reportsUiFrom, reportsUiSchema, RETURN_LINES, TAX_ASSETS, type ReportsUi } from './reports-ui';
 export { homeUi, homeUiSchema, type HomeUi } from './home-ui';
-export { savesConfig, savesConfigSchema, type SavesConfig } from './saves';
 export { capitalMarketsUi, capitalMarketsUiFrom, capitalMarketsUiSchema, deskKind, UNDERWRITING_FIGURES, UNDERWRITING_ORDERS, UNDERWRITING_TOPICS, underwritingGuidance, type CapitalMarketsUi } from './families/capital-markets-ui';
 export { TREASURY_FIGURES, treasuryUi, treasuryUiFrom, treasuryUiSchema, type TreasuryUi } from './families/treasury-ui';
 export { CARD_FIGURES, cardsUi, cardsUiFrom, cardsUiSchema, type CardsUi } from './families/cards-ui';

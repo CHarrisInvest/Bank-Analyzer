@@ -7,7 +7,7 @@ import { macroFixture } from '../../../packages/sim/test/macro-fixture';
 
 vi.mock('../src/engine/client', () => ({ engine: () => host, onEngineFailure: vi.fn() }));
 vi.mock('../src/data/use-game-data', () => ({ gameDataIfAvailable: vi.fn() }));
-vi.mock('../src/persist/db', () => ({ readSave: vi.fn(), hasSave: vi.fn(async () => true), writeSave: vi.fn(), savesOf: vi.fn(async () => []), lineOf: vi.fn() }));
+vi.mock('../src/persist/db', () => ({ readSave: vi.fn(), hasSave: vi.fn(async () => true), latestAutosave: vi.fn(), writeSave: vi.fn() }));
 
 const host = createHost({ checkInvariants: true });
 const request: NewGameRequest = {
@@ -125,8 +125,7 @@ it('does not lose a decision to a month that throws before the delayed save', as
 
 it('keeps the selected snapshot if a concurrent rotation retires its slot before the load finishes', async () => {
   const original = host.saveGame('').stateHash;
-  // Looked up twice: the save of the game on screen before it is left, and the one opened once it has been read.
-  vi.mocked(hasSave).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  vi.mocked(hasSave).mockResolvedValueOnce(false);
   write.mockResolvedValueOnce(4);
   expect(await game().open(1)).toBeNull();
   expect(write.mock.calls[0]?.[0].stateHash).toBe(original);

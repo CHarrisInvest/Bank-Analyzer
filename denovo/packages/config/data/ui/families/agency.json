@@ -9,7 +9,7 @@
       { "title": "When it is paid", "says": "{percent:agency.collection} of a month’s commission comes in at once and the rest in the month after. About {percent:agency.dispute} of what is still owed is never paid. {percent:agency.payout} of what comes in goes to those who sell." },
       { "title": "Policies that end early", "says": "A policy runs a year. Where it ends before, the insurer gives the customer the unused premium back, and the agency gives back its commission on it." },
       { "title": "Renewals", "says": "Of policies whose year is up about {percent:agency.retention} are renewed while the agency works well, and fewer once customers complain." },
-      { "title": "Its license", "says": "The home state’s license runs until the date shown. It cannot be renewed ahead: once it has run out the agency is stopped, you file for a new one, which takes {months:authority.licenseMonths} and costs {dollars:agency.filing} for each kind of cover, and then start it again." },
+      { "title": "Its license", "says": "The home state’s license runs until the date shown. It cannot be renewed ahead: once it has run out the agency is stopped, you file for a new one, which takes {months:authority.licenseMonths} and costs a fee for each kind of cover, and then start it again." },
       { "title": "Its insurers", "says": "Their appointments cannot be renewed. When the last one ends the agency takes nothing new. Where one fails, its policies end and what it owed is lost; a second insurer takes the renewals." },
       { "title": "Its costs", "says": "Supervision costs {cents:agency.oversight} a month, a claim {cents:agency.claimCost} to see to and a complaint {cents:agency.complaintCost}." },
       { "title": "How many it can serve", "says": "Each person who sells carries {count:service.pools.insurance.capacity} policies of {dollars:service.pools.insurance.unit} of yearly premium. Work beyond that waits, customers complain, and nobody new is taken while it does." },
@@ -109,7 +109,7 @@
     "running": "Systems and supervision cost {running} a month more.",
     "capacity": "It can look after {capacity} of yearly premium at full pace.",
     "rate": "On what it sells insurers pay {rate} of the premium on average.",
-    "license": "The state’s license costs {dollars:agency.filing} for each kind of cover it needs, and is reviewed for {months:authority.licenseMonths}.",
+    "license": "The state’s license costs a fee for each kind of cover it needs, and is reviewed for {months:authority.licenseMonths}.",
     "tied": "It can sell to no other borrower than those of the loans named now."
   }
 }

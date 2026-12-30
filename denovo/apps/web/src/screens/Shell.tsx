@@ -8,10 +8,8 @@ import { Button, ChevronDownIcon, CountBadge, Delta, Dialog, Menu, MenuCheckboxI
 import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChangeList } from '../components/ChangeList';
-import { TakenOver } from '../components/OtherTab';
 import { SignedOrders } from '../components/SignedOrders';
 import type { RecapPoint } from '../engine/api';
-import { downloadBytes } from '../persist/download';
 import { AREA_NAMES, alertText, monthName, STOP_TEXT } from '../labels';
 import { SECTIONS, isUnder, sectionOf } from '../sections';
 import { useGame } from '../state/game';
@@ -42,8 +40,6 @@ export function Shell() {
   const gameId = useGame((s) => s.gameId);
   const advancing = useGame((s) => s.advancing);
   const switching = useGame((s) => s.switching);
-  const taken = useGame((s) => s.taken);
-  const broken = useGame((s) => s.broken);
   const recap = useGame((s) => s.recap);
   const recapUnread = useGame((s) => s.recapUnread);
   const founding = useGame((s) => s.founding);
@@ -59,8 +55,6 @@ export function Shell() {
   const [closedSeen, setClosedSeen] = useState(false);
   /** A request to play on that is waiting for the player to decide about changes not yet applied. */
   const [held, setHeld] = useState<AdvanceRequest | null>(null);
-  /** The same, waiting for the player to say whether to take a file first: the browser does not keep this game. */
-  const [unkept, setUnkept] = useState<AdvanceRequest | null>(null);
   /** Playing disables the button that was pressed, which loses the focus: it has it again once the month has closed. */
   const pressed = useRef<HTMLElement | null>(null), more = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -70,29 +64,8 @@ export function Shell() {
     if (document.activeElement === document.body && !document.querySelector('[role="dialog"]')) button?.focus();
   }, [advancing]);
   const section = sectionOf(pathname);
-  const active = shell?.status === 'active' && !taken && !broken;
+  const active = shell?.status === 'active';
   const bankName = shell?.bankName;
-
-  /** Plays on, unless the browser has not kept the game: then a file is offered first, once. */
-  const play = useCallback(
-    (request: AdvanceRequest) => {
-      const { autosave, savedId, fileOffered } = useGame.getState();
-      if (autosave === 'failed' && savedId === null && !fileOffered) setUnkept(request);
-      else void advance(request);
-    },
-    [advance],
-  );
-  const afterFile = async (request: AdvanceRequest | null) => {
-    setUnkept(null);
-    try {
-      const { bytes, fileName } = await useGame.getState().exportFile();
-      downloadBytes(fileName, bytes);
-    } catch (error) {
-      useGame.getState().report(`The file could not be made, so the month was not played. ${error instanceof Error ? error.message : ''}`.trim());
-      return;
-    }
-    if (request) void advance(request);
-  };
 
   /** Plays on, unless the screen holds changes that are not in force: then the player is asked first. */
   const requestAdvance = useCallback(
@@ -100,9 +73,9 @@ export function Shell() {
       const now = useGame.getState();
       if (!now.shell || now.shell.status !== 'active' || now.advancing || now.switching) return;
       if (now.pendingDraft) setHeld(request);
-      else play(request);
+      else void advance(request);
     },
-    [play],
+    [advance],
   );
 
   useEffect(() => {
@@ -182,11 +155,9 @@ export function Shell() {
           <span className={styles.status} role="status" title={status || undefined}>
             {status}
           </span>
-          {taken ? (
-            <TakenOver />
-          ) : autosave === 'failed' || autosave === 'deleted' || autosave === 'unsavable' ? (
+          {autosave === 'failed' || autosave === 'deleted' ? (
             <a href="#/play/settings/saves" className={cx(styles.autosave, styles.autosaveFailed)} role="status">
-              {broken ? 'This game cannot go on' : autosave === 'unsavable' ? 'This position cannot be saved' : 'Not saved. Keep a save file'}
+              Not saved. Keep a save file
             </a>
           ) : (
             <span className={styles.autosave}>{AUTOSAVE_TEXT[autosave]}</span>
@@ -286,38 +257,13 @@ export function Shell() {
               onClick={() => {
                 const request = held;
                 setHeld(null);
-                if (request) play(request);
+                if (request) void advance(request);
               }}
             >
               {pendingDraft ? 'Continue anyway' : 'Continue'}
             </Button>
             <Button variant="primary" onClick={() => setHeld(null)}>
               {pendingDraft ? 'Go back to the changes' : 'Go back to the screen'}
-            </Button>
-          </>
-        }
-      />
-
-      <Dialog
-        open={unkept !== null}
-        onOpenChange={(open) => (open ? undefined : setUnkept(null))}
-        title="This browser is not keeping your game"
-        description="Without a save there is nothing to come back to if the page is closed or a month fails. Take a save file first, and take one again from Settings as you play. This is asked once."
-        width="narrow"
-        footer={
-          <>
-            <Button
-              onClick={() => {
-                const request = unkept;
-                useGame.getState().offeredFile();
-                setUnkept(null);
-                if (request) void advance(request);
-              }}
-            >
-              Play without a file
-            </Button>
-            <Button variant="primary" onClick={() => void afterFile(unkept)}>
-              Download a file and play
             </Button>
           </>
         }

@@ -157,7 +157,7 @@ describe('the insurer month by month', () => {
       if (license.open) {
         b.sign(s, patch);
         const filed = need(line(s, 1).relicensing?.at(-1));
-        expect([filed.due, filed.cost * 100, filed.evidence.expires]).toEqual([license.due, license.cost, s.meta.monthIndex + launchTerms.agreementMonths]);
+        expect([filed.due, Math.round(filed.cost * 100 * (1 + bankConfig.opex.annualGrowth) ** (s.meta.monthIndex / 12)), filed.evidence.expires]).toEqual([license.due, license.cost, s.meta.monthIndex + launchTerms.agreementMonths]);
       }
       play(s);
     }

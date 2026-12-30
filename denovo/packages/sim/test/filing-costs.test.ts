@@ -6,7 +6,7 @@ import { refusalOf } from '../src/businesses/line-history';
 import { priceLevel } from '../src/game/compliance';
 import { applicationCosts, filingCents } from '../src/game/applications';
 import type { GameState } from '../src/index';
-import { companyBench, need } from '../bin/company-lines';
+import { companyBench, lineOf, need } from '../bin/company-lines';
 
 /** What it costs to file for a business: quoted, paid and told as one sum, at the prices of the month it is filed in (review 3.6). */
 const b = companyBench(), { engine, c } = b, professional = need(c.config.opex.lines.find((line) => line.id === c.config.applications.line)).account;
@@ -68,4 +68,31 @@ it('divides the sum over the filings without a cent lost, each within a cent of 
     expect(sum(rows)).toBe(Math.round(fees.reduce((n, fee) => n + fee, 0) * 100 * prices));
     rows.forEach((row, i) => { expect(Math.abs(row - (fees[i] ?? 0) * 100 * prices)).toBeLessThanOrEqual(1.001); expect(row).toBeGreaterThanOrEqual(0); });
   }));
+});
+
+it.each(['agency', 'insurer', 'title'])('asks one sum for a new license, of the player, the board and the bank: %s', (id) => {
+  const s = b.opening(), known = lineOf(id), from = s.meta.monthIndex;
+  const terms = JSON.parse(JSON.stringify(known.terms), (key, value: unknown) => (key === 'expires' ? from + 24 : value)) as typeof known.terms, [business = 0] = b.authorize(s, { ...known, terms });
+  b.form(s, business); b.open(s, business);
+  const case_ = () => b.caseOf(s, business);
+  for (let k = 0; case_().status !== 'suspended'; k++) { if (k > 24) throw Error('Never stopped'); b.play(s); }
+  const view = need(engine.familyView(s, business)) as unknown as { family: string; license: { cost: number; evidence: object; open: boolean } }, month = s.meta.monthIndex, { license } = view;
+  expect(license.open).toBe(true);
+  const cost = Math.round(license.cost * (view.family === 'agency' ? 100 : 1));
+  b.sign(s, { business: { action: 'relicense', id: business, month, evidence: license.evidence } } as never);
+  const filed = need(case_().relicensing?.at(-1));
+  expect(cost).toBe(Math.round(filed.cost * 100 * priceLevel(c, month)));
+  expect(cost).toBeGreaterThan(filed.cost * 100);
+  expect(s.governance.minutes.at(-1)).toMatchObject({ accepted: true, proposal: { cost } });
+  // Waiting for its month and then for its answer, in a save as in the game; and granted on the consent given.
+  const other = engine.load(engine.save(s));
+  engine.loadForecast(engine.forecastPacket(s));
+  const { more } = (() => { const before = structuredClone(s); b.play(s); return charged(before, s, month); })();
+  expect(Math.abs(more - cost)).toBeLessThanOrEqual(1);
+  expect(need(engine.businesses(s).cases.find((one) => one.id === business)).filingCosts.relicensing).toEqual([cost]);
+  b.play(other);
+  for (let k = 0; case_().relicensing?.at(-1)?.granted === null; k++) { if (k > 9) throw Error('Never answered'); engine.load(engine.save(s)); b.play(s); b.play(other); }
+  expect(engine.hash(other)).toBe(engine.hash(s));
+  expect(need(case_().relicensing?.at(-1)).granted).toBe(true);
+  expect(s.governance.minutes.find((m) => m.month === month && m.proposal.terms.includes('relicense'))?.effective).toBe(filed.due);
 });

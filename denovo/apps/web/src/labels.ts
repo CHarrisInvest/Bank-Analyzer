@@ -1189,15 +1189,13 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   return { what, from: change.from === undefined ? null : show(change.from), to: show(change.to), why: why === '' ? null : why, takeOver };
 }
 
-export const LOAD_PROBLEMS: Record<LoadFailure | 'gone' | 'elsewhere', string> = {
+export const LOAD_PROBLEMS: Record<LoadFailure | 'gone', string> = {
   notASave: 'This file is not a De Novo save.',
   newerVersion: 'This save was made by a newer version of the game. Update the game to open it.',
   olderVersion: 'This save was made by an earlier build of the game and cannot be opened.',
   corrupt: 'This save is damaged and cannot be opened.',
   incompatible: 'This save was made with different game data and cannot be opened here.',
-  tooLarge: 'This file is larger than any save of the game, so it was not opened.',
   gone: 'This save is no longer in the browser.',
-  elsewhere: 'This game is open in another tab.',
 };
 
 /** A span of months as it reads in a label: "a year", "two years", "18 months". */

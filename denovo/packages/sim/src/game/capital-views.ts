@@ -8,9 +8,8 @@
  */
 import { itemPart } from '../businesses/community-book';
 import { PCA_CATEGORIES, type PcaCategory } from '@denovo/config';
-import { periodRecord } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
-import { CAPITAL_TARGETS, capitalRoom, cblrBars, cblrTests, targetRatio, targetsMissed, type CapitalTarget, type CblrStatus, type CblrTest } from '../bank/capital';
+import { CAPITAL_TARGETS, capitalRoom, targetRatio, targetsMissed, type CapitalTarget, type CblrStatus } from '../bank/capital';
 import { capitalCounts, type IndustryCapital } from '../industry/capital';
 import type { IndustryModel } from '../industry/model';
 import type { GameState } from './state';
@@ -65,12 +64,8 @@ export interface CapitalView {
     readonly tests: {
       readonly assets: { readonly value: number; readonly limit: number; readonly pass: boolean };
       readonly offBalance: { readonly value: number; readonly limit: number; readonly pass: boolean };
-      /** Trading assets and liabilities, of assets. */
-      readonly trading: { readonly value: number; readonly limit: number; readonly pass: boolean };
       readonly leverage: { readonly value: number; readonly limit: number; readonly grace: number; readonly pass: boolean };
     };
-    /** The tests that keep the bank from electing it now; none while it may, or while its election is in force. */
-    readonly bars: readonly CblrTest[];
     readonly graceQuartersInRow: number;
     readonly graceQuartersInRowAllowed: number;
     readonly graceQuartersInWindow: number;
@@ -131,9 +126,6 @@ export function capitalView(catalog: Catalog, industry: { readonly model: Indust
   const room = position ? capitalRoom(position, targets) : null;
   const value = (id: RatioView['id']) => (position ? (id === 'cet1' ? position.cet1Ratio : id === 'tier1' ? position.tier1Ratio : id === 'total' ? position.totalRatio : position.leverageRatio) : 0);
   const totalAssets = position?.totalAssets ?? 0;
-  const ledger = state.bank.ledger;
-  const tests = cblrTests(catalog, position ? periodRecord(ledger, position.period).closing : ledger.balances, position ?? { totalAssets, offBalanceSheet: 0, leverageRatio: 0 });
-  const ofAssets = (test: 'offBalance' | 'trading', limit: number) => ({ value: totalAssets > 0 ? tests[test].value / totalAssets : 0, limit, pass: tests[test].pass });
   const deNovoMonthsLeft = Math.max(0, rules.deNovo.months - state.meta.monthIndex);
   const counts = industry && state.industry ? capitalCounts(industry.model, industry.capital, state.industry) : null;
   return {
@@ -159,12 +151,10 @@ export function capitalView(catalog: Catalog, industry: { readonly model: Indust
       elected: state.bank.cblrElected,
       status: position?.cblr ?? (state.bank.cblrElected ? 'qualifying' : 'notElected'),
       tests: {
-        assets: { value: dollars(tests.assets.value), limit: rules.cblr.maxTotalAssets, pass: tests.assets.pass },
-        offBalance: ofAssets('offBalance', rules.cblr.maxOffBalanceShareOfAssets),
-        trading: ofAssets('trading', catalog.config.securitization.tradingLimit),
-        leverage: { value: tests.leverage.value, limit: tests.leverage.limit, grace: rules.cblr.graceMinLeverage, pass: tests.leverage.pass },
+        assets: { value: dollars(totalAssets), limit: rules.cblr.maxTotalAssets, pass: totalAssets < rules.cblr.maxTotalAssets * CENTS },
+        offBalance: { value: totalAssets > 0 ? (position?.offBalanceSheet ?? 0) / totalAssets : 0, limit: rules.cblr.maxOffBalanceShareOfAssets, pass: (position?.offBalanceSheet ?? 0) <= rules.cblr.maxOffBalanceShareOfAssets * totalAssets },
+        leverage: { value: value('leverage'), limit: rules.cblr.minLeverage, grace: rules.cblr.graceMinLeverage, pass: value('leverage') > rules.cblr.minLeverage },
       },
-      bars: cblrBars(catalog, state.bank),
       graceQuartersInRow: state.bank.cblrGraceQuartersUsed,
       graceQuartersInRowAllowed: rules.cblr.graceQuarters,
       graceQuartersInWindow: bitsSet(state.bank.cblrGraceHistory),

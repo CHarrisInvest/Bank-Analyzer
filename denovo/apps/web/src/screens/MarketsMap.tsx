@@ -1,14 +1,12 @@
 import type { MarketRow } from '@denovo/sim';
 import { COLORS, DATA_COLORS, Field, Panel, Select, cx, formatMoney, formatNumber, formatPercent, useUi } from '@denovo/ui';
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { Boundary, RefreshPage } from '../components/Trouble';
-import trouble from '../components/Trouble.module.css';
 import { classOf, quantileBreaks, rampSteps, type CountyShapes } from '../data/shapes';
 import { useGameData } from '../data/use-game-data';
 import { useGame } from '../state/game';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
-import { CountyDetail, MarketsScreen } from './Markets';
+import { CountyDetail } from './Markets';
 import styles from './MarketsMap.module.css';
 
 // The map's drawing code is large and only this tab needs it.
@@ -39,28 +37,7 @@ const METRICS: readonly Metric[] = [
 /** Groups a county's figure can fall in: one for each step of the design system's ramp for quantities. */
 const CLASSES = 7;
 
-/** The map's own file can be missing: a page left open while the game is updated asks for one that is no longer served. */
 export function MarketsMapScreen() {
-  return (
-    <Boundary
-      fallback={
-        <div className={trouble.stack}>
-          <Panel title="Map">
-            <p className={table.muted}>The map could not be loaded, so here is the list: every county, with the same figures. The game may have been updated since this page was opened. Refresh the page to load the map again. Your game is saved first, and opens again from the title screen.</p>
-            <div className={trouble.buttons}>
-              <RefreshPage />
-            </div>
-          </Panel>
-          <MarketsScreen />
-        </div>
-      }
-    >
-      <CountiesMap />
-    </Boundary>
-  );
-}
-
-function CountiesMap() {
   const data = useGameData();
   const shell = useGame((s) => s.shell);
   const { theme } = useUi();

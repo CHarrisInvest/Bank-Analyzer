@@ -108,11 +108,6 @@ export function closeParent(catalog: Catalog, bank: Ledger, parent: Parent, bank
   return result;
 }
 
-/** What a holding company has in its companies at the close of `period`: its bank, with what the bank itself owns, and those it owns directly. */
-export const investedBy = (bankCatalog: Catalog, inBank: number, books: EntityBooks | undefined, period: number) => inBank + interests(bankCatalog, books, period, 2).carrying;
-/** That over its equity: over one, it has borrowed to invest in them. Nothing is told of a holding company without equity. */
-export const doubleLeverage = (invested: number, equity: number) => (equity > 0 ? invested / equity : null);
-
 function totals(catalog: Catalog, balances: Float64Array, activity: Float64Array) {
   const assets = cents(classTotal(catalog, balances, 'asset'));
   const liabilities = cents(classTotal(catalog, balances, 'liability'));
@@ -162,6 +157,7 @@ export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger
     || base.liabilities !== owner.liabilities + subsidiary.liabilities - due - advance) throw new Error('Group reconciliation failed');
   const record = eliminate(bankCatalog, { ...p, closing, activity, equityMoves:[...p.equityMoves,
     ...b.equityMoves.filter(a=>a.account===leafOf(chart,'3130'))] }, children);
+  const direct = children ? interests(bankCatalog,children,period,2).carrying : 0;
   const consolidated = children ? totals(catalog,record.closing,record.activity) : base;
   if (consolidated.equity !== base.equity || consolidated.netIncome !== base.netIncome ||
     consolidated.otherComprehensiveIncome !== base.otherComprehensiveIncome) throw Error("Subsidiary elimination mismatch");
@@ -176,7 +172,7 @@ export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger
   // The allowance on its companies' loans, which joins Tier 2 with the bank's own.
   const allowance = companyAllowance(bankCatalog, children, period, 'group');
   return { record, totals: { ...(allowance ? { allowance } : {}), ...(underwriting.length ? { underwriting } : {}), ...(community.length ? { community } : {}), ...(insurance ? { insurance } : {}), ...(bonds.items.length || bonds.oci ? { bonds } : {}), bank: subsidiary, parent: owner, consolidated, investment, due, debt, advance, preferred, bankPreferred, subordinated, adjustment:amount(p,'2246'),
-    doubleLeverage: doubleLeverage(investedBy(bankCatalog, investment, children, period), owner.equity),
+    doubleLeverage: owner.equity > 0 ? (investment + direct) / owner.equity : null,
     debtToEquity: owner.equity > 0 ? debt / owner.equity : null } };
 }
 
