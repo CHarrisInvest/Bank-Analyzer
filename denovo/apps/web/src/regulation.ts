@@ -5,7 +5,7 @@
  * alerts in `labels.ts`.
  */
 import type { ApplicationKind, AssessmentPricing, CamelsComponent, CraMeasure, CraRating, CraSize, CraTest, CraTestRating, EnforcementAction, ExamMetric, FailureReason, LargeMeasure, PcaCategory, ResolutionKind, SmallMeasure } from '@denovo/config';
-import type { ApplicationBar, CapitalTarget, CblrStatus, FailureCause, GrowthHolder, OddsParts, PostMortemEvent, RiskGroup, WindowCredit } from '@denovo/sim';
+import type { ApplicationBar, CapitalTarget, CblrStatus, CblrTest, FailureCause, GrowthHolder, OddsParts, PostMortemEvent, RiskGroup, WindowCredit } from '@denovo/sim';
 import { formatMoney, formatMultiple, formatNumber, formatPercent } from '@denovo/ui';
 import { share } from './figures';
 import { CAPITAL_CATEGORY_NAMES, CRA_RATING_NAMES } from './labels';
@@ -79,9 +79,11 @@ export function categoryText(category: PcaCategory, cblr?: CblrStatus): string {
 export const CBLR_STATUS: Record<CblrStatus, string> = {
   notElected: 'Not elected: judged on the risk-based ratios',
   qualifying: 'Elected, and the bank meets its tests',
-  grace: 'Elected, in its grace period: the tests are not met',
-  notQualifying: 'Elected, but the bank no longer qualifies: judged on the risk-based ratios',
+  grace: 'Elected, in its grace period: a test it met is missed',
+  notQualifying: 'Elected, but the bank does not qualify: judged on the risk-based ratios until it meets all four tests',
 };
+/** The framework's four tests, as a row names them. */
+export const CBLR_TEST_NAMES: Record<CblrTest, string> = { assets: 'Total assets', offBalance: 'Off the balance sheet, of assets', trading: 'Trading assets and liabilities, of assets', leverage: 'Tier 1 leverage ratio' };
 
 /** The bank's own capital targets, as a row names them. */
 export const TARGET_NAMES: Record<CapitalTarget, string> = { leverage: 'Tier 1 leverage ratio', cet1: 'Common equity tier 1 ratio', total: 'Total capital ratio' };

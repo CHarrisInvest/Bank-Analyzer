@@ -2,6 +2,7 @@ import { saveMonth } from '../figures';
 import { Button, Dialog, Field, Panel, TextField } from '@denovo/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
+import { OpenElsewhere } from '../components/OtherTab';
 import { SaveList } from '../components/SaveList';
 import { LOAD_PROBLEMS, monthName } from '../labels';
 import type { SaveInfo } from '../persist/db';
@@ -15,12 +16,17 @@ export function SavesScreen() {
   const gameId = useGame((s) => s.gameId);
   const shell = useGame((s) => s.shell);
   const autosave = useGame((s) => s.autosave);
+  const broken = useGame((s) => s.broken);
+  const engineGone = useGame((s) => s.engineGone);
+  const watched = useGame((s) => s.watched);
+  const lastGood = useGame((s) => s.lastGood);
   const { save, open, importFile, exportFile, close } = useGame.getState();
   const { saves, failed, refresh, remove } = useSaves();
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<SaveInfo | null>(null);
+  const [elsewhere, setElsewhere] = useState<SaveInfo | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [leaveFailed, setLeaveFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -33,7 +39,7 @@ export function SavesScreen() {
   const saveNamed = async () => {
     const label = name.trim() || defaultName;
     const ok = await save('manual', label);
-    setMessage(ok ? `Saved as "${label}".` : 'The game could not be saved. The browser may be out of storage or in private browsing.');
+    setMessage(ok ? `Saved as "${label}".` : useGame.getState().autosave === 'unsavable' ? 'This position cannot be saved, so nothing was written.' : 'The game could not be saved. The browser may be out of storage or in private browsing.');
     if (ok) setName('');
   };
   /** One load at a time, with any failure put into words. */
@@ -50,16 +56,17 @@ export function SavesScreen() {
       refresh();
     }
   };
-  const load = (target: SaveInfo) =>
+  const load = (target: SaveInfo, discard = false, how?: 'take' | 'copy') =>
     guarded(async () => {
-      const problem = await open(target.id);
+      const problem = await open(target.id, { discard, ...(how ? { elsewhere: how } : {}) });
+      if (problem === 'elsewhere') return setElsewhere(target);
       setMessage(problem ? LOAD_PROBLEMS[problem] : `Loaded ${target.bankName}.`);
       if (!problem) void navigate({ to: '/play/home' });
     });
   const onFile = (file: File | undefined) =>
     guarded(async () => {
       if (!file) return;
-      const problem = await importFile(new Uint8Array(await file.arrayBuffer()));
+      const problem = await importFile(file);
       setMessage(problem ? LOAD_PROBLEMS[problem] : `Opened ${file.name}.`);
       if (!problem) void navigate({ to: '/play/home' });
     });
@@ -89,13 +96,27 @@ export function SavesScreen() {
             Save game
           </Button>
         </div>
+        {watched ? null : <p className={styles.message}>This browser cannot tell when a game is open in another tab. Play it in one tab at a time, or each saves over the other.</p>}
         <p className={styles.message} role="status">
           {message}
         </p>
       </Panel>
 
       <Panel title="Saved games" flush>
-        {failed || autosave === 'failed' || autosave === 'deleted' ? (
+        {broken ? (
+          <p className={styles.padded} role="status">{engineGone ? 'The game engine stopped twice. Reload the page, then open one of these saves.' : 'This game stopped part-way, and its line of play has no save to go back to. It is neither played on nor saved. Open another save, or return to the title screen.'}</p>
+        ) : autosave === 'unsavable' ? (
+          <div className={styles.padded}>
+            <p role="status">This position cannot be saved: the game could not open a save of it again. Nothing was written, and your earlier saves are as they were.</p>
+            {lastGood ? (
+              <div className={styles.buttons}>
+                <Button disabled={busy} onClick={() => void load(lastGood, true)}>
+                  Go back to {monthName(saveMonth({ period: lastGood.monthIndex, year: lastGood.year, monthOfYear: lastGood.monthOfYear }, lastGood.status))}
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        ) : failed || autosave === 'failed' || autosave === 'deleted' ? (
           <div className={styles.padded}>
             <p role="status">{autosave === 'deleted' ? 'You deleted the save for the current position.' : 'Browser storage may be full or unavailable.'} Download a save file below to keep the game.</p>
             <div className={styles.buttons}>
@@ -167,20 +188,23 @@ export function SavesScreen() {
           </>
         }
       />
+      <OpenElsewhere save={elsewhere} onChoose={(save, how) => void load(save, false, how)} onCancel={() => setElsewhere(null)} />
       <Dialog
         open={leaving}
         onOpenChange={(isOpen) => (isOpen ? setLeaving(true) : closeLeaving())}
         title="Return to the title screen"
-        description={leaveFailed ? 'The game could not be saved in this browser. Download a save file to keep it, or leave without saving.' : 'The game will be saved as it stands.'}
+        description={leaveFailed ? autosave === 'unsavable' ? 'This position cannot be saved. Leaving now goes back to your last save.' : 'The game could not be saved in this browser. Download a save file to keep it, or leave without saving.' : 'The game will be saved as it stands.'}
         width="narrow"
         footer={
           leaveFailed ? (
             <>
               <Button onClick={closeLeaving}>Stay in the game</Button>
               <Button disabled={busy} onClick={() => void leave(true)}>Leave without saving</Button>
-              <Button variant="primary" onClick={() => void download()}>
-                Download a save file
-              </Button>
+              {autosave === 'unsavable' ? null : (
+                <Button variant="primary" onClick={() => void download()}>
+                  Download a save file
+                </Button>
+              )}
             </>
           ) : (
             <>

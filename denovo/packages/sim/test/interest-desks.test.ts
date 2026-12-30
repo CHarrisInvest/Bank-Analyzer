@@ -337,7 +337,8 @@ describe('securitized loans', () => {
       expect(Math.abs((f.pool.missed ?? 0) - owed)).toBeLessThan(3);
       // All of it is distributed: the servicer's fee, the promised coupons, then the residual, each holder by what it holds.
       expect(f.out.reduce((n, x) => n + x.interest, 0) + f.fee).toBe(f.f.interest);
-      f.out.forEach((x, i) => expect(x.keptInterest).toBe(need(p.notes[i]).par ? Math.round((x.interest * need(p.notes[i]).held) / need(p.notes[i]).par) : 0));
+      // 2026-12-29, the review of Phase 9, 3.1: a residual written off is still its owners', all the bank's where it borrowed. Was nothing to the bank.
+      f.out.forEach((x, i) => expect(x.keptInterest).toBe(need(p.notes[i]).par ? Math.round((x.interest * need(p.notes[i]).held) / need(p.notes[i]).par) : Math.ceil(x.interest * (kept && i === 2 ? 1 : order.retain))));
       p = f.pool;
     }
     expect(p.missed).toBeUndefined();
