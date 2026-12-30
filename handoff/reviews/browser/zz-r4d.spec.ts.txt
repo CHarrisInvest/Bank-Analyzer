@@ -5,7 +5,7 @@ import { readSaveHeader } from '@denovo/sim';
 import { readFile } from 'node:fs/promises';
 import { foundBank, playMonth, prepare, rail } from './support';
 import { holdBack, letThrough, stopAt, waiting, wired } from './wire';
-const OUT = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e/probes4.txt';
+const OUT = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e2/re4.txt';
 const say = (what: string, x: unknown) => appendFileSync(OUT, `${what}: ${JSON.stringify(x)}\n`);
 const banner = (page: Page) => page.getByRole('banner');
 const slots = (page: Page) => page.evaluate(async () => {
@@ -35,14 +35,15 @@ test('p15 the shipped data: how long opening takes, and a take-over in that time
   await a.waitForTimeout(3000);
   const t = Date.now();
   await go(a).click();
-  const homeA = expect(a.getByRole('heading', { name: 'Home', exact: true })).toBeVisible({ timeout: 60000 }).then(() => Date.now() - t);
+  const homeA = expect(a.locator('header').first()).toContainText('Quarry Lane Bank', { timeout: 60000 }).then(() => Date.now() - t);
   await go(b).click();
   await b.getByRole('button', { name: 'Take it over' }).click();
   const took = Date.now() - t;
-  const homeB = expect(b.getByRole('heading', { name: 'Home', exact: true })).toBeVisible({ timeout: 60000 }).then(() => Date.now() - t);
+  const homeB = expect(b.locator('header').first()).toContainText('Quarry Lane Bank', { timeout: 60000 }).then(() => Date.now() - t);
   say('p15 ms: taken over, A home, B home', [took, await homeA, await homeB]);
   await a.waitForTimeout(1500);
   say('p15 A', [await top(a), await dialogs(a)]); say('p15 B', [await top(b), await dialogs(b)]);
+  say('p15 guarded', [await guarded(a), await guarded(b)]);
   for (const p of [a, b]) { await p.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 5000 }).catch(() => say('p15 cannot play', p === a ? 'A' : 'B')); await p.waitForTimeout(6000); }
   say('p15 A', await top(a)); say('p15 B', await top(b)); say('p15 slots', await slots(b));
   const c = await context.newPage(); await c.goto(''); await expect(go(c)).toBeEnabled();

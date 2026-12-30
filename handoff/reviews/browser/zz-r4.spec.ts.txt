@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { existingBank } from './opening';
 import { foundBank, playMonth, prepare, rail } from './support';
 import { holdBack, letThrough, stopAt, waiting, wired } from './wire';
-const OUT = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e/probes.txt';
+const OUT = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e2/re.txt';
 const say = (what: string, x: unknown) => appendFileSync(OUT, `${what}: ${JSON.stringify(x)}\n`);
 const banner = (page: Page) => page.getByRole('banner');
 const slots = (page: Page) => page.evaluate(async () => {
@@ -31,11 +31,9 @@ test('p1 take-over while the first tab is still opening', async ({ page, context
   await b.getByRole('button', { name: 'Take it over' }).click();
   await expect(b.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
   await holdBack(a); await letThrough(a, 'first');
-  await expect(a.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
-  await a.waitForTimeout(1000);
+  await a.waitForTimeout(1500);
   say('p1 A dialogs', await dialogs(a)); say('p1 A top', await top(a)); say('p1 B top', await top(b));
-  for (let i = 0; i < 2; i++) await playMonth(a);
-  await playMonth(b);
+    await playMonth(b);
   say('p1 A after', await top(a)); say('p1 B after', await top(b)); say('p1 slots', await slots(b));
   for (let i = 0; i < 3; i++) await playMonth(b);
   await a.waitForTimeout(1500);
@@ -56,6 +54,7 @@ test('p2 taken over from an older save, whose play rotates the first tab’s mon
   await page.waitForTimeout(500);
   say('p2 slots after', await slots(b));
   say('p2 A top', await top(page)); say('p2 A dialog', await dialogs(page)); say('p2 A guarded on close', await guarded(page));
+  if (process.env.STOP) return;
   await page.getByRole('button', { name: 'Return to the title screen' }).click();
   await expect(page.getByRole('heading', { name: 'De Novo' })).toBeVisible();
   say('p2 title', await page.getByRole('button', { name: /^(Load|Continue)/ }).allTextContents());

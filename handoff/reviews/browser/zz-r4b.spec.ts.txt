@@ -5,7 +5,7 @@ import { readSaveHeader } from '@denovo/sim';
 import { readFile } from 'node:fs/promises';
 import { foundBank, playMonth, prepare, rail } from './support';
 import { holdBack, letThrough, stopAt, waiting, wired } from './wire';
-const OUT = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e/probes2.txt';
+const OUT = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e2/re2.txt';
 const say = (what: string, x: unknown) => appendFileSync(OUT, `${what}: ${JSON.stringify(x)}\n`);
 const banner = (page: Page) => page.getByRole('banner');
 const slots = (page: Page) => page.evaluate(async () => {
@@ -33,7 +33,7 @@ test('p3 a draft on the page when the engine stops', async ({ page }) => {
   say('p3 told', await dialogs(page));
   for (let i = 0; i < 4 && (await page.getByRole('dialog').count()); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
   say('p3 dirty after', await discard.isEnabled());
-  await page.screenshot({ path: '/tmp/claude-0/s/764432006832/scratchpad/reviews/e/p3.png' });
+  await page.screenshot({ path: '/tmp/claude-0/s/764432006832/scratchpad/reviews/e2/p3.png' });
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.waitForTimeout(2500);
   say('p3 asked after', await dialogs(page)); say('p3 top', await top(page)); say('p3 dirty end', await discard.isEnabled());
@@ -120,7 +120,7 @@ test('p6 a screen that fails, then another page', async ({ page }) => {
   await existingBank(page);
   await rail(page, 'Bank').click();
   await expect(page.getByRole('region', { name: 'This page could not be shown' })).toBeVisible();
-  for (const [theme] of [['ledger'], ['vault']] as const) { await page.screenshot({ path: `/tmp/claude-0/s/764432006832/scratchpad/reviews/e/trouble-${theme}.png` }); }
+  for (const [theme] of [['ledger'], ['vault']] as const) { await page.screenshot({ path: `/tmp/claude-0/s/764432006832/scratchpad/reviews/e2/trouble-${theme}.png` }); }
   say('p6 focus', await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80)));
   await rail(page, 'Economy').click(); await page.waitForTimeout(600);
   say('p6 other', await page.getByRole('region', { name: 'This page could not be shown' }).count());

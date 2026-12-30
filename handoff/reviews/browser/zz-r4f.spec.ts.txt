@@ -5,7 +5,7 @@ import { readSaveHeader } from '@denovo/sim';
 import { readFile } from 'node:fs/promises';
 import { foundBank, playMonth, prepare, rail } from './support';
 import { holdBack, letThrough, stopAt, waiting, wired } from './wire';
-const OUT = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e/probes6.txt';
+const OUT = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e2/re6.txt';
 const say = (what: string, x: unknown) => appendFileSync(OUT, `${what}: ${JSON.stringify(x)}\n`);
 const banner = (page: Page) => page.getByRole('banner');
 const slots = (page: Page) => page.evaluate(async () => {
@@ -20,7 +20,7 @@ const top = async (page: Page) => (await banner(page).innerText()).replace(/\n/g
 
 
 
-const S = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e/';
+const S = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e2/';
 const focus = (p: Page) => p.evaluate(() => (document.activeElement as HTMLElement)?.innerText?.slice(0, 60) || document.activeElement?.tagName);
 for (const theme of ['ledger', 'vault'] as const) test(`looks ${theme}`, async ({ page, context }) => {
   test.setTimeout(100000);

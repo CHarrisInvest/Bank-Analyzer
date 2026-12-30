@@ -5,7 +5,7 @@ import { readSaveHeader } from '@denovo/sim';
 import { readFile } from 'node:fs/promises';
 import { foundBank, playMonth, prepare, rail } from './support';
 import { holdBack, letThrough, stopAt, waiting, wired } from './wire';
-const OUT = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e/probes5.txt';
+const OUT = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e2/re5.txt';
 const say = (what: string, x: unknown) => appendFileSync(OUT, `${what}: ${JSON.stringify(x)}\n`);
 const banner = (page: Page) => page.getByRole('banner');
 const slots = (page: Page) => page.evaluate(async () => {

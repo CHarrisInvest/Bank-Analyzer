@@ -1,0 +1,102 @@
+import { appendFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { existingBank } from './opening';
+import { readSaveHeader } from '@denovo/sim';
+import { readFile } from 'node:fs/promises';
+import { foundBank, playMonth, prepare, rail } from './support';
+import { holdBack, letThrough, stopAt, waiting, wired } from './wire';
+const OUT = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e2/re8.txt';
+const say = (what: string, x: unknown) => appendFileSync(OUT, `${what}: ${JSON.stringify(x)}\n`);
+const banner = (page: Page) => page.getByRole('banner');
+const slots = (page: Page) => page.evaluate(async () => {
+  const db = await new Promise<IDBDatabase>((resolve) => { const r = indexedDB.open('de-novo'); r.onsuccess = () => resolve(r.result); });
+  const rows = await new Promise<any[]>((resolve) => { const r = db.transaction('slots').objectStore('slots').getAll(); r.onsuccess = () => resolve(r.result); });
+  db.close();
+  return rows.map(({ id, gameId, line, kind, monthIndex, stateHash }) => ({ id, game: gameId.slice(0, 4), line: line?.slice(0, 4), kind, monthIndex, h: stateHash.slice(0, 6) }));
+});
+const guarded = (page: Page) => page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
+const dialogs = async (page: Page) => (await page.getByRole('dialog').allTextContents());
+const top = async (page: Page) => (await banner(page).innerText()).replace(/\n/g, ' | ');
+
+
+
+const rows = async (p: Page) => (await slots(p)).map((s) => [s.id, s.line, s.kind, s.monthIndex]);
+test('p21 an older save looked at and left, again and again', async ({ page }) => {
+  test.setTimeout(120000);
+  await existingBank(page);
+  for (let i = 0; i < 2; i++) await playMonth(page);
+  await rail(page, 'Settings').click();
+  await page.getByLabel('Name for the save').fill('Mine'); await page.getByRole('button', { name: 'Save game' }).click(); await page.waitForTimeout(400);
+  await playMonth(page);
+  say('p21 before', await rows(page));
+  await rail(page, 'Settings').click();
+  const leave = async () => { await rail(page, 'Settings').click(); await page.getByRole('button', { name: 'Return to the title screen' }).click(); await page.getByRole('button', { name: 'Save and leave' }).click(); await expect(page.getByRole('heading', { name: 'De Novo' })).toBeVisible(); };
+  await leave();
+  for (let i = 0; i < 4; i++) {
+    await page.getByRole('row', { name: /Mine/ }).getByRole('button', { name: /^Load/ }).click();
+    await expect(banner(page).getByText('Saved', { exact: true })).toBeVisible();
+    await leave();
+  }
+  say('p21 after four looks', await rows(page));
+  say('p21 continue', await page.getByRole('button', { name: /^Continue/ }).textContent());
+});
+test('p22 a frozen first tab: same line taken, three months, then woken', async ({ page, context }) => {
+  test.setTimeout(100000);
+  await existingBank(page); await playMonth(page);
+  const cdp = await context.newCDPSession(page);
+  const b = await context.newPage(); await prepare(b); await b.goto('');
+  await cdp.send('Page.setWebLifecycleState', { state: 'frozen' });
+  await b.getByRole('button', { name: /^Continue Quarry/ }).click(); await b.waitForTimeout(1000);
+  say('p22 asks', await dialogs(b));
+  await b.getByRole('button', { name: 'Take it over' }).click();
+  await expect(banner(b).getByText('Saved', { exact: true })).toBeVisible();
+  for (let i = 0; i < 3; i++) await playMonth(b);
+  await cdp.send('Page.setWebLifecycleState', { state: 'active' });
+  await b.waitForTimeout(2000);
+  say('p22 slots', await rows(b)); say('p22 A', [await dialogs(page), await guarded(page)]);
+});
+test('p23 three tabs', async ({ page, context }) => {
+  test.setTimeout(150000);
+  await existingBank(page); for (let i = 0; i < 2; i++) await playMonth(page);
+  const b = await context.newPage(); await prepare(b); await b.goto('');
+  await b.getByRole('button', { name: /^Load Quarry Lane Bank, August 2026/ }).click();
+  await b.getByRole('button', { name: 'Take it over' }).click(); await expect(banner(b)).toContainText('August 2026');
+  for (let i = 0; i < 2; i++) await playMonth(b);
+  const c = await context.newPage(); await prepare(c); await c.goto('');
+  await c.getByRole('button', { name: /^Load Quarry Lane Bank, September 2026/ }).last().click();
+  await c.waitForTimeout(900); say('p23 C asks', await dialogs(c));
+  await c.getByRole('button', { name: 'Take it over' }).click(); await expect(banner(c)).toContainText('September 2026');
+  say('p23 slots', await rows(c));
+  for (let i = 0; i < 4; i++) await playMonth(c);
+  await c.waitForTimeout(800);
+  say('p23 slots end', await rows(c));
+  for (const [n, p] of [['A', page], ['B', b], ['C', c]] as const) say('p23 ' + n, [(await dialogs(p)).map((d) => d.slice(30, 330)), await guarded(p), (await p.evaluate(() => document.querySelector('header')?.textContent))?.slice(0, 60)]);
+});
+test('p24 taken while opening, and played on three months before it opens', async ({ page, context }) => {
+  test.setTimeout(100000);
+  await existingBank(page); await page.waitForTimeout(400);
+  const a = await context.newPage(); await wired(a); await prepare(a); await page.close({ runBeforeUnload: false });
+  await a.goto(''); await holdBack(a, 'loadGame');
+  await a.getByRole('button', { name: /^Continue Quarry/ }).click(); await expect.poll(() => waiting(a, 'loadGame')).toBe(1);
+  const b = await context.newPage(); await prepare(b); await b.goto('');
+  await b.getByRole('button', { name: /^Continue Quarry/ }).click(); await b.getByRole('button', { name: 'Take it over' }).click();
+  await expect(banner(b).getByText('Saved', { exact: true })).toBeVisible();
+  for (let i = 0; i < 3; i++) await playMonth(b);
+  await holdBack(a); await letThrough(a, 'first'); await a.waitForTimeout(1500);
+  say('p24 slots', await rows(b)); say('p24 A', [await dialogs(a), await guarded(a)]);
+  await a.evaluate(() => window.dispatchEvent(new Event('focus'))); await a.waitForTimeout(500);
+  say('p24 A after focus', [await dialogs(a), await guarded(a)]);
+});
+test('p25 taken over during a month, in another line, then the first ends its month', async ({ page, context }) => {
+  test.setTimeout(100000);
+  await wired(page); await existingBank(page); for (let i = 0; i < 2; i++) await playMonth(page);
+  await holdBack(page, 'advance'); await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  const b = await context.newPage(); await prepare(b); await b.goto('');
+  await b.getByRole('button', { name: /^Load Quarry Lane Bank, July 2026/ }).click(); await b.getByRole('button', { name: 'Take it over' }).click();
+  await expect(banner(b)).toContainText('July 2026'); await b.waitForTimeout(300);
+  say('p25 A in the month', await dialogs(page));
+  await holdBack(page); await letThrough(page, 'first'); await page.waitForTimeout(800);
+  say('p25 A after', [await dialogs(page), await guarded(page)]);
+  await page.getByRole('button', { name: 'Leave without it' }).click(); await page.waitForTimeout(800);
+  say('p25 title', [await page.getByRole('button', { name: /^Continue/ }).textContent(), await rows(b)]);
+});
