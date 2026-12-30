@@ -1,0 +1,10 @@
+import { funded, setup, play, issue, st, answer, own, sub, mostA, mostO, both, $ } from './zz-167lib.mts';
+const s: any = funded({ ...setup, countyDeposits: 5e10 });
+console.log('issue', issue(s, $(2e6)));
+for (let k = 0; k < 9; k++) { play(s); const x = st(s); console.log(JSON.stringify([x.month, x.cap, x.req, x.orders, x.mA, x.mO])); if (x.req?.[0] === 'requested') break; }
+const loan = s.bank.finance.issues.findLast((i: any) => i.terms.entity === 2);
+const repay = (x: any, a: number) => sub(x, { instrument: { authorized: true, entity: 2, action: 'repay', id: loan.id, amount: a } });
+for (const [name, f] of [['answer then repay', (x: any) => { const m = mostA(x); console.log(m / 100, answer(x, m), repay(x, $(1e6))); }], ['repay then answer', (x: any) => { console.log(repay(x, $(1e6)), 'most', mostA(x) / 100, answer(x, mostA(x))); }]] as const) {
+  const x = structuredClone(s); console.log(name); f(x); for (let k = 0; k < 3; k++) { both(x); console.log(JSON.stringify(st(x))); }
+}
+process.exit(0);

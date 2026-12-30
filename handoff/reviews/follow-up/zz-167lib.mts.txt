@@ -1,0 +1,15 @@
+import { bankConfig } from '@denovo/config';
+import * as S from '../src/index';
+export const $ = S.money.fromDollars;
+const rates = S.marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
+export const setup: any = { seed: 'APPLICATIONS-1', bankName: 'Test Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3e6), surplus: $(27e6), preOpeningCosts: $(1.5e6), rates };
+export const engine = S.createEngine(bankConfig, { checkInvariants: true });
+export const play = (s: any, months = 1) => engine.advance(s, { target: { months }, stopOn: [] } as any);
+export const sub = (s: any, p: any) => { const r = engine.submitDecisions(s, p); return r.ok ? 'ok' : JSON.stringify(r.issues); };
+export function funded(x: any) { const s: any = engine.newGame(x); sub(s, { filings: { bhc: true } }); play(s, 4); const q = (engine.common(s) as any).prices.find((p: any) => p.action === 'placement').quote; console.log('offer', sub(s, { common: { authorized: true, action: 'placement', shares: 300000, issuer: 2, price: q.price, minimum: 1, settle: s.meta.monthIndex + 2 } })); play(s, 4); return s; }
+export const issue = (s: any, amount: number, extra: any = {}) => sub(s, { instrument: { authorized: true, entity: 2, action: 'issue', kind: 'term', rate: 'fixed', months: 12, amount, ...extra } });
+export const own = (s: any, amount: number) => sub(s, { instrument: { entity: 2, action: 'contribute', authorized: true, amount } });
+export const answer = (s: any, amount: number) => sub(s, { filings: { support: amount } });
+export const mostA = (s: any) => (engine.organization(s) as any).responseLimit, mostO = (s: any) => (engine.organization(s) as any).contributionLimit;
+export const st = (s: any) => { const r = s.organization.parent.review; return { month: s.meta.monthIndex, cap: r.capacity / 100, req: r.request && [r.request.status, r.request.need / 100, r.request.amount / 100], settled: r.settled / 100, restricted: r.restricted, orders: s.bank.finance.orders.map((o: any) => [o.command.entity, o.command.action, o.command.amount / 100, o.due, o.status, o.reason]), unpaidSince: s.organization.parent.unpaidSince, mA: mostA(s) / 100, mO: mostO(s) / 100 }; };
+export const both = (s: any) => { const c: any = engine.load(engine.save(s)); engine.loadForecast(engine.forecastPacket(s)); engine.forecast(s, { months: 4 } as any); play(s); play(c); if (engine.hash(c) !== engine.hash(s)) throw Error('hash'); };

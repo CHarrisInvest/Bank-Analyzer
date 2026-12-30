@@ -1,0 +1,18 @@
+import { funded, setup, play, issue, st, answer, own, sub, mostA, mostO, both, engine, $ } from './zz-167lib.mts';
+const kind = process.argv[2]; const s: any = funded({ ...setup, countyDeposits: Number(process.argv[3] ?? 2e9) });
+if (kind === 'line') console.log('issue', sub(s, { instrument: { authorized: true, entity: 2, action: 'issue', kind: 'line', rate: 'floating', months: 24, amount: $(2e6) } }));
+if (kind === 'term') console.log('issue', issue(s, $(1e6), { months: 12 }));
+sub(s, { rating: { entity: 2, action: 'request', authorized: true } }); let n = 0, bad = 0;
+for (let k = 0; k < 17; k++) {
+  for (const [name, f, most] of [['own', own, mostO], ['answer', answer, mostA]] as any) {
+    const m = most(s); if (!(m > 0)) continue; const over = structuredClone(s); const r = s.organization.parent.review; const need = r.request?.need ?? 0;
+    const up = f(over, m + 1); const x = structuredClone(s); const ok = f(x, m); const months = name === 'own' ? 2 : 3; let e = ''; try { for (let j = 0; j < months; j++) both(x); } catch (z) { e = String(z).slice(0, 200); }
+    const paid = name === 'own' ? x.bank.finance.orders.filter((o: any) => o.command.action === 'contribute').at(-1)?.status : x.organization.parent.review.settled === m || JSON.stringify(x.organization.parent.review.request?.status);
+    n++; const good = ok === 'ok' && up !== 'ok' && (paid === 'settled' || paid === true) && !e; if (!good) { bad++; }
+    console.log(good ? 'ok ' : 'BAD', s.meta.monthIndex, name, m / 100, ok, up === 'ok' ? 'CENT OVER TAKEN' + (name === 'answer' && m === need ? ' (need)' : '') : '', paid, 'left', x.organization.parent.review.capacity / 100, e);
+  }
+  // both, own first then answer and the other way
+  if (mostA(s) > 0) for (const way of [0, 1]) { const x = structuredClone(s); const half = Math.floor(mostA(x) / 2); const a = way ? own(x, half) : answer(x, half); const b2 = way ? answer(x, mostA(x)) : own(x, mostO(x)); let e = ''; try { for (let j = 0; j < 3; j++) both(x); } catch (z) { e = String(z).slice(0, 200); } console.log('both', way, a, b2, x.organization.parent.review.settled / 100, JSON.stringify(x.bank.finance.orders.filter((o: any) => o.command.action === 'contribute').map((o: any) => [o.status, o.command.amount / 100])), e); }
+  play(s);
+}
+console.log({ n, bad }); process.exit(0);

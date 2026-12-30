@@ -1,0 +1,22 @@
+import { companyBench, lineOf } from './company-lines';
+import * as S from '../src/index';
+const b: any = companyBench(), { engine } = b; const $ = (n: number) => n * 100;
+const s: any = b.opening(); const [id] = b.authorize(s, lineOf('ria')); 
+const mostO = (x: any) => (engine.organization(x) as any).contributionLimit;
+const why = (x: any, p: any) => { const r = engine.submitDecisions(x, p); return r.ok ? 'ok' : JSON.stringify(r.issues); };
+const own = (x: any, amount: number) => why(x, { instrument: { entity: 2, action: 'contribute', authorized: true, amount } });
+const money = (x: any, a: number) => why(x, b.batch(x, [id, 'capitalize', a]));
+const cap = s.organization.parent.review.capacity; console.log('month', s.meta.monthIndex, 'capacity', cap / 100, 'most', mostO(s) / 100);
+const A = 200000000;
+const launch = (x: any) => why(x, b.launch(x, lineOf('advisory').terms));
+const div = (x: any, lag = 0) => why(x, { dividend: { authorized: true, entity: 2, action: 'special', amount: $(100000), declare: x.meta.monthIndex, lag, seekExcess: false } });
+const buy = (x: any) => { const q = (engine.common(x) as any).prices.find((p: any) => p.action === 'repurchase'); return why(x, { common: { authorized: true, action: 'repurchase', shares: 1000, issuer: 2, price: q?.quote?.price ?? 1000, minimum: 1, settle: x.meta.monthIndex + 1 } }); };
+const rate = (x: any) => why(x, { rating: { entity: 2, action: 'request', authorized: true } });
+const access = (x: any) => why(x, { common: { authorized: true, action: 'list', tier: 'otc', shares: 1, issuer: 2, price: 1, minimum: 1, settle: x.meta.monthIndex + 1 } });
+for (const [n, f] of [['nothing', () => 'ok'], ['company capital', (x: any) => money(x, A)], ['dividend', div], ['dividend lag 1', (x: any) => div(x, 1)], ['repurchase', buy], ['rating', rate]] as any) for (const first of [true, false]) {
+  const x = structuredClone(s); let a, c, m;
+  if (first) { a = f(x); m = mostO(x); c = own(x, m); } else { m = mostO(x); c = own(x, m); a = f(x); }
+  let e = ''; try { for (let k = 0; k < 2; k++) { const y = engine.load(engine.save(x)); engine.forecast(x, { months: 3 }); b.play(x); b.play(y); if (engine.hash(x) !== engine.hash(y)) e += 'HASH'; } } catch (z) { e = String(z).slice(0, 300); }
+  console.log(n, first ? 'first' : 'second', a, '| promise', m / 100, c, '=>', JSON.stringify(x.bank.finance.orders.filter((o: any) => o.command.action === 'contribute').map((o: any) => [o.status, o.reason])), 'cap after', x.organization.parent.review.capacity / 100, 'child', x.entityBooks?.children.length, e, JSON.stringify(x.distributions.orders.map((o: any) => [o.amount / 100, o.status, o.reason])), JSON.stringify(x.common.orders.slice(-1).map((o: any) => [o.status, o.reason, o.terms.action])));
+}
+process.exit(0);

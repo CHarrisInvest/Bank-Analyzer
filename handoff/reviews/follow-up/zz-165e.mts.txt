@@ -1,0 +1,10 @@
+// The ticket's figure against what a sale of one class fetches.
+import { bankConfig } from '@denovo/config'; import * as S from '../src/index';
+const $ = S.money.fromDollars, c = S.buildCatalog(bankConfig);
+const rates = S.marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
+const at = (id: string) => c.securities.findIndex((x: any) => x.id === id);
+const b: any = S.createPlayerBank(c, 'T'); S.capitalize(c, b, { commonStock: $(50e6), surplus: $(50e6), preOpeningCosts: $(0) });
+S.buySecurities(c, b.securities, b.ledger, 0, rates, { classIndex: at('ust_note'), designation: 'afs', maturityMonths: 60, amount: $(4e6) }); S.buySecurities(c, b.securities, b.ledger, 0, rates, { classIndex: at('corp_ig'), designation: 'afs', maturityMonths: 60, amount: $(13e6) });
+b.borrowings.advances.balance[23] = $(3.5e6);
+const p = S.collateralPosition(c, b, rates); console.log('shown as not pledged', p.freeToSell / 100, 'spare', p.spare / 100);
+console.log('sale of the corporates fetches', (S.fillSecurityOrders(c, b, 0, rates, [{ kind: 'sell', classIndex: at('corp_ig'), share: 1, designation: 'afs' }] as any, 0) as any).fills[0].raised / 100); process.exit(0);
