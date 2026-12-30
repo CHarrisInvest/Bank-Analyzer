@@ -1,0 +1,27 @@
+p1 A dialogs: []
+p1 A top: "Quarry Lane Bank | July 2026 | Cash | $27.5M | Leverage ratio | After the first month | Net income | After the first month | Saved | Changes | Continue"
+p1 B top: "Quarry Lane Bank | July 2026 | Cash | $27.5M | Leverage ratio | After the first month | Net income | After the first month | Saved | Changes | Continue"
+p1 A after: "Quarry Lane Bank | September 2026 | Cash | $2.32M | Leverage ratio | 98.5% | Net income, August 2026 | −$69.4K | August 2026 closed. Net income −$69.4K. | Saved | Changes11 | Continue"
+p1 B after: "Quarry Lane Bank | August 2026 | Cash | $2.33M | Leverage ratio | 99.2% | Net income, July 2026 | −$71.3K | July 2026 closed. Net income −$71.3K. | Saved | Changes1 | Continue"
+p1 slots: [{"id":1,"game":"bd70","line":"bb94","kind":"auto","monthIndex":0,"h":"11ac68"},{"id":3,"game":"bd70","line":"bb94","kind":"auto","monthIndex":2,"h":"1235c5"},{"id":4,"game":"bd70","line":"bb94","kind":"auto","monthIndex":1,"h":"dda8eb"}]
+p1 A end: "Quarry Lane Bank | September 2026 | Cash | $2.32M | Leverage ratio | 98.5% | Net income, August 2026 | −$69.4K | August 2026 closed. Net income −$69.4K. | Saved | Changes11 | Continue"
+p1 slots end: [{"id":8,"game":"bd70","line":"bb94","kind":"auto","monthIndex":2,"h":"1235c5"},{"id":9,"game":"bd70","line":"bb94","kind":"auto","monthIndex":3,"h":"8f0d1c"},{"id":10,"game":"bd70","line":"bb94","kind":"auto","monthIndex":4,"h":"07e59b"}]
+p2 slots: [{"id":3,"game":"eada","line":"60d7","kind":"auto","monthIndex":2,"h":"1235c5"},{"id":4,"game":"eada","line":"60d7","kind":"auto","monthIndex":3,"h":"8f0d1c"},{"id":5,"game":"eada","line":"60d7","kind":"auto","monthIndex":4,"h":"07e59b"}]
+p2 slots after: [{"id":6,"game":"eada","line":"20cd","kind":"auto","monthIndex":3,"h":"8f0d1c"},{"id":7,"game":"eada","line":"20cd","kind":"auto","monthIndex":4,"h":"07e59b"},{"id":8,"game":"eada","line":"20cd","kind":"auto","monthIndex":5,"h":"184fd3"}]
+p2 A top: "This game goes on in another tab"
+p2 A dialog: ["This game goes on in another tabIt was taken over there, so nothing more is played or saved in this tab. The position you see here was saved.Return to the title screenKeep a copy"]
+p2 A guarded on close: false
+p2 title: ["Continue Quarry Lane Bank, December 2026","Load","Load","Load"]
+p2 slots end: [{"id":6,"game":"eada","line":"20cd","kind":"auto","monthIndex":3,"h":"8f0d1c"},{"id":7,"game":"eada","line":"20cd","kind":"auto","monthIndex":4,"h":"07e59b"},{"id":8,"game":"eada","line":"20cd","kind":"auto","monthIndex":5,"h":"184fd3"}]
+p3 radios: ["","",""]
+p3 dirty before: true
+p3 asked before: ["Changes on this screen are not in forceSelect Set deposit pricing to put them in force. Continuing now plays July 2026, with only what you have applied.Continue anywayGo back to the changes"]
+p3 told: []
+p3 dirty after: true
+p3 asked after: ["Changes on this screen are not in forceSelect Set deposit pricing to put them in force. Continuing now plays July 2026, with only what you have applied.Continue anywayGo back to the changes"]
+p3 top: "Changes on this screen are not in force"
+p4 dirty: false
+p4 asked: []
+p4 top: "Quarry Lane Bank | August 2026 | Cash | $2.33M | Leverage ratio | 99.2% | Net income, July 2026 | −$71.3K | July 2026 closed. Net income −$71.3K. | Saved | Changes1 | Continue"
+p5 first: ["Something went wrongThe game engine stopped and was started again. The game has been returned to September 2026, the last position that was checked. The browser has not kept it: download a save file in Settings. What came after that was not kept.Close"]
+p5 second: ["Something went wrongThe game engine stopped again, so it was not started a third time. Reload the page to open an earlier save if there is one. What was not saved is lost.Close"]

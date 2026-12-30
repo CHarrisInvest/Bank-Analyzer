@@ -1,0 +1,74 @@
+import { appendFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { existingBank } from './opening';
+import { readSaveHeader } from '@denovo/sim';
+import { readFile } from 'node:fs/promises';
+import { foundBank, playMonth, prepare, rail } from './support';
+import { holdBack, letThrough, stopAt, waiting, wired } from './wire';
+const OUT = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e/probes7.txt';
+const say = (what: string, x: unknown) => appendFileSync(OUT, `${what}: ${JSON.stringify(x)}\n`);
+const banner = (page: Page) => page.getByRole('banner');
+const slots = (page: Page) => page.evaluate(async () => {
+  const db = await new Promise<IDBDatabase>((resolve) => { const r = indexedDB.open('de-novo'); r.onsuccess = () => resolve(r.result); });
+  const rows = await new Promise<any[]>((resolve) => { const r = db.transaction('slots').objectStore('slots').getAll(); r.onsuccess = () => resolve(r.result); });
+  db.close();
+  return rows.map(({ id, gameId, line, kind, monthIndex, stateHash }) => ({ id, game: gameId.slice(0, 4), line: line?.slice(0, 4), kind, monthIndex, h: stateHash.slice(0, 6) }));
+});
+const guarded = (page: Page) => page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
+const dialogs = async (page: Page) => (await page.getByRole('dialog').allTextContents());
+const top = async (page: Page) => (await banner(page).innerText()).replace(/\n/g, ' | ');
+
+
+
+test('p18 a title screen left open: its main button takes over from an old month', async ({ page, context }) => {
+  test.setTimeout(100000);
+  await existingBank(page);
+  const b = await context.newPage(); await prepare(b); await b.goto('');
+  await expect(b.getByRole('button', { name: /^Continue Quarry/ })).toBeVisible();
+  for (let i = 0; i < 2; i++) await playMonth(page);
+  await b.bringToFront(); await b.waitForTimeout(500);
+  say('p18 B offers', await b.getByRole('button', { name: /^Continue Quarry/ }).textContent()); say('p18 slots', await slots(b));
+  await b.getByRole('button', { name: /^Continue Quarry/ }).click();
+  say('p18 B asks', await dialogs(b).then(async (d) => d.length ? d : (await b.waitForTimeout(800), dialogs(b))));
+  await b.getByRole('button', { name: 'Take it over' }).click();
+  await expect(b.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
+  say('p18 B top', await top(b));
+  for (let i = 0; i < 3; i++) await playMonth(b);
+  say('p18 slots end', await slots(b)); say('p18 A', [await dialogs(page), await guarded(page)]);
+  // a title left open once the slot has rolled off
+  const c = await context.newPage(); await prepare(c); await c.goto(''); await expect(c.getByRole('button', { name: /^Continue Quarry/ })).toBeVisible();
+  for (let i = 0; i < 3; i++) await playMonth(b);
+  await c.getByRole('button', { name: /^Continue Quarry/ }).click(); await c.waitForTimeout(1000);
+  say('p18 C says', await c.getByRole('alert').allTextContents()); say('p18 C still offers', await c.getByRole('button', { name: /^Continue Quarry/ }).textContent());
+});
+test('p19 storage full after founding, two months, two stops', async ({ page }) => {
+  await wired(page); await existingBank(page); await page.waitForTimeout(300);
+  await page.evaluate(() => { IDBObjectStore.prototype.add = () => { throw new DOMException('full', 'QuotaExceededError'); }; IDBObjectStore.prototype.put = IDBObjectStore.prototype.add; });
+  const next = page.getByRole('button', { name: 'Continue', exact: true });
+  await next.click();
+  await expect(banner(page)).toContainText('Not saved');
+  await next.click(); await page.waitForTimeout(500); say('p19 asks', await dialogs(page));
+  await page.getByRole('button', { name: 'Play without a file' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'August 2026 closed' })).toBeVisible(); await page.waitForTimeout(1000);
+  await stopAt(page, 'advance', false); await next.click(); await page.waitForTimeout(2500); say('p19 first', await dialogs(page)); await page.keyboard.press('Escape');
+  await stopAt(page, 'advance', false); await next.click(); await page.waitForTimeout(2500); say('p19 second', await dialogs(page)); await page.keyboard.press('Escape');
+  say('p19 slots', await slots(page));
+  const file = await page.evaluate(() => 1).then(async () => { await rail(page, 'Settings').click(); await page.waitForTimeout(800); await page.keyboard.press('Escape'); await page.waitForTimeout(300); const f = page.waitForEvent('download', { timeout: 5000 }).catch(() => null); await page.getByRole('button', { name: 'Download a save file' }).click(); return f; });
+  say('p19 file', file?.suggestedFilename() ?? null);
+});
+test('p20 taken over with a save still to be written', async ({ page, context }) => {
+  await wired(page); await existingBank(page);
+  await playMonth(page);
+  await holdBack(page, 'saveGame');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect.poll(() => waiting(page, 'saveGame')).toBe(1);
+  const b = await context.newPage(); await prepare(b); await b.goto('');
+  await b.getByRole('button', { name: /^Continue Quarry/ }).click();
+  await b.getByRole('button', { name: 'Take it over' }).click();
+  await expect(banner(b)).toContainText('August 2026');
+  await expect(banner(b).getByText('Saved', { exact: true })).toBeVisible();
+  await page.bringToFront(); await holdBack(page); await letThrough(page, 'first'); await page.waitForTimeout(1500);
+  say('p20 slots', await slots(b)); say('p20 A', await dialogs(page));
+  await page.getByRole('button', { name: 'Keep a copy' }).click(); await page.waitForTimeout(1500);
+  say('p20 slots with copy', await slots(b)); say('p20 A top', await top(page));
+});

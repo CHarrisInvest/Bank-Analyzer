@@ -1,0 +1,44 @@
+import { appendFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { existingBank } from './opening';
+import { readSaveHeader } from '@denovo/sim';
+import { readFile } from 'node:fs/promises';
+import { foundBank, playMonth, prepare, rail } from './support';
+import { holdBack, letThrough, stopAt, waiting, wired } from './wire';
+const OUT = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e/probes5.txt';
+const say = (what: string, x: unknown) => appendFileSync(OUT, `${what}: ${JSON.stringify(x)}\n`);
+const banner = (page: Page) => page.getByRole('banner');
+const slots = (page: Page) => page.evaluate(async () => {
+  const db = await new Promise<IDBDatabase>((resolve) => { const r = indexedDB.open('de-novo'); r.onsuccess = () => resolve(r.result); });
+  const rows = await new Promise<any[]>((resolve) => { const r = db.transaction('slots').objectStore('slots').getAll(); r.onsuccess = () => resolve(r.result); });
+  db.close();
+  return rows.map(({ id, gameId, line, kind, monthIndex, stateHash }) => ({ id, game: gameId.slice(0, 4), line: line?.slice(0, 4), kind, monthIndex, h: stateHash.slice(0, 6) }));
+});
+const guarded = (page: Page) => page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
+const dialogs = async (page: Page) => (await page.getByRole('dialog').allTextContents());
+const top = async (page: Page) => (await banner(page).innerText()).replace(/\n/g, ' | ');
+
+
+
+test('p17 no locks: the same month played in two tabs', async ({ page, context }) => {
+  await existingBank(page);
+  const drop = () => { delete (Navigator.prototype as { locks?: unknown }).locks; };
+  await page.addInitScript(drop); await page.reload();
+  await page.getByRole('button', { name: /^Continue Quarry/ }).click();
+  await playMonth(page);
+  const b = await context.newPage(); await prepare(b); await b.addInitScript(drop); await b.goto('');
+  await b.getByRole('button', { name: /^Load Quarry Lane Bank, July 2026/ }).click();
+  await expect(banner(b)).toContainText('July 2026');
+  await b.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(b.getByRole('status').filter({ hasText: 'July 2026 closed' })).toBeVisible();
+  for (let i = 0; i < 6; i++) { await b.waitForTimeout(3000); say('p17 slots', [(await slots(b)).map((s) => [s.id, s.monthIndex, s.h]), (await top(page)).match(/Sav\w+/)?.[0], (await top(b)).match(/Sav\w+/)?.[0]]); }
+});
+test('p17b locks, control: a copy and the original at one position', async ({ page, context }) => {
+  await existingBank(page);
+  const b = await context.newPage(); await prepare(b); await b.goto('');
+  await b.getByRole('button', { name: /^Load Quarry Lane Bank, July 2026/ }).click();
+  await b.getByRole('button', { name: 'Open a copy' }).click();
+  await expect(banner(b).getByText('Saved', { exact: true })).toBeVisible();
+  await b.waitForTimeout(3000);
+  say('p17b slots', (await slots(b)).map((s) => [s.id, s.monthIndex, s.h]));
+});

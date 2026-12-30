@@ -1,0 +1,23 @@
+p3 dirty before: true
+p3 told: ["Something went wrongThe game engine stopped and was started again. The game has been returned to its last autosave, of July 2026. What came after that was not kept.Close"]
+p3 dirty after: true
+p3 asked after: []
+p3 top: "Quarry Lane Bank | August 2026 | Cash | $2.33M | Leverage ratio | 99.2% | Net income, July 2026 | −$71.3K | July 2026 closed. Net income −$71.3K. | Saved | Changes1 | Continue"
+p3 dirty end: true
+p5 saves page: "Settings\nSave and load\nDisplay\nSave this game\nName for the save\n\nApplied changes and months save automatically. Wait for Saved before closing. The last three autosaves are kept.\n\nSave game\n\nSaved games\n\nThe game engine stopped twice. Reload the page, then open one of these saves.\n\nSave files\n\nA save file holds the whole game. Keep one as a backup, or move a game to another browser.\n\nDownload a save file\nOpen a save file\nLeave this game\n\nThe game is saved first. It can be loaded again from the title screen.\n\nReturn to the title screen"
+p5 file: ["Quarry-Lane-Bank-2026-09.denovo",2]
+p8 during month: ["This game goes on in another tabIt was taken over there, so nothing more is played or saved in this tab. The position you see here was saved.Return to the title screenKeep a copy"]
+p8 after month: ["This game goes on in another tabIt was taken over there, so nothing more is played or saved in this tab. What you did here since the last save is not in the other tab: keep a copy to hold on to it.Return to the title screenKeep a copy"]
+p8 guarded: true
+p8 save game: ["The game could not be saved. The browser may be out of storage or in private browsing."]
+p8 leave: ["Return to the title screenThe game will be saved as it stands.Stay in the gameSave and leave"]
+p8 leave 2: ["Return to the title screenThe game could not be saved in this browser. Download a save file to keep it, or leave without saving.Stay in the gameLeave without savingDownload a save file"]
+p8 load: []
+p8 load says: ["The current game could not be saved. Retry or download a save file in Settings."]
+p10 slots: [{"id":2,"game":"a0ee","kind":"auto","monthIndex":1,"h":"dda8eb"},{"id":3,"game":"a0ee","kind":"auto","monthIndex":2,"h":"1235c5"},{"id":4,"game":"a0ee","line":"a0ee","kind":"auto","monthIndex":3,"h":"8f0d1c"}]
+p10 slots 2: [{"id":2,"game":"a0ee","kind":"auto","monthIndex":1,"h":"dda8eb"},{"id":4,"game":"a0ee","line":"a0ee","kind":"auto","monthIndex":3,"h":"8f0d1c"},{"id":5,"game":"a0ee","line":"7477","kind":"auto","monthIndex":2,"h":"1235c5"}]
+p10 back: "http://localhost:5391/game/de-novo/#/"
+p10 title: "De Novo\n\nFound a bank on July 1, 2026. Run it one month at a time.\n\nFound a new bank\nReturn to Quarry Lane Bank and saves\nContinue Quarry Lane Bank, September 2026\nOpen a save file\nDisplay settings\nSaved games\nBank\tMonth\tSave\tSaved\tSize\t\nActions\n\n\nQuarry Lane Bank\tSeptember 2026\tAutosave #5\nCompatible\n\tDec 30, 2026, 12:58:08 AM\t90 KB\t\nLoad\nExport\nDelete\n\n\nQuarry Lane Bank\tOctober 2026\tAutosave #4\nCompatible\n\tDec 30, 2026, 12:58:08 AM\t94 KB\t\nLoad\nExport\nDelete\n\n\nQuarry Lane Bank\tAugust 2026\tAutosave #2\nCompatible\n\tDec 30, 2026, 12:58:03 AM\t82 KB\t\nLoad\nExport\nDelete"
+p6 focus: "<a href=\"#/play/bank/balance-sheet\" class=\"_railLink_1miq6_141 _railCurrent_1miq"
+p6 other: 0
+p6 month: "Quarry Lane Bank | August 2026 | Cash | $2.33M | Leverage ratio | 99.2% | Net income, July 2026 | −$71.3K | July 2026 closed. Net income −$71.3K. | Saved | Changes1 | Continue"

@@ -1,0 +1,84 @@
+import { appendFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { existingBank } from './opening';
+import { readSaveHeader } from '@denovo/sim';
+import { deflateSync } from 'node:zlib';
+import { readFile } from 'node:fs/promises';
+import { foundBank, playMonth, prepare, rail } from './support';
+import { holdBack, letThrough, stopAt, waiting, wired } from './wire';
+const OUT = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e/probes3.txt';
+const say = (what: string, x: unknown) => appendFileSync(OUT, `${what}: ${JSON.stringify(x)}\n`);
+const banner = (page: Page) => page.getByRole('banner');
+const slots = (page: Page) => page.evaluate(async () => {
+  const db = await new Promise<IDBDatabase>((resolve) => { const r = indexedDB.open('de-novo'); r.onsuccess = () => resolve(r.result); });
+  const rows = await new Promise<any[]>((resolve) => { const r = db.transaction('slots').objectStore('slots').getAll(); r.onsuccess = () => resolve(r.result); });
+  db.close();
+  return rows.map(({ id, gameId, line, kind, monthIndex, stateHash }) => ({ id, game: gameId.slice(0, 4), line: line?.slice(0, 4), kind, monthIndex, h: stateHash.slice(0, 6) }));
+});
+const guarded = (page: Page) => page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
+const dialogs = async (page: Page) => (await page.getByRole('dialog').allTextContents());
+const top = async (page: Page) => (await banner(page).innerText()).replace(/\n/g, ' | ');
+
+
+
+const stall = (page: Page, ms: number) => page.evaluate(async (ms) => {
+  const db = await new Promise<IDBDatabase>((resolve) => { const r = indexedDB.open('de-novo'); r.onsuccess = () => resolve(r.result); });
+  const tx = db.transaction(['saves', 'slots'], 'readwrite'), end = Date.now() + ms;
+  const spin = () => { if (Date.now() < end) tx.objectStore('slots').get(1).onsuccess = spin; };
+  spin();
+}, ms);
+test('p12 storage stalls past the limit and then answers', async ({ page, context }) => {
+  test.setTimeout(120000);
+  await existingBank(page);
+  const b = await context.newPage(); await prepare(b); await b.goto('');
+  await stall(b, 22000);
+  const t = Date.now();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(banner(page)).toContainText('Not saved', { timeout: 40000 });
+  say('p12 not saved after s', (Date.now() - t) / 1000);
+  await page.waitForTimeout(12000);
+  say('p12 slots', await slots(b)); say('p12 top', await top(page));
+  await playMonth(page).catch(() => say('p12 asked', 1));
+  say('p12 dialogs', await dialogs(page));
+});
+test('p14 a frozen tab is taken from', async ({ page, context }) => {
+  await existingBank(page);
+  await playMonth(page);
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'August 2026 closed' })).toBeVisible();
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Page.setWebLifecycleState', { state: 'frozen' });
+  const b = await context.newPage(); await prepare(b); await b.goto('');
+  say('p14 slots', await slots(b));
+  await b.getByRole('button', { name: /^Continue Quarry/ }).click();
+  await b.getByRole('button', { name: 'Take it over' }).click({ timeout: 30000 });
+  await expect(b.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
+  await playMonth(b);
+  const was = await slots(b);
+  await cdp.send('Page.setWebLifecycleState', { state: 'active' });
+  await page.waitForTimeout(2000);
+  say('p14 before', was); say('p14 after', await slots(b)); say('p14 A', await dialogs(page));
+});
+test('p16 a small file whose text makes a huge tree', async ({ page }) => {
+  test.setTimeout(180000);
+  await existingBank(page);
+  await rail(page, 'Settings').click();
+  const file = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download a save file' }).click();
+  const bytes = new Uint8Array(await readFile(await (await file).path()));
+  const end = 9 + new DataView(bytes.buffer, bytes.byteOffset).getUint32(5, true);
+  const n = 390_000_000, text = Buffer.alloc(n);
+  text.fill('[],'); text[0] = 91; text[1] = 91; text[2] = 93; text[3] = 44; // [[],
+  for (let i = 4; i < n; i++) text[i] = '[],'.charCodeAt((i - 4) % 3);
+  const cut = 4 + Math.floor((n - 20) / 3) * 3; const json = Buffer.concat([text.subarray(0, cut), Buffer.from('[]]')]);
+  const wire = new Uint8Array(4 + json.length); new DataView(wire.buffer).setUint32(0, json.length, true); wire.set(json, 4);
+  const packed = deflateSync(wire, { level: 3 });
+  say('p16 size', packed.length);
+  let crashed = false; page.on('crash', () => { crashed = true; });
+  const t = Date.now();
+  await page.locator('input[type=file]').setInputFiles({ name: 'bomb.denovo', mimeType: 'application/octet-stream', buffer: Buffer.concat([bytes.subarray(0, end), packed]) });
+  await page.waitForTimeout(500);
+  for (let i = 0; i < 110 && !crashed; i++) { await page.waitForTimeout(1000).catch(() => undefined); const text = await page.getByRole('main').getByRole('status').first().textContent({ timeout: 1000 }).catch(() => '?'); const d = await dialogs(page).catch(() => ['?']); if (text || d.length) { say('p16 says', [text, d, (Date.now() - t) / 1000]); break; } }
+  say('p16 crashed', crashed);
+  if (!crashed) say('p16 top', await top(page));
+});

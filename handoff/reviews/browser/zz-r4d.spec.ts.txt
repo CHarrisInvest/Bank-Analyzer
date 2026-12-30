@@ -1,0 +1,52 @@
+import { appendFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { existingBank } from './opening';
+import { readSaveHeader } from '@denovo/sim';
+import { readFile } from 'node:fs/promises';
+import { foundBank, playMonth, prepare, rail } from './support';
+import { holdBack, letThrough, stopAt, waiting, wired } from './wire';
+const OUT = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e/probes4.txt';
+const say = (what: string, x: unknown) => appendFileSync(OUT, `${what}: ${JSON.stringify(x)}\n`);
+const banner = (page: Page) => page.getByRole('banner');
+const slots = (page: Page) => page.evaluate(async () => {
+  const db = await new Promise<IDBDatabase>((resolve) => { const r = indexedDB.open('de-novo'); r.onsuccess = () => resolve(r.result); });
+  const rows = await new Promise<any[]>((resolve) => { const r = db.transaction('slots').objectStore('slots').getAll(); r.onsuccess = () => resolve(r.result); });
+  db.close();
+  return rows.map(({ id, gameId, line, kind, monthIndex, stateHash }) => ({ id, game: gameId.slice(0, 4), line: line?.slice(0, 4), kind, monthIndex, h: stateHash.slice(0, 6) }));
+});
+const guarded = (page: Page) => page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
+const dialogs = async (page: Page) => (await page.getByRole('dialog').allTextContents());
+const top = async (page: Page) => (await banner(page).innerText()).replace(/\n/g, ' | ');
+
+
+
+test('p15 the shipped data: how long opening takes, and a take-over in that time', async ({ context }) => {
+  test.setTimeout(200000);
+  const first = await context.newPage();
+  await foundBank(first);
+  await expect(banner(first).getByText('Saved', { exact: true })).toBeVisible({ timeout: 60000 });
+  await playMonth(first).catch(() => undefined);
+  await expect(banner(first).getByText('Saved', { exact: true })).toBeVisible({ timeout: 60000 });
+  await first.close({ runBeforeUnload: false });
+  const a = await context.newPage(), b = await context.newPage();
+  await a.goto(''); await b.goto('');
+  const go = (p: Page) => p.getByRole('button', { name: /^Continue Quarry/ });
+  await expect(go(a)).toBeEnabled(); await expect(go(b)).toBeEnabled();
+  await a.waitForTimeout(3000);
+  const t = Date.now();
+  await go(a).click();
+  const homeA = expect(a.getByRole('heading', { name: 'Home', exact: true })).toBeVisible({ timeout: 60000 }).then(() => Date.now() - t);
+  await go(b).click();
+  await b.getByRole('button', { name: 'Take it over' }).click();
+  const took = Date.now() - t;
+  const homeB = expect(b.getByRole('heading', { name: 'Home', exact: true })).toBeVisible({ timeout: 60000 }).then(() => Date.now() - t);
+  say('p15 ms: taken over, A home, B home', [took, await homeA, await homeB]);
+  await a.waitForTimeout(1500);
+  say('p15 A', [await top(a), await dialogs(a)]); say('p15 B', [await top(b), await dialogs(b)]);
+  for (const p of [a, b]) { await p.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 5000 }).catch(() => say('p15 cannot play', p === a ? 'A' : 'B')); await p.waitForTimeout(6000); }
+  say('p15 A', await top(a)); say('p15 B', await top(b)); say('p15 slots', await slots(b));
+  const c = await context.newPage(); await c.goto(''); await expect(go(c)).toBeEnabled();
+  const s2 = Date.now(); await go(c).click(); await c.getByRole('button', { name: 'Open a copy' }).click({ timeout: 20000 });
+  await expect(c.getByRole('heading', { name: 'Home', exact: true })).toBeVisible({ timeout: 60000 });
+  say('p15 a fresh page opens a copy in ms', Date.now() - s2);
+});

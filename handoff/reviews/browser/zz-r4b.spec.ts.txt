@@ -1,0 +1,130 @@
+import { appendFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { existingBank } from './opening';
+import { readSaveHeader } from '@denovo/sim';
+import { readFile } from 'node:fs/promises';
+import { foundBank, playMonth, prepare, rail } from './support';
+import { holdBack, letThrough, stopAt, waiting, wired } from './wire';
+const OUT = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e/probes2.txt';
+const say = (what: string, x: unknown) => appendFileSync(OUT, `${what}: ${JSON.stringify(x)}\n`);
+const banner = (page: Page) => page.getByRole('banner');
+const slots = (page: Page) => page.evaluate(async () => {
+  const db = await new Promise<IDBDatabase>((resolve) => { const r = indexedDB.open('de-novo'); r.onsuccess = () => resolve(r.result); });
+  const rows = await new Promise<any[]>((resolve) => { const r = db.transaction('slots').objectStore('slots').getAll(); r.onsuccess = () => resolve(r.result); });
+  db.close();
+  return rows.map(({ id, gameId, line, kind, monthIndex, stateHash }) => ({ id, game: gameId.slice(0, 4), line: line?.slice(0, 4), kind, monthIndex, h: stateHash.slice(0, 6) }));
+});
+const guarded = (page: Page) => page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
+const dialogs = async (page: Page) => (await page.getByRole('dialog').allTextContents());
+const top = async (page: Page) => (await banner(page).innerText()).replace(/\n/g, ' | ');
+
+
+test('p3 a draft on the page when the engine stops', async ({ page }) => {
+  await wired(page); await existingBank(page);
+  await rail(page, 'Deposits').click();
+  await page.waitForTimeout(800);
+  await page.getByRole('main').getByRole('radio', { name: /Manual/ }).first().click();
+  await page.waitForTimeout(1500);
+  const discard = page.getByRole('main').getByRole('button', { name: 'Discard changes' });
+  say('p3 dirty before', await discard.isEnabled());
+  await stopAt(page, 'signedOrders', false);
+  await page.getByRole('button', { name: /^Changes/ }).click();
+  await page.waitForTimeout(2500);
+  say('p3 told', await dialogs(page));
+  for (let i = 0; i < 4 && (await page.getByRole('dialog').count()); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
+  say('p3 dirty after', await discard.isEnabled());
+  await page.screenshot({ path: '/tmp/claude-0/s/764432006832/scratchpad/reviews/e/p3.png' });
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.waitForTimeout(2500);
+  say('p3 asked after', await dialogs(page)); say('p3 top', await top(page)); say('p3 dirty end', await discard.isEnabled());
+});
+test('p5 no storage and two stops', async ({ page }) => {
+  await prepare(page); await wired(page);
+  await page.addInitScript(() => { IDBFactory.prototype.open = () => { throw new DOMException('Not allowed', 'SecurityError'); }; });
+  await foundBank(page);
+  const next = page.getByRole('button', { name: 'Continue', exact: true });
+  await next.click();
+  await page.getByRole('button', { name: 'Play without a file' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'July 2026 closed' })).toBeVisible();
+  await next.click();
+  await expect(page.getByRole('status').filter({ hasText: 'August 2026 closed' })).toBeVisible();
+  await page.waitForTimeout(1000);
+  await stopAt(page, 'advance', false); await next.click(); await page.waitForTimeout(2500); await page.keyboard.press('Escape');
+  await stopAt(page, 'advance', false); await next.click(); await page.waitForTimeout(2500); await page.keyboard.press('Escape');
+  await rail(page, 'Settings').click(); await page.waitForTimeout(800); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  say('p5 saves page', (await page.getByRole('main').innerText()).slice(0, 700));
+  const file = page.waitForEvent('download', { timeout: 5000 }).catch(() => null);
+  await page.getByRole('button', { name: 'Download a save file' }).click();
+  const got = await file;
+  say('p5 file', got && [got.suggestedFilename(), readSaveHeader(new Uint8Array(await readFile(await got.path()))).monthIndex]);
+});
+test('p8 what a taken tab says in Settings', async ({ page, context }) => {
+  await wired(page); await existingBank(page);
+  await playMonth(page);
+  const b = await context.newPage(); await prepare(b); await b.goto('');
+  await holdBack(page, 'advance');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await b.getByRole('button', { name: /^Continue Quarry/ }).click();
+  await b.getByRole('button', { name: 'Take it over' }).click();
+  await expect(banner(b)).toContainText('August 2026');
+  await page.waitForTimeout(500);
+  say('p8 during month', await dialogs(page));
+  await holdBack(page); await letThrough(page, 'first'); await page.waitForTimeout(800);
+  say('p8 after month', await dialogs(page));
+  await page.getByRole('button', { name: 'Close' }).first().click();
+  say('p8 guarded', await guarded(page));
+  await rail(page, 'Settings').click(); await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Save game' }).click(); await page.waitForTimeout(500);
+  say('p8 save game', (await page.getByRole('main').getByRole('status').allTextContents()));
+  await page.getByRole('button', { name: 'Return to the title screen' }).click();
+  say('p8 leave', await dialogs(page));
+  await page.getByRole('button', { name: 'Save and leave' }).click(); await page.waitForTimeout(700);
+  say('p8 leave 2', await dialogs(page));
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Load Quarry Lane Bank/ }).first().click(); await page.waitForTimeout(700);
+  say('p8 load', await dialogs(page)); say('p8 load says', await page.getByRole('main').getByRole('status').allTextContents());
+});
+test('p10 one tab reloads itself while another waits, and slots with no line', async ({ page, context }) => {
+  await existingBank(page);
+  for (let i = 0; i < 2; i++) await playMonth(page);
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve) => { const r = indexedDB.open('de-novo'); r.onsuccess = () => resolve(r.result); });
+    await new Promise<void>((resolve) => { const tx = db.transaction(['saves', 'slots'], 'readwrite');
+      for (const n of ['saves', 'slots']) tx.objectStore(n).openCursor().onsuccess = (e) => { const c = (e.target as any).result; if (!c) return; const { line, ...v } = c.value; c.update(v); c.continue(); };
+      tx.oncomplete = () => resolve(); });
+    db.close();
+  });
+  await page.reload();
+  await page.getByRole('button', { name: /^Continue Quarry Lane Bank, September/ }).click();
+  await expect(banner(page)).toContainText('September 2026');
+  await playMonth(page);
+  say('p10 slots', await slots(page));
+  await rail(page, 'Settings').click();
+  await page.getByRole('button', { name: /^Load Quarry Lane Bank, August 2026/ }).click();
+  await expect(banner(page)).toContainText('August 2026');
+  await playMonth(page);
+  say('p10 slots 2', await slots(page));
+  await page.goBack(); await page.goBack(); await page.goBack(); await page.waitForTimeout(500);
+  say('p10 back', page.url()); 
+  await page.goto('#/'); await page.waitForTimeout(500);
+  say('p10 title', await page.getByRole('main').innerText());
+  await page.goForward().catch(() => null);
+});
+test('p6 a screen that fails, then another page', async ({ page }) => {
+  await page.addInitScript(() => {
+    const listen = Worker.prototype.addEventListener as any, post = Worker.prototype.postMessage as any; const ids = new Set<string>();
+    Worker.prototype.postMessage = function (this: Worker, ...args: any[]) { if (args[0]?.path?.[0] === 'statement') ids.add(args[0].id); post.apply(this, args); } as any;
+    Worker.prototype.addEventListener = function (this: Worker, ...args: any[]) { const [type, heard, ...rest] = args; if (type !== 'message') return listen.apply(this, args);
+      listen.call(this, type, (e: any) => { heard.call(this, ids.has(e.data.id) ? { data: { id: e.data.id, type: 'RAW', value: 7 } } : e); }, ...rest); } as any;
+  });
+  await existingBank(page);
+  await rail(page, 'Bank').click();
+  await expect(page.getByRole('region', { name: 'This page could not be shown' })).toBeVisible();
+  for (const [theme] of [['ledger'], ['vault']] as const) { await page.screenshot({ path: `/tmp/claude-0/s/764432006832/scratchpad/reviews/e/trouble-${theme}.png` }); }
+  say('p6 focus', await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80)));
+  await rail(page, 'Economy').click(); await page.waitForTimeout(600);
+  say('p6 other', await page.getByRole('region', { name: 'This page could not be shown' }).count());
+  await rail(page, 'Bank').click(); await page.waitForTimeout(600);
+  await playMonth(page);
+  say('p6 month', await top(page));
+});

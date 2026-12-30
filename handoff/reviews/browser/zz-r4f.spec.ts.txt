@@ -1,0 +1,51 @@
+import { appendFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { existingBank } from './opening';
+import { readSaveHeader } from '@denovo/sim';
+import { readFile } from 'node:fs/promises';
+import { foundBank, playMonth, prepare, rail } from './support';
+import { holdBack, letThrough, stopAt, waiting, wired } from './wire';
+const OUT = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e/probes6.txt';
+const say = (what: string, x: unknown) => appendFileSync(OUT, `${what}: ${JSON.stringify(x)}\n`);
+const banner = (page: Page) => page.getByRole('banner');
+const slots = (page: Page) => page.evaluate(async () => {
+  const db = await new Promise<IDBDatabase>((resolve) => { const r = indexedDB.open('de-novo'); r.onsuccess = () => resolve(r.result); });
+  const rows = await new Promise<any[]>((resolve) => { const r = db.transaction('slots').objectStore('slots').getAll(); r.onsuccess = () => resolve(r.result); });
+  db.close();
+  return rows.map(({ id, gameId, line, kind, monthIndex, stateHash }) => ({ id, game: gameId.slice(0, 4), line: line?.slice(0, 4), kind, monthIndex, h: stateHash.slice(0, 6) }));
+});
+const guarded = (page: Page) => page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
+const dialogs = async (page: Page) => (await page.getByRole('dialog').allTextContents());
+const top = async (page: Page) => (await banner(page).innerText()).replace(/\n/g, ' | ');
+
+
+
+const S = '/tmp/claude-0/s/764432006832/scratchpad/reviews/e/';
+const focus = (p: Page) => p.evaluate(() => (document.activeElement as HTMLElement)?.innerText?.slice(0, 60) || document.activeElement?.tagName);
+for (const theme of ['ledger', 'vault'] as const) test(`looks ${theme}`, async ({ page, context }) => {
+  test.setTimeout(100000);
+  await wired(page); await existingBank(page, { theme, markets: true });
+  const big = (p: Page) => p.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  if (theme === 'vault') await big(page);
+  await page.route('**/CountyMap-*.js', (route) => route.abort());
+  await rail(page, 'Markets').click();
+  await expect(page.getByText('The map could not be loaded, so here is the list')).toBeVisible();
+  await page.waitForTimeout(500); await page.screenshot({ path: `${S}map-${theme}.png` });
+  const b = await context.newPage(); await prepare(b, { theme, markets: true }); await b.goto('');
+  if (theme === 'vault') await big(b);
+  const go = b.getByRole('button', { name: /^Continue Quarry/ });
+  await go.focus(); await b.keyboard.press('Enter');
+  await expect(b.getByRole('dialog')).toBeVisible(); await b.waitForTimeout(400);
+  say(theme + ' elsewhere focus', await focus(b));
+  await b.screenshot({ path: `${S}elsewhere-${theme}.png` });
+  await b.keyboard.press('Escape'); await b.waitForTimeout(400); say(theme + ' after escape focus', await b.evaluate(() => document.activeElement?.tagName));
+  await go.focus(); await b.keyboard.press('Enter'); await b.waitForTimeout(600);
+  for (let i = 0; i < 6; i++) { if (/Take it over/.test(await focus(b) ?? '')) break; await b.keyboard.press('Tab'); }
+  await b.keyboard.press('Enter');
+  await expect(banner(b)).toContainText('July 2026'); await b.waitForTimeout(500);
+  say(theme + ' B focus after', await focus(b));
+  await page.bringToFront(); await page.waitForTimeout(400);
+  say(theme + ' taken focus', await focus(page)); await page.screenshot({ path: `${S}taken-${theme}.png` });
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+  say(theme + ' taken closed focus', await focus(page)); await page.screenshot({ path: `${S}taken-closed-${theme}.png` });
+});
