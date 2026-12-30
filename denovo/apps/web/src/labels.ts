@@ -449,7 +449,7 @@ export function alertText(alert: NamedAlert): string {
     case 'cblrGrace':
       return `The bank no longer meets the community bank leverage ratio’s tests, its leverage ratio at ${ratio(alert.ratio)}. It keeps the framework, and is still deemed well capitalized, for up to four quarters of grace if its leverage stays over 7%.`;
     case 'cblrLeft':
-      if (alert.policy) return `The bank’s election of the community bank leverage ratio did not take hold. At the month’s end it missed a test: ${alert.policy.split(',').map((id) => (CBLR_TEST_NAMES[id as CblrTest] ?? id).toLowerCase()).join('; ')}. It is judged on its risk-based ratios, and the framework holds it from the first month end at which it meets all four tests.`;
+      if (alert.policy) return `The bank’s election of the community bank leverage ratio did not take hold. At the month’s end it missed ${alert.policy.includes(',') ? 'these tests' : 'a test'}: ${alert.policy.split(',').map((id) => (CBLR_TEST_NAMES[id as CblrTest] ?? id).toLowerCase()).join('; ')}. It is judged on its risk-based ratios, and the framework holds it from the first month end at which it meets all four tests.`;
       return `The community bank leverage ratio no longer holds the bank, its leverage ratio at ${ratio(alert.ratio)}. It is now judged on its risk-based ratios, like any other bank.`;
     case 'criticallyUndercapitalized':
       return `The bank is critically undercapitalized, with tangible equity at ${ratio(alert.ratio)} of assets.`;
