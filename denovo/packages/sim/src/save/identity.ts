@@ -8,7 +8,10 @@ import type { EngineAssets } from '../game/state';
 // 61, 2026-12-26, the rest of Stage 34: where the other banks’ fees come from, one rule for common costs, orders judged as they are signed, one rule for who decides, tax paid from cash on every line, promises on the bank’s lines.
 // 62, 2026-12-29, after Stage 36 (item 155): when a loan is led and what its other banks are paid: no discount for resale, the agent’s fee on top of the loan’s rate, what is short of face out of the arrangement fee, and half of the kept piece closed.
 // 63, 2026-12-29 (9.36.46 overturned): where other banks are paid some of the fee on a led loan, the same rate on the piece the bank keeps is earned over its life.
-export const RULE_VERSION = 63;
+// 64, 2026-12-30, the review of Phase 9, stage 1: securities orders filled in turn, a sale out of held to maturity taking the lots it names, a purchase cut to the cash there; consents found by their terms, a contribution beside an answer for support; what a new license is asked for at the month’s prices.
+// 65, 2026-12-30, the review of Phase 9, stage 2: what a pool pays above its notes stays with the owners of a residual written off, and the weight it carries; the community bank leverage framework is elected on all four tests, and grace is for a bank that met them.
+// 66, 2026-12-30, the review of Phase 9, stage 3: the days a bank lasts judged at the worst day up to the target, one allowance for wholesale funding, and lending held to the board’s limits by a walk of the month’s own funding.
+export const RULE_VERSION = 66;
 
 const encoder = new TextEncoder();
 

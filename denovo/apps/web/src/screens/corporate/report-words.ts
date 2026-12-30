@@ -7,6 +7,7 @@ import { CAPITAL_LINES, CREDIT_LINES, PARENT_LINES, REPORT_AMOUNTS, REPORT_RATIO
 import type { EngineApi } from '../../engine/api';
 import type { MonthRef, PerformanceBooks, PerformanceView } from '@denovo/sim';
 import { nameOf } from '../../names';
+import { formatMoneyFull } from '@denovo/ui/format';
 import { booksName, exact, rowNames } from '../businesses/performance-words';
 
 const words = reportsUi;
@@ -176,6 +177,11 @@ const formName = (form: string) => words.forms[form === 'y9c' ? 'y9c' : 'callRep
 export const formSays = (r: Report, at: (month: number) => string): string | null => {
   const form = r.filed ?? r.schedules;
   return form ? `${formName(form.form)}. ${r.filed ? words.notes.filed : words.notes.managed}, ${form.from === form.to ? '' : `${at(form.from)} to `}${at(form.to)}.` : null;
+};
+/** What the companies carry as loans, or hold against them, that no schedule has. Null where all of it is counted. */
+export const uncountedSays = (r: Report): string | null => {
+  const form = r.filed ?? r.schedules, left = form && 'uncounted' in form ? form.uncounted : undefined;
+  return left ? words.notes.uncounted.replace('{loans}', formatMoneyFull(left.loans / 100)).replace('{allowance}', formatMoneyFull(left.allowance / 100)) : null;
 };
 export function formTables(r: Report): ReportTable[] {
   const form = r.filed ?? r.schedules, { parent, parentFiled } = r;

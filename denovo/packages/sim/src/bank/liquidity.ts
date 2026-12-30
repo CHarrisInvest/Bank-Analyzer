@@ -19,11 +19,11 @@ import { cashBalance, type PlayerBank } from './bank';
 import { borrowedMoney, termAdvances, type FundingStanding } from './borrowing';
 import type { Catalog } from './catalog';
 import { uninsuredDeposits } from './deposit-book';
-import { fundingRoom, type StepRoom, type WaterfallStep } from './funding';
+import { fundingRoom, type FundingAhead, type StepRoom, type WaterfallStep } from './funding';
 import { loanBalances } from './loan-book';
 import type { MarketRates } from './market-rates';
 import { classTotal, grossLoans, netAssets, totalAssets, totalDeposits } from './measures';
-import { collateralPosition, type CollateralPosition } from './pledging';
+import { collateralPosition, liquidSecurities as liquidOf, type CollateralPosition } from './pledging';
 import { clientValue, collateralRequired, hedgeWorth, isSwap } from './hedges';
 import { shockedRates } from './rate-risk';
 import { runnableDeposits, runRate, worstSeverity } from './runs';
@@ -138,13 +138,11 @@ export type FundingMix = Pick<LiquidityMeasures, 'totalAssets' | 'liquidAssets' 
 /** The same figures `liquidityMeasures` gives, reckoned alone: for the month's lending, which asks every month and reads nothing else. `position` is the bank's collateral as it stands. */
 export function fundingMix(catalog: Catalog, bank: PlayerBank, _rates: MarketRates, position: CollateralPosition): FundingMix {
   const balances = bank.ledger.balances;
-  const worth = position.availableForSale + position.heldToMaturity;
-  const liquidSecurities = worth > 0 ? Math.floor(Math.max(0, position.spare) * (position.liquidWorth / worth)) : 0;
   let certificates = 0;
   for (const { product } of catalog.certificates) certificates += bank.deposits.balance[product] as number;
   return {
     totalAssets: totalAssets(catalog, balances),
-    liquidAssets: cashBalance(catalog, bank) + bank.borrowings.fedFundsSold + liquidSecurities,
+    liquidAssets: cashBalance(catalog, bank) + bank.borrowings.fedFundsSold + liquidOf(position),
     liabilities: classTotal(catalog, balances, 'liability'),
     wholesaleFunding: borrowedMoney(bank) + certificates + Number(bank.deposits.balance[catalog.deposits.findIndex(p=>p.source==='correspondent')]??0),
     mixJudged: totalDeposits(catalog, balances) > Math.max(0, netAssets(catalog, balances)),
@@ -169,8 +167,8 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
   const free = Math.max(0, position.spare);
 
   // Securities by class: what counts as liquid, and the stable funding they call for.
-  const { liquidWorth, fundingForSecurities } = position;
-  const liquidSecurities = worth > 0 ? Math.floor(free * (liquidWorth / worth)) : 0;
+  const { fundingForSecurities } = position;
+  const liquidSecurities = liquidOf(position);
   const liquidAssets = cash + fedFundsSold + liquidSecurities;
 
   // Whose the deposits are: certificates raised in Treasury, and the bank's customers' money, insured and not.
@@ -222,20 +220,8 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
     leftUninsured *= 1 - leaving.uninsured;
     leftUndrawn *= 1 - commitmentsDrawnPerMonth;
   }
-  let gone = 0;
-  let survivalDays = horizonMonths * DAYS_PER_MONTH;
-  let survivalCapped = true;
   const firstMonth = leaves[0] ?? 0;
-  for (let m = 0; m < horizonMonths; m++) {
-    const out = leaves[m] as number;
-    const within = m === 0 ? sources - slow : sources;
-    if (gone + out > within) {
-      survivalDays = Math.max(0, Math.floor((m + (within - gone) / out) * DAYS_PER_MONTH));
-      survivalCapped = false;
-      break;
-    }
-    gone += out;
-  }
+  const { days: survivalDays, capped: survivalCapped } = daysLasted({ stressOutflows: leaves, stressSources: sources, stressSlow: slow });
 
   // The estimates of coverage and stable funding: for a screen.
   const estimates = brief
@@ -304,19 +290,43 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
   };
 }
 
+/** What leaves in the stress scenario and what the bank has to meet it with: all its days of survival, and its shortfall, turn on. */
+type StressRun = Pick<LiquidityMeasures, 'stressOutflows' | 'stressSources' | 'stressSlow'>;
+
+/** What the bank could draw on by a day of the scenario's month `m`: what cannot be pledged in time is missing only from the first. */
+const drawnBy = (run: StressRun, m: number): number => (m === 0 ? run.stressSources - run.stressSlow : run.stressSources);
+
+/** The whole days the bank lasts in the scenario; `capped` where it outlasts it. */
+function daysLasted(run: StressRun): { readonly days: number; readonly capped: boolean } {
+  const { stressOutflows } = run;
+  let gone = 0;
+  for (let m = 0; m < stressOutflows.length; m++) {
+    const out = stressOutflows[m] as number;
+    const within = drawnBy(run, m);
+    if (gone + out > within) return { days: Math.max(0, Math.floor((m + (within - gone) / out) * DAYS_PER_MONTH)), capped: false };
+    gone += out;
+  }
+  return { days: stressOutflows.length * DAYS_PER_MONTH, capped: true };
+}
+
 /**
- * What the bank would be short, cents, if it had to last `days` of the stress scenario: what
- * leaves in them beyond what it could draw on. Nothing where it lasts them.
+ * What the bank would be short, cents, if it had to last `days` of the stress scenario: the most
+ * that has left by any day up to then beyond what it could draw on by that day. A shortfall early
+ * in the scenario is not made good by what can be had only later. Nothing exactly where
+ * `survivalDays`, which counts whole days, reaches `days`.
  */
-export function survivalShortfall(measures: LiquidityMeasures, days: number): number {
-  const months = Math.max(0, days) / DAYS_PER_MONTH;
-  let out = 0;
-  measures.stressOutflows.forEach((leaving, m) => {
-    out += leaving * Math.min(1, Math.max(0, months - m));
-  });
-  // What cannot be pledged in time is missing only from the scenario's first month.
-  const within = months <= 1 ? measures.stressSources - measures.stressSlow : measures.stressSources;
-  return Math.max(0, Math.ceil(out - within));
+export function survivalShortfall(run: StressRun, days: number): number {
+  const target = Math.min(Math.ceil(days), run.stressOutflows.length * DAYS_PER_MONTH);
+  if (daysLasted(run).days >= target) return 0;
+  const months = target / DAYS_PER_MONTH;
+  let gone = 0;
+  let short = 0;
+  // Money leaves evenly within a month, so the most the bank is short in one is at its end, or at the last day asked for.
+  for (let m = 0; m < months; m++) {
+    gone += (run.stressOutflows[m] as number) * Math.min(1, months - m);
+    short = Math.max(short, gone - drawnBy(run, m));
+  }
+  return Math.max(1, Math.ceil(short));
 }
 
 /** The limits a bank sets, by id. */
@@ -351,34 +361,39 @@ export function limitsBreached(measures: LiquidityMeasures, limits: LiquidityLim
 
 /**
  * What the bank may lend in a month and stay inside the board's limits on liquidity, cents
- * (08 §7.2; 26 §1: a policy and a department head never break them): `cash` is what it could
- * lend out of the cash it has and the securities it could sell, `borrowed` what the steps of its
- * waterfall that fund lending would lend it. Out of cash and securities it lends no further than
- * leaves its liquid assets at the least the board allows, and nothing while they are under it; and
- * on borrowed money no further than its most wholesale funding. Loans to deposits are not held
- * here: that is what the bank's pricing steers, month by month, and a bank does not stop lending
- * the day its deposits first pass its equity. `held` names the limit that held it back the most,
- * null where none did.
+ * (08 §7.2; 26 §1: a policy and a department head never break them): no more than `cash`, what it
+ * could lend out of what it has, and `borrowed`, what the steps that fund lending would lend it;
+ * and no further than the month's funding (`ahead`) can go before the bank would end it with
+ * liquid assets under the least the board allows of its assets, or wholesale funding over the most
+ * it allows of its liabilities. `held` names the limit it would pass first, null where money runs
+ * out before either. Loans to deposits are not held here: that is what the bank's pricing steers,
+ * month by month, and a bank does not stop lending the day its deposits first pass its equity.
+ * Left out, `ahead` is a bank that owes nothing overnight and borrows against nothing liquid.
  */
-export function lendingWithinLimits(measures: FundingMix, limits: Pick<LiquidityLimits, 'liquidity' | 'wholesale'>, cash: number, borrowed: number): { readonly capacity: number; readonly held: LiquidityLimit | null } {
-  // Cash short of the operating minimum is made up from what is borrowed before any of it is lent.
-  const own = Math.max(0, cash);
-  const lent = Math.max(0, borrowed + Math.min(0, cash));
-  let capacity = Math.max(0, Math.floor(cash + borrowed));
-  let held: LiquidityLimit | null = null;
-  const hold = (limit: LiquidityLimit, most: number) => {
-    if (most < capacity) {
-      capacity = Math.max(0, Math.floor(most));
-      held = limit;
+export function lendingWithinLimits(measures: FundingMix, limits: Pick<LiquidityLimits, 'liquidity' | 'wholesale'>, cash: number, borrowed: number, ahead: FundingAhead = { inHand: cash, repaid: 0, liquid: 0, draws: [{ raises: borrowed, adds: borrowed, takes: 0 }] }): { readonly capacity: number; readonly held: LiquidityLimit | null } {
+  const { inHand, repaid, liquid, draws } = ahead;
+  // A dollar in hand that is lent takes a dollar of what liquid assets are over the floor; a dollar borrowed adds to assets, and takes the floor's
+  // share of a dollar and what is pledged for it. Of what wholesale funding is under its cap it takes what the cap does not add with it.
+  let over = measures.liquidAssets + liquid - limits.liquidity * (measures.totalAssets - repaid) - inHand;
+  let under = measures.mixJudged ? limits.wholesale * (measures.liabilities - repaid) - (measures.wholesaleFunding - repaid) : Number.POSITIVE_INFINITY;
+  let most = inHand;
+  let held: LiquidityLimit = 'liquidity';
+  for (const { raises, adds, takes } of over >= 0 ? draws : []) {
+    const costs = takes + limits.liquidity * adds;
+    const weighs = (1 - limits.wholesale) * adds;
+    const toFloor = costs > over ? over / costs : 1;
+    const toCap = weighs > under ? Math.max(0, under) / weighs : 1;
+    most += raises * Math.min(toFloor, toCap);
+    if (Math.min(toFloor, toCap) < 1) {
+      if (toCap < toFloor) held = 'wholesale';
+      over = 0;
+      break;
     }
-  };
-  // Liquid assets over the least the board allows: what may be lent out of them. Borrowing to lend leaves them as they are.
-  const spare = measures.liquidAssets - limits.liquidity * measures.totalAssets;
-  hold('liquidity', spare > 0 ? Math.min(own, spare) + lent : 0);
-  if (measures.mixJudged) {
-    // Wholesale funding as a share of liabilities once `x` more is borrowed is (w + x) / (l + x).
-    const more = limits.wholesale < 1 ? (limits.wholesale * measures.liabilities - measures.wholesaleFunding) / (1 - limits.wholesale) : Number.POSITIVE_INFINITY;
-    hold('wholesale', Math.min(own, capacity) + Math.max(0, Math.min(lent, more)));
+    over -= costs;
+    under -= weighs;
   }
-  return { capacity, held };
+  // With every step used, what is lent comes out of the operating minimum; and where the cash in hand already takes the bank to its floor, that is as far as it goes.
+  most += over;
+  const money = Math.max(0, Math.floor(cash + borrowed));
+  return most < money ? { capacity: Math.max(0, Math.floor(most)), held } : { capacity: money, held: null };
 }

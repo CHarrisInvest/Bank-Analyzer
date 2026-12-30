@@ -50,6 +50,7 @@ import { acquisition, deskEconomics, templateQuote } from './economics';
 import { loanTotals } from '../kernels/loan-kernels';
 import type { Catalog } from '../bank/catalog';
 import { titledLoans } from '../bank/loan-book';
+import { filingCents, reviewCents } from '../game/applications';
 import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
 import { exposure, liquidity, powers, profile, readiness } from './powers';
@@ -586,6 +587,8 @@ export function businessView(
       }
       return {
         ...c,
+        // What each of its filings cost as it was paid for, cents: its reviews, and the new licenses asked for since.
+        filingCosts:{reviews:reviewCents(catalog,state,c),relicensing:(c.relicensing??[]).flatMap(r=>filingCents(catalog,[r.cost],r.filed))},
         ...(c.terms.syndication?{syndications:{current:agent?.history.at(-1),policy:agent?.policy,expires:agent?.expires,
           credits:(agent?.book.credits??[]).map(x=>({...x,holding:held(x,x.balance)})),
           retained:agent?retainedPieces(catalog,state,agent.id):[],

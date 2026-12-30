@@ -67,7 +67,9 @@ import {
   type NewGameSetup,
 } from '@denovo/sim';
 import type { CharterComparison, EngineApi, ForecastApi, ImpactYears, OfficePlan, NewGameRequest, RecapPoint, RecapView, Snapshot } from './api';
+import { compress } from './compress';
 import { splitCapital } from './split-capital';
+import { unsavable } from './unsavable';
 
 const IMPACT_MONTHS = bankConfig.game.budgets.previewMonths;
 /** Years ahead the Network screen shows the bank with and without the offices being considered: long enough for a branch to open and find its feet. */
@@ -142,6 +144,19 @@ export function createHost(options: HostOptions): EngineApi & {
     if (halted) throw new Error('The last month stopped part-way through. Load a save to go on.');
     return game();
   };
+  /** Writes a save of the game only where it would open again: the build for the web checks no month, so a fault first shows here. */
+  const savable = <T>(write: (state: GameState) => T): T => {
+    const current = whole();
+    const found = engine.saveProblem(current);
+    if (found !== null) throw unsavable(found);
+    try {
+      return write(current);
+    } catch (error) {
+      throw fileProblem(error);
+    }
+  };
+  /** A figure a file cannot hold, or a game grown past what one may. */
+  const fileProblem = (error: unknown): unknown => (error instanceof Error && ['CodecError', 'SaveError'].includes(error.name) ? unsavable(error.message) : error);
   const businessesNow = (): ReturnType<EngineApi['businesses']> => {
     const current = whole();
     if (businesses?.revision !== revision) businesses = { revision, view: engine.businesses(current) };
@@ -239,7 +254,7 @@ export function createHost(options: HostOptions): EngineApi & {
       });
     },
     identity: () => engine.identity(),
-    loadGame(bytes) {
+    loadGame(bytes, after = 0) {
       try {
         state = engine.load(bytes);
       } catch (error) {
@@ -247,16 +262,16 @@ export function createHost(options: HostOptions): EngineApi & {
         throw error;
       }
       halted = false;
+      revision = Math.max(revision, after);
       return { ok: true, value: changed() };
     },
     saveGame(savedAt) {
-      return saved(engine.save(whole(), savedAt), revision, engine.identity());
+      return saved(savable((current) => engine.save(current, savedAt)), revision, engine.identity());
     },
-    async checkpoint(savedAt) {
+    checkpoint(savedAt) {
       const captured = revision;
       const identity = engine.identity();
-      const bytes = await encodeCheckpoint(catalog, whole(), savedAt, identity);
-      return saved(bytes, captured, identity);
+      return savable((current) => encodeCheckpoint(catalog, current, savedAt, identity, compress)).then((bytes) => saved(bytes, captured, identity), (error: unknown) => { throw fileProblem(error); });
     },
     closeGame() {
       state = null;

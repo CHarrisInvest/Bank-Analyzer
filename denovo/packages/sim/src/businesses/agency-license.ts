@@ -3,7 +3,7 @@ import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
 import type { Rng } from '../core/rng';
-import { businessOdds } from '../game/applications';
+import { businessOdds, filingCents } from '../game/applications';
 import { restrictionsOf } from '../game/enforcement';
 import { currentConsent, deliberate, type Proposal } from '../governance/consent';
 import { isParent, powers, profile, schedule } from './powers';
@@ -26,7 +26,8 @@ export function terms(c: Catalog, b: BusinessCase, r: Review): Proposal {
       due: r.due,
       extended: r.extended,
     }),
-    cost: r.cost * 100,
+    // What the filing costs at the prices of its month, as it is quoted, paid and listed.
+    cost: filingCents(c, [r.cost], r.filed)[0] ?? 0,
     ...(isParent(p) ? { issuer: 2 as const } : {}),
   };
 }

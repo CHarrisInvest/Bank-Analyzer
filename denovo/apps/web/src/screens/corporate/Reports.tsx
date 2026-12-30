@@ -10,8 +10,8 @@ import { useAsk } from '../../state/use-ask';
 import { performancePath } from '../businesses/performance-words';
 import { Await, cash, css, Facts, Grid, Pick as Choice, useDate } from './display';
 import {
-  balanceTables, commonTables, companiesOf, entityText, equityTables, flowTables, formSays, formTables, incomeTables, lineTables, measureTables, ofCompany, ofWhole, pagesOf, returnsSay, returnTables, scheduleTables, supervisionTables,
-  type Page, type ReportTable, type Scope, type Span, type Statements,
+  balanceTables, commonTables, companiesOf, entityText, equityTables, flowTables, formSays, formTables, incomeTables, lineTables, measureTables, ofCompany, ofWhole, pagesOf, returnsSay, returnTables, scheduleTables, supervisionTables, uncountedSays,
+  type Page, type Report, type ReportTable, type Scope, type Span, type Statements,
 } from './report-words';
 
 const words = reportsUi;
@@ -138,12 +138,19 @@ function Page({ r, b, view, scope, span, all, now }: PageProps) {
         <>
           {says ? <p>{says}</p> : null}
           {whole.parent ? <p>{notes.parent}</p> : null}
+          <Uncounted r={whole} />
           <Tables tables={[...formTables(whole), ...supervisionTables(whole, at)]} />
         </>
       );
     }
-    case 'metrics': return whole ? <Tables tables={measureTables(whole, b?.whole ?? null)} /> : null;
+    case 'metrics': return whole ? <><Uncounted r={whole} /><Tables tables={measureTables(whole, b?.whole ?? null)} /></> : null;
   }
+}
+
+/** Said only where a company's loans are in none of the figures. */
+export function Uncounted({ r }: { readonly r: Report }) {
+  const says = uncountedSays(r);
+  return says ? <p>{says}</p> : null;
 }
 
 /** What each line earned by the same books over the same months, down to the net income of the statement above. */

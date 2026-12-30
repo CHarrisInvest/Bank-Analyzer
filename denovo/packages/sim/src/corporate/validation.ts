@@ -20,7 +20,7 @@ import { createCalendar } from '../core/time';
 import { KIND_AT } from '../game/applications';
 import { priceLevel } from '../game/compliance';
 import type { GameState } from '../game/state';
-import { capitalFrom, CAPITAL_TARGETS } from '../bank/capital';
+import { capitalFrom, CAPITAL_TARGETS, cblrStatus } from '../bank/capital';
 import { predecessorWindow } from './capital';
 import { reviewClose, canRespond } from './supervision';
 import { shortWholesale } from '../bank/liquidity';
@@ -119,6 +119,8 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
         close.bank.holdings.some((p,i) => i===catalog.securities.length?
           p.id!=='sub_debt_banks'||p.htm!==0||p.afs<=0||!Number.isSafeInteger(p.afs):p.id !== catalog.securities[i]?.id) ||
         close.bank.capital.totalAssets !== classTotal(catalog, periodRecord(ledger, m).closing, 'asset') ||
+        close.bank.capital.cblr !== cblrStatus(catalog, periodRecord(ledger, m).closing, close.bank.capital, state.closes[m - 1]?.bank.capital.cblr) ||
+        (m === next - 1 && close.bank.capital.cblr !== state.bank.capital?.cblr) ||
         !!close.parent !== (formed !== null && m >= formed) || !validSchedule(catalog, ledger, m, close.bank)) return invalid;
     if (!latestOnly && (!returnContinuity(catalog, state, m, 'bank') ||
         (close.parent && !returnContinuity(catalog, state, m, 'parent')))) return invalid;

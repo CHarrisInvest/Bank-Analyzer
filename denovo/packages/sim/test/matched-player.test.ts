@@ -70,7 +70,7 @@ function panel() {
 
   // C3 receives final, funded deliveries. The tests inject the shared
   // credit events and the buyer's corresponding closing CECL target.
-  function settle(receipts: readonly MatchedMonth[] = [], right?: 'whole' | 'part', price = 1) {
+  function settle(receipts: readonly MatchedMonth[] = [], right?: 'whole' | 'part', price = 1, begun?: { interest: number; skim: number }) {
     const month = state.creditMonths;
     runner.runOff(state, env);
     const tick = runner.open(state, env);
@@ -83,7 +83,7 @@ function panel() {
       deliveries.push({ match: { listing: { month, borrower: 'Oak', right, monthlyLoss: 0, outside: false,
         lot: { ...lot, principal: face, partial: right === 'part' ? face : 0 } },
       fills: [{ buyer: 'player', principal: face, price, consideration: Math.round(price * face) }], unfilled: 0 },
-      stock: right === 'part' ? 2 * face : face, remaining: lot.remaining });
+      stock: right === 'part' ? 2 * face : face, remaining: lot.remaining, ...(begun && { opening: begun }) });
     }
     const result = tick.settle(state, { catalog: c, month, deliveries, receipts, claims: new Map() });
     const loan = result.issued[0]?.loans[0] ?? result.serviced[0]?.loan;
@@ -98,6 +98,10 @@ function panel() {
 }
 
 describe('player holdings from the industry settlement', () => {
+  it('takes no interest as it buys: the settlement refuses any on another bank’s loan, so that `loans.matchedOpening` is never posted', () => {
+    expect(() => panel()([], 'part', 1, { interest: 60_000, skim: 5_000 })).toThrow('Invalid industry loan settlement');
+  });
+
   it('pays the premium, accrues net of skim and carries one reserve through default and the final odd cent', () => {
     const settle = panel(), bank = player(), { loans } = bank;
     ordinary(bank, 0);
