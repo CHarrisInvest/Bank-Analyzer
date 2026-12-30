@@ -98,10 +98,11 @@ describe('where the lines will not do',()=>{
  });
  it('names the board’s limit where that is what holds the bank',()=>{
   const s=eve();
-  // The most liquid assets the board could ask, and an order that takes the cash.
+  // The most liquid assets the board could ask, and an order that takes the cash for municipal bonds, half of whose worth counts as liquid: it is the
+  // player's order that brings the bank to the limit. (It was its lending, until the review of Phase 9: bills were enough here.)
   b.sign(s,{liquidityLimits:{...s.settings.liquidityLimits,liquidity:.6}});
   const probe=e.load(e.save(s));play(probe);const {raw}=last(probe).means;
-  b.sign(s,{modes:{securities:'manual'},minimumCashShareOfDeposits:0,orders:[{kind:'buy',classIndex:0,designation:'afs',maturityMonths:6,amount:raw-HALF/2}]});
+  b.sign(s,{modes:{securities:'manual'},minimumCashShareOfDeposits:0,orders:[{kind:'buy',classIndex:c.securities.findIndex(x=>x.id==='muni_go'),designation:'afs',maturityMonths:60,amount:raw-HALF/2}]});
   play(s);
   expect([last(s).drawn,last(s).missed]).toEqual([0,HALF]);expect(last(s).means.lines).toBeUndefined();
   expect(said(s)).toContain('the board’s limit on liquid assets');

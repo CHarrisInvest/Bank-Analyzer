@@ -14483,3 +14483,27 @@ Findings 3.1 to 3.4, 3.7, 3.8 and 4.1 to 4.5 of the [plan](PHASE_9_REVIEW_PLAN.m
 | W13, medians of three, stage 1 → this | Mean month 856 → 844 ms, slowest quarter-end 1,226 → 1,226, forecast 163 → 167 (225 at a stage; 150 at acceptance is missed by both), preview 189 → 188; save 27.3 MB, one hash six times |
 | Whole suite on GitHub | Run [52667035562](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52667035562): 11,875 unit tests in 551 files and 441 browser tests, each once; lint, types, web build, 44 worked examples as after stage 1. Both backtests, every calibration and both pins in run [52665620946](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52665620946), before one last line of `state/game.ts` |
 
+### 2026-12-30 — Phase 9, the independent review — Stage 3, funding rules
+
+Findings 2.3, 2.4 and 2.5 of the [plan](PHASE_9_REVIEW_PLAN.md), the last of the 22. [Decisions 9.R.2 and 9.R.21–25](OWNER_DECISIONS.md#phase-9-the-independent-review). Rule 66: an earlier save is refused. Save 121 stays. The owner had allowed the standard game to move. It did not: no pin is set again.
+
+**Built.**
+- *2.3.* What a bank would be short is judged at the worst day up to the target, by the reckoning its days of survival use.
+- *2.4.* One allowance for wholesale funding, spent in turn by certificates for survival and by the two term steps.
+- *2.5.* Lending is held to the liquidity floor and the wholesale cap by one walk of the month's own funding (`fundingAhead`): what is owed overnight, the cash in hand, then each step in the waterfall's order, with interest, pledges, the Home Loan Bank's stock and lines that grow with the bank. The review's case is $2M, where it was $5M. The alert says which limit held the bank, its lines or its business plan.
+
+**What moved.** Banks that do meet a limit. The asset-based desk's bank was under its board's 15% floor in 32 of 40 months, 8.7% at the least and 1.4% in the month before them; it is never under it now, and ends with $127.1M of loans, not $198.0M. Young banks in the storms' projections stood at up to 33% of wholesale funding against a cap of 25%. Their tests keep their assertions, on a month earlier or on a bank with room; the README's asset-based and shared shocks examples are set again, with figures there that were out of date before.
+
+**Found, older, left**: [open items 173 to 175](STATUS.md#open-items).
+
+**Review.** One reviewer who had built none of it, in three looks. 2.3 and 2.4 agreed with its own arithmetic in 720,000 cases. The first forms of 2.5 starved two healthy lending desks, which the whole suite found, and were too loose for some banks and too tight for others, which the review found; the walk replaced them. It passed on the last look. Known and left: a bank with many municipal bonds that promises its first line may lose $0.7M to $4.3M more room than the line itself, by reckoning and not met in play; and under a hold on growth the community desk still names the credit lines, by reading.
+
+| Measure | Result |
+|---|---|
+| Pins of the standard game, 24 and 120 months | `a6683bd91722f854` / `51a5881f26086403`, as before; profit in the quarter to month 36 $60,404.54, ten-year net income $8,343,308.38, as before |
+| 1,870 random banks that lend all they may | None over the cap; one under the floor, by $2,900. The first form: 147 of 1,500 over the cap |
+| Banks held near a limit in play, 1,080 months | Under the floor in 10, against 224 before |
+| The most that stays inside both limits, by the reviewer's own search, in six example banks | What the rule allows, to the figure |
+| W13, medians of three, stage 2 → this | Mean month 935 → 940 ms, slowest quarter-end 1,427 → 1,549, forecast 172 → 166 (225 at a stage; 150 at acceptance is missed by both), preview 200 → 203; save 27.3 MB, one hash six times |
+| Whole suite and chain on GitHub | Run [52673575596](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52673575596): 11,902 unit tests in 553 files and 441 browser tests, each once; lint, types, web build, both backtests, every calibration, both pins. Of 44 worked examples 35 are as after stage 2, and nine move, each traced: both of the asset-based desk, fund finance, cards, issuing, both of the brokerage, wealth and the storms |
+
