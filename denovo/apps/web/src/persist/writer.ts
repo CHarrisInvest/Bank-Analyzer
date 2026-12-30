@@ -20,18 +20,24 @@ export async function claimGame(gameId: string, take: boolean, heard: () => void
   if (typeof navigator === 'undefined' || !('locks' in navigator)) return claimed('unwatched');
   const asked = new Promise<Claim>((resolve, reject) => {
     let holds = false, gone = false;
-    navigator.locks.request(`de-novo-game:${gameId}`, take ? { steal: true } : { ifAvailable: true }, (lock) => {
+    const waits = new AbortController();
+    const ask = (options: LockOptions) => navigator.locks.request(`de-novo-game:${gameId}`, options, (lock) => {
       if (!lock) {
-        resolve(claimed('taken'));
+        // A tab just closed can be gone before the browser lets go of its lock. One that is there
+        // answers at once and has the game; where none does, its lock is waited for that long.
+        ask({ signal: waits.signal });
+        void askStanding(gameId).then(() => waits.abort());
         return undefined;
       }
       holds = true;
       return new Promise<void>((free) => resolve({ standing: 'held', lost: () => gone, release: () => { holds = false; free(); } }));
     }).catch((error: unknown) => {
+      if (!holds && waits.signal.aborted) return resolve(claimed('taken'));
       if (!holds) return reject(error instanceof Error ? error : new Error('The browser refused the lock.'));
       gone = true;
       heard();
     });
+    ask(take ? { steal: true } : { ifAvailable: true });
   });
   try {
     return await within(savesConfig.waits.storageSeconds, asked, 'The browser does not answer.');
