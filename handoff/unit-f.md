@@ -1,6 +1,6 @@
 # Unit F: the regression gate
 
-Branch `claude/review-9-unit-b`, over Unit B and Unit A as handed in (`8e70114`). **Tests alone: no file of the engine, the app or the config changed.** Nothing is saved otherwise, so no version needs raising.
+Branch `claude/review-9-unit-b`, over Unit B with its corrections and Unit A at `69272e6`. **Tests alone: no file of the engine, the app or the config changed.** Nothing is saved otherwise, so no version needs raising.
 
 ## What was built
 
@@ -35,7 +35,7 @@ Each mend taken out in a scratch copy:
 
 ## What it found: nothing beyond the review
 
-No fault was found, so there is no list for the owner. What was played here, with every mend in and Unit A's work at `8e70114`:
+No fault was found, so there is no list for the owner. What was played here, with every mend in and Unit A's work at `8e70114`. The unit tests were run again on `69272e6` and B's corrections; the runs below were not:
 
 | Run | Sets of orders judged | Went wrong |
 |---|---|---|
@@ -69,4 +69,4 @@ The full long part has not been run.
 
 - Passed: `order-gate` (38 tests, 71 s) and `order-gate-alone` (99 tests, 85 s), each with other work on the machine. They run side by side; about a minute and a quarter together, a little over the minute asked for. To shorten them, ask for the pool's transfer at fewer ages.
 - Passed: types of `sim`; eslint on the four files.
-- Not run: the whole suite, `pnpm verify`, the browser tests. Unit A's later commit `69272e6` is not under this.
+- Not run: the whole suite, `pnpm verify`, the browser tests.
