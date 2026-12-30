@@ -160,6 +160,7 @@ export const useGame = create<GameStore>((set, get) => {
       if (!asked.mine || writer !== asked.mine) return;
       cancelTimer();
       set({ taken: true });
+      void recheck();
     });
     return asked.mine;
   };
@@ -265,7 +266,9 @@ export const useGame = create<GameStore>((set, get) => {
 
   // Called with commands held. Drain a delayed or in-flight write, then check the
   // actual revision still on screen. A failed write leaves the current game open.
-  const checkpoint = async (force = false) => {
+  // A position still in storage, under whatever slot, is not written again: a save that
+  // was only looked at would leave another copy of itself on a line nobody played.
+  const checkpoint = async () => {
     cancelTimer();
     const pending = running;
     if (pending) {
@@ -273,7 +276,7 @@ export const useGame = create<GameStore>((set, get) => {
       cancelTimer();
       if (get().autosave === 'failed' || get().autosave === 'unsavable') return false;
     }
-    if (!get().shell || ((!force || pending || get().taken) && await stillSaved())) return true;
+    if (!get().shell || await stillSaved()) return true;
     return (await autosave()) && get().savedId !== null;
   };
   const replace = async <T>(action: () => Promise<T>): Promise<T> => {
@@ -286,6 +289,8 @@ export const useGame = create<GameStore>((set, get) => {
     } finally {
       set({ switching: false });
       schedule();
+      // Its save may have gone while it was being opened, and what was told then was not heard.
+      void recheck();
     }
   };
   const keepCurrent = async () => {
@@ -454,6 +459,7 @@ export const useGame = create<GameStore>((set, get) => {
     mending = mend().finally(() => {
       mending = null;
       schedule();
+      void recheck();
     });
   });
   /** What a command says of its own failure, unless the engine stopped, of which the player is told once. */
@@ -552,7 +558,7 @@ export const useGame = create<GameStore>((set, get) => {
       if (discard) {
         cancelTimer();
         await running;
-      } else if (!(await checkpoint(true))) return false;
+      } else if (!(await checkpoint())) return false;
       await engine().closeGame();
       forgetForecastGame();
       holds(null);
@@ -629,7 +635,7 @@ export const useGame = create<GameStore>((set, get) => {
 
     save(kind, name) {
       if (get().switching) return Promise.resolve(false);
-      return enqueue(() => kind === 'auto' ? checkpoint(true) : write(kind, name)).catch(() => false);
+      return enqueue(() => kind === 'auto' ? checkpoint() : write(kind, name)).catch(() => false);
     },
 
     removeSave(id) {
