@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { businessesUi, launchForm } from '@denovo/config';
+import { bankConfig, businessesUi, launchForm } from '@denovo/config';
 import { APPLICATION_LABELS } from '../src/regulation';
 import { goToBusiness, openBusinesses } from './business-saves';
-import { rail } from './support';
+import { feeNow, rail } from './support';
 
 const nameOf = (line: string) => businessesUi.lines[line]?.name ?? '';
 const guide = (page: Page) => page.getByRole('complementary', { name: 'Guidance' });
@@ -71,7 +71,8 @@ test('starts a business by its steps, takes the order back, signs it again and p
   // Who must agree, by when and for what.
   await next(page, 'approvals and dates').press('Enter');
   await expect(page.getByRole('region', { name: 'The board' })).toContainText('The board would approve it. Setting it up costs $10,000.');
-  await expect(page.getByRole('region', { name: 'Regulators and others' }).getByRole('row', { name: /^The regulator’s review of the change to the business plan July 2028 \d+% \$25,000$/ })).toBeVisible();
+  const fee = await feeNow(page, bankConfig.applications.kinds.planAmendment.cost);
+  await expect(page.getByRole('region', { name: 'Regulators and others' }).getByRole('row', { name: new RegExp(`^The regulator’s review of the change to the business plan July 2028 \\d+% \\${fee}$`) })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Dates and cost' })).toContainText('October 2028');
   await plain(page);
 

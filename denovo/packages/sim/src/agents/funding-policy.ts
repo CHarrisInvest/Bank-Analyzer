@@ -40,11 +40,9 @@ export interface FundingSignals {
   /** Whether a network would take the bank, and whether it is in one. */
   readonly networkOpen: boolean;
   readonly inNetwork: boolean;
-  /** What more each source could raise for a term by its own limits: an advance, as far as the lender and the collateral go; brokered certificates, as far as the market takes them in a month and the board's limit on brokered deposits goes. */
+  /** What more the bank could raise for a term and stay inside the board's limits on wholesale funding: by an advance, and by brokered certificates (as far as the market takes them in a month). */
   readonly advanceRoom: number;
   readonly certificateRoom: number;
-  /** What more both of them together could raise and stay inside the board's limit on wholesale funding: one allowance, which each spends of. Infinite where the limit is not judged yet. */
-  readonly wholesaleRoom: number;
 }
 
 /** What the rule calls for this month. Cents. */
@@ -71,8 +69,7 @@ function lots(amount: number, most: number, lot: number): number {
 /**
  * What a treasurer does this month to bring the bank back inside the board's limits. `order` is
  * the bank's waterfall: money for a term is raised from whichever of its two term steps (an
- * advance, brokered certificates) the bank turns to first, and all of it comes out of the one
- * allowance the limit on wholesale funding leaves. An advance adds nothing to the days the
+ * advance, brokered certificates) the bank turns to first. An advance adds nothing to the days the
  * bank would survive, since what the Home Loan Bank would lend is already counted in them: for
  * those, certificates are sold, for longer than the days the board asks for.
  */
@@ -84,25 +81,18 @@ export function fundingCalls(rule: FundingRule, signals: FundingSignals, plan: {
   const network = rule.useNetwork && !signals.inNetwork && signals.networkOpen && (signals.survivalShort > 0 || crowded);
   const uses = (step: FundingStep) => plan.order.some((entry) => entry.step === step && entry.use);
   const first = plan.order.find((entry) => entry.use && (entry.step === 'homeLoanBankTerm' || entry.step === 'brokered'))?.step ?? null;
-  // Every source spends of the one allowance for wholesale funding, within its own limit.
-  let allowance = signals.wholesaleRoom;
-  const raise = (amount: number, most: number): number => {
-    const raised = lots(amount, Math.min(most, allowance), plan.lot);
-    allowance -= raised;
-    return raised;
-  };
   // Certificates first for the days of survival; then what liquid assets still lack, from the term step the bank turns to first.
-  let certificates = uses('brokered') ? raise(signals.survivalShort, signals.certificateRoom) : 0;
+  let certificates = uses('brokered') ? lots(signals.survivalShort, signals.certificateRoom, plan.lot) : 0;
   // Liquid assets over assets, once `x` is raised and kept, is (a + x) / (t + x): the floor's own share of `x` goes to the larger balance sheet.
   let lacking = signals.liquidityFloor < 1 ? Math.max(0, liquidShort / (1 - signals.liquidityFloor) - certificates) : 0;
   let advance = 0;
   for (const step of first === 'brokered' ? (['brokered', 'homeLoanBankTerm'] as const) : (['homeLoanBankTerm', 'brokered'] as const)) {
     if (!(lacking > 0) || !uses(step)) continue;
     if (step === 'homeLoanBankTerm') {
-      advance = signals.member && signals.lenderOpen ? raise(lacking, signals.advanceRoom) : 0;
+      advance = signals.member && signals.lenderOpen ? lots(lacking, signals.advanceRoom, plan.lot) : 0;
       lacking -= advance;
     } else {
-      const more = raise(lacking, signals.certificateRoom - certificates);
+      const more = lots(lacking, signals.certificateRoom - certificates, plan.lot);
       certificates += more;
       lacking -= more;
     }

@@ -186,7 +186,8 @@ describe('an answer to a request for support and a contribution of the company�
   const order = (s: GameState) => s.bank.finance.orders.at(-1), paid = (s: GameState) => s.organization.parent?.review?.settled;
   it('keeps the answer’s cash from a contribution the month’s bills leave too little for', () => {
     const s = base();
-    expect(answer(s, A) && own(s, room(s) - A - $(2_000))).toBe(true);
+    // Enough by what was free as the month before closed, so that the consent stands; the bills of the month itself take the rest.
+    expect(answer(s, A) && own(s, room(s) - A - $(6_000))).toBe(true);
     play(s, 2);
     // Told as it is: the cash was short, and the board's consent had not run out.
     expect(order(s)).toMatchObject({ status: 'denied', reason: 'Support cash committed or unavailable' });

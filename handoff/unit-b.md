@@ -1,6 +1,6 @@
 # Unit B: orders and authority (1.2, 1.3, 3.5, 3.6)
 
-Branch `claude/review-9-unit-b`, over `3bb2e06`, a commit for each finding and one more for a test of 3.6. **No pinned game moved, no config figure moved, no saved field was added.** Neither `SAVE_VERSION` nor `RULE_VERSION` needs raising for this unit (see "Versions").
+Branch `claude/review-9-unit-b`, over `3bb2e06`, a commit for each finding and one more for a test of 3.6. **No pinned game moved, no config figure moved, no saved field was added.** `SAVE_VERSION` need not be raised; the raise of `RULE_VERSION` that the plan speaks of is needed (see "Versions").
 
 ## What was built
 
@@ -17,6 +17,20 @@ Branch `claude/review-9-unit-b`, over `3bb2e06`, a commit for each finding and o
 
 **One more place for 3.6.** The list of reviews on Risk > Applications showed base prices too. It now shows what was paid (`filingCosts` on a business's view).
 
+## Corrections after the review
+
+| Finding | Mend | Test that fails without it |
+|---|---|---|
+| The fee of a replacement license (3.6) | Quote (`agency-view.ts`, `company-license.ts`), the board's consent, payment and lists are one sum, at the prices of the month it is filed in. The filing keeps its month, so the consent still holds when the answer comes, also in a save | `filing-costs`, "asks one sum for a new license": agency, insurer, title |
+| 3.5 let a company be formed on an ended agreement | Until it is set up, an agreement about to end bars every order for its money. Set up, it bars setup alone | `capital-at-work`, "is neither formed nor given more", months 27 to 32 |
+| Four rules of 1.3 untested | None: the code was right | `support-consents`, four cases; each rule was broken alone |
+| The lock's refusal untested | None | `agreement-renewals` expects its message |
+| A contribution short of cash was told as a lapsed consent | The reason alone changes: who is paid does not | `support-consents`, "is told of short cash" |
+| Words for the player | The refusal says that an answer comes first. The page of the request says when a signed contribution holds part of the capacity (`contribution` on the organization's view) | Read, not looked at on screen |
+| An answer that lapses took a contribution with it | Mended, two lines: an approved answer there is no longer cash for holds nothing back | `support-consents`, "though the answer beside it lapses" |
+
+**Fixed prices in texts.** Three of the four texts now name no sum (`agency.json` twice, `wealth.json`). The fourth, `insurer.json:871`, and `:595` are about a title company's license in *another* state, which the game charges at the flat sum in the config, so what they say is true. I left them. Whether that fee should follow prices is a question of what is posted, for the owner's list.
+
 ## Taken by default
 
 | Taken | The other course |
@@ -31,7 +45,7 @@ For the lines that pay a filing with the bank's other professional fees, those a
 
 ## Inherited tests changed
 
-All of them held base prices as right (3.6): `line-catalog.test.ts` (two), `addon-trees.test.ts` (one), and in `apps/web/test/` `business-catalog`, `risk-lines` and `figures-risk` (two). Each now reckons the fee at the month's prices from the config.
+All of them held base prices as right (3.6): `family-dealer-agency.test.ts` (two: the launch fee, and a text that named $1,500), `family-insurer.test.ts` (one), in `apps/web/e2e/` `launch.spec.ts` and `dealer-agency.spec.ts` (one each, by `feeNow` in `support.ts`; no other browser test holds a filing fee), `line-catalog.test.ts` (two), `addon-trees.test.ts` (one), and in `apps/web/test/` `business-catalog`, `risk-lines` and `figures-risk` (two). Each now reckons the fee at the month's prices from the config.
 
 ## Files shared with other units
 
@@ -40,7 +54,7 @@ All of them held base prices as right (3.6): `line-catalog.test.ts` (two), `addo
 
 ## Versions
 
-No field was added and no accepted save is laid out otherwise. A save of the reviewed build that held a renewal beside a restart was refused before and still is.
+No field was added. One thing the coordinator should weigh: a save of an earlier build with a replacement license filed for holds the board's consent at the old sum, and is now refused. The raise of the rule version already planned for stage 1 covers it. A save of the reviewed build that held a renewal beside a restart was refused before and still is.
 
 ## For the records
 
@@ -51,7 +65,7 @@ No field was added and no accepted save is laid out otherwise. A save of the rev
 
 1. **The merchant line has 3.5's fault near expiry, and so have eight more.** With an agreement or license that ends in month 36, a company at work is refused capital in month 35: `merchantSub`, `merchantCompany`, `leasingCompany`, `leasing`, `brokerDealer`, `ria`, `advisory`, `limitedAgency`, `agency`. The securitization, swap, municipal, title and settlement companies take it. Cause: their lines in `permitted` (`settle.ts`) ask the end date of every order, not of `commit` alone. The merchant line has no other part of the fault. To show it: launch the line with every `expires` at 36, set it up, and submit `capitalize` in months 34 and 35.
 2. **A contribution, or an answer, for all of the holding company's free cash is signed and then refused.** The month's own bills (about $4,100 in the review's game) come off the cash before it settles. It was so before for a single contribution.
-3. The consent for a replacement license is put to the board at the fee in opening prices (`agency-license.ts`, `terms`). It changes no payment.
+3. The swap company has the hole that 3.5 opened and that is now closed for securitization: it can be formed on an ended agreement. It was so before.
 
 ## Checks run (Node 24)
 
@@ -59,4 +73,5 @@ No field was added and no accepted save is laid out otherwise. A save of the rev
 - Passed, the pinned games: `save`, `economy-game`.
 - Passed, neighbours, after 1.2: 14 files, 660 tests (renewals, restarts, withdrawals, desk orders, refusals, standing, exits on every line). After 3.6: 22 files, 450 tests (instruments, governance, holding capital, common, distributions, applications, agency, securitization, trust, dealer and others; one failed on its base price and is mended). 20 files, 1,093 tests (the screens' words and orders, host, random withdrawals, group totals).
 - Passed: types of `sim` and `web`; eslint on changed files.
-- Not run: the whole suite, `pnpm verify`, calibrations, browser tests, and any timing. Unit A's work was not laid under this.
+- Not run: the whole suite, `pnpm verify`, calibrations, browser tests, and any timing. Unit A's work was not laid under these.
+- After the corrections, on Unit A's `69272e6`: 32 files, 1,120 tests, all passed (the gate, both kinds of consent, instruments, governance, licenses, renewals, families, securities orders, the screens' words). On Unit A's `5285918`: the pinned games, `support-consents` and the gate, all passed; and in the browser the two tests below.

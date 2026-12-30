@@ -136,16 +136,6 @@ export interface FundingResult {
 /** What a step could still raise, by step, cents: what `fundingRoom` gives. */
 export type StepRoom = Record<FundingStep, number>;
 
-/** What the funding step would raise in one go, as it walks the waterfall, cents. */
-export interface Draw {
-  /** The cash it brings, less the stock the Home Loan Bank has a borrower buy with it. */
-  readonly raises: number;
-  /** What it adds to the bank's assets: what is borrowed, and nothing for a sale. */
-  readonly adds: number;
-  /** What it takes from liquid assets: securities pledged for it, as far as they count as liquid, or all that is sold. */
-  readonly takes: number;
-}
-
 /**
  * Which steps of the waterfall still stand: all of them, but while the bank's own depositors are
  * running, when those that do not hold in stress (other banks' lines, brokers) raise nothing.
@@ -161,12 +151,8 @@ export function stepsStanding(catalog: Catalog, standing: FundingStanding): (ste
  * steps share the bank's collateral, so each is reckoned on what the steps before it, in the
  * bank's order, would leave. `counted` says which steps to walk; the rest raise nothing.
  * `position` is the bank's collateral as it stands, where the caller has reckoned it already.
- *
- * With `draws` the steps are walked as the funding step would, each settled before the next: the
- * Home Loan Bank's limit, a share of assets, then grows with what has been borrowed. Each part
- * raised is added to the list, what rests on loans apart from what rests on securities.
  */
-export function fundingRoom(catalog: Catalog, bank: PlayerBank, rates: MarketRates, standing: FundingStanding, steps: readonly WaterfallStep[], counted: (step: FundingStep) => boolean = () => true, position: CollateralPosition = collateralPosition(catalog, bank, rates, undefined, standing.facility === true), draws?: Draw[]): StepRoom {
+export function fundingRoom(catalog: Catalog, bank: PlayerBank, rates: MarketRates, standing: FundingStanding, steps: readonly WaterfallStep[], counted: (step: FundingStep) => boolean = () => true, position: CollateralPosition = collateralPosition(catalog, bank, rates, undefined, standing.facility === true)): StepRoom {
   const room: StepRoom = { fedFunds: 0, homeLoanBankOvernight: 0, repurchase: 0, sellSecurities: 0, homeLoanBankTerm: 0, brokered: 0, discountWindow: 0 };
   const book = bank.borrowings;
   const stands = stepsStanding(catalog, standing);
@@ -174,28 +160,17 @@ export function fundingRoom(catalog: Catalog, bank: PlayerBank, rates: MarketRat
   let free = position.freeToSell;
   const owedNow = termAdvances(book).owed + book.overnightAdvances;
   // What the Home Loan Bank's limit leaves, and what of the bank's loans there secures nothing yet.
-  const lends = book.member && homeLoanBankOpen(catalog, standing);
-  let advances = lends ? Math.max(0, advanceLimit(catalog, bank) - owedNow) : 0;
+  let advances = book.member && homeLoanBankOpen(catalog, standing) ? Math.max(0, advanceLimit(catalog, bank) - owedNow) : 0;
   let loansAtBank = Math.max(0, position.loans.homeLoanBank - owedNow);
-  const { maxShareOfAssets, activityStockShareOfAdvances } = catalog.config.borrowing.homeLoanBank;
-  // Of a dollar of securities, the part that counts as liquid.
-  const worth = position.availableForSale + position.heldToMaturity;
-  const liquid = worth > 0 ? position.liquidWorth / worth : 0;
-  const borrow = (amount: number, pledged: number, stock = 0): void => {
-    if (!draws || !(amount > 0)) return;
-    draws.push({ raises: amount * (1 - stock), adds: amount, takes: pledged * liquid });
-    if (lends) advances += amount * maxShareOfAssets;
-  };
   for (const { step, use } of steps) {
     if (!use || !counted(step) || !stands(step)) continue;
     switch (step) {
       case 'fedFunds':
         room.fedFunds = Math.max(0, fedFundsLine(catalog, bank, standing) - bank.borrowed);
-        borrow(room.fedFunds, 0);
         break;
       case 'homeLoanBankOvernight':
       case 'homeLoanBankTerm': {
-        const raised = Math.min(Math.floor(advances), loansAtBank + Math.floor(spare * position.lendable.homeLoanBank));
+        const raised = Math.min(advances, loansAtBank + Math.floor(spare * position.lendable.homeLoanBank));
         const onLoans = Math.min(raised, loansAtBank);
         const pledged = position.lendable.homeLoanBank > 0 ? Math.ceil((raised - onLoans) / position.lendable.homeLoanBank) : 0;
         loansAtBank -= onLoans;
@@ -203,19 +178,15 @@ export function fundingRoom(catalog: Catalog, bank: PlayerBank, rates: MarketRat
         free = Math.min(free, spare);
         advances -= raised;
         room[step] = raised;
-        borrow(onLoans, 0, activityStockShareOfAdvances);
-        borrow(raised - onLoans, pledged, activityStockShareOfAdvances);
         break;
       }
       case 'repurchase':
         room.repurchase = Math.floor(spare * position.lendable.repurchase);
-        borrow(room.repurchase, spare);
         spare = 0;
         free = 0;
         break;
       case 'sellSecurities':
         room.sellSecurities = free;
-        if (free > 0) draws?.push({ raises: free, adds: 0, takes: free });
         spare = Math.max(0, spare - free);
         free = 0;
         break;
@@ -253,18 +224,14 @@ export function lendingCapacity(catalog: Catalog, bank: PlayerBank, rates: Marke
 /**
  * The two parts of `lendingCapacity`, cents: what the bank could lend out of what it has (its cash
  * above the operating minimum, below zero where it is short of it, and the securities it could
- * sell), and what the steps that fund lending would lend it. And the same as the month's funding
- * would raise it: `inHand`, the cash alone, and the `draws` it would make beyond that, in turn.
+ * sell), and what the steps that fund lending would lend it.
  */
-export function lendingSources(catalog: Catalog, bank: PlayerBank, rates: MarketRates, minimumCash: number, standing: FundingStanding = ORDINARY_STANDING, steps: readonly WaterfallStep[] = houseWaterfall(catalog), position: CollateralPosition = collateralPosition(catalog, bank, rates, undefined, standing.facility === true)): { readonly cash: number; readonly borrowed: number; readonly inHand: number; readonly draws: readonly Draw[] } {
+export function lendingSources(catalog: Catalog, bank: PlayerBank, rates: MarketRates, minimumCash: number, standing: FundingStanding = ORDINARY_STANDING, steps: readonly WaterfallStep[] = houseWaterfall(catalog), position?: CollateralPosition): { readonly cash: number; readonly borrowed: number } {
   const funds = new Set(catalog.config.liquidity.waterfall.steps.filter((entry) => entry.fundsLending).map((entry) => entry.id));
   const room = fundingRoom(catalog, bank, rates, standing, steps, (step) => funds.has(step), position);
   let borrowed = 0;
   for (const { step } of steps) if (step !== 'sellSecurities') borrowed += room[step];
-  const draws: Draw[] = [];
-  fundingRoom(catalog, bank, rates, standing, steps, (step) => funds.has(step), position, draws);
-  const inHand = cashBalance(catalog, bank) - minimumCash;
-  return { cash: inHand + room.sellSecurities, borrowed, inHand, draws };
+  return { cash: cashBalance(catalog, bank) - minimumCash + room.sellSecurities, borrowed };
 }
 
 /** The share of a month's interest that half the month's rate comes to: interest is on the average of what was owed at the start and the end. */
