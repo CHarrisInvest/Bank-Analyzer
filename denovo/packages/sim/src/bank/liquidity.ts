@@ -19,7 +19,7 @@ import { cashBalance, type PlayerBank } from './bank';
 import { borrowedMoney, termAdvances, type FundingStanding } from './borrowing';
 import type { Catalog } from './catalog';
 import { uninsuredDeposits } from './deposit-book';
-import { fundingRoom, type StepRoom, type WaterfallStep } from './funding';
+import { fundingRoom, type Draw, type StepRoom, type WaterfallStep } from './funding';
 import { loanBalances } from './loan-book';
 import type { MarketRates } from './market-rates';
 import { classTotal, grossLoans, netAssets, totalAssets, totalDeposits } from './measures';
@@ -367,12 +367,14 @@ export function limitsBreached(measures: LiquidityMeasures, limits: LiquidityLim
  * lend out of the cash it has and the securities it could sell, `borrowed` what the steps of its
  * waterfall that fund lending would lend it. It lends no further than leaves its liquid assets at
  * the least the board allows of its assets as they are once it has borrowed, and nothing while
- * they are under it; and on borrowed money no further than its most wholesale funding. Loans to deposits are not held
- * here: that is what the bank's pricing steers, month by month, and a bank does not stop lending
- * the day its deposits first pass its equity. `held` names the limit that held it back the most,
+ * they are under it; and on borrowed money no further than its most wholesale funding. `raised` says
+ * how the month's funding would raise it (`lendingSources`): securities pledged for what is
+ * borrowed are liquid no longer. Loans to deposits are not held here: that is what the bank's
+ * pricing steers, month by month, and a bank does not stop lending the day its deposits first pass
+ * its equity. `held` names the limit that held it back the most,
  * null where none did.
  */
-export function lendingWithinLimits(measures: FundingMix, limits: Pick<LiquidityLimits, 'liquidity' | 'wholesale'>, cash: number, borrowed: number): { readonly capacity: number; readonly held: LiquidityLimit | null } {
+export function lendingWithinLimits(measures: FundingMix, limits: Pick<LiquidityLimits, 'liquidity' | 'wholesale'>, cash: number, borrowed: number, raised?: { readonly inHand: number; readonly draws: readonly Draw[] }): { readonly capacity: number; readonly held: LiquidityLimit | null } {
   // Cash short of the operating minimum is made up from what is borrowed before any of it is lent.
   const own = Math.max(0, cash);
   const lent = Math.max(0, borrowed + Math.min(0, cash));
@@ -390,10 +392,23 @@ export function lendingWithinLimits(measures: FundingMix, limits: Pick<Liquidity
   // first: counted after the borrowing it would allow more, and the cash paid out would leave the bank under the floor.
   const spare = Math.max(0, measures.liquidAssets - limits.liquidity * measures.totalAssets);
   hold('liquidity', spare < own ? spare : own + (spare - own < limits.liquidity * lent ? (spare - own) / limits.liquidity : lent));
+  if (raised) {
+    // And as the month's funding would raise it: the cash in hand, then each draw in turn, with what it adds to assets and what it takes from
+    // liquid ones. What the draws do not cover would come out of the operating minimum itself.
+    let most = raised.inHand;
+    let left = spare - most;
+    for (const { raises, adds, takes } of raised.draws) {
+      if (!(left > 0)) break;
+      const cost = takes + limits.liquidity * adds;
+      most += cost > left ? raises * (left / cost) : raises;
+      left -= cost;
+    }
+    hold('liquidity', most + Math.max(0, left));
+  }
   if (measures.mixJudged) {
-    // Wholesale funding as a share of liabilities once `x` more is borrowed is (w + x) / (l + x).
+    // Wholesale funding as a share of liabilities once `x` more is borrowed is (w + x) / (l + x); what makes up the operating minimum is part of `x`, and is not lent.
     const more = limits.wholesale < 1 ? (limits.wholesale * measures.liabilities - measures.wholesaleFunding) / (1 - limits.wholesale) : Number.POSITIVE_INFINITY;
-    hold('wholesale', Math.min(own, capacity) + Math.max(0, Math.min(lent, more)));
+    hold('wholesale', Math.min(own, capacity) + Math.max(0, Math.min(lent, more + Math.min(0, cash))));
   }
   return { capacity, held };
 }

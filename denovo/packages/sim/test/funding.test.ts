@@ -21,11 +21,14 @@ import {
   windowCredit,
   fedFundsLine,
   fundBank,
+  fundingMix,
   fundingRoom,
   houseFundingPlan,
   houseWaterfall,
   joinHomeLoanBank,
   lendingCapacity,
+  lendingSources,
+  lendingWithinLimits,
   limitsBreached,
   liquidityMeasures,
   loanCollateral,
@@ -49,6 +52,7 @@ import {
   type WaterfallStep,
 } from '../src/index';
 import { COSTLY } from './costly-config';
+import { credit, debit, openPeriod, post } from '../src/accounting/ledger';
 import { LATE, LATE_SLOTS } from '../src/kernels/loan-grid';
 
 const $ = money.fromDollars;
@@ -513,6 +517,77 @@ describe('measures of liquidity', () => {
     expect(withWindow.stressSources).toBeGreaterThan(withWindow.stressFirstMonth);
     expect(b.liquidityCoverage).toBeLessThan(a.liquidityCoverage ?? 0);
     expect(b.stableFunding).toBeLessThan(a.stableFunding ?? 0);
+  });
+});
+
+describe('lending inside the least liquid assets', () => {
+  const class_ = (id: string) => catalog.securities.findIndex((c) => c.id === id);
+  type Held = readonly [id: string, designation: 'afs' | 'htm', months: number, dollars: number];
+  /** A new bank with some of its cash in securities and in mortgages, which are pledged to the Home Loan Bank. */
+  const made = (member: boolean, mortgages: number, held: readonly Held[]): PlayerBank => {
+    const bank = newBank();
+    if (member) joinHomeLoanBank(catalog, bank, 0);
+    for (const [id, designation, maturityMonths, dollars] of held) if (dollars > 0) buySecurities(catalog, bank.securities, bank.ledger, 0, rates, { classIndex: class_(id), designation, maturityMonths, amount: $(dollars) });
+    if (mortgages > 0) lend(bank, $(mortgages));
+    const { grid } = bank.loans;
+    grid.balance[loan('res_1st_fixed30') * grid.tiers * grid.buckets] = $(mortgages);
+    return bank;
+  };
+  /** Cash paid out on loans, which are no collateral until they are on the books. */
+  const lend = (bank: PlayerBank, amount: number): void => {
+    if (amount > 0) post(catalog.chart, bank.ledger, { period: openPeriod(bank.ledger), phase: 'originations', source: 'test.lent', lines: [debit('1690', money.cents(amount)), credit(catalog.roles.cash, money.cents(amount))] });
+  };
+  /** What the bank may lend with this floor; then lends all of it, and runs the month's funding. */
+  const lentOut = (bank: PlayerBank, floor: number, waterfall: readonly WaterfallStep[]) => {
+    const before = collateralPosition(catalog, bank, rates), mix = fundingMix(catalog, bank, rates, before);
+    const sources = lendingSources(catalog, bank, rates, 0, ORDINARY_STANDING, waterfall, before), limits = { liquidity: floor, wholesale: 1 };
+    const { capacity, held } = lendingWithinLimits(mix, limits, sources.cash, sources.borrowed, sources);
+    lend(bank, capacity);
+    fundBank(catalog, bank, 0, rates, ORDINARY_STANDING, { ...houseFundingPlan(catalog, 0), steps: waterfall });
+    const after = fundingMix(catalog, bank, rates, collateralPosition(catalog, bank, rates)), paid = bank.borrowings.month;
+    // The month's interest on what it borrowed is a cost of the month, not of the lending, and what is kept back for the bills covers it. It is
+    // raised in the same way, and what is pledged for it comes to less than half as much again; an advance for a term comes in whole lots.
+    const interest = paid.fedFundsInterest + paid.advancesInterest + paid.repurchaseInterest + paid.discountWindowInterest;
+    return { capacity, held, unpledged: lendingWithinLimits(mix, limits, sources.cash, sources.borrowed).capacity, pledged: collateralPosition(catalog, bank, rates).pledged, over: after.liquidAssets + 1.5 * interest + $(liquidity.waterfall.lot) - floor * after.totalAssets, before: mix.liquidAssets / mix.totalAssets };
+  };
+  const house = houseWaterfall(catalog);
+
+  it('counts the securities pledged for what is borrowed, and the lender’s stock, against the floor', () => {
+    for (const member of [true, false]) {
+      for (const floor of [0.15, 0.3, 0.45, 0.6]) {
+        const run = lentOut(made(member, 0, [['ust_note', 'afs', 36, 14_000_000], ['agency_mbs_30', 'afs', 360, 10_000_000]]), floor, house);
+        expect(run.capacity).toBeGreaterThan(0);
+        expect(run.over).toBeGreaterThan(0);
+        // A member borrows against its securities before it sells any: without the pledge it would lend more than the floor leaves.
+        if (member) expect(run.capacity).toBeLessThan(run.unpledged);
+        else expect(run.capacity).toBe(run.unpledged);
+      }
+    }
+  });
+
+  it('lends a bank whose advances rest on its loans as much as it did, for they pledge nothing that is liquid', () => {
+    for (const floor of [0.15, 0.3]) {
+      const run = lentOut(made(true, 18_000_000, [['ust_note', 'afs', 36, 5_000_000]]), floor, house);
+      expect(run.pledged.advances).toBe(0);
+      expect(run.capacity).toBe(run.unpledged);
+      expect(run.over).toBeGreaterThan(0);
+    }
+  });
+
+  it('ends at or over the floor once the month’s funding has run, whatever is pledged and in whatever order it is raised', () => {
+    const dollars = (most: number) => fc.integer({ min: 0, max: most });
+    let pledged = 0;
+    fc.assert(
+      fc.property(fc.record({ member: fc.boolean(), mortgages: dollars(9_000_000), notes: dollars(8_000_000), toMaturity: dollars(5_000_000), pools: dollars(4_000_000), floor: fc.integer({ min: 1, max: 60 }).map((n) => n / 100), order: fc.shuffledSubarray<FundingStep>(['fedFunds', 'homeLoanBankOvernight', 'repurchase', 'sellSecurities', 'homeLoanBankTerm'], { minLength: 2 }) }), (x) => {
+        const bank = made(x.member, x.mortgages, [['ust_note', 'afs', 36, x.notes], ['ust_note', 'htm', 60, x.toMaturity], ['agency_mbs_30', 'afs', 360, x.pools]]);
+        const run = lentOut(bank, x.floor, steps(...x.order, 'brokered', 'discountWindow'));
+        if (run.pledged.advances + run.pledged.repurchase > 0) pledged += 1;
+        expect(run.capacity).toBeLessThanOrEqual(run.unpledged);
+        if (run.before > x.floor) expect(run.over).toBeGreaterThan(0);
+      }),
+      { numRuns: 200 },
+    );
+    expect(pledged).toBeGreaterThan(20);
   });
 });
 

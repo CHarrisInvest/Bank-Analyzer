@@ -398,6 +398,8 @@ describe('the funding rule', () => {
     expect(lendingWithinLimits(measures({ ...sound, mixJudged: false }), limits, $(6_000_000), $(30_000_000))).toEqual({ capacity: $(36_000_000), held: null });
     // Cash short of the operating minimum is made up out of what is borrowed before any is lent.
     expect(lendingWithinLimits(measures(sound), limits, -$(1_000_000), $(3_000_000))).toEqual({ capacity: $(2_000_000), held: null });
+    // And counts against the most wholesale funding as what is lent does: of the $21.33M it may borrow, $1M is not lent.
+    expect(lendingWithinLimits(measures(sound), limits, -$(1_000_000), $(30_000_000))).toEqual({ capacity: Math.floor(($(20_000_000) - $(4_000_000)) / 0.75 - $(1_000_000)), held: 'wholesale' });
   });
 
   it('leaves liquid assets at or over the floor once what may be lent is lent, and stops no sooner than a limit makes it', () => {
