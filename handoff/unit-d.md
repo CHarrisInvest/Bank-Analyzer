@@ -1,6 +1,6 @@
 # Unit D: funding rules (2.3, 2.4, 2.5)
 
-Branch `claude/review-9-unit-d`. The rule: 2.3 `d864091`, 2.4 `93fbfbb`, 2.5 `60757a5`. 2.5 was then taken further: pledges `ad37244`, a desk's undrawn lines `15a0776` and `b3ae8e2`, and after the first review `d276278` and `5270445`, which replace the reckoning of 2.5 by one walk of the month's funding. `64720f4` moves the asset-based desk's tests.
+Branch `claude/review-9-unit-d`. The rule: 2.3 `d864091`, 2.4 `93fbfbb`, 2.5 `60757a5`. 2.5 was then taken further: pledges `ad37244`, a desk's undrawn lines `15a0776` and `b3ae8e2`, and after the first review `d276278` and `5270445`, which replace the reckoning of 2.5 by one walk of the month's funding; after the recheck `76f7a41`. `64720f4` moves the asset-based desk's tests.
 
 **The standard game did not move.** The owner allowed it to. All four games kept every hash, so no pin has to be set again for this unit.
 
@@ -12,7 +12,7 @@ Branch `claude/review-9-unit-d`. The rule: 2.3 `d864091`, 2.4 `93fbfbb`, 2.5 `60
 |---|---|---|
 | 2.3 | `survivalShortfall` is the largest shortfall at any day up to the target. It and `survivalDays` share one reckoning (`daysLasted`), so it is zero exactly where the days reach the target | “asks for an early shortfall however many days…” ($1M at 30 days and at 90); “never asks for less over more days…” (property, and every day from 1 to 360 on a played bank) |
 | 2.4 | A new signal, `wholesaleRoom`, is the one allowance. `fundingCalls` spends it in turn: certificates for survival, then the two term steps in the waterfall's order. `advanceRoom` and `certificateRoom` are now each source's own limit alone | “spends one allowance for wholesale funding…” (25.91% becomes 25%; property over both orders and lots); “keeps a bank whose two term steps both turn on the limit inside it” (on a played bank's own signals) |
-| 2.5 | Lending ends where the month's funding would first pass the floor on liquid assets or the cap on wholesale funding: one walk (`fundingAhead`), held to both limits by `lendingWithinLimits`. The review's case is $2M, where it was $5M | `funding.test.ts`, “lending inside the board’s limits” (5 tests, one a property over random banks); `lending-room.test.ts` (6, in games); `desk-room.test.ts` (5) |
+| 2.5 | Lending ends where the month's funding would first pass the floor on liquid assets or the cap on wholesale funding: one walk (`fundingAhead`), held to both limits by `lendingWithinLimits`. The review's case is $2M, where it was $5M | `funding.test.ts`, “lending inside the board’s limits” (6 tests, two of them properties over random banks); `lending-room.test.ts` (10, in games); `desk-room.test.ts` (5) |
 
 **The walk (2.5).** It follows `fundBank` step by step:
 1. What is owed overnight is repaid, with its interest. What is left over the operating minimum (`operatingMinimum`, which holds the draws a desk's borrowers have asked for) is the cash in hand, and is lent first.
@@ -33,7 +33,9 @@ The securities are valued once. `pledging.ts` now has the valuation (`holdingsOf
 
 **What a bank may lend on:** its cash over the operating minimum, the securities it could sell, and the steps of its waterfall marked as funding lending, never brokered certificates or the discount window (“never plans to lend on its last resorts…”, `lending-room.test.ts`).
 
-**What the month sets aside.** Draws already asked for are paid as the next month opens, and count against the floor in the walk. Undrawn lines are held to `cover`: what is over the floor and what the credit lines would lend under the wholesale cap, as at the base. The alert on borrowers turned away now says which it was: the limit (with bills, draws asked for and the month's repayments named), or the lines already promised.
+**What the month sets aside.** Draws already asked for are paid as the next month opens, and count against the floor in the walk. Undrawn lines, where a desk has promised any, are held to `cover`: what is over the floor and what the credit lines would lend under the wholesale cap, as at the base. The alert on borrowers turned away now says which it was: the limit (with bills, draws asked for and the month's repayments named), the lines already promised, or the hold on the bank's growth (`--shocks-example`, month 20, where the business plan leaves less than the wholesale cap would).
+
+**The walk is tied to `fundBank`.** “foresees all that the month’s funding would raise…” (`funding.test.ts`) asks a random bank for more than it could ever raise, so that the funding step takes every step to its end, and holds the walk to what was then borrowed, sold and left short. The standing is drawn too: a run, the window late or shut, the facility, brokers barred or already used, a member short of capital or at its lender's limit, money lent overnight, debt to repay, any order of the steps.
 
 **The asset-based bank is rightly held.** Months 12 to 51: under its 15% floor at 32 of 40 month ends at the base (lowest 8.7%), over its wholesale cap at 2, loans of $198.0M at the end. Now under it at none (lowest 19.1%), over the cap at none, loans of $127.1M. A new test keeps this bank as it is.
 
@@ -65,6 +67,8 @@ Each commit against the one before, in a worktree of its own, Node 24, checks on
 
 - **All undrawn lines taken at once may put a desk's bank under its floor.** The bank always has the money, but it pays out of its liquid assets first. The review's figures at a floor of 15%, every line drawn at each of 36 month ends: asset-based under it at 36, lowest 11.4%; warehouse at 36, lowest 5.1%; finance companies at 34, lowest 5.0%. In play it was 10 of 1,080 months, against 224 at the base. The other course keeps all of it back, and turned borrowers away from banks far over their floor. **For the owner.**
 - **Draws asked for are charged whole**, though the same lines are partly repaid in the month they are paid. It is why the asset-based bank ends most months near 20%. The other course is to net the repayments expected.
+- **The discount window placed before other steps by the player makes lending too tight**, on the safe side: its pledge is charged from the first dollar, not only once loans no longer secure it. The recheck's figures: 48 of 1,870 random banks, $2M to $3M at the middle and $4.3M at most, every one with the window early. The other course is to split its draw as the Home Loan Bank's is.
+- **The walk does not foresee spare cash being put into bonds that are only partly liquid.** With 60% mortgage pools, 30% municipal and 10% notes and a floor of 50%, six banks over 24 months were under the floor at 17 of 144 month ends, by 3.4 points at most (112 at the base). It cannot happen with the shipped mix, which is notes. The other course is to have the securities rule leave the floor its room.
 - **A survival target in part days counts as the next whole day**, as `survivalDays` counts whole days. The other course is to show the days with a fraction.
 
 ## Inherited tests changed
@@ -107,7 +111,7 @@ The kit's `funding-mechanics.ts` needs `wholesaleRoom:$` added to its invented b
 
 ## Shared files and records
 
-No file here is named for another unit in the plan. `bank/funding.ts`, `bank/pledging.ts` and `apps/web/src/labels.ts` are touched too, which the brief does not list. **`operatingMinimum` in `bank/funding.ts` is Unit A's own function, copied to the letter so that the two join**; `month/treasury.ts` is left to Unit A, whose version calls it. `packages/sim/test/funding.test.ts` and `promised-lines.test.ts` are the likeliest to meet another's change. Records need: the design log's entry, the three defaults above as rows of the owner's decisions (the first for the owner), and the four points put to the owner. The examples that print other figures: `--abl-example`, `--abl-corrections` and `--ndfi-example` (its specialty lender closes a $2.03M loan a month later, month 21, for want of room over the floor). With the stages joined, `--cards-example`, `--issuing-example`, `--brokerage-example`, `--brokerage-corrections`, `--wealth-example` and `--shocks-example` print other figures too. `handoff/unit-d-readme.md` lists the figures of `denovo/README.md` that move. `--warehouse-example`, `--warehouse-corrections` and `--batch-a` print the base's to the byte. No config changed and no spec line contradicts the mends.
+No file here is named for another unit in the plan. `bank/funding.ts`, `bank/pledging.ts` and `apps/web/src/labels.ts` are touched too, which the brief does not list. **`operatingMinimum` in `bank/funding.ts` is Unit A's own function, copied to the letter so that the two join**; `month/treasury.ts` is left to Unit A, whose version calls it. `packages/sim/test/funding.test.ts` and `promised-lines.test.ts` are the likeliest to meet another's change. Records need: the design log's entry, the five defaults above as rows of the owner's decisions (the first for the owner), and the four points put to the owner. The examples that print other figures: `--abl-example`, `--abl-corrections` and `--ndfi-example` (its specialty lender closes a $2.03M loan a month later, month 21, for want of room over the floor). With the stages joined, `--cards-example`, `--issuing-example`, `--brokerage-example`, `--brokerage-corrections`, `--wealth-example` and `--shocks-example` print other figures too. `handoff/unit-d-readme.md` lists the figures of `denovo/README.md` that move. `--warehouse-example`, `--warehouse-corrections` and `--batch-a` print the base's to the byte. No config changed and no spec line contradicts the mends.
 
 ## Checks
 
@@ -123,4 +127,8 @@ Node 24.24.0, at the code of `5270445`; after it only a comment in `state.ts` wa
 
 **Not run:** the whole suite, `pnpm verify`, the calibrations and the browser tests (the coordinator's).
 
-**On the joined tree** (`2d1c37d` and this commit's tests): shocks-projection (7) and lending-room (7), types of `sim`, eslint on both files. The new test of last resorts fails when lending is let past its own money. The rest of the joined tree was run by the coordinator.
+**After the recheck, on the joined tree, at `76f7a41`:**
+- 668 `sim` and 703 `web` tests: the changed files, the desks, community development, securities orders, the storm projections, the pinned games and the neighbours above. Types of both, eslint.
+- The recheck's nine broken lines fail a test each, as do its first nine, its other breaks of the walk and three of this round's own.
+- The four games keep every hash. All 12 worked examples print, to the byte, what they did before this round, so the README list stands.
+- The forecast was not timed again: this round adds no work to a month.
