@@ -23,7 +23,6 @@ import {discharged} from './companies';
 import {invalidTax,overdueTax} from './insurer';
 import {log} from './lifecycle';
 import {isParent,profile} from './powers';
-import {parentCatalog} from '../corporate/books';
 import {ownerBills} from '../corporate/ratings';
 import {deskCash} from './service';
 import {safe} from './settle';
