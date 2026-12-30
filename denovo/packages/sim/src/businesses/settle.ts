@@ -43,7 +43,7 @@ import type { GameState } from '../game/state';
 import { currentConsent, deliberate, type Proposal, type Relief } from '../governance/consent';
 import type { RegionalModel } from '../regional/model';
 import { coverage, closeEntities, form, taxDue, type EntityBooks, type Subsidiary } from './books';
-import { log, mandate } from './lifecycle';
+import { AGREEMENTS, agreedUntil, log, mandate } from './lifecycle';
 import { exposure, isParent, powers, profile, schedule, standingBars } from './powers';
 import { ANOTHER_MONTH, NOT_FILLED_IN, NOT_YET_OPEN, refused, worded } from './refusals';
 
@@ -97,53 +97,42 @@ export function homeward(s: GameState, b: BusinessCase, o: EntityOrder) {
 
 /** Whether an order would pay for a swap line that is not set up yet, under an agreement whose dealer has failed: it could never sign anything. */
 const paysForNothing = (s: GameState, b: BusinessCase, o: EntityOrder) => !!b.terms.swap && (o.action === 'commit' || o.action === 'capitalize') && !s.entityBooks?.swaps?.some((d) => d.id === b.id) && dealersFailed(s).has(b.terms.swap.dealer);
+/** The month in which what a business rests on ends: its agreement, its license or its processor's, as made longer since; never, for a line that rests on none. */
+function restsUntil(s: GameState, b: BusinessCase, month: number): number {
+  const { terms: t } = b;
+  if (t.merchant) return processorEnds(b, s.entityBooks?.services?.desks.find((d) => d.id === b.id), month);
+  if (t.agency) return licenseExpiry(b, month);
+  if (t.insurer || t.titleCompany || AGREEMENTS.some((key) => t[key])) return agreedUntil(s, b);
+  return (t.lease?.vendor ?? t.ndfi ?? t.abl ?? t.warehouse ?? t.correspondent)?.expires ?? endsIn(b) ?? Infinity;
+}
+/** Whether an agreement in the terms was not taken or approved by the company it is with. */
+const unsigned = ({ syndication, underwriter, community, swap, arranger, insurer, titleCompany, merchant, platform, ndfi, abl, warehouse, correspondent, issuing, cards }: BusinessCase['terms']) =>
+  [syndication, underwriter, community, swap, arranger].some((t) => t && !(t.accepted && t.approved)) || (swap && !(swap.isda && swap.csa)) ||
+  [insurer, titleCompany, merchant, platform, ndfi, abl, warehouse, correspondent, issuing, cards].some((t) => t && !t.accepted);
+/** Whether the bank has a desk already that takes the only place for one: of clients of one kind, or on one kind of deposit account. */
+function placeTaken(s: GameState, t: BusinessCase['terms']): boolean {
+  const pool = t.ndfi ? 'ndfi' : t.abl ? 'abl' : t.warehouse ? 'warehouse' : t.correspondent ? 'correspondent' : null;
+  return accountsTaken(s, t) !== null || (!!pool && !!s.entityBooks?.services?.desks.some((d) => d.pool === pool && d.completed === undefined));
+}
 function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: EntityOrder, signing = false, quote = Number(s.rates[c.config.authority.books.benchmark])) {
   const b = s.businesses.cases.find((x) => x.id === o.id);
-  const home=!!b&&homeward(s,b,o),cure=b&&(home||runoffFunding(c,s,b,o));
+  if (!b) return;
+  // One rule on every line for what it rests on. What ends this month or the next is no reason to form a company, or to set it up;
+  // one set up may be given money to the last month before the end. From then on it is held as one that has stopped: to what cures it.
+  const until = restsUntil(s, b, o.month), set = openingPaid(s, b), over = set && b.status === 'effective' && until <= o.month;
+  const home = homeward(s, b, o), cure = home || ((set || b.status === 'runoff') && runoffFunding(c, s, over ? { ...b, status: 'suspended' } : b, o));
   if (
-    !b ||
-    (!cure&&b.status !== 'effective') ||
+    (!cure &&
+      (b.status !== 'effective' || until <= o.month + (set ? 0 : 1) || (o.action === 'commit' && set) || paysForNothing(s, b, o) ||
+        (b.terms.insurer && o.action !== 'capitalize' && insurerBars(c, s, b).length > 0) || titleCompanyBars(s, b).length > 0 || agencyBars(s, b).length > 0 || wealthBars(c, s, b).length > 0)) ||
     (o.action==='commit'&&b.terms.lease&&b.terms.route.mode==='partner'&&b.terms.line!=='leasingCompany'&&
       supervisedPrograms(s)>=c.config.programs.partners.mostPrograms) ||
     b.pending ||
-    (!cure&&b.terms.syndication&&o.action==='commit'&&(!b.terms.syndication.accepted||!b.terms.syndication.approved||
-      b.terms.syndication.expires<=o.month+1||s.entityBooks?.syndications?.some(d=>d.id===b.id)))||
-    (!cure&&b.terms.underwriter&&o.action==='commit'&&(!b.terms.underwriter.accepted||!b.terms.underwriter.approved||
-      b.terms.underwriter.expires<=o.month+1||s.entityBooks?.underwriters?.some(d=>d.id===b.id)))||
-    (!cure&&b.terms.insurer&&(!b.terms.insurer.accepted||o.action!=='capitalize'&&insurerBars(c,s,b).length||o.action==='commit'&&s.entityBooks?.insurers?.some(d=>d.id===b.id&&d.paid!==undefined)||
-      // A license about to run out is no reason to form a company or to set it up. One at work may still be given money.
-      licenseExpiry(b,o.month)<=o.month+1&&(o.action==='commit'||!s.entityBooks?.children.some(x=>x.scope===b.id))))||
-    (!cure&&b.terms.community&&o.action==='commit'&&(!b.terms.community.accepted||!b.terms.community.approved||
-      b.terms.community.expires<=o.month+1||s.entityBooks?.communities?.some(d=>d.id===b.id)))||
-    (!cure&&b.terms.titleCompany&&(!b.terms.titleCompany.accepted||titleCompanyBars(s,b).length>0||
-      // A license about to run out is no reason to form a company or to set it up.
-      licenseExpiry(b,o.month)<=o.month+1&&(o.action==='commit'||!s.entityBooks?.children.some(x=>x.scope===b.id))))||
-    (!cure&&b.terms.swap&&o.action==='commit'&&(!b.terms.swap.accepted||!b.terms.swap.approved||!b.terms.swap.isda||
-      !b.terms.swap.csa||b.terms.swap.expires<=o.month+1||s.entityBooks?.swaps?.some(d=>d.id===b.id)))||
-    (!cure&&paysForNothing(s,b,o))||
-    // An agreement about to run out is no reason to form a company, or to give one more that can no longer be set up. One set up may still be given money.
-    (!cure&&b.terms.arranger&&(!b.terms.arranger.accepted||!b.terms.arranger.approved||
-      (s.entityBooks?.trusts?.some(d=>d.id===b.id)?o.action==='commit':b.terms.arranger.expires<=o.month+1)))||
-    (!cure&&b.terms.merchant&&(!b.terms.merchant.accepted||processorEnds(b,s.entityBooks?.services?.desks.find(d=>d.id===o.id),o.month)<=o.month+1))||
-    (b.terms.platform&&(!b.terms.platform.accepted||s.entityBooks?.services?.desks.some(d=>
-      d.pool==='programs'&&d.completed===undefined&&s.businesses.cases.some(other=>other.id===d.id&&
-      (other.terms.line==='hsa_custodian')===(b.terms.line==='hsa_custodian')))))||
-    (b.terms.ndfi&&(!b.terms.ndfi.accepted||b.terms.ndfi.expires<=o.month+1||
-      s.entityBooks?.services?.desks.some(d=>d.pool==='ndfi'&&d.completed===undefined)))||
-    (b.terms.abl&&(!b.terms.abl.accepted||b.terms.abl.expires<=o.month+1||
-      s.entityBooks?.services?.desks.some(d=>d.pool==='abl'&&d.completed===undefined)))||
-    (b.terms.warehouse&&(!b.terms.warehouse.accepted||b.terms.warehouse.expires<=o.month+1||
-      s.entityBooks?.services?.desks.some(d=>d.pool==='warehouse'&&d.completed===undefined)))||
-    (b.terms.correspondent&&(!b.terms.correspondent.accepted||b.terms.correspondent.expires<=o.month+1||
-      s.entityBooks?.services?.desks.some(d=>d.pool==='correspondent'&&d.completed===undefined)))||
+    unsigned(b.terms) ||
+    placeTaken(s, b.terms) ||
     b.terms.route.mode === 'buy' ||
-    (!cure&&b.terms.lease?.vendor&&b.terms.lease.vendor.expires<=o.month+1)||
-    (!cure&&b.terms.agency&&(agencyBars(s,b).length||licenseExpiry(b,o.month)<=o.month+1))||
-    (!cure&&b.terms.wealth&&(wealthBars(c,s,b).length||(endsIn(b)??0)<=o.month+1))||
     replacedByOwn(s.entityBooks?.services?.desks,b)||
-    (b.terms.issuing && (!b.terms.issuing.accepted||(endsIn(b)??0)<=o.month+1||
-      (b.terms.issuing.conversion&&!s.businesses.cases.some(x=>x.id===b.terms.issuing?.conversion?.agent&&x.status==='effective'&&!x.pending&&x.terms.cards?.issuer===b.terms.issuing.conversion.issuer))))||
-    (b.terms.cards && (!b.terms.cards.accepted || (endsIn(b)??0)<=o.month+1)) ||
+    (b.terms.issuing?.conversion&&!s.businesses.cases.some(x=>x.id===b.terms.issuing?.conversion?.agent&&x.status==='effective'&&!x.pending&&x.terms.cards?.issuer===b.terms.issuing.conversion.issuer)) ||
     b.effective === null ||
     b.effective >= o.month ||
     b.reviews.some((r) => !r.granted) ||
