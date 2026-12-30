@@ -1335,3 +1335,6 @@ export const MARKETING_EMPHASIS_NOTES: Readonly<Record<string, string>> = {
 };
 /** What a marketing channel does. */
 export const MARKETING_ROLE_NAMES: Readonly<Record<string, string>> = { brand: 'Builds the brand', performance: 'Brings customers now', presence: 'Shows the bank in its counties', relationship: 'Through people', retention: 'To the bank’s own customers' };
+
+/** What the bank could sell of its securities today, in words: while some are pledged it is reckoned on an even sale of all of them, and an order for one security may fetch more. */
+export const couldBeSold = (freeToSell: number, pledged: boolean): string => `${formatMoney(freeToSell)} could be sold today${pledged ? ', taking the same share of every holding for sale: one security alone may fetch more' : ''}`;

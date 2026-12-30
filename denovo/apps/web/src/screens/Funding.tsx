@@ -8,7 +8,7 @@ import { ModeControl } from '../components/ModeControl';
 import { NumberField, asPercent, readPercent } from '../components/NumberField';
 import { PolicyPanel, RuleStatus } from '../components/PolicyPanel';
 import { asBps, dollarsOf, monthNameAt, rate, readBps, readMillions, share, termText } from '../figures';
-import { CAPITAL_CATEGORY_NAMES, FUNDING_STEP_NAMES, SPARE_CASH_NAMES } from '../labels';
+import { couldBeSold, CAPITAL_CATEGORY_NAMES, FUNDING_STEP_NAMES, SPARE_CASH_NAMES } from '../labels';
 import { useGame } from '../state/game';
 import { useDecision, useDraft, useTopics, useWhoDecides, type ModePatch } from '../state/use-decision';
 import { useView } from '../state/use-view';
@@ -402,7 +402,7 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
             <Figure label="For the Home Loan Bank, beyond what loans secure" value={formatMoney(funding.collateral.forAdvances)} />
             <Figure label="For the discount window, beyond what loans secure" value={formatMoney(funding.collateral.forDiscountWindow)} />
             <Figure label="Free" value={formatMoney(funding.collateral.free)}>
-              <span>{`${formatMoney(funding.collateral.freeToSell)} of it could be sold today`}</span>
+              <span>{couldBeSold(funding.collateral.freeToSell, funding.collateral.free < funding.collateral.securities)}</span>
             </Figure>
             <Figure label="What loans on real estate secure at the Home Loan Bank" value={formatMoney(funding.collateral.loansAtHomeLoanBank)} />
             <Figure label="What the other loans secure at the discount window" value={formatMoney(funding.collateral.loansAtDiscountWindow)} />

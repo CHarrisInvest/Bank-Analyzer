@@ -2,6 +2,7 @@
 import { bankConfig, type Offering } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import { createEngine, marketRatesFromMacro, money, type GameState, type NewGameSetup } from '../src/index';
+import { companyBench, lineOf } from '../bin/company-lines';
 
 // Same bank and parent financing as entity-books.test.ts.
 const $ = money.fromDollars;
@@ -281,4 +282,94 @@ describe('an answer to a request for support and a contribution of the companyâ€
     play(s, 2);
     expect([s.organization.parent?.review?.request?.status, order(s)?.status]).toEqual(['lapsed', 'settled']);
   });
+});
+
+/** Signed at the most the screen shows, a contribution is paid, and a cent more is refused. */
+function exact(s: GameState, e = engine) {
+  const at = (x: GameState) => e.organization(x).contributionLimit ?? NaN, give = (x: GameState, amount: number) => e.submitDecisions(x, { instrument: { ...instrument, amount } }), most = at(s);
+  expect(most).toBeGreaterThan(0);
+  expect(give(structuredClone(s), most + 1).ok).toBe(false);
+  expect(give(s, most).ok).toBe(true);
+  const copy = e.load(e.save(s));
+  for (const x of [s, copy]) e.advance(x, { target: { months: 2 }, stopOn: [] });
+  expect(e.hash(copy)).toBe(e.hash(s));
+  expect(s.bank.finance.orders.findLast((o) => o.command.action === 'contribute')).toMatchObject({ status: 'settled', command: { amount: most } });
+}
+/** An open request for support, as the Federal Reserve would put it: for what an answer is told, where nothing is played on. */
+const asked = (s: GameState) => {
+  const review = s.organization.parent?.review;
+  if (!review) throw Error('No review');
+  review.request = { bank: 1, opened: s.meta.monthIndex - 1, due: s.meta.monthIndex + 1, need: review.capacity, response: null, amount: 0, decides: null, status: 'requested' };
+  return s;
+};
+describe('what is signed first out of the same cash comes off the most a promise may be (item 167)', () => {
+  const MONEY = 200_000_000;
+  it('is capital for a company of the holding companyâ€™s own, beside a contribution and beside an answer', () => {
+    const b = companyBench(), s = b.opening(), [own_ = 0, banks = 0] = b.authorize(s, lineOf('ria'), lineOf('merchantSub')), before = mostOwn(s), other = structuredClone(s);
+    b.sign(s, b.batch(s, [own_, 'capitalize', MONEY]));
+    expect(mostOwn(s)).toBe(before - MONEY);
+    // An insurer's capital goes the same road, and is let through while a request is open.
+    expect(mostAnswer(asked(structuredClone(s)))).toBe(before - MONEY);
+    const x = structuredClone(s);
+    exact(x, b.engine);
+    expect(b.child(x, own_).history[0]?.order).toMatchObject({ action: 'capitalize', amount: MONEY });
+    // The bank pays for its own companies.
+    b.sign(other, b.batch(other, [banks, 'capitalize', MONEY]));
+    expect(mostOwn(other)).toBe(before);
+  });
+  it('is what a listing costs: to prepare as it is signed, to enter as it takes effect, and by the year from then on', () => {
+    const s = funded({ ...setup, surplus: $(100_000_000) }), before = mostOwn(s);
+    expect(engine.submitDecisions(s, { common: { authorized: true, action: 'list', tier: 'otc', shares: 0, issuer: 2, price: 0, minimum: 0, settle: s.meta.monthIndex + 2 } }).ok).toBe(true);
+    expect(mostOwn(s)).toBe(before - $(bankConfig.access.application));
+    for (let k = 0; k < 5; k++) {
+      exact(structuredClone(s));
+      play(s);
+    }
+    expect(s.organization.listing).toBe('otc');
+    expect(s.access.at(-1)?.recurring).toBeGreaterThan(0);
+  });
+  it('is a dividend and shares bought back, unless an open request holds them', () => {
+    const s = funded({ ...setup, surplus: $(100_000_000), countyDeposits: 5_000_000_000 });
+    play(s, 18);
+    const price = engine.common(s).prices.find((one) => one.action === 'repurchase')?.quote?.price ?? 0, SHARES = 1_000;
+    const dividend = structuredClone(s), before = mostOwn(s);
+    expect(engine.submitDecisions(dividend, { dividend: { authorized: true, entity: 2, action: 'special', amount: $(50_000), declare: s.meta.monthIndex, lag: 0, seekExcess: false } }).ok).toBe(true);
+    expect([mostOwn(dividend), mostAnswer(asked(structuredClone(dividend)))]).toEqual([before - $(50_000), before]);
+    exact(dividend);
+    expect(dividend.distributions.orders.at(-1)?.status).toBe('paid');
+    // One declared in the month the contribution is paid comes after it.
+    const later = structuredClone(s);
+    expect(engine.submitDecisions(later, { dividend: { authorized: true, entity: 2, action: 'special', amount: $(50_000), declare: s.meta.monthIndex + 1, lag: 0, seekExcess: false } }).ok).toBe(true);
+    expect(mostOwn(later)).toBe(before);
+    const bid = Math.ceil(price * 1.02);
+    expect(engine.submitDecisions(s, { common: { authorized: true, action: 'repurchase', shares: SHARES, issuer: 2, price: bid, minimum: 1, settle: s.meta.monthIndex + 2 } }).ok).toBe(true);
+    expect(mostOwn(s)).toBe(before);
+    play(s, 2);
+    const held = mostOwn(s), without = structuredClone(s);
+    without.common.orders = without.common.orders.slice(0, -1);
+    expect(mostOwn(without) - held).toBe(SHARES * bid);
+    exact(s);
+  });
+  it('is a loan paid back before an answer is', () => {
+    const s = funded(setup);
+    expect(engine.submitDecisions(s, { instrument: { authorized: true, entity: 2, action: 'issue', kind: 'term', rate: 'fixed', months: 12, amount: $(500_000) } }).ok).toBe(true);
+    play(s, 2);
+    const id = s.bank.finance.issues.at(-1)?.id ?? 0, before = mostAnswer(asked(structuredClone(s)));
+    expect(engine.submitDecisions(s, { instrument: { authorized: true, entity: 2, action: 'repay', id, amount: $(100_000) } }).ok).toBe(true);
+    expect(mostAnswer(asked(s))).toBe(before - $(100_000));
+  });
+});
+it('shows the most an answer in place of the signed one could be, where a bill has come since, and keeps the signed one', () => {
+  const s = base(), most = mostAnswer(s);
+  expect(answer(s, most)).toBe(true);
+  expect(mostAnswer(s)).toBe(most);
+  unforeseen(s);
+  const now = mostAnswer(s);
+  expect(now).toBeLessThan(most);
+  // What is shown is taken and not a cent more, while the signed sum may be sent again as it is.
+  expect([now, now + 1, most - 1, most].map((amount) => answer(structuredClone(s), amount))).toEqual([true, false, false, true]);
+});
+it('says why a contribution of more than the most is refused', () => {
+  const s = base();
+  expect(engine.submitDecisions(s, { instrument: { ...instrument, amount: mostOwn(s) + 1 } })).toEqual({ ok: false, issues: [{ control: 'instrument', code: 'notAllowed', reason: 'Lacks unencumbered parent cash' }] });
 });

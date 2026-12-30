@@ -106,10 +106,8 @@ function restsUntil(s: GameState, b: BusinessCase, month: number): number {
   if (t.insurer || t.titleCompany || AGREEMENTS.some((key) => t[key])) return agreedUntil(s, b);
   return (t.lease?.vendor ?? t.ndfi ?? t.abl ?? t.warehouse ?? t.correspondent)?.expires ?? endsIn(b) ?? Infinity;
 }
-/** Whether an agreement in the terms was not taken or approved by the company it is with. */
-const unsigned = ({ syndication, underwriter, community, swap, arranger, insurer, titleCompany, merchant, platform, ndfi, abl, warehouse, correspondent, issuing, cards }: BusinessCase['terms']) =>
-  [syndication, underwriter, community, swap, arranger].some((t) => t && !(t.accepted && t.approved)) || (swap && !(swap.isda && swap.csa)) ||
-  [insurer, titleCompany, merchant, platform, ndfi, abl, warehouse, correspondent, issuing, cards].some((t) => t && !t.accepted);
+/** Whether a swap line has no master agreement or no collateral agreement with its dealer. An agreement the other side did not take or approve gets no further than its approval, and none is ever at work. */
+const undocumented = ({ swap }: BusinessCase['terms']) => !!swap && !(swap.isda && swap.csa);
 /** Whether the bank has a desk already that takes the only place for one: of clients of one kind, or on one kind of deposit account. */
 function placeTaken(s: GameState, t: BusinessCase['terms']): boolean {
   const pool = t.ndfi ? 'ndfi' : t.abl ? 'abl' : t.warehouse ? 'warehouse' : t.correspondent ? 'correspondent' : null;
@@ -129,7 +127,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
     (o.action==='commit'&&b.terms.lease&&b.terms.route.mode==='partner'&&b.terms.line!=='leasingCompany'&&
       supervisedPrograms(s)>=c.config.programs.partners.mostPrograms) ||
     b.pending ||
-    unsigned(b.terms) ||
+    undocumented(b.terms) ||
     placeTaken(s, b.terms) ||
     b.terms.route.mode === 'buy' ||
     replacedByOwn(s.entityBooks?.services?.desks,b)||

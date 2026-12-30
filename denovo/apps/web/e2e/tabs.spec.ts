@@ -362,3 +362,24 @@ test('a save that cannot be opened does not keep its game from other tabs', asyn
   await saved(third);
   await expect(elsewhere(third)).toHaveCount(0);
 });
+
+test('a tab that has just been closed is not asked about: its game opens once the browser has let go of it', async ({ page }) => {
+  const game = (await slots(page))[0]?.gameId ?? '';
+  const other = await second(page);
+  await page.close({ runBeforeUnload: false });
+  // The lock of a tab that is gone, kept for as long as a busy machine was seen to keep one: nobody answers for it.
+  await other.evaluate((id) => {
+    void navigator.locks.request(`de-novo-game:${id}`, () => new Promise<void>((free) => {
+      window.addEventListener('click', () => setTimeout(free, 300), { once: true });
+    }));
+  }, game);
+  await expect.poll(() => other.evaluate(async () => (await navigator.locks.query()).held?.length)).toBe(1);
+  await other.getByRole('button', { name: /^Load Quarry Lane Bank/ }).click();
+  await expect(elsewhere(other).or(other.getByRole('heading', { name: 'Home', exact: true }))).toBeVisible();
+  await expect(elsewhere(other)).toHaveCount(0);
+  await saved(other);
+  // It has the game now: another tab is asked.
+  const third = await second(other);
+  await third.getByRole('button', { name: /^Load Quarry Lane Bank/ }).click();
+  await expect(elsewhere(third)).toContainText('Both stand at July 2026.');
+});

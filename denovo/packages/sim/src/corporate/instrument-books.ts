@@ -121,13 +121,13 @@ export function retire(
   }
 }
 
-/** Charge the month just completed at its locked rate. Fix the next period
- * only after this coupon. Unpaid claims stay outstanding on their issuer. */
 /** What a debt of the company's costs it for a month: interest on what is owed, and the fee on what a line has undrawn. */
 export function monthInterest(c: Catalog, i: Contract) {
   const fee = i.terms.kind === 'line' ? (i.quote.subscribed - i.par) * c.config.instruments.commitment : 0;
   return roundHalfAway((i.par * i.coupon + fee) / Y);
 }
+/** Charge the month just completed at its locked rate. Fix the next period
+ * only after this coupon. Unpaid claims stay outstanding on their issuer. */
 export function service(c: Catalog, s: GameState, m: number, i: Contract) {
   if (i.start >= m || i.retired !== null) return;
   const t = i.terms;
