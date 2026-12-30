@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { engine as leasing, openLease, play, sign } from '../bin/equipment';
 import { leafOf, type createEngine, type GameState } from '../src/index';
-import { playerFigures } from '../src/game/reporting';
+import { lossFailures, playerFigures } from '../src/game/reporting';
 import { open } from './loan-live-fixture';
 import { need } from './syndication-fixture';
 
@@ -61,10 +61,11 @@ describe('gross losses', () => {
     expect(losses(engine, again)).toEqual(losses(engine, s));
   });
 
-  it('are refused where they do not tie to the net', () => {
+  it('are told by the credit records and stopped by the engine’s checks where they do not tie to the net', () => {
     const s = openLease();
     play(s, 9);
-    const last = need(s.summaries.at(-1));
-    expect(() => month(leasing, { ...s, summaries: [{ ...last, netChargeOffs: last.netChargeOffs + 1 }] })).toThrow('do not tie');
+    const last = need(s.summaries.at(-1)), off = { ...s, summaries: [{ ...last, netChargeOffs: last.netChargeOffs + 1 }] };
+    expect([lossFailures(s).length, lossFailures(off).length]).toEqual([0, 1]);
+    expect(month(leasing, off)).toEqual(month(leasing, s));
   });
 });

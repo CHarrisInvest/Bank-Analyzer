@@ -11,6 +11,7 @@ import { grossLoans } from '../bank/measures';
 import type { GameState } from '../game/state';
 import { corporationFigures } from './community';
 import type { LeaseDesk } from './equipment';
+import type { Desk as ServiceDesk } from './service';
 import { exposure } from './trust-pool';
 
 /** Cents. A lease is late at 30 and 60 days, and off accrual at 90. A trust reports its late loans in one figure, most of them a month or two behind: they are read as 30 days late, as the statements read them, and those that go no further are written off within it. */
@@ -64,22 +65,39 @@ function leasesAt(desk: LeaseDesk, month: number): Omit<HeldApart, 'product'> | 
   return { balance: h.stock, days30: h.missed, days60: h.late - h.missed - nonaccrual, nonaccrual, allowance: h.acl, provision: h.provision, chargedOff: h.chargeOff, recovered: h.recovered };
 }
 
+/** What a broker-dealer lends its clients against their securities. It sets nothing aside: a loan its collateral no longer covers is written off through the provision, and what comes back is taken off it. A client short of collateral is sold out within the month, so none is late. */
+function marginAt(desk: ServiceDesk, month: number): Omit<HeldApart, 'product'> | null {
+  const x = desk.history.find((h) => h.month === month)?.dealer;
+  return x ? { balance: x.margin, days30: 0, days60: 0, nonaccrual: 0, allowance: 0, provision: x.charged - x.recovered, chargedOff: x.charged, recovered: x.recovered } : null;
+}
+
 /**
- * The loans of the companies the group owns at the close of `month`, with that month's flows: leases by product, and loans to community
- * development funds, which are no product's. What they carry as loans and hold against them is tied to their own ledgers, so that a
- * company whose loans are not counted here is told, not left out.
+ * The loans of the companies the group owns at the close of `month`, with that month's flows: leases and a dealer's loans by product, and
+ * loans to community development funds, which are no product's. `uncounted`: what their own ledgers carry as loans and hold against them
+ * that none of these has. Nothing, unless a company lends in a way not named here: the engine's checks stop on it, and a report tells it.
  */
-export function companyCredit(catalog: Catalog, state: GameState, month: number) {
-  const { entityBooks: books } = state, products: HeldApart[] = [], lessor = catalog.loans.findIndex((p) => p.id === 'equipment_lease');
+export function companyCredit(catalog: Catalog, state: Pick<GameState, 'businesses' | 'entityBooks'>, month: number) {
+  const { entityBooks: books } = state, products: HeldApart[] = [];
+  const lessor = catalog.loans.findIndex((p) => p.id === 'equipment_lease'), margin = catalog.loans.findIndex((p) => p.ledger.balance === catalog.config.dealer.principal);
   const community = books?.communities ? corporationFigures(catalog, state, month) : undefined;
-  const left = { loans: -(community?.loans ?? 0), allowance: -(community?.allowance ?? 0) };
+  const uncounted = { loans: -(community?.loans ?? 0), allowance: -(community?.allowance ?? 0) };
   for (const x of books?.children ?? []) {
     if (x.since > month) continue;
-    const { closing } = periodRecord(x.ledger, month), desk = books?.leases?.find((d) => d.id === x.scope), row = desk && leasesAt(desk, month);
-    if (row) products.push({ product: lessor, ...row });
-    left.loans += grossLoans(catalog, closing) - (row?.balance ?? 0);
-    left.allowance -= Number(closing[leafOf(catalog.chart, catalog.roles.allowance)]) + (row?.allowance ?? 0);
+    const { closing } = periodRecord(x.ledger, month);
+    uncounted.loans += grossLoans(catalog, closing);
+    uncounted.allowance -= Number(closing[leafOf(catalog.chart, catalog.roles.allowance)]);
+    const leases = books?.leases?.find((d) => d.id === x.scope), dealer = books?.services?.desks.find((d) => d.id === x.scope);
+    for (const [product, row] of [[lessor, leases && leasesAt(leases, month)], [margin, dealer && marginAt(dealer, month)]] as const) if (row) {
+      products.push({ product, ...row });
+      uncounted.loans -= row.balance;
+      uncounted.allowance -= row.allowance;
+    }
   }
-  if (left.loans || left.allowance) throw new Error(`Loans of a company are in no credit schedule: ${JSON.stringify(left)}`);
-  return { products, community };
+  return { products, community, uncounted };
+}
+/** For the engine's checks: a company's loans or allowance in no credit schedule at the close of `month`. */
+export function companyCreditFailures(catalog: Catalog, state: Pick<GameState, 'businesses' | 'entityBooks'>, month: number): string[] {
+  if (!state.entityBooks?.children.length) return [];
+  const { uncounted } = companyCredit(catalog, state, month);
+  return uncounted.loans || uncounted.allowance ? [`loans of ${uncounted.loans} cents and an allowance of ${uncounted.allowance} on the companies' books are in no credit schedule`] : [];
 }

@@ -27,7 +27,7 @@ import { groupMoney, type GroupMoney } from '../businesses/group-money';
 import { launchAhead, openingMoney, type LaunchAhead, type OpeningMoney } from '../businesses/launch-ahead';
 import {editServices} from "../businesses/service";
 import { entityStatements } from '../corporate/reporting';
-import { periodRecord } from '../accounting/ledger';
+import { openPeriod, periodRecord } from '../accounting/ledger';
 import { leafOf } from '../accounting/coa';
 import { incomeTotals } from '../accounting/selectors';
 import { compactEntities, eliminate } from '../businesses/books';
@@ -109,6 +109,8 @@ import { runsView, type RunsView } from './run-views';
 import type { HedgeOrder } from './decisions';
 import { fundingStandingOf } from './sales';
 import { cblrBars } from '../bank/capital';
+import { companyCreditFailures } from '../businesses/held-apart';
+import { lossFailures } from './reporting';
 import { brokeredAllowed } from '../bank/wholesale';
 import { loanMarketView, type LoanMarketView } from './loan-results';
 import { participationsView, programsView, type ParticipationsView, type ProgramsView } from './programs-views';
@@ -622,6 +624,14 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         }
         return failures;
       },
+    },
+    {
+      id: 'corporate.company-loans-are-in-a-schedule',
+      check: (state) => companyCreditFailures(catalog, state, openPeriod(state.bank.ledger) - 1),
+    },
+    {
+      id: 'bank.gross-losses-tie-to-net',
+      check: lossFailures,
     },
     {
       id: 'industry.every-bank-ties',

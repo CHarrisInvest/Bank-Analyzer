@@ -44,21 +44,24 @@ export function reportingMonth<T extends MonthlyBalances>(catalog: Catalog, ledg
 export type ReportingMonth = ReturnType<typeof reportingMonth<MonthSummary>>;
 
 /** Dollar drill-down. Gross losses and recoveries by the credit records of each close, every product's and those of community development, whatever
- * entry posted them: a journal entry names the kind of loan it came of, and a new kind another. Tied to the net of the summaries. */
+ * entry posted them: a journal entry names the kind of loan it came of, and a new kind another. The engine's checks tie them to the net of the summaries. */
 export function lossDetail(state: GameState, months: readonly MonthSummary[]) {
   if (!months.length) return null;
-  let chargedOff = 0, recovered = 0, net = 0;
-  for (const { month, netChargeOffs } of months) {
+  let chargedOff = 0, recovered = 0;
+  for (const { month } of months) {
     const bank = state.closes[month]?.bank;
     if (!bank) return null;
     for (const row of [...bank.credit, ...(bank.community ? [bank.community] : [])]) {
       chargedOff += row.chargedOff;
       recovered += row.recovered;
     }
-    net += netChargeOffs;
   }
-  if (chargedOff - recovered !== net) throw new Error('Gross losses do not tie to net charge-offs');
-  return { chargedOff: chargedOff / 100, recovered: recovered / 100, net: net / 100 };
+  return { chargedOff: chargedOff / 100, recovered: recovered / 100, net: (chargedOff - recovered) / 100 };
+}
+/** For the engine's checks: the last month's gross losses less recoveries are its net charge-offs. A projection keeps no closes. */
+export function lossFailures(state: GameState): string[] {
+  const last = state.summaries.at(-1), detail = last && lossDetail(state, [last]);
+  return detail && Math.round(detail.net * 100) !== last.netChargeOffs ? [`gross losses less recoveries come to ${detail.net} in month ${last.month}, and net charge-offs to ${last.netChargeOffs / 100}`] : [];
 }
 
 /** Sum flows before annualizing. Each closed month contributes one balance. */

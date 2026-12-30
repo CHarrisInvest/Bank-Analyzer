@@ -73,9 +73,10 @@ function companyLedger(catalog: Catalog, state: GameState, from: number, to: num
  * subsidiaries' books their loans too. Everything a report says of allowances, losses and late loans is read from here. */
 function creditOf(catalog: Catalog, state: GameState, row: Close, combined: boolean) {
   const { credit, community: own } = row.bank, more = combined ? companyCredit(catalog, state, row.period) : null;
-  if (!more) return { credit, community: own };
-  const theirs = more.community;
+  if (!more) return { credit, community: own, uncounted: null };
+  const theirs = more.community, { uncounted } = more;
   return {
+    uncounted: uncounted.loans || uncounted.allowance ? uncounted : null,
     credit: credit.map((p, i) => more.products.reduce((sum, x) => x.product !== i ? sum : { ...sum, days30: sum.days30 + x.days30, days60: sum.days60 + x.days60,
       nonaccrual: sum.nonaccrual + x.nonaccrual, chargedOff: sum.chargedOff + x.chargedOff, recovered: sum.recovered + x.recovered,
       provision: sum.provision + x.provision, allowance: sum.allowance + x.allowance }, p)),
@@ -261,7 +262,7 @@ function schedules(state:GameState,catalog: Catalog, ledger: Ledger, rows: Close
   return { form, from: first.period, to: last.period, averages, averageMonths: observations.length,
     // Loans to community development funds are no product's: an account of their own, where there are any.
     loansByAccount: [...byAccount(catalog.loans, 1), ...byAccount([{ id: 'community', ledger: { balance: catalog.config.community.accounts.loans } }], 1).filter(x => x.amount)], depositsByAccount: byAccount(catalog.deposits, -1),
-    lines,detail,credit,...(ending.community?{community:{...ending.community,...Object.fromEntries((['chargedOff','recovered','provision'] as const).map(k=>[k,held.reduce((n,r)=>n+(r.community?.[k]??0),0)]))}}:{}),...(hasWealth?{wealth}:{}),...(hasTrust?{fiduciary,rcT:consolidated?null:fiduciary}:{}),
+    lines,detail,credit,...(ending.uncounted?{uncounted:ending.uncounted}:{}),...(ending.community?{community:{...ending.community,...Object.fromEntries((['chargedOff','recovered','provision'] as const).map(k=>[k,held.reduce((n,r)=>n+(r.community?.[k]??0),0)]))}}:{}),...(hasWealth?{wealth}:{}),...(hasTrust?{fiduciary,rcT:consolidated?null:fiduciary}:{}),
     servicing:{rights,deducted:rights-(item?.exposure??0),weighted:(item?.exposure??0)*(item?.weight??0)},
     equity: equityRollForward(chart, ledger, first.period, last.period),
     securities: combined ? withInsurers(catalog, state, last) : last.bank.holdings, hedges: last.bank.hedges,

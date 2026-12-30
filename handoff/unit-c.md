@@ -7,10 +7,10 @@ Branch `claude/review-9-unit-c`, from `26caaf6`. A commit for each finding. One 
 | | Mend | Tests (each seen to fail with the mend out) |
 |---|---|---|
 | 3.1 | `trust-pool.ts`: once a residual has no par, what the pool pays above its notes goes to the residual's owners: all to the bank on secured funding, its retained share (rounded as holdings are) on a sale. While par is left nothing moves | `pool-residual.test.ts`: the review's $966,171.57 is now nothing; borrowers' interest = servicing + outside coupons + income kept, every month, both routes, five stress paths; 5240, 4226 and cash against the journal, checks on and off, save, packet and a further month |
-| 3.2 | `held-apart.ts` `companyCredit` lists every company's loans by period; `reporting.ts` `creditOf` gives the bank's and theirs to the schedules and the ratios alike. A company's loans and allowance are tied to its own ledger: one whose loans no schedule counts stops the report | `company-credit.test.ts`: test 4 of the kit as it was ($1,485.13, $209.75, $53.60); every month, after a reload, a year to date; the bank's own view unchanged; every company of the catalog |
+| 3.2 | `held-apart.ts` `companyCredit` lists every company's loans by period: leases, a broker-dealer's loans against securities, and community lending. `reporting.ts` `creditOf` gives the bank's and theirs to the schedules and the ratios alike | `company-credit.test.ts`: test 4 of the kit as it was ($1,485.13, $209.75, $53.60); every month, after a reload, a year to date; the bank's own view unchanged; each of the five companies that lend with money lent, and every other company of the catalog a year and a half on |
 | 3.3 | `history.ts`: `loans.matchedSale` is loan investing. `cashGroup` names where a source stands | `cash-sources.test.ts`: test 3 of the kit ($20,065.99); a gain, a loss, a premium, a discount; every source that moves cash named, in every desk and company at work and in the source text |
 | 3.4 | `books.ts` `investedBy` and `doubleLeverage`, used by the group's books, the parent's schedule, `valuation.ts` and `common.ts` | `double-leverage.test.ts`: test 5 of the kit (0.97740); one company under the parent and one under the bank, each month, counted once |
-| 3.7 | `game/reporting.ts` `lossDetail` reads the credit records of each close, community lending with them, and is tied to net | `gross-losses.test.ts`: leases and a bought loan, each with months of nothing but a recovery, against the journal |
+| 3.7 | `game/reporting.ts` `lossDetail` reads the credit records of each close, community lending with them | `gross-losses.test.ts`: leases and a bought loan, each with months of nothing but a recovery, against the journal |
 | 3.8 | `capital.ts`: `cblrTests`, `cblrStatus`, `cblrBars`. The page, the order, the close and a save ask these alone. Grace only for a bank the framework held at the close before. **No new saved field**: the last position says it | `leverage-framework.test.ts` (engine) and `.test.tsx` (page): each test failing alone, at election and after; 4 and 8 quarters; the lower line; saves altered. Each of the five rules taken out by itself fails a test |
 
 ## What moves
@@ -23,7 +23,7 @@ Neither was raised. **3.1 seems to need `RULE_VERSION`**: a save is checked by p
 ## Taken by default, with the other course
 1. 3.1: a residual with value and no par is weighed at 1,250%, the formula's limit for the thinnest first loss. *Other:* none, as before, which would hold no capital against it. **Not in the brief; it touches capital.**
 2. 3.1: the ratio of holdings stays while par is left. *Other:* ownership throughout, tried: it moves ordinary sales and studies by some cents.
-3. 3.2 and 3.7: a report that does not tie stops, as the statements' own reconciliation does. *Other:* show it with a warning.
+3. 3.2 and 3.7: a figure that does not tie stops the engine's checks (development and tests: `corporate.company-loans-are-in-a-schedule`, `bank.gross-losses-tie-to-net`), never a report or a game. Reports, on Regulatory schedules and on Performance, then says what loans and allowance are not counted. *Other:* stop the report, as first built, or say nothing.
 4. 3.8, an election in a month that ends no quarter holds from that month's end, as the engine measures every month. No quarter of grace is counted. *Other:* from the quarter's end.
 5. 3.8, a new bank with no close yet may elect; its first close decides. *Other:* refuse until the first month end.
 6. 3.8, an election whose first month end misses a test is out, not in grace. *Other:* grace, since the bank met them when it elected.
@@ -35,8 +35,13 @@ Neither was raised. **3.1 seems to need `RULE_VERSION`**: a save is checked by p
 - `interest-desks.test.ts`, "pay what they missed into the trust…": asked for nothing kept at no par.
 - `figures-reports.test.ts`, "have the holding company's own schedule…": left the insurer the parent owns out of double leverage.
 
+## Correction of 30 December: the broker-dealer
+**The fault.** A dealer lends its clients against their securities on its own ledger (1472), which is an account of loans. The list had leases and community lending only, so the tie failed and every report of such a group threw. **Why the test missed it.** It played every company, the dealer too, but for six months: the dealer had lent nothing yet, and nothing asked whether it had.
+
+**Now.** The dealer's loans are counted by product, with no allowance (it has none), what is written off, what comes back, and none late: a client short of collateral is sold out in the month. Every company's ledger was gone through. Five lend: `leasing`, `leasingCompany`, `brokerDealer`, `cdc`, `cdcCompany`. Each is tested with money lent. The other sixteen are played for 18 months; one that comes to lend and is not among the five fails the test. Advances from the bank to a company are claims within the group, no loans, and leave on consolidation.
+
 ## Shared with other units
-`save/save.ts` (E): one check beside the settings'. `game/loop.ts`, `corporate/validation.ts`, `index.ts`, `decisions/types.ts`: a line or a few each. `guidance.json`: one sentence. `bin/run.ts`: the fourth test in its line.
+`save/save.ts` (E): one check beside the settings'. `game/loop.ts` (two checks among the invariants besides), `corporate/validation.ts`, `index.ts`, `decisions/types.ts`: a line or a few each. `guidance.json` and `reports.json`: one sentence each. `bin/run.ts`: the fourth test in its line.
 
 ## Other faults seen, left alone
 1. **`sba.delivery` is shown as operating cash**: guaranteed parts of small business loans, sold. In the SBA example $105,419.42, $22,920.03, $48,224.45 and $63,231.79 in months 18 to 21. Named in `cash-sources.test.ts` as misplaced.
