@@ -78,12 +78,14 @@ function signedFirst(catalog: Catalog, state: GameState, paid: number) {
   const { businesses, entityBooks, bank, common, distributions, organization } = state, order = common.orders.at(-1);
   const companies = (entityBooks?.pending ?? []).filter((o) => o.action === 'capitalize' && isParent(profile(catalog, businesses.cases.find((b) => b.id === o.id)?.terms.line ?? '')));
   const loans = bank.finance.orders.flatMap(({ status, due, command: t }) => (status === 'pending' && due < paid && t.entity === 2 && t.action === 'repay' && bank.finance.issues.some((i) => i.id === t.id && (i.maturity ?? Infinity) > due) ? [t] : []));
-  const signed = [...companies, ...loans].reduce((n, o) => n + o.amount, 0);
+  let signed = [...companies, ...loans].reduce((n, o) => n + o.amount, 0);
   if (organization.parent?.review?.request) return signed;
-  const dividends = distributions.orders.reduce((n, o) => n + (o.entity === 2 && o.execute < paid - 1 && ['scheduled', 'pending', 'approved'].includes(o.status) ? o.amount : 0), 0);
-  if (order?.status !== 'pending' || order.terms.issuer !== 2 || order.terms.settle >= paid - 1 || !retirement(order.terms.action)) return signed + dividends;
-  const { terms } = order, price = terms.shares * terms.price;
-  return signed + dividends + price + (terms.action === 'repurchase' ? 0 : excise(catalog, state, terms, terms.settle, price));
+  signed += distributions.orders.reduce((n, o) => n + (o.entity === 2 && o.execute < paid - 1 && ['scheduled', 'pending', 'approved'].includes(o.status) ? o.amount : 0), 0);
+  if (order?.status === 'pending' && order.terms.issuer === 2 && order.terms.settle < paid - 1 && retirement(order.terms.action)) {
+    const { terms } = order, price = terms.shares * terms.price;
+    signed += price + (terms.action === 'repurchase' ? 0 : excise(catalog, state, terms, terms.settle, price));
+  }
+  return signed;
 }
 const promiseOf = (p: Proposal) => (answers(p) ? 'answer' : 'contribution');
 /**
