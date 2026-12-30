@@ -14427,3 +14427,30 @@ On the owner's word: "Spread it, also note the unprofitability of the syndicatio
 The owner approved the [plan](PHASE_9_REVIEW_PLAN.md) for the 22 findings of an independent review of `d3b98153`: three stages before Phase 10. [Decisions 9.R.1–7](OWNER_DECISIONS.md#phase-9-the-independent-review).
 
 **Baseline.** The review's evidence kit, run at `d3b98153` on Node 24: all 15 findings it has scripts for fail with the figures it records, among them its five finance tests. The browser scripts have not been run yet.
+
+### 2026-12-30 — Phase 9, the independent review — Stage 1, orders and saves
+
+Findings 1.1, 1.2, 1.3, 2.1, 2.2, 3.5, 3.6 and 3.9 of the [plan](PHASE_9_REVIEW_PLAN.md), and the regression gate. [Decisions 9.R.5–12](OWNER_DECISIONS.md#phase-9-the-independent-review). Rule 64: an earlier save is refused. Save 121 stays.
+
+**Built.**
+- *1.1, 3.9.* A whole holding moved into held to maturity takes all that was bought of it. What is frozen is amortized holding by holding, whatever the net.
+- *2.1, 2.2.* One function fills the month's securities orders in turn, for the month and the ticket (`game/securities-orders.ts`). A sale takes the lots it names. A purchase stops at the cash there.
+- *1.2.* A business renewed in a month takes no other order beside it, asked in one place by submission, lock and load.
+- *1.3.* A consent is found by its terms. A change of filings withdraws the consents of the filings it changes. An answer to a request for support and a contribution share one purse.
+- *3.5.* A company at work may be given capital. One not set up takes no money on an agreement about to end.
+- *3.6.* A filing or a new license is quoted, put to the board, paid and listed at one sum, on every line. What is posted did not change.
+- *The gate.* A table of every order the engine reads, signed alone, together and two by two at the points of a life, with save, forecast and next month compared (`order-table.ts`, `order-gate*.test.ts`). A new kind of order fails a test until it is in the table. It catches 1.1, 1.2 and 1.3 with their mends taken out, and found nothing new.
+
+**Found, older, left** for the owner: [open items 165 to 169](STATUS.md#open-items).
+
+**Review.** Two reviewers who had built none of it. First round: no wrong posting in 780 random months of trades and 156 games of support, but the license fee still quoted at opening prices, two untrue sentences on the ticket, a hole that the first mend of 3.5 had opened, and ten rules no test held. All mended in one batch. Both passed it on their recheck. Known and left: an answer still waiting with the Federal Reserve that can no longer be paid holds a contribution back, within a month's bills of the limit; the player is told.
+
+| Measure | Result |
+|---|---|
+| Pins of the standard game, 24 and 120 months | `a6683bd91722f854` / `51a5881f26086403`, as before |
+| The review's cases | 1.1 loads and plays on; 2.1 leaves $9,000,000; 2.2 raises $9.00M once and buys $28.04M of $48M; 3.6 quotes the $38,298.21 it posts |
+| W13, medians of three, commit before → this | Mean month 888 → 900 ms, slowest quarter-end 1,293 → 1,264, forecast 168 → 170 (225 at a stage; 150 at acceptance is missed by both), preview 194 → 192; save 27.3 MB, one hash six times |
+| Whole suite and chain on GitHub | Run [52657879146](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52657879146): 11,760 unit tests in 538 files and 413 browser tests, each once; lint, types, web build, both backtests, every calibration, both pins, 44 worked examples as before, but for one field added in three |
+| The gate's long play | Run [52655949032](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52655949032): 195 runs over 58 lines, the company and a bank asked for support; the result is in the pull request |
+| The review's evidence kit | Its scripts for these findings print the mended result; two of its five finance tests pass, and the other three are stage 2's |
+

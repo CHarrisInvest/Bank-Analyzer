@@ -4,6 +4,7 @@
  */
 import { launchTerms, type BusinessCase } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
+import { filingCents } from '../game/applications';
 import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
 import { licenseExpiry } from './agency';
@@ -31,7 +32,7 @@ export function companyLicense(c: Catalog, regional: RegionalModel | null, s: Ga
   const open = submitLicense(c, regional, { ...s }, { action: 'relicense', id: b.id, month, evidence: evidence as unknown as Parameters<typeof submitLicense>[3]['evidence'] });
   const again = last ? last.due + c.config.applications.reapplyMonths : 0, filing = schedule(c, profile(c, b.terms.line), b.terms, month, false).filings.find((one) => one.kind === 'license');
   const why = open ? null : closing || b.pending ? 'busy' as const : last?.granted === null ? 'waiting' as const : month < expires ? 'valid' as const : b.status !== 'suspended' ? 'working' as const : last?.granted === false && month < again ? 'refused' as const : 'barred' as const;
-  return { state: b.jurisdiction, expires, filed: last ? { due: last.due, granted: last.granted, again } : null, open, evidence, due: filing?.due ?? month, cost: (filing?.cost ?? 0) * 100, why };
+  return { state: b.jurisdiction, expires, filed: last ? { due: last.due, granted: last.granted, again } : null, open, evidence, due: filing?.due ?? month, cost: filingCents(c, [filing?.cost ?? 0], month)[0] ?? 0, why };
 }
 
 /** What the owner of an insurer or a title company may pay into it now, cents. */

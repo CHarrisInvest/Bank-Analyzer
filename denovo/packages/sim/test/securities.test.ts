@@ -640,11 +640,11 @@ describe('securities in a game', () => {
     expect(view.lastMonth.transferred).toBe(4_000_000);
     expect(view.lastMonth.scheduled + view.lastMonth.prepaid).toBeGreaterThan(3_000);
 
-    // Half of one held lot is sold: everything held to maturity becomes available for sale, the player is told, and it closes.
+    // Half of one held lot is sold, out of held to maturity: what is left there becomes available for sale, the player is told, and it closes.
     expect(refused(frozen, game, { orders: [{ kind: 'sell', classIndex: note, share: 0.5, designation: 'htm', dueFrom: long[1] as number, dueTo: long[1] as number }] })).toEqual([]);
     const sold = frozen.advanceMonth(game);
-    expect(sold.changes.filter((entry) => entry.area === 'securities').map((entry) => entry.control)).toEqual(['securities.reclassified', 'securities.sold.ust_note']);
-    expect(sold.alerts.find((alert) => alert.kind === 'heldToMaturityTainted')).toMatchObject({ amount: $(4_000_000) });
+    expect(sold.changes.filter((entry) => entry.area === 'securities').map((entry) => entry.control)).toEqual(['securities.sold.ust_note', 'securities.reclassified']);
+    expect(sold.alerts.find((alert) => alert.kind === 'heldToMaturityTainted')).toMatchObject({ amount: $(3_000_000) });
     view = frozen.securities(game);
     expect(view.totals.heldToMaturity.carried).toBe(0);
     expect(view.heldToMaturity).toMatchObject({ open: false, opensMonth: 3 + 1 + 24, frozen: 0 });

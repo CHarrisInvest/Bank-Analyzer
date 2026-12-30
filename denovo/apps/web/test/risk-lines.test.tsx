@@ -113,9 +113,10 @@ describe('the limits of the lines', () => {
     engine.advance(game, { target: { months: 1 }, stopOn: [] });
     const asked = rows();
     expect(asked.length).toBeGreaterThan(1);
-    // A filing's cost is kept in dollars, unlike a business's own money: what the bank paid for it is what the table says.
-    const paid = bankConfig.applications.kinds.planAmendment.cost;
-    expect(asked.every((one) => one.cost === paid)).toBe(true);
+    // What the bank paid for a filing is what the table says: its fee at the prices of the month it was filed in (review 3.6).
+    const at = (filings: number) => Math.round(filings * bankConfig.applications.kinds.planAmendment.cost * 100 * (1 + bankConfig.opex.annualGrowth) ** ((game.meta.monthIndex - 1) / 12)), paid = at(1) / 100;
+    // Those of one business add up to what was paid for them all, rounded once.
+    for (const id of new Set(asked.map((one) => one.id))) { const mine = asked.filter((one) => one.id === id); expect(mine.reduce((sum, one) => sum + Math.round(one.cost * 100), 0)).toBe(at(mine.length)); }
     expect(textOf(<LineReviews cases={engine.businesses(game).cases} rules={{ licenses: [] }} now={nowOf(game)} />)).toContain(formatMoney(paid));
     expect(asked.every((one) => one.pending && one.says.startsWith('Pending: due') && one.filed === game.meta.monthIndex - 1)).toBe(true);
     const [first] = engine.businesses(game).cases, review = need(first?.reviews[0]), now = nowOf(game), as = (status: string, granted: boolean | null, route = need(first).terms.route) => reviewRows([{ ...need(first), status, terms: { ...need(first).terms, route }, reviews: [{ ...review, granted }] } as never], now)[0]?.says;

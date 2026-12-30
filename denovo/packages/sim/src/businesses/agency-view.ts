@@ -7,6 +7,7 @@
 import { launchTerms, type BusinessCase, type BusinessTerms, type InsuranceProduct } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { roundHalfAway as round } from '../core/money';
+import { filingCents } from '../game/applications';
 import type { GameState } from '../game/state';
 import type { MarketModel } from '../markets/model';
 import type { RegionalModel } from '../regional/model';
@@ -94,7 +95,7 @@ function licenseOf(c: Catalog, regional: RegionalModel | null, s: GameState, b: 
   const why = open ? null : closing ? 'busy' as const : last?.granted === null ? 'waiting' as const : month < expires ? 'valid' as const : b.status !== 'suspended' ? 'working' as const : last?.granted === false && month < again ? 'refused' as const : !appointments(t, month + c.config.authority.licenseMonths + 1).length ? 'insurer' as const : b.pending ? 'busy' as const : 'barred' as const;
   return {
     state: b.jurisdiction, classes: [...t.licenses], expires, filed: last ? { due: last.due, granted: last.granted, again } : null, open, evidence, why,
-    cost: c.config.agency.filing * t.licenses.filter((x) => x !== 'contract').length,
+    cost: (filingCents(c, [c.config.agency.filing * t.licenses.filter((x) => x !== 'contract').length], month)[0] ?? 0) / 100,
   };
 }
 

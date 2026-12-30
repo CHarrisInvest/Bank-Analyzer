@@ -6,7 +6,7 @@ import type { Catalog } from '../bank/catalog';
 import { totalAssets } from '../bank/measures';
 import { cents, roundHalfAway } from '../core/money';
 import type { Rng } from '../core/rng';
-import { priceLevel } from '../game/compliance';
+import { reviewCents } from '../game/applications';
 import { rolePay, wageIndexes } from '../game/staffing';
 import type { EngineParts } from '../game/month/parts';
 import type { GameState } from '../game/state';
@@ -75,9 +75,7 @@ export function officerExpense(parts: EngineParts, s: GameState) {
     if ((b.terms.trust||b.terms.wealth?.dealer) && b.filed === s.meta.monthIndex) {
       const account = c.config.opex.lines.find((l) => l.id === c.config.applications.line)?.account;
       if (!account) throw Error('Missing filing expense account');
-      const fee = cents(
-        roundHalfAway(b.reviews.reduce((n, r) => n + r.cost, 0) * 100 * priceLevel(c, b.filed)),
-      );
+      const fee = cents(reviewCents(c, s, b).reduce((n, paid) => n + paid, 0));
       const dims = { line: 'business.' + b.id };
       post(c.chart, s.bank.ledger, {
         period: b.filed,

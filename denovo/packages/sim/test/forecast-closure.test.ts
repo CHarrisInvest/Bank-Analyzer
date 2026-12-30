@@ -10,10 +10,11 @@ import { fixtureAssets } from './macro-fixture';
 const engine = createEngine(bankConfig, { checkInvariants: true, assets: fixtureAssets() });
 const costly = createEngine(COSTLY, { checkInvariants: true, assets: fixtureAssets() });
 const $ = money.fromDollars;
-function opened(amount: number, sim = engine) {
+/** A bank that puts nearly all its cash into notes as it opens. A purchase is cut to the cash there, so one meant to close sooner has less capital to begin with. */
+function opened(amount: number, sim = engine, surplus = 27_000_000) {
   const game = sim.newGame({
     seed: 'OAK-7', bankName: 'Boundary Bank', homeState: 'CA', countyDeposits: 50_000_000,
-    commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), style: 'handsOn',
+    commonStock: $(3_000_000), surplus: $(surplus), preOpeningCosts: $(1_500_000), style: 'handsOn',
   });
   const waterfall = houseWaterfall(sim.catalog).map(({ step }) => ({ step, use: step === 'fedFunds' || step === 'sellSecurities' }));
   const result = sim.submitDecisions(game, { waterfall, orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 120, amount: $(amount) }] });
@@ -22,8 +23,8 @@ function opened(amount: number, sim = engine) {
 }
 
 describe('closing months in projections', () => {
-  it.each([[24, 28_200_000], [36, 26_600_000], [60, 23_000_000]])('includes closure in the last of %i months', (months, amount) => {
-    const state = opened(amount);
+  it.each([[24, 24_500_000, 24_000_000], [36, 26_600_000, 27_000_000], [60, 23_000_000, 27_000_000]])('includes closure in the last of %i months', (months, amount, surplus) => {
+    const state = opened(amount, engine, surplus);
     const path = engine.forecast(state, { months });
     expect(path).toMatchObject({ requestedMonths: months, simulatedMonths: months, failure: { month: months - 1, reason: 'liquidity' } });
     expect(path.months).toHaveLength(months);
@@ -49,7 +50,7 @@ describe('closing months in projections', () => {
   });
 
   it('reports every scenario through its own last operating month and preserves the dynamic rate horizons', () => {
-    const state = opened(28_200_000);
+    const state = opened(24_500_000, engine, 24_000_000);
     const scenarios: Scenario[] = [...SCENARIOS, { custom: [{ series: 'unemploymentRate', shape: 'instant', change: 0.01 }] }];
     for (const scenario of scenarios) {
       const path = engine.forecast(state, { months: 36, scenario });
