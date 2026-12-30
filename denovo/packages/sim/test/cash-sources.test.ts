@@ -1,19 +1,15 @@
 /**
- * The statement of cash flows, by the source of each entry that moves cash (06 §4). Whatever `cashGroup` does not name is operating: so
- * every source is named here, and a new one fails until someone has said where it belongs.
+ * The statement of cash flows, by the source of each entry that moves cash (06 §4). A source nobody has placed stops the engine's checks
+ * (`corporate/cash-sources.ts`) and, in a test, the posting itself (`vitest.setup.ts`): so every test asks it of every source it reaches.
  */
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { companyBench } from '../bin/company-lines';
-import { DESKS } from '../bin/every-line';
-import { leafOf } from '../src/accounting/coa';
+import { companyBench, lineOf } from '../bin/company-lines';
 import { closePeriod, credit, debit, openPeriod, post } from '../src/accounting/ledger';
 import { cents } from '../src/core/money';
-import { cashGroup, cashMovements } from '../src/corporate/history';
+import { cashMovements } from '../src/corporate/history';
 import { workingCopy } from '../src/corporate/books';
-import type { createEngine, GameState } from '../src/index';
-import { group, GROUPS } from './every-line-groups';
+import { cashGroup, cashSourceFailures, MISPLACED, OPERATING } from '../src/corporate/cash-sources';
+import { createEngine, type GameState } from '../src/index';
 import { buyer } from './loan-live-fixture';
 
 /** Investing and financing, by the line each stands on. A number in a source stands for a business. */
@@ -30,76 +26,43 @@ const NAMED: Record<string, readonly string[]> = {
   capitalAndDistributions: ['bank.contribution', 'bank.dividendPaid', 'common.cost', 'common.excise', 'common.issue', 'common.retire', 'entity.equity', 'parent.distribution', 'parent.issue', 'parent.issueCosts', 'preferred.cost',
     'preferred.issue', 'preferred.payment', 'preferred.premium', 'preferred.retire'],
 };
-/** Operating on purpose. */
-const OPERATING = new Set([
-  // Interest and dividends, received and paid.
-  'bond.interestPaid', 'cash.interestEarned', 'dealer.interest', 'deposits.interestPaid', 'discountWindow.interestPaid', 'fedFundsSold.interestEarned', 'funding.interestPaid', 'homeLoanBank.dividend', 'homeLoanBank.interestPaid',
-  'insurer.coupon', 'loans.interest', 'loans.interestCollected', 'loans.interestOnCatchingUp', 'loans.heldForSaleInterest', 'note.interestPaid', 'parent.dividendCollected', 'reserveBank.dividend', 'securities.interestCollected', 'treasury.interest',
-  'trust.coupon', 'trust.interest', 'underwriting.coupon', 'community.interest',
-  // Fees and costs, those put off over a loan's life with them.
-  'bhc.application', 'bhc.formation', 'business.commit', 'business.officer', 'business.powers', 'compliance.penalty', 'deposits.feesCollected', 'deposits.feesPaid', 'depositInsurance.paid', 'enforcement.penalty', 'entity.commit', 'entity.fee',
-  'loans.diligence', 'loans.feesCollected', 'loans.guaranteeFees', 'loans.partnerFeesPaid', 'loans.prepaymentPenalties', 'loans.reviewed', 'loans.servicingFees', 'marketing.paid', 'operations.losses', 'operations.paid', 'operations.storms', 'operations.suppliers', 'opex.paid',
-  'parent.paid', 'property.costs', 'property.rent', 'public.services', 'rating.fee', 'staff.paid',
-  // The lines of business: their fees, their people and what they owe and are owed by the month.
-  'business.abl', 'business.cards', 'business.correspondent', 'business.insurance', 'business.merchant', 'business.ndfi', 'business.programs', 'business.treasury', 'business.warehouse', 'business.wealth', 'community.office', 'equipment.N',
-  'insurer.collected', 'insurer.cover', 'insurer.office', 'insurer.premium', 'insurer.settlement', 'merchant.bounty', 'merchant.recovery', 'merchant.residual', 'mortgage.operations', 'processing.collection', 'processing.deposit', 'processing.paid', 'processing.settled', 'processing.termination', 'sba.N', 'servicing.N', 'swaps.office',
-  'syndications.advanced', 'syndications.agentFee', 'syndications.collected', 'syndications.funded', 'syndications.office', 'syndications.passed', 'syndications.remitted', 'title.closings', 'title.mistakes', 'title.office', 'title.remitted', 'treasury.boxes', 'trust.advance', 'trust.collection', 'trust.custody', 'trust.execution', 'trust.failed', 'trust.office', 'trust.service', 'underwriting.office',
-  // Loans made to be sold, bonds and swaps dealt in, and hedges with the cash posted on them.
-  'hedges.closed', 'hedges.collateralInterest', 'hedges.collateralPosted', 'hedges.collateralReturned', 'hedges.premiumPaid', 'hedges.settled', 'loans.heldForSaleSold', 'loans.madeForSale', 'mortgage.tba', 'swaps.trading', 'underwriting.agency',
-  'underwriting.distribution', 'underwriting.execution', 'underwriting.purchase', 'underwriting.sale',
-  // Taxes, the holding company paying as the bank's agent.
-  'agent.from.authority', 'agent.from.bank', 'agent.to.authority', 'agent.to.bank', 'tax.paid', 'tax.refund',
-  // Before the first month, in no statement.
-  'opening.capitalRaised', 'opening.preOpeningCosts', 'opening.premises',
-]);
-/** Shown as operating and not meant to be: the guaranteed parts of loans to small businesses, sold. Told with the review of Phase 9, 29 December 2026, and left as it is until it is decided. */
-const MISPLACED = new Set(['sba.delivery']);
-/** Entries that move no cash. */
-const NO_CASH = new Set(['correspondent.failure', 'depositInsurance.accrued', 'deposits.interestAccrued', 'deposits.movedBetweenAccounts', 'entity.pickup', 'hedges.marked', 'hedges.undesignated', 'loans.chargedOff', 'loans.feesEarned', 'loans.foreclosed',
-  'loans.forgiven', 'loans.heldForSaleWrittenDown', 'loans.heldForSaleWrittenUp', 'loans.interestAccrued', 'loans.matchedProvision', 'loans.partnerFeesExpensed', 'loans.provision', 'parent.dividendDeclared', 'parent.equityMethod', 'parent.exchange', 'parent.preferredShare',
-  'sba.discountApplied', 'securities.heldToMaturityTainted', 'securities.interestAccrued', 'securities.marked', 'securities.transferAmortized', 'securities.transferReleased', 'securities.transferred', 'software.retired', 'tax.current', 'tax.deferred', 'tax.onOci']);
-
-type Engine = ReturnType<typeof createEngine>;
-const plain = (source: string) => source.replace(/\d+/g, 'N');
-const sources = new Map<string, ReturnType<typeof cashGroup>>();
-/** Every source of the months still kept that moved cash, in the books of the bank, its holding company and their companies. */
-function gather({ catalog }: Engine, s: GameState) {
-  const cash = leafOf(catalog.chart, catalog.roles.cash);
-  for (const ledger of [s.bank.ledger, s.organization.parent?.ledger, ...(s.entityBooks?.children ?? []).map((x) => x.ledger)])
-    for (const { source, lines } of ledger?.journal ?? []) if (lines.reduce((n, x) => (x.account === cash ? n + x.amount : n), 0)) sources.set(plain(source), cashGroup(source));
+/** As if nobody had placed the payroll. */
+function withoutPayroll(play: () => void) {
+  const set = OPERATING as Set<string>;
+  set.delete('staff.paid');
+  try { play(); } finally { set.add('staff.paid'); }
 }
-/** Of these, those nobody has placed, and those placed elsewhere than this list says. */
-const strays = () => [...sources].filter(([source, at]) => (at ? !NAMED[at]?.includes(source) : !OPERATING.has(source) && !MISPLACED.has(source)));
+type Engine = ReturnType<typeof createEngine>;
+const strays = 'is placed nowhere in the statement of cash flows';
 
 describe('every source that moves cash is placed', () => {
-  it('as this list has it', () => {
+  it('on the line this list has it on, or as operating by name', () => {
     for (const [at, names] of Object.entries(NAMED)) for (const source of names) expect([source, cashGroup(source)]).toEqual([source, at]);
-    for (const source of [...OPERATING, ...MISPLACED, ...NO_CASH]) expect([source, cashGroup(source)]).toEqual([source, null]);
+    for (const source of [...OPERATING, ...MISPLACED]) expect([source, cashGroup(source)]).toEqual([source, null]);
   });
-  it('in the entries the engine writes under a name of their own', () => {
-    const root = join(__dirname, '../src'), known = new Set([...Object.values(NAMED).flat(), ...OPERATING, ...MISPLACED, ...NO_CASH]);
-    const written = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts'))
-      .flatMap((f) => [...readFileSync(join(root, f), 'utf8').matchAll(/\bsource: ?'([\w.]+\.\w+)'/g)].map((m) => String(m[1])));
-    expect(written.length).toBeGreaterThan(80);
-    expect([...new Set(written)].filter((source) => !known.has(source))).toEqual([]);
-  });
-  it.each(Object.keys(DESKS))('in a bank with this desk at work: %s', async (id) => {
-    const { s, engine } = await (DESKS[id] as (typeof DESKS)[string])();
-    engine.advance(s, { target: { months: 8 }, stopOn: [] });
-    gather(engine, s);
-    expect(strays()).toEqual([]);
+
+  /** A month with one more entry of cash in one of the group's books, of a source as given, played by an engine that checks or does not. */
+  function posted(engine: Engine, s: GameState, source: string, book: 'bank' | 'parent' | 'company') {
+    const x = engine.load(engine.save(s)), { roles } = engine.catalog;
+    const ledger = book === 'bank' ? x.bank.ledger : book === 'parent' ? x.organization.parent?.ledger : x.entityBooks?.children[0]?.ledger;
+    if (!ledger) throw Error('No such books');
+    post(engine.catalog.chart, ledger, { period: openPeriod(ledger), phase: 'opex', source, lines: [debit('8390', cents(100)), credit(roles.cash, cents(100))] });
+    return () => { engine.advanceMonth(x); return cashSourceFailures(engine.catalog, x); };
+  }
+  it('or stops the checks of the engine, in whichever books it is, and never the game as it ships', () => {
+    const b = companyBench(), s = b.opening(), [id = 0] = b.authorize(s, lineOf('merchantCompany')), web = createEngine(b.engine.catalog.config, { checkInvariants: false });
+    b.form(s, id);
+    for (const book of ['bank', 'parent', 'company'] as const) {
+      // A placed source under a new name, as a careless hand would leave it.
+      expect(posted(b.engine, s, 'trust.failedAgain', book), book).toThrow(strays);
+      expect(posted(web, s, 'trust.failedAgain', book)(), book).toHaveLength(1);
+    }
+    expect(posted(b.engine, s, 'trust.failed', 'bank')()).toEqual([]);
+    // In a test the engine's own posting is refused at once, checks or none. One a test makes by hand, as those above, is its own.
+    withoutPayroll(() => { for (const x of [b.engine, web]) expect(() => { x.advanceMonth(x.load(x.save(s))); }).toThrow(strays); });
+    // One that moves no cash need not be placed.
+    expect(cashSourceFailures(b.engine.catalog, s)).toEqual([]);
   }, 60_000);
-  it.each(GROUPS)('in a group with its companies at work: %s', (_, ids, unfunded) => {
-    const b = companyBench(), s = group(b, ids, unfunded);
-    b.sign(s, { instrument: { action: 'issue', entity: 2, kind: 'term', rate: 'floating', months: 60, authorized: true, amount: 200_000_000, callable: false, minimum: 100 } } as never);
-    b.play(s, 6);
-    gather(b.engine, s);
-    expect(strays()).toEqual([]);
-  }, 60_000);
-  it('and the games reach every group of the statement', () => {
-    expect([...new Set(sources.values())].map(String).sort()).toEqual([...Object.keys(NAMED), 'null'].sort());
-    expect(sources.size).toBeGreaterThan(90);
-  });
 });
 
 describe('a loan bought and sold on', () => {

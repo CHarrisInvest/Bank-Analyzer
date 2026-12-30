@@ -3,6 +3,7 @@ import { createEngine, type DecisionPatch, type GameState } from '@denovo/sim';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { setup } from '../../../packages/sim/bin/servicing';
+import { alertText } from '../src/labels';
 import { LeverageFramework } from '../src/screens/Capital';
 
 /** The community bank leverage ratio on Bank > Capital: its four tests, and an election the page offers only where the engine takes it (the review of Phase 9, 3.8). */
@@ -40,4 +41,14 @@ it('tells the four tests and offers the election where it would be taken', () =>
   engine.advance(s, { target: { months: 1 }, stopOn: [] });
   expect(read(s).text).toContain('Elected, in its grace period');
   for (const elected of [false, true]) { expect(elect(s, elected)).toBe(true); expect(read(s).shut).toBe(false); }
+});
+
+it('tells of an election that came to nothing, and why', () => {
+  capital.cblr.minLeverage = 0.999;
+  const s = engine.newGame(setup);
+  expect(elect(s)).toBe(true);
+  engine.advance(s, { target: { months: 1 }, stopOn: [] });
+  capital.cblr.minLeverage = bankConfig.capital.cblr.minLeverage;
+  const told = s.alerts.filter((x) => x.kind === 'cblrLeft').map((x) => alertText(x));
+  expect(told).toEqual(['The bank’s election of the community bank leverage ratio did not take hold. At the month’s end it missed a test: tier 1 leverage ratio. It is judged on its risk-based ratios, and the framework holds it from the first month end at which it meets all four tests.']);
 });

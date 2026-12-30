@@ -3,7 +3,7 @@ import { bankConfig, MANAGEMENT_STYLES } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import { issue, openDesk, ticket } from '../bin/securitization';
 import { setup } from '../bin/servicing';
-import { cblrStatus, cblrTests, type CblrTest } from '../src/bank/capital';
+import { cblrStatus, cblrTests, checkCapital, measureCapital, type CblrTest } from '../src/bank/capital';
 import { createEngine, leafOf, type CblrStatus, type GameState } from '../src/index';
 import { need } from './syndication-fixture';
 
@@ -77,6 +77,11 @@ describe('an election', () => {
     expect(s.settings.cblrElected).toBe(false);
     s.settings.cblrElected = true;
     expect(() => engine.load(engine.save(s))).toThrow('leverage ratio');
+    // Nor by an election said to be in force, which the last close knows nothing of.
+    s.bank.cblrElected = true;
+    expect(engine.capital(s).cblr.bars).toEqual([test]);
+    expect(() => engine.load(engine.save(s))).toThrow('leverage ratio');
+    s.bank.cblrElected = false;
     b.mend();
     expect(engine.load(engine.save(s)).settings.cblrElected).toBe(true);
   });
@@ -90,10 +95,11 @@ describe('an election', () => {
     expect([b.status(s), s.bank.cblrGraceHistory, need(s.bank.capital).monthsIntoQuarter]).toEqual(['qualifying', 0, 1]);
     expect(b.engine.hash(b.engine.load(b.engine.save(s)))).toBe(b.engine.hash(s));
     expect(b.engine.forecast(b.engine.loadForecast(b.engine.forecastPacket(s)), { months: 3 })).toEqual(b.engine.forecast(s, { months: 3 }));
-    // Missed at that first month end, it never came in: no grace, and nothing said of leaving.
+    // Missed at that first month end, it never came in: no grace, and the player is told why.
     b.fail(twin, 'offBalance');
     b.play(twin);
-    expect([b.status(twin), need(twin.bank.capital).category === 'wellCapitalized', b.told(twin, 'cblrGrace'), b.told(twin, 'cblrLeft')]).toEqual(['notQualifying', true, 0, 0]);
+    expect([b.status(twin), need(twin.bank.capital).category === 'wellCapitalized', b.told(twin, 'cblrGrace'), b.told(twin, 'cblrLeft')]).toEqual(['notQualifying', true, 0, 1]);
+    expect(twin.alerts.findLast((a) => a.kind === 'cblrLeft')).toMatchObject({ severity: 'amber', policy: 'offBalance' });
     expect(need(twin.bank.capital).buffer).not.toBeNull();
     // It comes in when it meets them, with no new election.
     b.mend();
@@ -187,5 +193,20 @@ describe('a bank the framework holds', () => {
     expect(() => b.engine.load(b.engine.save(s))).not.toThrow();
     for (const other of ['grace', 'notQualifying', 'notElected'] as const) expect(alter(other)).toThrow();
     expect(alter('qualifying', 'grace')).toThrow();
+  });
+
+  it('cannot be saved with a position of its own beside its last close', () => {
+    const b = bench(), s = start(b.engine), { catalog } = b.engine;
+    expect(b.elect(s).ok).toBe(true);
+    b.fail(s, 'leverage');
+    b.play(s);
+    expect([b.status(s), need(s.bank.capital).monthsIntoQuarter < 3]).toEqual(['notQualifying', true]);
+    expect(b.engine.load(b.engine.save(s)).bank.capital).toEqual(s.bank.capital);
+    // The same month measured as if the framework had held the bank: every figure of the position agrees with the rest, and the close alone does not.
+    const x = structuredClone(s), { period, monthsIntoQuarter, monthsOpen, directive, heldToMaturityGain, taxRate } = need(x.bank.capital);
+    x.bank.capital = { ...need(x.bank.capital), cblr: 'qualifying' };
+    expect(measureCapital(catalog, x.bank, period, { monthsIntoQuarter, monthsOpen, directive, heldToMaturityGain, taxRate }).cblr).toBe('grace');
+    expect(checkCapital(catalog, x.bank)).toEqual([]);
+    expect(() => b.engine.load(b.engine.save(x))).toThrow();
   });
 });

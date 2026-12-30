@@ -12,32 +12,9 @@ import { undrawnByProduct } from '../credit/draws';
 import type { GameState } from '../game/state';
 import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
 import { parentCatalog } from './books';
+import { cashGroup } from './cash-sources';
 import { communityFigures } from '../businesses/community';
 import { heldApart } from '../businesses/held-apart';
-
-const loanInvestment = new Set(['community.loan','community.recovered',
-  'trust.sale','trust.principal','equipment.invest','loans.matured', 'loans.originated', 'loans.drawn', 'loans.principalRepaid',
-  'loans.sold', 'loans.matchedPurchase', 'loans.matchedSale', 'loans.recovered', 'loans.collateralSold', 'loans.poolSold', 'loans.soldInDefault', 'property.sold']);
-const investments = new Set(['community.deposit','community.fund',
-  'trust.distribution','correspondent.placement', 'securities.purchased', 'securities.sold', 'securities.matured', 'securities.principalRepaid',
-  'fedFundsSold.lent', 'fedFundsSold.returned', 'homeLoanBank.joined', 'homeLoanBank.stockBought',
-  'homeLoanBank.stockRedeemed', 'reserveBank.stockBought', 'reserveBank.stockRedeemed']);
-const facilities = new Set(['premises.bought', 'software.bought', 'premises.sold', 'premises.closed']);
-const deposits = new Set(['treasury.sweep', 'deposits.flows', 'deposits.certificatesSold', 'deposits.certificatesPaidOut', 'deposits.certificatesBroken']);
-const funding = new Set(['homeLoanBank.advanceTaken', 'homeLoanBank.advancesRepaid', 'parent.borrow']);
-const equity = new Set(['common.excise','common.issue','common.retire','common.cost','preferred.issue','preferred.cost','preferred.retire','preferred.premium','preferred.payment','bank.contribution', 'bank.dividendPaid', 'parent.distribution', 'parent.issue', 'parent.issueCosts']);
-
-/** Where an entry's cash stands in the statement of cash flows, by its source. Null where it is operating: whatever is named nowhere is. */
-export function cashGroup(source: string) {
-  if (source === 'loans.matchedService' || source === 'dealer.principal' || loanInvestment.has(source)) return 'loans';
-  if (investments.has(source)) return 'securitiesAndPlacements';
-  if (facilities.has(source)) return 'premisesAndSoftware';
-  if (source === 'parent.invest' || source === 'entity.invest' || source === 'entity.advance') return 'subsidiary';
-  if (deposits.has(source)) return 'deposits';
-  if (funding.has(source) || source.endsWith('.borrowed') || source.endsWith('.repaid')) return 'borrowings';
-  if (equity.has(source) || source === 'entity.equity') return 'capitalAndDistributions';
-  return null;
-}
 
 export function emptyFlows() {
   return {

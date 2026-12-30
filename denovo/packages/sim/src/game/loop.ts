@@ -110,6 +110,7 @@ import type { HedgeOrder } from './decisions';
 import { fundingStandingOf } from './sales';
 import { cblrBars } from '../bank/capital';
 import { companyCreditFailures } from '../businesses/held-apart';
+import { cashSourceFailures } from '../corporate/cash-sources';
 import { lossFailures } from './reporting';
 import { brokeredAllowed } from '../bank/wholesale';
 import { loanMarketView, type LoanMarketView } from './loan-results';
@@ -628,6 +629,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     {
       id: 'corporate.company-loans-are-in-a-schedule',
       check: (state) => companyCreditFailures(catalog, state, openPeriod(state.bank.ledger) - 1),
+    },
+    {
+      id: 'corporate.cash-sources-are-placed',
+      check: (state) => cashSourceFailures(catalog, state),
     },
     {
       id: 'bank.gross-losses-tie-to-net',

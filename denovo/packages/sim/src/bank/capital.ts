@@ -194,10 +194,13 @@ export function cblrStatus(catalog: Catalog, closing: ArrayLike<number>, positio
   return inFramework(before) && position.leverageRatio > rule.graceMinLeverage && graceLeft ? 'grace' : 'notQualifying';
 }
 
-/** The tests that keep a bank from electing the framework, by its last close. None for one whose election is in force, which may be taken back and made again within the month, nor for a new bank with no close yet: its first one says. */
+/** The tests a bank missed at its last close. */
+export const cblrMissed = (catalog: Catalog, bank: PlayerBank): CblrTest[] => bank.capital ? failed(cblrTests(catalog, periodRecord(bank.ledger, bank.capital.period).closing, bank.capital)) : [];
+
+/** The tests that keep a bank from electing the framework, by its last close. None for one whose election was in force at that close, which may be taken back and made again within the month, nor for a new bank with no close yet: its first one says. */
 export function cblrBars(catalog: Catalog, bank: PlayerBank): CblrTest[] {
-  if (bank.cblrElected || !bank.capital) return [];
-  return failed(cblrTests(catalog, periodRecord(bank.ledger, bank.capital.period).closing, bank.capital));
+  if (!bank.capital || bank.capital.cblrElected) return [];
+  return cblrMissed(catalog, bank);
 }
 
 /** Bits set in a whole number. */
