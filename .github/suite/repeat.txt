@@ -1,0 +1,1 @@
+pnpm e2e e2e/tabs.spec.ts --repeat-each=12 --retries=0 --workers=2 --reporter=list
