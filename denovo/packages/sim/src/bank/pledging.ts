@@ -85,6 +85,8 @@ export interface Holdings {
 
 /** Where the bank's collateral stands, cents; securities at today's market value. */
 export interface CollateralPosition {
+  /** What it was reckoned from: for whoever asks how it stands once more is owed, or some is sold. */
+  readonly holdings: Holdings;
   /** What its secured deposits require. */
   readonly required: number;
   /** Same market marks as the pledges, before excluding the pledged share. */
@@ -248,6 +250,7 @@ export function pledge(holdings: Holdings, owed: SecuredBorrowing): CollateralPo
   const spare = worth - held;
   const free = Math.max(0, spare);
   return {
+    holdings,
     required,
     liquidWorth,
     fundingForSecurities,

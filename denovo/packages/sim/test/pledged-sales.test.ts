@@ -45,7 +45,7 @@ function taken(c: Catalog, bank: PlayerBank, lost = CENTS_LOST): number {
   const all = worth.reduce((sum, value) => sum + value, 0);
   const loans = loanCollateral(c, bank.loans);
   const owed = securedBorrowing(bank);
-  const beyond = { homeLoanBank: owed.advances - loans.homeLoanBank, discountWindow: owed.discountWindow - loans.discountWindow, repurchase: owed.repurchase };
+  const beyond = { homeLoanBank: owed.advances - loans.homeLoanBank, discountWindow: owed.discountWindow - loans.discountWindow, repurchase: owed.repurchase + (bank.borrowings.customerRepo ?? 0) };
   const required = collateralRequired(c, bank.deposits);
   let share = required > 0 ? (required - lost) / all : 0;
   SECURED_LENDERS.forEach((lender, l) => {
@@ -164,6 +164,22 @@ describe('selling securities a lender’s loan rests on', () => {
     );
   });
 
+  it('keeps what customers’ repurchase sweeps rest on', () => {
+    const bank = made([[note, 'afs', 6_000_000], [corporate, 'afs', 5_000_000]], {});
+    bank.borrowings.customerRepo = $(4_000_000);
+    const worth = value(bank, note) + value(bank, corporate);
+    const { fills } = fillSecurityOrders(catalog, bank, 0, rates, [sell(note), sell(corporate)], 0);
+    const raised = fills.reduce((sum, fill) => sum + fill.raised, 0);
+    expect(taken(catalog, bank)).toBeLessThanOrEqual(1);
+    // Four million, and what lenders take off corporate bonds, stay behind.
+    expect(worth - raised).toBeGreaterThan($(4_000_000));
+    expect(worth - raised).toBeLessThan($(4_600_000));
+    // The funding step’s even sale keeps them too.
+    const even = made([[note, 'afs', 6_000_000], [corporate, 'afs', 5_000_000]], {});
+    even.borrowings.customerRepo = $(4_000_000);
+    expect(collateralPosition(catalog, even, rates).freeToSell).toBeLessThan(worth - $(4_000_000));
+  });
+
   it('sells all where what is owed rests on loans alone', () => {
     const bank = made([[note, 'afs', 6_000_000], [corporate, 'afs', 5_000_000]], { advances: 3_000_000, mortgages: 20_000_000 });
     expect(loanCollateral(catalog, bank.loans).homeLoanBank).toBeGreaterThan($(3_000_000));
@@ -171,5 +187,42 @@ describe('selling securities a lender’s loan rests on', () => {
     expect(freeToSell).toBe(availableForSale);
     fillSecurityOrders(catalog, bank, 0, rates, [sell(note), sell(corporate)], 0);
     expect(securitiesCost(catalog, bank.securities)).toEqual({ afs: 0, htm: 0 });
+  });
+});
+
+describe('lending on what the securities could raise', () => {
+  it('lends no further than the month’s funding can go, where securities are sold before the Home Loan Bank is asked', () => {
+    // The review's bank (30 December 2026): notes for sale, corporate bonds held to maturity, an advance for a term resting on the notes, and the sale of securities ahead of the
+    // Home Loan Bank. It was told it could lend on notes the sale had taken, and a month later had $1.47M less cash than none.
+    const engine = createEngine(bankConfig, { checkInvariants: true });
+    const c = engine.catalog;
+    const game = engine.newGame({ seed: 'P', bankName: 'P', homeState: 'CA', countyDeposits: 25e9, commonStock: $(3e6), surplus: $(37e6), preOpeningCosts: $(1.5e6), style: 'handsOn', rates });
+    const set = (patch: Parameters<typeof engine.submitDecisions>[1]) => expect(engine.submitDecisions(game, patch).issues).toEqual([]);
+    const buy = (classIndex: number, designation: 'afs' | 'htm', dollars: number): SecurityOrder => ({ kind: 'buy', classIndex, designation, maturityMonths: 60, amount: $(dollars) });
+    game.plan = null; // Its business plan holds a new bank's growth: not what this is about.
+    set({ homeLoanBank: true });
+    while (!game.bank.borrowings.member) engine.advanceMonth(game);
+    set({ orders: [buy(note, 'afs', 9e6), buy(corporate, 'htm', 14e6)] });
+    engine.advanceMonth(game);
+    set({ advanceOrders: [{ amount: Math.floor(collateralPosition(c, game.bank, game.rates).room.advances * 0.55), termMonths: 36 }] });
+    engine.advanceMonth(game);
+    const first = ['sellSecurities', 'homeLoanBankOvernight'] as const;
+    const others = game.settings.waterfall.map((entry) => entry.step).filter((step) => !(first as readonly string[]).includes(step));
+    set({ waterfall: [...first.map((step) => ({ step, use: true })), ...others.map((step) => ({ step, use: false }))] });
+    // No loan the Home Loan Bank would take: what it lends rests on securities alone.
+    const offered = c.loans.filter((_, i) => game.settings.loanOffered[i]);
+    set({ loanOffered: Object.fromEntries(offered.map((p) => [p.id, c.loanLender[c.loans.indexOf(p)] !== 0])) });
+    const kept = offered.filter((p) => c.loanLender[c.loans.indexOf(p)] !== 0).map((p) => p.id);
+    const own = c.deposits.filter((_, i) => game.settings.depositOffered[i]);
+    set({ loanPricingLevel: Object.fromEntries(kept.map((id) => [id, 1])), loanStandardsLevel: Object.fromEntries(kept.map((id) => [id, 1])), depositRates: Object.fromEntries(own.filter((p) => p.type !== 'nib').map((p) => [p.id, 0])) });
+    let turnedAway = 0;
+    for (let k = 0; k < 12; k++) {
+      if (k === 4) set({ depositOffered: Object.fromEntries(own.map((p) => [p.id, false])) });
+      set({ orders: k < 5 ? [buy(corporate, 'htm', 200e6)] : [] });
+      const turn = engine.advanceMonth(game);
+      expect(game.status, `month ${String(turn.summary.month)}`).toBe('active');
+      turnedAway += turn.alerts.filter((alert) => alert.kind === 'loansTurnedAway').length;
+    }
+    expect(turnedAway).toBeGreaterThan(0);
   });
 });
