@@ -53,6 +53,17 @@ describe('the trade ticket', () => {
     expect(shown(sell('htm'), buy(500_000, 'htm'))).toContain('It is bought for sale: an order before it gives up held to maturity.');
   });
 
+  it('says how much of the cash there is lent overnight, where any is', () => {
+    const { game, shown } = bank();
+    expect(shown()).not.toContain('is lent to other banks overnight');
+    engine.submitDecisions(game, { modes: { funding: 'manual', securities: 'manual' }, spareCash: 'fedFundsSold', securitiesPolicy: { targetCashShareOfAssets: 0.05 } });
+    engine.advanceMonth(game);
+    const lent = game.bank.borrowings.fedFundsSold / 100;
+    expect(lent).toBeGreaterThan(5_000_000);
+    expect(shown()).toContain(`Of it ${formatMoney(lent)} is lent to other banks overnight`);
+    expect(shown(buy(48_000_000))).not.toContain('is lent to other banks overnight');
+  });
+
   it('tells in the change list what was not bought', () => {
     const { game } = bank();
     engine.submitDecisions(game, { orders: [buy(48_000_000)] });

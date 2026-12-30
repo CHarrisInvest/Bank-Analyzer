@@ -3,7 +3,8 @@
  * order they were queued, each on what the ones before it left.
  *
  * A purchase is cut to the cash there: what the bank holds above its operating minimum when the
- * order is reached, the proceeds of the sales before it included. So a purchase never leads to
+ * order is reached, the proceeds of the sales before it included, and then what it has lent to
+ * other banks overnight, called back as far as the purchase needs it. So a purchase never leads to
  * borrowing by itself, since the month's funding step borrows to restore that minimum. A bank that
  * means to buy with borrowed money orders the advance or the certificates, which come in earlier
  * in the month.
@@ -16,7 +17,7 @@
  */
 import { cashBalance, type PlayerBank } from '../bank/bank';
 import type { Catalog, SecurityDesignation } from '../bank/catalog';
-import { operatingMinimum } from '../bank/funding';
+import { callFedFunds, operatingMinimum } from '../bank/funding';
 import { ladderPurchases, ladderRungs } from '../bank/investing';
 import type { MarketRates } from '../bank/market-rates';
 import { collateralPosition } from '../bank/pledging';
@@ -39,20 +40,22 @@ export interface SecurityFill {
   readonly moved: number;
   /** True where this order gave up held to maturity. */
   readonly gaveUp: boolean;
-  /** Cash above the operating minimum once the order is filled; below zero where the bank is short of it. */
+  /** Cash and money lent overnight above the operating minimum once the order is filled, below zero where the bank is short of it; and what is still lent overnight. */
   readonly free: number;
+  readonly lentOvernight: number;
 }
 
 export interface FilledOrders {
   readonly fills: readonly SecurityFill[];
   /** Par left in held to maturity that became available for sale; null where it was not given up. */
   readonly reclassified: number | null;
-  /** Cash above the operating minimum before the first order. */
+  /** Cash and money lent overnight above the operating minimum before the first order, and what of the latter the purchases called back. */
   readonly free: number;
+  readonly calledBack: number;
 }
 
 const NOTHING = { bought: 0, cut: 0, raised: 0, gain: 0, moved: 0, gaveUp: false };
-type Filled = Omit<SecurityFill, 'order' | 'free'>;
+type Filled = Omit<SecurityFill, 'order' | 'free' | 'lentOvernight'>;
 
 export function fillSecurityOrders(catalog: Catalog, bank: PlayerBank, period: number, rates: MarketRates, orders: readonly SecurityOrder[], minimumCash: number): FilledOrders {
   const { securities: book, ledger } = bank;
@@ -78,12 +81,15 @@ export function fillSecurityOrders(catalog: Catalog, bank: PlayerBank, period: n
     return { ...NOTHING, raised, gain: book.month.realized - before, gaveUp };
   };
 
-  const free = () => cashBalance(catalog, bank) - minimumCash;
+  const opening = bank.borrowings.fedFundsSold;
+  const free = () => cashBalance(catalog, bank) + bank.borrowings.fedFundsSold - minimumCash;
   const fill = (order: SecurityOrder): Filled => {
     switch (order.kind) {
       case 'buy':
       case 'ladder': {
         const amount = Math.min(order.amount, Math.max(0, Math.floor(free())));
+        // The bank's own cash above its minimum goes first; the rest is called back before the purchase is paid for.
+        if (amount > 0) callFedFunds(catalog, bank, period, Math.min(bank.borrowings.fedFundsSold, amount - (cashBalance(catalog, bank) - minimumCash)));
         const designation = designated(order.designation);
         // A ladder that is cut is a smaller ladder: spread over the same rungs as the whole of it would have been.
         const purchases = order.kind === 'buy' ? [{ classIndex: order.classIndex, designation, maturityMonths: order.maturityMonths, amount }] : ladderPurchases(catalog, book, order.classIndex, designation, ladderRungs(catalog, order.classIndex, order.stepMonths, order.longestMonths), amount);
@@ -105,16 +111,17 @@ export function fillSecurityOrders(catalog: Catalog, bank: PlayerBank, period: n
     }
   };
   const start = free();
-  const fills = orders.map((order): SecurityFill => ({ order, ...fill(order), free: free() }));
-  return { fills, reclassified: givenUp ? taintHeldToMaturity(catalog, book, ledger, period) : null, free: start };
+  const fills = orders.map((order): SecurityFill => ({ order, ...fill(order), free: free(), lentOvernight: bank.borrowings.fedFundsSold }));
+  return { fills, reclassified: givenUp ? taintHeldToMaturity(catalog, book, ledger, period) : null, free: start, calledBack: opening - bank.borrowings.fedFundsSold };
 }
 
 const CENTS = 100;
 
 /** What a queue of orders would do if the month's step filled it today: at today's prices, out of today's cash and what comes due as the month opens. Dollars. */
 export interface SecurityQueueView {
-  /** Cash above the operating minimum before the first order, and the minimum. */
+  /** Cash and money lent overnight above the operating minimum before the first order; what is lent overnight; and the minimum. */
   readonly free: number;
+  readonly lentOvernight: number;
   readonly minimumCash: number;
   /** Order by order, as `SecurityFill` has them. */
   readonly fills: readonly Omit<SecurityFill, 'order'>[];
@@ -126,13 +133,14 @@ export function securityQueueView(catalog: Catalog, state: GameState, orders: re
   const period = state.meta.monthIndex;
   const { ledger } = state.bank;
   // What is written is copied; the rest of the bank is read as it stands. The past postings are left out: nothing here reads them, and the open month stays the open month.
-  const bank = { ...state.bank, securities: structuredClone(state.bank.securities), ledger: { ...ledger, balances: ledger.balances.slice(), journal: [], journalOffset: ledger.journalOffset + ledger.journal.length } };
+  const bank = { ...state.bank, securities: structuredClone(state.bank.securities), borrowings: { ...state.bank.borrowings }, ledger: { ...ledger, balances: ledger.balances.slice(), journal: [], journalOffset: ledger.journalOffset + ledger.journal.length } };
   beginSecuritiesMonth(catalog, bank.securities, bank.ledger, period, { rates, economy: macro?.values ?? null, monthOfYear });
   const minimumCash = operatingMinimum(catalog, bank, minimumCashShare(catalog, settings));
   const { free, fills } = fillSecurityOrders(catalog, bank, period, rates, orders, minimumCash);
   return {
     free: free / CENTS,
+    lentOvernight: state.bank.borrowings.fedFundsSold / CENTS,
     minimumCash: minimumCash / CENTS,
-    fills: fills.map((fill) => ({ bought: fill.bought / CENTS, cut: fill.cut / CENTS, raised: fill.raised / CENTS, gain: fill.gain / CENTS, moved: fill.moved / CENTS, gaveUp: fill.gaveUp, free: fill.free / CENTS })),
+    fills: fills.map((fill) => ({ bought: fill.bought / CENTS, cut: fill.cut / CENTS, raised: fill.raised / CENTS, gain: fill.gain / CENTS, moved: fill.moved / CENTS, gaveUp: fill.gaveUp, free: fill.free / CENTS, lentOvernight: fill.lentOvernight / CENTS })),
   };
 }

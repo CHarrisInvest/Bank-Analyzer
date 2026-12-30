@@ -116,7 +116,7 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const { bank } = state;
         const book = bank.securities;
         const { orders, minimumCashShareOfDeposits } = decisionsOf(state);
-        const { fills, reclassified } = fillSecurityOrders(catalog, bank, ctx.month, state.rates, orders, operatingMinimum(catalog, bank, minimumCashShareOfDeposits));
+        const { fills, reclassified, calledBack } = fillSecurityOrders(catalog, bank, ctx.month, state.rates, orders, operatingMinimum(catalog, bank, minimumCashShareOfDeposits));
         for (const { order, bought, cut, raised, moved } of fills) {
           if (order.kind === 'transfer' && order.to === 'afs') continue;
           const id = catalog.securities[order.classIndex]?.id ?? '';
@@ -129,6 +129,9 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
             if (cut > 0) action(state, 'securities', `securities.cut.${id}`, cut, false);
           }
         }
+        // Money lent overnight pays for what the bank's cash does not reach.
+        work.calledBack = calledBack;
+        if (calledBack > 0) action(state, 'funding', 'funding.lentOvernightReturned', calledBack, false);
         // What was left in held to maturity once the orders gave it up is for sale from here on, and the bank may hold nothing to maturity for a time (09 §2).
         if (reclassified !== null) {
           if (reclassified > 0) action(state, 'securities', 'securities.reclassified', reclassified, false);
@@ -193,6 +196,7 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
           // What the bank has promised and must soon pay out is no spare cash: it stays beside the cash the bank means to keep.
           targetCash: Math.max(minimumCash, roundHalfAway(totalAssets(catalog, balances) * (policy ? policy.targetCashShareOfAssets : decisions.cashTargetShareOfAssets))) + fallingDue(catalog, state, ctx.month),
           autoInvest: policy,
+          calledBack: work.calledBack,
           // What the rule buys is held to the investment policy, and to the size the portfolio is meant to be (26 §2).
           ...(policy ? { investmentLimits: decisions.investmentLimits } : {}),
           ...(policy && policy.targetShareOfAssets < 1 ? { investMost: Math.max(0, Math.floor(totalAssets(catalog, balances) * policy.targetShareOfAssets - portfolioValue(catalog, bank.securities, state.rates)-bank.finance.holdings.reduce((v,h)=>v+h.cost+h.mark,0))) } : {}),
