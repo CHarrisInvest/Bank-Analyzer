@@ -146,7 +146,7 @@ export function stepsStanding(catalog: Catalog, standing: FundingStanding): (ste
   return (step) => held.has(step);
 }
 
-/** Into how many parts a walk down the waterfall takes a sale of all that is for sale. */
+/** Into how many parts `fundingAhead` takes a sale of all that is for sale: what stops being liquid is not in proportion where what is for sale and what is held to maturity differ, for the pledges then rest on another mix. */
 const SALE_PARTS = 8;
 
 /** What is owed overnight, by the step that borrows it: each month's funding repays it and draws it afresh. */
@@ -157,10 +157,10 @@ function owedOvernight({ borrowed, borrowings: book }: PlayerBank): StepRoom {
 /**
  * The month's funding step (`fundBank`) were more and more cash called for: with all that is owed
  * overnight repaid, each step the bank turns to raises all it can, in the bank's own order, and
- * what the bank has to pledge is reckoned again after each. `most` holds a step to less, and
- * `draw` is told of each amount raised, with the bank's collateral before it and after.
+ * what the bank has to pledge is reckoned again after each. A sale is taken in `parts`. `most`
+ * holds a step to less, and `draw` is told of each amount raised, with the bank's collateral before it and after.
  */
-function walkWaterfall(catalog: Catalog, bank: PlayerBank, rates: MarketRates, standing: FundingStanding, steps: readonly WaterfallStep[], valued: Holdings, most: (step: FundingStep) => number, draw: (step: FundingStep, amount: number, at: CollateralPosition, then: CollateralPosition) => void): void {
+function walkWaterfall(catalog: Catalog, bank: PlayerBank, rates: MarketRates, standing: FundingStanding, steps: readonly WaterfallStep[], valued: Holdings, parts: number, most: (step: FundingStep) => number, draw: (step: FundingStep, amount: number, at: CollateralPosition, then: CollateralPosition) => void): void {
   const { borrowings: book } = bank;
   const { maxShareOfAssets } = catalog.config.borrowing.homeLoanBank;
   const stands = stepsStanding(catalog, standing);
@@ -213,8 +213,7 @@ function walkWaterfall(catalog: Catalog, bank: PlayerBank, rates: MarketRates, s
         break;
       }
       case 'sellSecurities':
-        // In parts: what stops being liquid is not in proportion where what is for sale and what is held to maturity differ, for the pledges then rest on another mix.
-        for (let left = SALE_PARTS, free = Math.min(cap, at.freeToSell); left > 0 && free > 0; left--) {
+        for (let left = parts, free = Math.min(cap, at.freeToSell); left > 0 && free > 0; left--) {
           const amount = Math.floor(free / left);
           raise(step, amount, { holdings: sellFrom(holdings, amount) });
           free -= amount;
@@ -241,7 +240,7 @@ function walkWaterfall(catalog: Catalog, bank: PlayerBank, rates: MarketRates, s
 function stepsBeyondOwed(catalog: Catalog, bank: PlayerBank, rates: MarketRates, standing: FundingStanding, steps: readonly WaterfallStep[], counted: (step: FundingStep) => boolean, valued: Holdings): StepRoom {
   const owed = owedOvernight(bank);
   const room: StepRoom = { fedFunds: -owed.fedFunds, homeLoanBankOvernight: -owed.homeLoanBankOvernight, repurchase: -owed.repurchase, sellSecurities: 0, homeLoanBankTerm: 0, brokered: 0, discountWindow: -owed.discountWindow };
-  walkWaterfall(catalog, bank, rates, standing, steps, valued, (step) => (counted(step) ? Number.POSITIVE_INFINITY : owed[step]), (step, amount) => (room[step] += amount));
+  walkWaterfall(catalog, bank, rates, standing, steps, valued, 1, (step) => (counted(step) ? Number.POSITIVE_INFINITY : owed[step]), (step, amount) => (room[step] += amount));
   return room;
 }
 
@@ -334,7 +333,7 @@ export function fundingAhead(catalog: Catalog, bank: PlayerBank, rates: MarketRa
     brokered: 1,
   };
   const draws: Draw[] = [];
-  walkWaterfall(catalog, bank, rates, standing, steps, valued, () => Number.POSITIVE_INFINITY, (step, amount, at, then) => {
+  walkWaterfall(catalog, bank, rates, standing, steps, valued, SALE_PARTS, () => Number.POSITIVE_INFINITY, (step, amount, at, then) => {
     draws.push({ raises: amount * brings[step], adds: step === 'sellSecurities' ? 0 : amount, takes: Math.max(0, liquidSecurities(at) - liquidSecurities(then)) });
   });
   return { inHand: cashBalance(catalog, bank) + book.fedFundsSold + released - interest - repaid - minimumCash, repaid, liquid, draws };

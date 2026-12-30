@@ -29,8 +29,25 @@ I take the 4% to be mostly the machine, since the rule itself accounts for a qua
 
 **Seen and left alone**
 - Notes that come due, or loans repaid, can still leave a lender short. That is no sale.
-- `fundingRoom`, the estimate of what each step could raise, still takes what earlier steps pledge off at the average, so it can put the sale step too high on a mixed portfolio. What is then sold keeps to the rule.
+
+## Corrections after the review (findings 1, 3 and 5)
+
+`origin/de-novo` is merged in.
+
+**1. What a bank may lend.** There is now one walk down the waterfall, `walkWaterfall` in `bank/funding.ts`. It repays what is owed overnight, takes each step in the bank's order, and reckons the pledges again after each. `fundingAhead` (stage 3), `fundingRoom` (what each step shows), `lendingSources` and `lendingCapacity` all read it. The old averages are gone.
+- **The reviewer's bank lives** and turns loans away; it is a permanent test in `pledged-sales.test.ts` (month 7 fails on the old estimate). Of the script's variants I played seven, by order of the steps, size and lenders: all live.
+- **The property**, in `funding.test.ts`: a bank that lends all it is told ends the month's funding with its cash at the minimum, for any order, any steps off, a run, the emergency facility, and money owed from the month before. It allows a shortfall of one lot ($1,000), the Home Loan Bank's stock (4.5% of advances) and the month's interest. Run once at 12,000 banks; it fails on the old estimate.
+- The property found one more. A step that funds no lending (the discount window, brokers) but comes *before* one that does takes collateral at a haircut. So no more is promised than all the steps together raise.
+- **A change in meaning:** what is owed overnight on a step switched off, or closed in a run, now counts against what may be lent, since the month repays it.
+- **The house's order:** the same to a dollar in a third of 864 readings (nine games of up to 48 months), and otherwise at most 0.2% lower, never higher. I take this to be mainly the whole lots of an advance for a term.
+- **Speed:** `fundingRoom` takes 4 to 14 millionths of a second, where it took 1 to 4. The ten-year timings above were not run again.
+
+**3. The words.** The three screens now say "$X could be sold today, taking the same share of every holding for sale: one security alone may fetch more"; the second half only where something is pledged. The ticket's line is "Available for sale", at market value.
+
+**5. Sweeps.** A test in `pledged-sales.test.ts`, seen to fail without them.
+
+**Pinned games did not move.** Run after the last change to the code: `save`, `economy-game`, `funding`, `treasury-policies`, `pledged-sales`, `rate-risk`, `lending-room`, `lending-holds`, `game`, `forecast-closure`, `family-lending`, `policies`, `automation`, `trade-ticket`, `host`; types of `sim`; eslint; the four browser tests of `treasury.spec.ts`. The three screens were looked at in both themes. Run just before it (that change takes a sale in one part, not eight, where only the total is asked for): `wholesale`, `runs`, `securities-orders`, `securities`, `promised-lines`, the asset-based, finance-company, warehouse and correspondent desks, `loan-market-room`, `syndication-funding`, `shocks-table`, types of `web`. Screenshots to regenerate: Securities, Funding, Trade ticket.
 
 **For the records:** close item 165; two defaults for `OWNER_DECISIONS.md`.
 
-**Run (Node 24), all passing:** `pledged-sales`, `save`, `economy-game`, `funding`, `wholesale`, `securities-orders`, `securities`, `runs`, `game`, `treasury-policies`, `promised-lines`, `forecast-closure`, `rate-risk`, `loan-market-pledge`, `trade-ticket`, `host`; types of `sim` and `web`; eslint on changed files. The property that `fundingAhead` and `fundBank` agree also passed at 1,500 banks with corporate bonds in place of mortgage pools. Not run: the whole suite, `pnpm verify`, calibrations, browser tests (no screen changed).
+**Run for the first version (Node 24), all passing:** `pledged-sales`, `save`, `economy-game`, `funding`, `wholesale`, `securities-orders`, `securities`, `runs`, `game`, `treasury-policies`, `promised-lines`, `forecast-closure`, `rate-risk`, `loan-market-pledge`, `trade-ticket`, `host`; types of `sim` and `web`; eslint on changed files. The property that `fundingAhead` and `fundBank` agree also passed at 1,500 banks with corporate bonds in place of mortgage pools. Not run: the whole suite, `pnpm verify`, calibrations, browser tests (no screen had changed then).
