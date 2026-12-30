@@ -158,6 +158,9 @@ function Structure({ org, active, reset }: Context) {
               Support {support.status}. Requested {cash(support.need)} by {at(support.due)}. Settled {cash(group?.settled)}
             </p>
           ) : null}
+          {support && org.contribution > 0 ? (
+            <p>A contribution of {cash(org.contribution)} is signed and not yet paid. An answer may have what it leaves of the support capacity.</p>
+          ) : null}
         </div>
       </Panel>
       <Group org={org} active={active} reset={reset} />

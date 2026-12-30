@@ -186,7 +186,7 @@ describe.each(names)('%s', (line) => {
         if (name !== 'renew' && name !== 'cancel') expect(engine.ordersOpen(second, 1)?.acts.find((act) => act.action === name)?.why).toEqual(expect.any(String));
         // Nor does a save or the lock take the two together, however they came to stand so.
         const both = copy(second);
-        if (name !== 'convert') { caseOf(both).pending = name as 'runoff'; expect(() => engine.load(engine.save(both))).toThrow(); expect(() => { play(both); }).toThrow(); }
+        if (name !== 'convert') { caseOf(both).pending = name as 'runoff'; expect(() => engine.load(engine.save(both))).toThrow(); expect(() => { play(both); }).toThrow('A renewal beside another order'); }
         plays(second);
       }
     }
