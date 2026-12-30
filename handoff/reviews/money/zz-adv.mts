@@ -1,0 +1,14 @@
+import { pathToFileURL } from 'node:url';
+const S=(p:string)=>import(pathToFileURL(process.argv[2]+'/'+p).href);
+const {bankConfig}=await S('packages/config/src/index.ts');
+const {createEngine,money,marketRatesFromMacro}=await S('packages/sim/src/index.ts');const $=money.fromDollars;
+const rates=marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
+const e=createEngine(bankConfig,{checkInvariants:true});
+const g=e.newGame({seed:'BOND-1',bankName:'P',homeState:'CA',countyDeposits:2e9,commonStock:$(3e6),surplus:$(27e6),preOpeningCosts:$(1.5e6),style:'handsOn',rates});
+const buy=(a:number)=>({kind:'buy',classIndex:1,designation:'afs',maturityMonths:60,amount:$(a)});
+e.submitDecisions(g,{homeLoanBank:true});while(!g.bank.borrowings.member)e.advanceMonth(g);
+e.submitDecisions(g,{orders:[buy(9e6)]});e.advanceMonth(g);
+const f=e.securityQueue(g,[]).free;const o=[buy(Math.floor(f)+2e6)];
+console.log(e.submitDecisions(g,{orders:o,advanceOrders:[{amount:$(3e6),termMonths:24}]}).ok,'free',f,'queue says bought',e.securityQueue(g,o).fills[0].bought,'cut',e.securityQueue(g,o).fills[0].cut);
+const t=e.advanceMonth(g);console.log(t.changes.filter((c:any)=>['securities','funding'].includes(c.area)&&c.kind==='action').map((c:any)=>[c.control,c.to/100]));
+process.exit(0);

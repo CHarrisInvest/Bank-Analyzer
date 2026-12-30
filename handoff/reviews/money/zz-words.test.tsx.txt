@@ -1,0 +1,27 @@
+import { bankConfig } from '@denovo/config';
+import { createEngine, decisionsView, marketRatesFromMacro, money, type SecurityOrder } from '@denovo/sim';
+import { writeFileSync } from 'node:fs';
+import { expect, it, vi } from 'vitest';
+import { TradeTicketScreen } from '../src/screens/TradeTicket';
+import { words } from './figure-table';
+const { client } = vi.hoisted(() => ({ client: { current: null as unknown } }));
+vi.mock('../src/state/use-view', () => ({ useView: (ask: (from: unknown) => unknown) => ask(client.current) }));
+vi.mock('../src/state/use-ask', async (load) => ({ ...(await load<object>()), useAsk: (ask: (from: unknown) => unknown) => ({ value: ask(client.current), pending: false, failed: false, retry: () => undefined }) }));
+const $ = money.fromDollars;
+const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
+const engine = createEngine(bankConfig, { checkInvariants: true });
+const note = 1;
+it('words', () => {
+  const game = engine.newGame({ seed: 'BOND-1', bankName: 'L', homeState: 'CA', countyDeposits: 2e9, commonStock: $(3e6), surplus: $(27e6), preOpeningCosts: $(1.5e6), style: 'handsOn', rates });
+  engine.advanceMonth(game);
+  const buy = (a: number, d: 'afs' | 'htm'): SecurityOrder => ({ kind: 'buy', classIndex: note, designation: d, maturityMonths: 60, amount: $(a) });
+  expect(engine.submitDecisions(game, { orders: [buy(9e6, 'afs'), buy(1e6, 'htm')] }).ok).toBe(true);
+  engine.advanceMonth(game);
+  client.current = { securities: () => engine.securities(game), decisions: () => decisionsView(engine.catalog, game), securityQueue: (o: SecurityOrder[]) => engine.securityQueue(game, o) };
+  let out = '';
+  for (const orders of [[{ kind: 'transfer', to: 'afs' }, { kind: 'transfer', to: 'htm', classIndex: note, share: 1 }], [{ kind: 'sell', classIndex: note, share: 1, designation: 'htm' }, { kind: 'transfer', to: 'htm', classIndex: note, share: 0.5 }]] as SecurityOrder[][]) {
+    expect(engine.submitDecisions(game, { orders }).ok).toBe(true);
+    out += words(<TradeTicketScreen />).split('Orders for the coming month')[1]?.slice(0, 420) + '\n\n';
+  }
+  writeFileSync('/tmp/claude-0/s/764432006832/scratchpad/reviews/money/words.txt', out);
+});
