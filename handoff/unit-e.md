@@ -105,3 +105,9 @@ All 13 findings are mended. 14 of the guards were each broken on purpose and the
 - **What follows:** a save looked at and left is not moved to the top of the list, so the title screen's main button goes on offering what was played last. “Retry autosave” writes only where the position is not stored.
 - **Own test changed:** `unsavable.test.ts` broke the books without a change of position and relied on the forced write. It now marks the position as changed, as the game does.
 - **Checks:** 41 browser tests of save list, tabs, saving, recovery and interrupted; 4 unit files, 29 tests; types of the web app; eslint on changed files. No screen, engine or config changed. Not run: the whole suites, `pnpm verify`, other browsers, the shipped data.
+
+# The last look
+
+- Where two reads of storage in a row failed as the player left and storage then answered, “Not saved” stayed and “Retry autosave” did nothing. `checkpoint` now says “Saved” wherever it finds the position stored. `lines-of-play.test.ts` “storage that fails as the player leaves…”; without the line it stays “failed”.
+- **Seen and left alone:** if a third read in a row fails, the look-up on returning takes the save for gone and writes the position again. Nothing is lost. A save that was only looked at would then leave one copy on a line of its own.
+- **Checks:** 16 browser tests of saving and save list; 4 unit files, 30 tests; types of the web app; eslint on the changed files.
