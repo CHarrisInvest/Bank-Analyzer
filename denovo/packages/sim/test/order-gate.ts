@@ -10,7 +10,7 @@ import { today } from '../bin/data-services';
 import { marketAssets } from '../bin/insurer-market';
 import { discharged } from '../src/businesses/companies';
 import { exposure, profile } from '../src/businesses/powers';
-import { createEngine, encodeCheckpoint, marketRatesFromMacro, money, type DecisionPatch, type Engine, type GameState } from '../src/index';
+import { createEngine, compressInPieces, encodeCheckpoint, marketRatesFromMacro, money, type DecisionPatch, type Engine, type GameState } from '../src/index';
 import { entries, settings, type Entry } from './order-table';
 
 /** A game at one point of a life, with its engine and the same engine without the monthly checks. */
@@ -44,7 +44,7 @@ function differs(engine: Engine, a: GameState, b: GameState): string {
 export async function wrongs({ engine, web }: Point, s: GameState, after = false): Promise<string[]> {
   const out: string[] = [];
   const step = <T>(what: string, run: () => T): T | undefined => { try { return run(); } catch (error) { out.push(`${what}: ${String(error).slice(0, 200)}`); return undefined; } };
-  const here = structuredClone(s), bytes = await encodeCheckpoint(engine.catalog, s, '2026-12-29T00:00:00.000Z', engine.identity()).catch((error: unknown) => { out.push(`checkpoint: ${String(error)}`); return undefined; });
+  const here = structuredClone(s), bytes = await encodeCheckpoint(engine.catalog, s, '2026-12-29T00:00:00.000Z', engine.identity(), (body, level) => compressInPieces(body, level, body.length, () => Promise.resolve())).catch((error: unknown) => { out.push(`checkpoint: ${String(error)}`); return undefined; });
   const opened = bytes && step('opening the checkpoint', () => engine.load(bytes)), sent = step('the forecast packet', () => engine.loadForecast(engine.forecastPacket(s)));
   const unchecked = opened && structuredClone(opened), month = (one: GameState) => () => JSON.stringify(engine.forecast(one, { months: 1 }).months);
   if (opened) { const parts = differs(engine, s, opened); if (parts) out.push(`the opened copy differs in ${parts}`); }

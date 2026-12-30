@@ -157,7 +157,7 @@ export {
 export { accrueDepositInterest, applyDepositFlows, beginDepositMonth, costOfInterestBearing, createDepositBook, paidRate, rateMoney, recordDepositCosts, segmentUninsured, sellCertificates, shiftDeposits, uninsuredDeposits, type CertificateTerms, type DepositBook, type FlowTerms } from './bank/deposit-book';
 export { accountCharges, atmReimbursedPerAccount, cardEconomy, chargeLeft, checkingAccounts, collectFees, controlUnused, costPerPurchase, createFeeState, featureCost, featureFraud, feeEffects, interchangePerPurchase, presetOf, presetPerAccountPerYear, presetSchedule, retailSegments, schedulePerAccountPerYear, shareUnder, stepInterchangeCoverage, type AccountCharges, type CardEconomy, type ChargeContext, type FeeEffects, type FeeMonth, type FeeState } from './bank/fees';
 export { along } from './core/curve';
-export { collateralPosition, collateralRequired, loanCollateral, securedBorrowing, type CollateralPosition, type SecuredBorrowing } from './bank/pledging';
+export { collateralPosition, collateralRequired, holdingsOf, loanCollateral, securedBorrowing, type CollateralPosition, type SecuredBorrowing } from './bank/pledging';
 export {
   activityStockRequired,
   advanceLimit,
@@ -300,6 +300,7 @@ export {
   type CapitalPosition,
   type CapitalTarget,
   type CblrStatus,
+  type CblrTest,
   type RiskWeightedItem,
 } from './bank/capital';
 export { capitalView, type CapitalView, type RatioView, type RiskGroup, type RiskItemView } from './game/capital-views';
@@ -321,7 +322,7 @@ export { createThresholdsState, QUARTERS_KEPT, recordThresholds, thresholdCosts,
 export { createIndustryAssessments, type FundMonth, type IndustryAssessments } from './industry/assessments';
 export { buildIncomeAreas, countyHouseholds, countyLowModerate, type IncomeAreas } from './markets/income-areas';
 export { bandScore, examCycle, judgeExam, RATING_SLOTS, ratingsFrom, scoreExam, storeRatings, type ExamFigures, type ExamScores, type Ratings } from './bank/camels';
-export { fundBank, fundingRoom, houseFundingPlan, houseWaterfall, lendingCapacity, lendingSources, operatingMinimum, type AutoInvest, type FundingPlan, type FundingResult, type StepRoom, type WaterfallStep } from './bank/funding';
+export { fundBank, fundingAhead, fundingRoom, houseFundingPlan, houseWaterfall, lendingCapacity, lendingSources, operatingMinimum, type AutoInvest, type FundingPlan, type FundingResult, type StepRoom, type WaterfallStep } from './bank/funding';
 export { bandOf, decideAutoInvest, decideDepositRates, decideLoanPricing, fundingRatio, NO_AUTOMATION, stepAutomation, type Automation } from './agents/assemble';
 export { bandGap, moveToward, postureWanted, premiumWanted, type Band, type DepositNeed, type LendingNeed } from './agents/funding-rule';
 export {
@@ -362,7 +363,8 @@ export * as dmath from './core/dmath';
 export { fingerprint } from './core/hash';
 export { CodecError, decodeTree, encodeTree, type EncodedTree } from './save/codec';
 export { arraySections, regroupBytes, type ArraySection } from './save/codec';
-export { decodeSave, encodeSave, encodeCheckpoint, packSave, readSaveHeader, SAVE_VERSION, SaveError, stateHash, type SaveErrorCode } from './save/save';
+export { decodeSave, encodeSave, encodeCheckpoint, packSave, readSaveHeader, SAVE_VERSION, SaveError, stateHash, type CompressionLevel, type SaveErrorCode } from './save/save';
+export { compressInPieces, joined } from './save/deflate';
 export {
   decisionsView,
   fanView,

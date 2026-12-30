@@ -529,6 +529,20 @@ describe('buying with the cash there is', () => {
     expect(sold.bought - plain.bought).toBeGreaterThan($(1_900_000));
   });
 
+  it('tells the ticket what is ordered in Funding: an advance, certificates, and both together', () => {
+    const engine = createEngine(bankConfig, { checkInvariants: true });
+    const game = third(engine);
+    const ordered = (advances: readonly number[], certificates: readonly number[]) => {
+      const patch = { homeLoanBank: true, advanceOrders: advances.map((amount) => ({ amount: $(amount), termMonths: 24 })), depositOrders: certificates.map((amount) => ({ product: 'brokered_cd', amount: $(amount) })) };
+      expect(engine.submitDecisions(game, patch).issues).toEqual([]);
+      return engine.securityQueue(game, [buy(1_000_000)]).ordered;
+    };
+    expect(ordered([], [])).toBe(0);
+    expect(ordered([3_000_000], [])).toBe(3_000_000);
+    expect(ordered([], [2_000_000])).toBe(2_000_000);
+    expect(ordered([3_000_000, 500_000], [2_000_000])).toBe(5_500_000);
+  });
+
   it('prices the queue in order, again without an order taken out of it, and leaves the game as it was', () => {
     const engine = createEngine(bankConfig, { checkInvariants: true });
     const game = third(engine);

@@ -7,7 +7,7 @@ import { NOTED } from '../components/noted';
 import { asPercent, readPercent } from '../components/NumberField';
 import { SetAll } from '../components/SetAll';
 import { share } from '../figures';
-import { monthsText } from '../labels';
+import { CBLR_TEST_NAMES, monthsText } from '../labels';
 import { itemsByName } from '../risk-lines';
 import { CBLR_STATUS, RATIO_NAMES, RISK_GROUP_NAMES, TARGET_NAMES, capitalRatioText, categoryText } from '../regulation';
 import { useDecision, useDraft, useTopics } from '../state/use-decision';
@@ -36,6 +36,73 @@ interface Draft {
 const EMPTY: Draft = { targets: {}, cblr: null };
 const { lowest, highest } = capitalConfig.targets;
 const range = { min: lowest * 100, max: highest * 100 };
+
+/** The framework's election, its four tests and its grace. */
+export function LeverageFramework({ framework, measured, elected, checked, onElect, onFocus }: { readonly framework: CapitalView['cblr']; readonly measured: boolean; readonly elected: boolean; readonly checked: boolean; readonly onElect: (checked: boolean) => void; readonly onFocus: () => void }) {
+  const met = (pass: boolean) => (measured ? (pass ? 'Yes' : 'No') : 'Not measured yet');
+  // What keeps the bank from electing it. An election taken back this month may be made again.
+  const barred = framework.bars.length > 0 && !elected;
+  return (
+    <Panel title="The community bank leverage ratio" flush>
+      <div className={table.noteBlock} onFocus={onFocus}>
+        <Checkbox checked={checked} onCheckedChange={onElect} label="Elect the community bank leverage ratio framework" disabled={barred} />
+        {barred ? <p>{`The bank cannot elect it now: it may be elected only while all four tests below are met. Not met at the last month end: ${framework.bars.map((id) => CBLR_TEST_NAMES[id].toLowerCase()).join('; ')}.`}</p> : null}
+        <p className={table.muted}>{`${frameworkText(elected, framework.status)}. The election is yours to make in every control mode.`}</p>
+      </div>
+      <TableScroll plain label="The community bank leverage ratio, sideways">
+        <table className={cx(table.table, table.wrapHead)}>
+          <thead>
+            <tr>
+              <th scope="col">Test</th>
+              <th scope="col" className={table.num}>
+                The bank
+              </th>
+              <th scope="col" className={table.num}>
+                The framework asks
+              </th>
+              <th scope="col">Met</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">{CBLR_TEST_NAMES.assets}</th>
+              <td className={table.num}>{formatMoney(framework.tests.assets.value)}</td>
+              <td className={table.num}>{`Under ${formatMoney(framework.tests.assets.limit)}`}</td>
+              <td>{met(framework.tests.assets.pass)}</td>
+            </tr>
+            <tr>
+              <th scope="row" className={table.lead}>
+                {CBLR_TEST_NAMES.offBalance}
+                <div className={table.under}>Unused commitments and other exposures</div>
+              </th>
+              <td className={table.num}>{share(framework.tests.offBalance.value, 1)}</td>
+              <td className={table.num}>{`At most ${share(framework.tests.offBalance.limit)}`}</td>
+              <td>{met(framework.tests.offBalance.pass)}</td>
+            </tr>
+            <tr>
+              <th scope="row" className={table.lead}>
+                {CBLR_TEST_NAMES.trading}
+                <div className={table.under}>Bonds and swaps held to deal in, and notes kept of loans it sold</div>
+              </th>
+              <td className={table.num}>{share(framework.tests.trading.value, 1)}</td>
+              <td className={table.num}>{`At most ${share(framework.tests.trading.limit)}`}</td>
+              <td>{met(framework.tests.trading.pass)}</td>
+            </tr>
+            <tr>
+              <th scope="row">{CBLR_TEST_NAMES.leverage}</th>
+              <td className={table.num}>{measured ? share(framework.tests.leverage.value, 1) : 'Not measured yet'}</td>
+              <td className={table.num}>{`Over ${share(framework.tests.leverage.limit)}`}</td>
+              <td>{met(framework.tests.leverage.pass)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </TableScroll>
+      <p className={table.note}>
+        {`A bank that elects it while it meets all four tests is well capitalized on its leverage ratio alone and saves the risk-based schedule of its reports. One that met them and slips on any with its leverage over ${share(framework.tests.leverage.grace)} keeps the framework for up to ${String(framework.graceQuartersInRowAllowed)} quarters in a row (used: ${String(framework.graceQuartersInRow)}) and ${String(framework.graceQuartersInWindowAllowed)} in any ${String(framework.windowQuarters)} (used: ${String(framework.graceQuartersInWindow)}). At or under that line it is out at once, and it comes back only by meeting all four again.`}
+      </p>
+    </Panel>
+  );
+}
 
 function Editor({ view, elected }: { readonly view: CapitalView; readonly elected: boolean }) {
   const [draft, setDraft, reset] = useDraft(EMPTY);
@@ -167,54 +234,7 @@ function Editor({ view, elected }: { readonly view: CapitalView; readonly electe
         </div>
       </Panel>
 
-      <Panel title="The community bank leverage ratio" flush>
-        <div className={table.noteBlock} onFocus={() => setTopic('cblrElected')}>
-          <Checkbox checked={cblr} onCheckedChange={(checked) => setDraft((d) => ({ ...d, cblr: checked }))} label="Elect the community bank leverage ratio framework" />
-          <p className={table.muted}>{`${frameworkText(elected, framework.status)}. The election is yours to make in every control mode.`}</p>
-        </div>
-        <TableScroll plain label="The community bank leverage ratio, sideways">
-          <table className={cx(table.table, table.wrapHead)}>
-            <thead>
-              <tr>
-                <th scope="col">Test</th>
-                <th scope="col" className={table.num}>
-                  The bank
-                </th>
-                <th scope="col" className={table.num}>
-                  The framework asks
-                </th>
-                <th scope="col">Met</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Total assets</th>
-                <td className={table.num}>{formatMoney(framework.tests.assets.value)}</td>
-                <td className={table.num}>{`Under ${formatMoney(framework.tests.assets.limit)}`}</td>
-                <td>{framework.tests.assets.pass ? 'Yes' : 'No'}</td>
-              </tr>
-              <tr>
-                <th scope="row" className={table.lead}>
-                  Off the balance sheet, of assets
-                  <div className={table.under}>Unused commitments and other exposures</div>
-                </th>
-                <td className={table.num}>{share(framework.tests.offBalance.value, 1)}</td>
-                <td className={table.num}>{`At most ${share(framework.tests.offBalance.limit)}`}</td>
-                <td>{framework.tests.offBalance.pass ? 'Yes' : 'No'}</td>
-              </tr>
-              <tr>
-                <th scope="row">Tier 1 leverage ratio</th>
-                <td className={table.num}>{measured ? share(framework.tests.leverage.value, 1) : 'Not measured yet'}</td>
-                <td className={table.num}>{`Over ${share(framework.tests.leverage.limit)}`}</td>
-                <td>{framework.tests.leverage.pass ? 'Yes' : 'No'}</td>
-              </tr>
-            </tbody>
-          </table>
-        </TableScroll>
-        <p className={table.note}>
-          {`A bank that meets the tests is well capitalized on its leverage ratio alone and saves the risk-based schedule of its reports. One that slips with its leverage over ${share(framework.tests.leverage.grace)} keeps the framework for up to ${String(framework.graceQuartersInRowAllowed)} quarters in a row (used: ${String(framework.graceQuartersInRow)}) and ${String(framework.graceQuartersInWindowAllowed)} in any ${String(framework.windowQuarters)} (used: ${String(framework.graceQuartersInWindow)}).`}
-        </p>
-      </Panel>
+      <LeverageFramework framework={framework} measured={measured} elected={elected} checked={cblr} onElect={(checked) => setDraft((d) => ({ ...d, cblr: checked }))} onFocus={() => setTopic('cblrElected')} />
 
       <Panel title="Risk-weighted assets" flush>
         <TableScroll plain label="Risk-weighted assets, sideways">

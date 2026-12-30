@@ -79,8 +79,8 @@ export function categoryText(category: PcaCategory, cblr?: CblrStatus): string {
 export const CBLR_STATUS: Record<CblrStatus, string> = {
   notElected: 'Not elected: judged on the risk-based ratios',
   qualifying: 'Elected, and the bank meets its tests',
-  grace: 'Elected, in its grace period: the tests are not met',
-  notQualifying: 'Elected, but the bank no longer qualifies: judged on the risk-based ratios',
+  grace: 'Elected, in its grace period: a test it met is missed',
+  notQualifying: 'Elected, but the bank does not qualify: judged on the risk-based ratios until it meets all four tests',
 };
 
 /** The bank's own capital targets, as a row names them. */

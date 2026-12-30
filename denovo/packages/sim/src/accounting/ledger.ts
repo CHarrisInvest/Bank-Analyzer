@@ -110,6 +110,13 @@ export function openPeriod(ledger: Ledger): number {
   return (ledger.firstPeriod ?? OPENING_PERIOD) + ledger.periods.length;
 }
 
+type Watcher = (chart: ChartOfAccounts, entry: JournalEntry) => void;
+let watcher: Watcher | null = null;
+/** For the tests alone (`vitest.setup.ts`): shown every entry before it is recorded, and may refuse it. Nothing in the engine sets one. */
+export function watchPostings(watch: Watcher | null): void {
+  watcher = watch;
+}
+
 function append(ledger: Ledger, entry: JournalEntry): void {
   for (const line of entry.lines) {
     ledger.balances[line.account] = cents((ledger.balances[line.account] as number) + line.amount);
@@ -156,6 +163,7 @@ export function post(chart: ChartOfAccounts, ledger: Ledger, posting: Posting): 
     ...(posting.memo ? { memo: posting.memo } : {}),
     lines,
   };
+  watcher?.(chart, entry);
   append(ledger, entry);
   return entry;
 }

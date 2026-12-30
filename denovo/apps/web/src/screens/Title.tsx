@@ -1,6 +1,7 @@
 import { Button, Dialog, Panel, formatMonth } from '@denovo/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
+import { OpenElsewhere } from '../components/OtherTab';
 import { SaveList } from '../components/SaveList';
 import { LOAD_PROBLEMS } from '../labels';
 import type { SaveInfo } from '../persist/db';
@@ -21,12 +22,18 @@ export function TitleScreen() {
   const savesList = useRef<HTMLDivElement>(null);
   const latest = saves?.find((s) => s.status === 'active' && s.compatibility === 'Compatible');
 
-  const load = async (run: () => Promise<keyof typeof LOAD_PROBLEMS | null>) => {
+  /** What opened a game another tab has: it has the focus again if the player leaves it there. */
+  const pressed = useRef<HTMLElement | null>(null);
+  const [elsewhere, setElsewhere] = useState<SaveInfo | null>(null);
+
+  const load = async (run: () => Promise<keyof typeof LOAD_PROBLEMS | null>, save: SaveInfo | null = null) => {
+    if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) pressed.current = document.activeElement;
     setBusy(true);
     setProblem(null);
     try {
       const failure = await run();
-      if (failure) setProblem(LOAD_PROBLEMS[failure]);
+      if (failure === 'elsewhere') setElsewhere(save);
+      else if (failure) setProblem(LOAD_PROBLEMS[failure]);
       else await navigate({ to: '/play/home' });
     } catch (error) {
       setProblem(`The game could not be opened. ${error instanceof Error ? error.message : ''}`.trim());
@@ -34,9 +41,9 @@ export function TitleScreen() {
       setBusy(false);
     }
   };
-  const open = (save: SaveInfo) => void load(() => useGame.getState().open(save.id));
+  const open = (save: SaveInfo, how?: 'take' | 'copy') => void load(() => useGame.getState().open(save.id, how ? { elsewhere: how } : {}), save);
   const onFile = (file: File | undefined) => {
-    if (file) void load(async () => useGame.getState().importFile(new Uint8Array(await file.arrayBuffer())));
+    if (file) void load(async () => useGame.getState().importFile(file));
   };
 
   return (
@@ -88,7 +95,7 @@ export function TitleScreen() {
         {saves && saves.length > 0 ? (
           <Panel title="Saved games" flush>
             <div className={`${styles.saves} focus-target`} ref={savesList} tabIndex={-1}>
-              <SaveList saves={saves} onOpen={open} onDelete={setToDelete} busy={busy} />
+              <SaveList saves={saves} onOpen={(save) => open(save)} onDelete={setToDelete} busy={busy} />
             </div>
           </Panel>
         ) : null}
@@ -116,6 +123,7 @@ export function TitleScreen() {
           </>
         }
       />
+      <OpenElsewhere save={elsewhere} returnTo={pressed} onChoose={open} onCancel={() => setElsewhere(null)} />
       <Dialog open={displayOpen} onOpenChange={setDisplayOpen} title="Display settings" width="narrow" footer={<Button onClick={() => setDisplayOpen(false)}>Close</Button>}>
         <DisplayControls />
       </Dialog>
