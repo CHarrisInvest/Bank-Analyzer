@@ -1,0 +1,43 @@
+const T=process.argv[2]!,seed0=Number(process.argv[3]??1),games=Number(process.argv[4]??10);
+const {bankConfig}=await import(T+'/packages/config/src/index.ts');
+const {createEngine,leafOf}=await import(T+'/packages/sim/src/index.ts');
+const {openDesk,issue,ticket}=await import(T+'/packages/sim/bin/securitization.ts');
+const {setup,engine:e0}=await import(T+'/packages/sim/bin/servicing.ts');
+let r=seed0*7919+13;const R=()=>{r=(r*1103515245+12345)%2147483648;return r/2147483648;};
+const pop=(n:number)=>{let c=0;for(;n;n&=n-1)c++;return c;};
+const s0=openDesk();issue(s0,ticket(s0));const kept=e0.save(s0);
+// the range each test runs over
+const probe=e0.load(kept),range={lev:[] as number[],assets:[] as number[],trading:[] as number[]};
+const obs=(en:any,s:any)=>{const c=en.catalog,p=s.bank.ledger.periods.at(-1),at=(x:string)=>p.closing[leafOf(c.chart,x)];let tot=0;for(const a of c.chart.leaves)if(a.class==='asset')tot+=p.closing[a.leaf];
+ return {tot,trading:at('1340')+at('1345')+at('1350')-at('2375'),lev:s.bank.capital.leverageRatio,off:s.bank.capital.offBalanceSheet};};
+for(let i=0;i<40;i++){e0.advance(probe,{target:{months:1},stopOn:[]});const o=obs(e0,probe);range.lev.push(o.lev);range.assets.push(o.tot);range.trading.push(o.trading/o.tot);}
+const pick=(a:number[])=>{const lo=Math.min(...a),hi=Math.max(...a);return lo+(hi-lo)*R();};
+let bad=0,months=0,saw:any={},refused=0,taken=0,saves=0;const say=(...x:any[])=>{if(bad++<10)console.log('BAD',...x);};
+for(let g=0;g<games;g++){
+ const lev=pick(range.lev),which=Math.floor(R()*5);
+ const cblr={...bankConfig.capital.cblr,...(which===0||which===3?{minLeverage:lev,graceMinLeverage:lev-(R()<.5?.0005:.02)}:{}),...(which===1||which===3?{maxTotalAssets:pick(range.assets)/100}:{}),...(which===4?{maxTotalAssets:pick(range.assets)/100,graceQuarters:1+Math.floor(R()*3),graceQuartersInWindow:1+Math.floor(R()*4),windowQuarters:4+Math.floor(R()*6)}:{})};
+ const sec={...bankConfig.securitization,...(which===2?{tradingLimit:pick(range.trading)}:{})};
+ const en=createEngine({...bankConfig,capital:{...bankConfig.capital,cblr},securitization:sec} as any,{checkInvariants:true});
+ const fresh=R()<.3;let s=fresh?en.newGame({...setup,seed:'CBLR-'+g}):e0.load(kept);
+ let el=false,was:string|undefined=s.bank.capital?.cblr,used=0,hist=0,pass=s.bank.capital?undefined as any:null;
+ const tests=(o:any)=>o.tot<cblr.maxTotalAssets*100&&o.off<=.25*o.tot&&o.trading<=sec.tradingLimit*o.tot&&o.lev>cblr.minLeverage;
+ if(s.bank.capital)pass=tests(obs(en,s));
+ let want=false;
+ for(let k=0;k<30;k++){
+  for(let j=0;j<3;j++)if(R()<.35){const to=R()<.7;const okd=en.submitDecisions(s,{cblrElected:to}).ok;
+   const should=!to||want||el||pass===null||pass;if(okd!==should)say('order',g,k,to,okd,should);if(okd){want=to;taken++;}else refused++;
+   if((en.capital(s).cblr.bars.length===0)!==(el||pass===null||pass))say('bars',g,k);}
+  let h='';if(R()<.4){try{const c=en.load(en.save(s));if(en.hash(c)!==en.hash(s))say('hash');s=c;saves++;}catch(x){say('load refused',g,k,which,want,el,pass,was,String(x).slice(0,200));}}
+  let f:any=null;if(R()<.1){const a=en.forecast(en.loadForecast(en.forecastPacket(s)),{months:3}),b=en.forecast(s,{months:3});if(JSON.stringify(a)!==JSON.stringify(b))say('forecast');}
+  en.advance(s,{target:{months:1},stopOn:[]});months++;el=want;
+  const o=obs(en,s),p=tests(o);let st='notElected';
+  if(el)st=p?'qualifying':(was==='qualifying'||was==='grace')&&o.lev>cblr.graceMinLeverage&&used<cblr.graceQuarters&&pop(hist)<cblr.graceQuartersInWindow?'grace':'notQualifying';
+  if(s.bank.capital.cblr!==st)say('status',g,k,s.bank.capital.cblr,st,o);
+  if(s.meta.monthIndex%3===0){hist=((hist<<1)|(st==='grace'?1:0))&((1<<cblr.windowQuarters)-1);if(st==='grace')used++;else if(st==='qualifying')used=0;}
+  if(s.bank.cblrGraceHistory!==hist||s.bank.cblrGraceQuartersUsed!==used)say('count',g,k,s.bank.cblrGraceHistory,hist,s.bank.cblrGraceQuartersUsed,used);
+  const v=en.capital(s).cblr;const vp=Object.values(v.tests).every((x:any)=>x.pass);if(vp!==p)say('view',g,k);if(v.status!==st)say('viewstatus');
+  if((st==='qualifying'||st==='grace')!==(s.bank.capital.buffer===null))say('buffer',st);
+  saw[(was??'none')+'>'+st]=(saw[(was??'none')+'>'+st]??0)+1;was=st;pass=p;
+ }
+}
+console.log('PLAY',games,'months',months,'taken',taken,'refused',refused,'saves',saves,'bad',bad,JSON.stringify(saw));process.exit(0);

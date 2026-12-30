@@ -1,0 +1,13 @@
+const T=process.argv[2]!;const {DESKS,withAddons}=await import(T+'/packages/sim/bin/every-line.ts');const {playerFigures}=await import(T+'/packages/sim/src/game/reporting.ts');const {leafOf}=await import(T+'/packages/sim/src/index.ts');
+let bad=0,n=0,rec=0;
+for(const [id,open] of Object.entries({...DESKS,trustAll:withAddons.trust}) as any){const {s,engine}=await open();const c=engine.catalog,at=leafOf(c.chart,c.roles.allowance);
+ for(let i=0;i<16;i++){engine.advance(s,{target:{months:1},stopOn:[]});n++;try{
+  const f=playerFigures(c,s,engine.creditQuality(s)).detail!.losses!;rec+=f.recovered;
+  const from=Math.max(0,s.meta.monthIndex-12),per=s.bank.ledger.periods,res=(m:number)=>-(per[m+1]?.closing[at]??0);let prov=0;for(let m=from;m<s.meta.monthIndex;m++)prov+=per[m+1].activity[leafOf(c.chart,c.roles.provision)];
+  // gross against the journal's credits and debits to the allowance, provisions left out, entry by entry
+  let up=0,down=0;const src:any={};for(const e of s.bank.ledger.journal)if(e.period>=from&&!/rovision$/.test(e.source)){for(const l of e.lines)if(l.account===at){if(l.amount>0)up+=l.amount;else {down-=l.amount;src[e.source]=(src[e.source]??0)-l.amount;}}}
+  if(up-down!==Math.round(f.net*100)&&bad++<20)console.log('NET',id,s.meta.monthIndex,up-down,f.net*100);if(Math.round(f.recovered*100)!==down||Math.round(f.chargedOff*100)!==up){if(bad++<20)console.log('GROSS',id,s.meta.monthIndex,'said',f.chargedOff*100,f.recovered*100,'journal',up,down,src);}
+  for(const span of ['month','quarter','ytd','trailing'] as const)engine.statements(s,{span});
+ }catch(e){if(bad++<20)console.log('THROW',id,s.meta.monthIndex,String(e).slice(0,200));}}
+}
+console.log('months',n,'bad',bad,'recovered',rec);process.exit(0);

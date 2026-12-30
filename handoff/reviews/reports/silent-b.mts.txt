@@ -1,0 +1,7 @@
+// an election whose first month end misses one test: what the player is told
+const T=process.argv[2]!;const {bankConfig}=await import(T+'/packages/config/src/index.ts');const {createEngine}=await import(T+'/packages/sim/src/index.ts');const {setup}=await import(T+'/packages/sim/bin/servicing.ts');
+const cblr={...bankConfig.capital.cblr},e=createEngine({...bankConfig,capital:{...bankConfig.capital,cblr}} as any,{checkInvariants:true}),s=e.newGame(setup);
+e.advance(s,{target:{months:3},stopOn:[]});console.log('order',e.submitDecisions(s,{cblrElected:true}).ok);
+const L=s.bank.capital!.leverageRatio;cblr.minLeverage=L-0.0001;cblr.graceMinLeverage=.07; // the bank stands a hair over the line, as one at 8.01% would
+console.log('leverage',L);const n=s.alerts.length;e.advance(s,{target:{months:1},stopOn:[]});
+console.log('now',s.bank.capital!.leverageRatio,s.bank.capital!.cblr,'new alerts',JSON.stringify(s.alerts.slice(n)));process.exit(0);

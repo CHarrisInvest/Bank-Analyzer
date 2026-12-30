@@ -1,0 +1,6 @@
+import {writeFileSync} from 'node:fs';
+const T=process.argv[2]!;
+const {DESKS}=await import(T+'/packages/sim/bin/every-line.ts');
+const {s,engine}=await DESKS['protection']!();engine.advance(s,{target:{months:2},stopOn:[]});
+writeFileSync(process.argv[3]!,JSON.stringify(s,(k,v)=>ArrayBuffer.isView(v)?Array.from(v as any):v,1));
+writeFileSync(process.argv[3]!+'.sav',engine.save(s));process.exit(0);

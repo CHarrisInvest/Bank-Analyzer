@@ -1,0 +1,22 @@
+const T=process.argv[2]!;
+const {openDesk,issue,ticket}=await import(T+'/packages/sim/bin/securitization.ts');const {engine:e,setup}=await import(T+'/packages/sim/bin/servicing.ts');
+const s=openDesk();issue(s,ticket(s));
+const go=(x:any,n=1)=>e.advance(x,{target:{months:n},stopOn:[]});
+e.submitDecisions(s,{cblrElected:true});go(s,4);
+const last=(x:any)=>x.closes.at(-1).bank;
+const cases:[string,(x:any)=>void][]=[
+ ['none',()=>{}],
+ ['bank.cblrElected=false',x=>{x.bank.cblrElected=false;}],
+ ['bank.cblrElected=false, settings false',x=>{x.bank.cblrElected=false;x.settings.cblrElected=false;}],
+ ['bank.graceUsed=3',x=>{x.bank.cblrGraceQuartersUsed=3;}],
+ ['bank.graceUsed=-9',x=>{x.bank.cblrGraceQuartersUsed=-9;}],
+ ['bank.graceHistory=255',x=>{x.bank.cblrGraceHistory=255;}],
+ ['capital.graceUsed=3 both',x=>{x.bank.capital.cblrGraceQuartersUsed=3;last(x).capital.cblrGraceQuartersUsed=3;}],
+ ['capital.cblrElected=false,status notElected both',x=>{for(const c of [x.bank.capital,last(x).capital]){c.cblrElected=false;c.cblr='notElected';}}],
+ ['capital.offBalance 0→1 both',x=>{for(const c of [x.bank.capital,last(x).capital])c.offBalanceSheet+=1;}],
+ ['capital.offBalance huge bank only',x=>{x.bank.capital.offBalanceSheet=x.bank.capital.totalAssets;}],
+ ['capital.leverage bank only .05',x=>{x.bank.capital.leverageRatio=.05;}],
+ ['capital.wellCapitalized false bank only',x=>{x.bank.capital.wellCapitalized=false;}],
+];
+for(const [n,f] of cases){const x=structuredClone(s);f(x);let r='loads';try{const y=e.load(e.save(x));try{go(y);r+=', plays: '+y.bank.capital.cblr+' used '+y.bank.cblrGraceQuartersUsed+' hist '+y.bank.cblrGraceHistory;}catch(q){r+=', then stops: '+String(q).slice(0,150);}}catch(q){r='refused: '+String(q).slice(0,120);}console.log(n,'->',r);}
+process.exit(0);

@@ -1,0 +1,6 @@
+const T=process.argv[2]!;const {bankConfig}=await import(T+'/packages/config/src/index.ts');const {createEngine}=await import(T+'/packages/sim/src/index.ts');const {setup}=await import(T+'/packages/sim/bin/servicing.ts');
+const e=createEngine({...bankConfig,capital:{...bankConfig.capital,cblr:{...bankConfig.capital.cblr,minLeverage:.999}}} as any,{checkInvariants:true}),s=e.newGame(setup);
+const go=(n:number,x=s)=>e.advance(x,{target:{months:n},stopOn:[]});go(3);console.log('order',e.submitDecisions(s,{cblrElected:true}).ok,e.capital(s).cblr.bars);
+const x=structuredClone(s);x.settings.cblrElected=true;try{e.load(e.save(x));console.log('settings alone: loads')}catch(q){console.log('settings alone: refused')}
+x.bank.cblrElected=true;try{const y=e.load(e.save(x));console.log('with bank.cblrElected: loads, bars',e.capital(y).cblr.bars);go(1,y);console.log('after a month',y.bank.capital!.cblr,y.bank.capital!.cblrElected);}catch(q){console.log('refused',String(q))}
+process.exit(0);

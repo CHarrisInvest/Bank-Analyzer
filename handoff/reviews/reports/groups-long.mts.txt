@@ -1,0 +1,55 @@
+// tsx groups.mts TREE GROUPNO MONTHS : own reckoning of company credit schedules and double leverage from each company's ledger
+const T=process.argv[2]!,G=Number(process.argv[3]),N=Number(process.argv[4]??14);
+// every-line-groups imports vitest expect: works outside a runner for plain expects? provide by own copy if not
+const {companyBench,LINES,need,lineOf}=await import(T+'/packages/sim/bin/company-lines.ts');
+const {bankConfig}=await import(T+'/packages/config/src/index.ts');
+const {leafOf}=await import(T+'/packages/sim/src/index.ts');
+const b=companyBench({...bankConfig,equipment:{...bankConfig.equipment,cure:.2,modification:.1}} as any),c=b.engine.catalog;
+const sets:string[][]=[['leasing','cdc','merchantSub'],['leasingCompany','cdcCompany','merchantCompany'],['leasing','insurer','investmentBank'],['leasing','cdc','cdcCompany','title','mortgageOffice','servicingOffice']];
+const s=b.opening();b.sign(s,{instrument:{action:'contribute',entity:2,authorized:true,amount:1_500_000_000}});
+const ids=b.authorize(s,...sets[G]!.map(lineOf));
+for(const id of ids){b.form(s,id);b.open(s,id);}
+const at=(code:string)=>leafOf(c.chart,code);
+let bad=0,checked=0,co=0;
+const ok=(what:string,a:unknown,x:unknown)=>{checked++;if(JSON.stringify(a)!==JSON.stringify(x)){if(bad++<12)console.log('BAD',what,JSON.stringify(a),JSON.stringify(x));}};
+const loanLeaves=[...c.loanLeaves];
+const children=()=>s.entityBooks.children as any[];
+const rec=(l:any,m:number)=>l.periods[m-(l.firstPeriod??-1)];
+const provCode=c.roles.provision,alw=c.roles.allowance;
+function check(game:any,to:number){
+ for(const span of ['month','quarter','ytd','trailing'] as const) for(const scope of ['company','consolidated'] as const){
+  let r:any;try{r=b.engine.statements(game,{scope,span,to});}catch(e){ok('throws '+scope+span+to,String(e),'');continue;}
+  const ls=[game.bank.ledger,...game.entityBooks.children.filter((x:any)=>x.since<=to).map((x:any)=>x.ledger)];
+  const res=(m:number)=>ls.reduce((n,l)=>n-(rec(l,m)?.closing[at(alw)]??0),0);
+  const prov=ls.reduce((n,l)=>{for(let m=r.from;m<=to;m++)n+=rec(l,m)?.activity[at(provCode)]??0;return n;},0);
+  const cr=r.schedules.credit,cm=r.schedules.community;const sum=(k:string)=>cr.reduce((n:number,p:any)=>n+p[k],0)+(cm?.[k]??0);
+  ok(`${scope} ${span} ${to} allowance`,sum('allowance'),res(to));
+  ok(`${scope} ${span} ${to} provision`,sum('provision'),prov);
+  const net=sum('chargedOff')-sum('recovered');co+=sum('chargedOff');
+  const lost=ls.reduce((n,l)=>n,0);
+  ok(`${scope} ${span} ${to} net`,net,prov-(res(to)-res(r.from-1)));
+  ok(`${scope} ${span} ${to} measures`,r.measures.netChargeOffs,net);
+  const loans=ls.reduce((n,l)=>n+loanLeaves.reduce((v:number,a:number)=>v+rec(l,to).closing[a],0),0);
+  ok(`${scope} ${span} ${to} acl/loans`,r.measures.allowanceToLoans,loans?res(to)/loans:null);
+  if(r.filed){const f=r.filed,start=f.from;const pv=ls.reduce((n,l)=>{for(let m=start;m<=to;m++)n+=rec(l,m)?.activity[at(provCode)]??0;return n;},0);ok(`${scope} ${to} filed prov`,f.credit.reduce((n:number,p:any)=>n+p.provision,0)+(f.community?.provision??0),pv);}
+  const lateLease=cr.find((p:any)=>p.id==='equipment_lease');
+  const late=(game.entityBooks.leases??[]).reduce((n:number,d:any)=>n+(d.history.find((h:any)=>h.month===to)?.late??0),0);
+  ok(`${scope} ${to} late`,lateLease.days30+lateLease.days60+lateLease.nonaccrual,late);
+  if(lateLease.days30<0||lateLease.days60<0||lateLease.nonaccrual<0)ok('neg late',lateLease,0);
+ }
+ const eq=(l:any)=>c.chart.leaves.reduce((n:number,a:any)=>n-(a.class==='equity'||a.class==='oci'&&0?rec(l,to).closing[a.leaf]:0),0);
+ const p=b.engine.statements(game,{scope:'parent',to}).parent;
+ const direct=game.entityBooks.children.filter((x:any)=>x.owner===2&&x.since<=to).reduce((n:number,x:any)=>n+eq(x.ledger),0);
+ ok('double '+to,p.doubleLeverage,(eq(game.bank.ledger)+direct)/p.equity);
+ const own=b.engine.statements(game,{scope:'bank',to});
+ ok('bank allowance',own.schedules.credit.reduce((n:number,x:any)=>n+x.allowance,0)+(own.schedules.community?.allowance??0),-rec(game.bank.ledger,to).closing[at(alw)]);
+}
+const start=s.meta.monthIndex;
+for(let k=0;k<N;k++){
+ if(k===8)for(const id of ids){const r=b.engine.submitDecisions(s,b.act(s,'runoff',id));console.log('runoff',id,r.ok);}
+ b.play(s);check(s,s.meta.monthIndex-1);
+ const now=s.meta.monthIndex-1,p=b.engine.statements(s,{scope:'parent'}).parent.doubleLeverage;
+ ok('one figure',[b.engine.organization(s).books?.doubleLeverage,b.engine.common(s).current?.doubleLeverage,s.organization.parent.review.debt.doubleLeverage],[p,p,p]);
+}
+const again=b.engine.load(b.engine.save(s));for(let m=start-2;m<s.meta.monthIndex;m++)check(again,m);
+console.log(sets[G],'months',s.meta.monthIndex,'checked',checked,'bad',bad,'gross',co,children().map((x:any)=>[x.kind,x.owner]));process.exit(0);

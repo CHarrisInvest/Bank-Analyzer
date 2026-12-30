@@ -1,0 +1,55 @@
+// usage: tsx pool.mts HEAD BASE
+const [H,B]=process.argv.slice(2);
+const h=await import(H+'/packages/sim/src/businesses/trust-pool.ts'), b=await import(B+'/packages/sim/src/businesses/trust-pool.ts');
+const {bankConfig}=await import(H+'/packages/config/src/index.ts');
+const q=bankConfig.securitization;
+let seed=12345;const R=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+const kinds:any={auto_direct:'auto',credit_card_consumer:'card',res_1st_fixed30:'mortgage',equipment_lease:'equipment',student_private:'student',personal_installment:'personal'};
+const out:any={cases:0,months:0,bad:[],movedWithPar:{},movedMax:0,issueMoved:0,wiped:0,residualInterest:0,lastCents:0,neg:0,keptOver:0,clean:0};
+const moved=(tag:string,x:number,ref:number)=>{const m=out.movedWithPar[tag]??={n:0,max:0,maxRel:0};m.n++;m.max=Math.max(m.max,Math.abs(x));m.maxRel=Math.max(m.maxRel,Math.abs(x)/Math.max(1,ref));};
+for(let k=0;k<4000;k++){
+ const ids=Object.keys(kinds),product=ids[Math.floor(R()*ids.length)]!,kind=kinds[product];
+ const amount=[1000,99999,1234567,1e8+7,1e10+3][Math.floor(R()*5)]!;
+ const t:any={product,kind,amount,weight:kind==='mortgage'?.5:1,severity:.2+.7*R(),coupon:.03+.17*R(),loss:.001+.05*R(),remaining:kind==='card'?36:3+Math.floor(R()*60),weak:.35*R(),prepay:.3*R(),fees:Math.floor(amount*.01*R()),costs:Math.floor(amount*.01*R()),acl:Math.floor(amount*.02*R())};
+ const sale=R()<.5;
+ const senior=.5+.35*R();
+ const o:any={product,senior,mezzanine:.05+Math.max(0,(.92-senior))*R(),retain:.05+.4*R(),limit:.3,isolated:sale,exchange:true,control:false,fundInstead:true,bid:q.demand,trustee:'t',rating:'A',servicing:'retained',picks:[]};
+ const base=.01+.05*R(),m0={base,stress:1+R(),noise:0};
+ const zh=h.originate(q,t,o,m0),zb=b.originate(q,t,o,m0);
+ if(zh.pool.notes.some((n:any)=>!(n.par>0)))continue;
+ out.cases++;
+ for(const f of ['quote','proceeds','gain','reason'] as const) if(zh[f]!==zb[f]){moved('issue.'+(sale?'sale.':'debt.')+f,typeof zh[f]==='number'?zh[f]-zb[f]:1,amount);}
+ let p=zh.pool,pb=zb.pool;const mode=Math.floor(R()*4);
+ for(let i=1;p.stock+p.due&&i<200;i++){
+  const m={base,stress:mode===0?1:mode===1?(i<17?3:1):mode===2?1+2*R():3,noise:.002*(R()-.5)};
+  const avail=R()<.7?1e12:0,term=R()<.02;
+  const f=h.waterfall(q,p,m,avail,term),fb=b.waterfall(q,pb,m,avail,term);out.months++;
+  // own arithmetic
+  let cash=f.f.interest-f.fee,outside=0;
+  p.notes.forEach((n:any,j:number)=>{const due=j===2?cash:Math.min(cash,Math.round(n.par*n.coupon/12));cash-=due;
+   const kept=j===2&&!p.sale?due:n.par?Math.round(due*n.held/n.par):Math.min(due,Math.ceil(due*p.retained));outside+=due-kept;
+   if(kept<0||kept>due)out.neg++;});
+  if(cash)out.bad.push(['cash',k,i,cash]);
+  if(f.f.interest!==f.fee+f.expense+f.earned||f.expense!==outside)out.bad.push(['tie',k,i,f.expense,outside]);
+  // held never over par, principal conserved
+  for(const n of f.pool.notes)if(n.held>n.par||n.held<0||n.par<0)out.bad.push(['held',k,i]);
+  if(f.pool.notes.reduce((x:number,n:any)=>x+n.par,0)!==f.pool.stock+f.pool.due)out.bad.push(['stock',k,i]);
+  const same=JSON.stringify(p)===JSON.stringify(pb);
+  if(p.notes[2].par>0&&f.expense!==fb.expense)moved((p.sale?'sale':'debt')+'.expenseWithPar',f.expense-fb.expense,amount);
+  if(f.pool.notes[2].par>0){
+   const vh=f.pool.notes[2].value,vb=fb.pool.notes[2].value;
+   if(vh!==vb)moved((p.sale?'sale':'debt')+'.residualValueWithPar',vh-vb,f.pool.notes[2].par);
+   for(const j of [0,1])if(f.pool.notes[j].value!==fb.pool.notes[j].value)out.bad.push(['noteValue',k,i,j]);
+   if(f.pool.notes.some((n:any,j:number)=>n.weight!==fb.pool.notes[j].weight||n.price!==fb.pool.notes[j].price))moved((p.sale?'sale':'debt')+'.weightOrPriceWithPar',1,1);
+   const e=h.exposure(f.pool),eb=b.exposure(fb.pool);if(e.rwa!==eb.rwa)moved((p.sale?'sale':'debt')+'.rwaWithPar',e.rwa-eb.rwa,amount);
+  }else{out.wiped++;if(f.pool.sale){const n=f.pool.notes[2],e=h.exposure(f.pool);if(n.value&&n.weight!==12.5)out.bad.push(['weight']);
+    const others=f.pool.notes.slice(0,2).reduce((x:number,y:any)=>x+y.value*y.weight,0);if(f.pool.transfer&&Math.abs(e.rwa-others-n.value*12.5)>1e-6)out.bad.push(['rwa']);
+    if(n.value>out.movedMax)out.movedMax=n.value;}}
+  if(p.notes[2].par===0&&f.out[2].interest)out.residualInterest++;
+  p=f.pool;pb=fb.pool;
+ }
+ if(p.stock+p.due)out.bad.push(['neverEnds',k]);
+ const e=h.exposure(p);if(e.value||e.debt||e.rwa||e.balance)out.clean++;
+}
+out.badCount=out.bad.length;out.bad=out.bad.slice(0,8);
+console.log(JSON.stringify(out,null,1));process.exit(0);

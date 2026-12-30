@@ -1,0 +1,7 @@
+// payout trial's double leverage beside the one figure, for a parent that owns a company directly
+const T=process.argv[2]!;const {companyBench,lineOf}=await import(T+'/packages/sim/bin/company-lines.ts');
+const b=companyBench(),s=b.opening();for(const id of b.authorize(s,lineOf('leasing'),lineOf('merchantCompany')))b.form(s,id);b.play(s,3);
+const v:any=b.engine.distributions(s,100000);
+const walk=(x:any,p:string,d=0)=>{if(d>6||x===null||typeof x!=='object')return;for(const [k,y] of Object.entries(x)){if(k==='doubleLeverage')console.log(p+'.'+k,y);else walk(y,p+'.'+k,d+1);}};
+walk(v,'distributions');walk(b.engine.organization(s),'organization');walk(b.engine.common(s),'common');walk(b.engine.statements(s,{scope:'parent'}),'statements');
+const f:any=b.engine.forecast(s,{months:4});walk(f,'forecast');process.exit(0);

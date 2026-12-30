@@ -1,0 +1,15 @@
+// tsx same.mts TREE  : hash of every desk's and group's game, month by month; statements hash for bank scope too
+const T=process.argv[2]!;
+const {createHash}=await import('node:crypto');
+const sha=(x:unknown)=>createHash('sha1').update(JSON.stringify(x,(k,v)=>ArrayBuffer.isView(v)?Array.from(v as any):v)).digest('hex').slice(0,12);
+const {DESKS}=await import(T+'/packages/sim/bin/every-line.ts');
+const part=process.argv[3];
+async function run(name:string,engine:any,s:any,n=10){
+ for(let i=0;i<n;i++){engine.advance(s,{target:{months:1},stopOn:[]});
+  const b=engine.statements(s,{scope:'bank',span:'ytd'});
+  let pf:any=null;
+  const bank={...s.bank};
+  console.log(name,s.meta.monthIndex,'state',engine.hash(s),'ledger',sha([s.bank.ledger.balances,s.organization.parent?.ledger.balances]),'bankbs',sha([b.balance,b.income,b.schedules]),'cf',sha(b.cashFlow),'cap',sha(s.bank.capital));}
+}
+for(const id of Object.keys(DESKS)){const {s,engine}=await DESKS[id]!();await run(id,engine,s);}
+process.exit(0);

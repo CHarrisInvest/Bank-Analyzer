@@ -1,0 +1,17 @@
+const T=process.argv[2]!;
+const {DESKS}=await import(T+'/packages/sim/bin/every-line.ts');const {companyBench,lineOf}=await import(T+'/packages/sim/bin/company-lines.ts');
+const {cashGroup}=await import(T+'/packages/sim/src/corporate/history.ts');
+const tab=new Map<string,Map<string,number>>();
+function gather(c:any,s:any,id:string){
+ const cash=c.chart.leafByCode.get(c.roles.cash);const loans=new Set(c.loanLeaves),dep=new Set(c.depositLeaves);
+ for(const l of [s.bank.ledger,s.organization.parent?.ledger,...(s.entityBooks?.children??[]).map((x:any)=>x.ledger)])for(const e of l?.journal??[]){
+  if(cashGroup(e.source)!==null)continue;let n=0;for(const x of e.lines)if(x.account===cash)n+=x.amount;if(!n)continue;
+  for(const x of e.lines){if(x.account===cash)continue;const a=c.chart.leaves[x.account];if(!['asset','liability','equity'].includes(a.class))continue;
+   const k=e.source.replace(/\d+/g,'N')+' ['+id+']',m=tab.get(k)??new Map();tab.set(k,m);const key=a.code+' '+a.name+(loans.has(x.account)?' LOAN':dep.has(x.account)?' DEP':'');m.set(key,(m.get(key)??0)+Math.abs(x.amount));}}
+}
+for(const id of Object.keys(DESKS)){const {s,engine}=await DESKS[id]!();engine.advance(s,{target:{months:8},stopOn:[]});gather(engine.catalog,s,id);}
+for(const ids of [['leasing','cdc','mortgageOffice','servicingOffice','securitizationOffice'],['insurer','investmentBank','title']]){const b=companyBench(),s=b.opening();b.sign(s,{instrument:{action:'contribute',entity:2,authorized:true,amount:1_500_000_000}});const g=b.authorize(s,...ids.map(lineOf));for(const x of g){b.form(s,x);b.open(s,x);}b.play(s,6);gather(b.engine.catalog,s,ids[0]!+'..');}
+const by=new Map<string,Set<string>>();
+for(const [k,m] of tab)for(const [a,n] of m){const key=k.replace(/ \[.*/,'')+' | '+a;const t=by.get(key)??new Set();by.set(key,t);t.add(k.replace(/.*\[|\]/g,'')+'='+(n/100).toFixed(2));}
+for(const [k,v] of [...by].sort())if(!/accrued|Accrued|payable|Taxes|prepaid/i.test(k))console.log(k,[...v].slice(0,3).join(' '));
+process.exit(0);
