@@ -85,7 +85,12 @@ it('keeps a contribution mandate when filing to change charter', () => {
 /** The bank grows past its capital, and in month 15 its holding company is asked to support it: with an answer open, and the free cash there is. */
 const base = (() => { let made: GameState | null = null; return () => { if (!made) { made = funded({ ...setup, countyDeposits: 50_000_000_000 }); play(made, 8); } return structuredClone(made); }; })();
 const bare = createEngine(bankConfig, { checkInvariants: false });
-const room = (s: GameState) => { const { capacity } = s.organization.parent?.review ?? {}; if (!capacity) throw Error('No free cash'); return capacity; };
+const room = (s: GameState) => s.organization.parent?.review?.capacity ?? NaN;
+/** The most either may be as the screens show it: what is free, less the other and every bill of the company's own that falls due before it is paid (item 167). */
+const mostAnswer = (s: GameState) => engine.organization(s).responseLimit ?? NaN, mostOwn = (s: GameState) => engine.organization(s).contributionLimit ?? NaN;
+/** A bill nobody knew of as the promise was signed: the holding company asks for a rating, whose yearly fee is due that month. */
+const unforeseen = (s: GameState) => { expect(engine.submitDecisions(s, { rating: { entity: 2, action: 'request', authorized: true } }).ok).toBe(true); };
+const SHORT = { status: 'denied', reason: 'Support cash committed or unavailable' };
 /** Signs these in this order, each as a patch of its own; the filings editor always sends the whole queue. */
 const answer = (s: GameState, amount: number, more: object = {}) => engine.submitDecisions(s, { filings: { support: amount, ...more } }).ok;
 const own = (s: GameState, amount: number) => engine.submitDecisions(s, { instrument: { ...instrument, amount } }).ok;
@@ -126,31 +131,60 @@ describe('an answer to a request for support and a contribution of the companyâ€
     expect([parentCash(without) - parentCash(s), surplus(s) - surplus(without)]).toEqual([A + B, A + B]);
     expect([minute(s, A, false)?.effective, minute(s, B, true)?.effective]).toEqual([month + 2, month + 1]);
   });
-  it('are held to one purse: the second is refused as it is signed, to the cent', () => {
-    const s = base(), free = room(s);
-    for (const [first, second] of [[answer, own], [own, answer]] as const) {
-      for (const [over, taken] of [[0, true], [1, false]] as const) {
-        const x = structuredClone(s);
-        expect(first(x, A)).toBe(true);
-        expect(second(x, free - A + over)).toBe(taken);
+  it('are held to one purse, to the cent: what is taken is paid, and a cent more is refused as it is signed', () => {
+    for (const [first, second, most] of [[answer, own, mostOwn], [own, answer, mostAnswer]] as const) {
+      for (const over of [-1, 0, 1]) {
+        const s = base();
+        expect(first(s, A)).toBe(true);
+        const amount = most(s) + over, taken = second(s, amount);
+        expect(taken).toBe(over <= 0);
         // What was signed first stands, and what was refused left nothing behind.
-        expect(minute(x, A, first === own)?.withdrawn).toBe(false);
-        sound(x, 1);
+        expect(minute(s, A, first === own)?.withdrawn).toBe(false);
+        if (over < 0) { play(s, 3); } else sound(s, 3);
+        const [answered, given] = first === answer ? [A, taken ? amount : 0] : [taken ? amount : 0, A];
+        expect([s.organization.parent?.review?.settled, s.bank.finance.orders.filter((o) => o.command.action === 'contribute').map((o) => [o.status, o.command.amount])]).toEqual([answered, given ? [['settled', given]] : []]);
       }
     }
   });
-  it('leaves the answer its cash while it waits, and pays an approved one first', () => {
+  it.each([['an answer', answer, mostAnswer], ['a contribution', own, mostOwn]] as const)('may each be all there is once the companyâ€™s own bills are paid, and no cent more: %s', (_, signs, most) => {
+    for (const over of [-1, 0, 1]) {
+      const s = base(), amount = most(s) + over;
+      expect(signs(s, amount)).toBe(over <= 0);
+      if (over > 0) continue;
+      sound(s, 3);
+      expect(signs === answer ? s.organization.parent?.review?.settled : s.bank.finance.orders.at(-1)).toEqual(signs === answer ? amount : expect.objectContaining({ status: 'settled' }));
+      // Nothing was left over that the reckoning kept back: a month's own bills, and no more than that.
+      expect(room(s)).toBeLessThan($(5_000));
+    }
+  });
+  it('counts what the companyâ€™s own debt costs, and what of it comes due, among its bills', () => {
+    const s = funded(setup);
+    expect(engine.submitDecisions(s, { instrument: { authorized: true, entity: 2, action: 'issue', kind: 'term', rate: 'fixed', months: 12, amount: $(2_000_000) } }).ok).toBe(true);
+    play(s, 2);
+    expect(s.bank.finance.issues.at(-1)?.terms.entity).toBe(2);
+    const from = s.meta.monthIndex;
+    // Over a quarter's payment of interest, and over the month the loan itself is due.
+    for (const at of [0, 1, 2, 9, 10, 11]) {
+      while (s.meta.monthIndex < from + at) play(s);
+      const x = structuredClone(s), most = mostOwn(x);
+      if (most <= 0) continue;
+      expect(own(structuredClone(x), most + 1)).toBe(false);
+      expect(own(x, most)).toBe(true);
+      play(x, 2);
+      expect([at, x.bank.finance.orders.at(-1)?.status]).toEqual([at, 'settled']);
+    }
+  });
+  it('leaves the answer its cash while it waits, and pays both where both are signed for what there is', () => {
     const s = base(), month = s.meta.monthIndex;
     expect(answer(s, A)).toBe(true);
     play(s);
     expect(s.organization.parent?.review?.request?.status).toBe('pending');
-    const at = room(s);
-    expect(own(structuredClone(s), at - A + 1)).toBe(false);
-    // Its own bills take some of the cash meanwhile: what is short then is the company's own contribution, never the answer.
-    expect(own(s, at - A)).toBe(true);
+    const at = mostOwn(s);
+    expect(own(structuredClone(s), at + 1)).toBe(false);
+    expect(own(s, at)).toBe(true);
     sound(s, 2);
     expect(s.organization.parent?.review?.settled).toBe(A);
-    expect([s.bank.finance.orders.at(-1)?.status, minute(s, A, false)?.effective]).toEqual(['denied', month + 2]);
+    expect([s.bank.finance.orders.at(-1)?.status, minute(s, A, false)?.effective]).toEqual(['settled', month + 2]);
   });
   it('withdraws the consent of a filing that is changed or taken back, and no other', () => {
     const s = base();
@@ -184,21 +218,24 @@ describe('an answer to a request for support and a contribution of the companyâ€
     }
   });
   const order = (s: GameState) => s.bank.finance.orders.at(-1), paid = (s: GameState) => s.organization.parent?.review?.settled;
-  it('keeps the answerâ€™s cash from a contribution the monthâ€™s bills leave too little for', () => {
+  it('keeps the answerâ€™s cash where a bill comes that nobody knew of, and says so of the contribution', () => {
     const s = base();
-    // Enough by what was free as the month before closed, so that the consent stands; the bills of the month itself take the rest.
-    expect(answer(s, A) && own(s, room(s) - A - $(6_000))).toBe(true);
-    play(s, 2);
+    expect(answer(s, A) && own(s, mostOwn(s))).toBe(true);
+    unforeseen(s);
+    // Known of now, it takes away nothing that was signed: the filings may be sent again with the answer as it is, and not with a cent more.
+    expect([answer(structuredClone(s), A, { planAmendment: { assets: 1.2 } }), answer(structuredClone(s), A + 1)]).toEqual([true, false]);
+    sound(s, 2);
     // Told as it is: the cash was short, and the board's consent had not run out.
-    expect(order(s)).toMatchObject({ status: 'denied', reason: 'Support cash committed or unavailable' });
+    expect(order(s)).toMatchObject(SHORT);
     play(s);
     expect([paid(s), minute(s, A, false)?.effective]).toEqual([A, s.meta.monthIndex - 1]);
   });
-  it('is told of short cash, not of a lapsed consent, for a contribution of all there is', () => {
+  it('is refused for want of cash, not of a consent, where such a bill comes beside it alone', () => {
     const s = base();
-    expect(own(s, room(s))).toBe(true);
+    expect(own(s, mostOwn(s))).toBe(true);
+    unforeseen(s);
     play(s, 2);
-    expect(order(s)).toMatchObject({ status: 'denied', reason: 'Support cash committed or unavailable' });
+    expect(order(s)).toMatchObject(SHORT);
   });
   it('pays both in one month where both are due then, though the company could not pay the answer twice', () => {
     const s = base(), without = base(), most = $(600_000);
@@ -215,23 +252,32 @@ describe('an answer to a request for support and a contribution of the companyâ€
     expect(answer(s, A)).toBe(true);
     play(s, 2);
     expect(s.organization.parent?.review?.request?.status).toBe('approved');
-    expect([own(structuredClone(s), room(s) - A), own(structuredClone(s), room(s) - A + 1)]).toEqual([true, false]);
+    const most = mostOwn(s);
+    expect(most).toBeLessThan(room(s) - A);
+    expect([own(structuredClone(s), most), own(structuredClone(s), most + 1)]).toEqual([true, false]);
+    expect(own(s, most)).toBe(true);
+    play(s, 2);
+    expect([order(s)?.status, minute(s, A, false)?.effective]).toEqual(['settled', s.meta.monthIndex - 2]);
   });
   it('counts no contribution that is paid or refused already against a later answer', () => {
-    for (const amount of [B, room(base())]) {
+    for (const refused of [false, true]) {
       const s = base();
-      expect(own(s, amount)).toBe(true);
+      expect(own(s, refused ? mostOwn(s) : B)).toBe(true);
+      if (refused) unforeseen(s);
       play(s, 2);
-      expect(order(s)?.status).toBe(amount === B ? 'settled' : 'denied');
+      expect(order(s)?.status).toBe(refused ? 'denied' : 'settled');
       expect(engine.organization(s).contribution).toBe(0);
-      expect([answer(structuredClone(s), room(s)), answer(structuredClone(s), room(s) + 1)]).toEqual([true, false]);
+      const most = mostAnswer(s);
+      expect(room(s) - most).toBeLessThan($(10_000));
+      expect([answer(structuredClone(s), most), answer(structuredClone(s), most + 1)]).toEqual([true, false]);
     }
   });
   it('pays a small contribution though the answer beside it lapses for want of cash', () => {
     const s = base();
-    expect(answer(s, room(s) - $(4_200))).toBe(true);
+    expect(answer(s, mostAnswer(s) - $(6_000))).toBe(true);
     play(s);
     expect(own(s, 1_000)).toBe(true);
+    unforeseen(s);
     play(s, 2);
     expect([s.organization.parent?.review?.request?.status, order(s)?.status]).toEqual(['lapsed', 'settled']);
   });

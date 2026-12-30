@@ -220,7 +220,8 @@ The UI never reads raw engine state. It calls typed selectors that return compac
   as a player's save. The projection has no simulated AI industry.
 - On worker error or message deserialization failure reject all pending calls. On game
   replacement reject outstanding projections. A forecast retry installs a fresh snapshot
-  if needed. A lost live engine requires page reload from committed storage.
+  if needed. A lost live engine is started again
+  with the same data and the last checked position (9.R.20); after a second stop the page offers the file.
 - Headless limits are 150 ms for the 24-month forecast and 300 ms for a decision preview.
   Report the user-visible wait, including debounce, handover and rendering, separately.
 
@@ -245,9 +246,11 @@ The UI never reads raw engine state. It calls typed selectors that return compac
   A failed bank must have closed for capital or liquidity in the last completed
   month. The stored calendar advances once even on that close (P75.10.11–12).
 - Capture the live revision, header and state bytes together. Regroup into the hashed
-  buffer and transfer it to a short-lived fflate worker for compression. Preserve the same
+  buffer and compress it in the engine's worker, in pieces
+  between which it answers others: the browser's own compressor, else fflate (Phase 9 review, 4.2). Preserve the same
   synchronous codec for CLI use. A newer revision cannot claim an older write.
-- Autosave applied decisions and completed turns (rolling 3 distinct points per game), plus
+- Autosave applied decisions and completed turns (rolling 3 distinct points for the line of play in hand,
+  and the newest of every other line of the game: 9.R.17), plus
   named manual slots. Rapid turns may share a checkpoint. An unapplied draft stays on its
   screen. “Saved” means the displayed revision has a committed local slot. Keep the current
   game before switching or require explicit discard. An import starts an independent game.

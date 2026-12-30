@@ -424,6 +424,8 @@ function ServiceForm({ ctx, v, action }: { ctx: Context; v: View<'instruments'>;
           Entity: entityName(entity),
           Action: words(action),
           Amount: cash(cmd.amount),
+          // What is free once the company's own bills are paid, and an answer to a request for support.
+          ...(action === 'contribute' ? { Maximum: cash(ctx.org.contributionLimit) } : {}),
           Review: at(ctx.month + instruments.review),
           ...(contract
             ? {

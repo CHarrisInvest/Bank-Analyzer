@@ -14427,3 +14427,83 @@ On the owner's word: "Spread it, also note the unprofitability of the syndicatio
 The owner approved the [plan](PHASE_9_REVIEW_PLAN.md) for the 22 findings of an independent review of `d3b98153`: three stages before Phase 10. [Decisions 9.R.1–7](OWNER_DECISIONS.md#phase-9-the-independent-review).
 
 **Baseline.** The review's evidence kit, run at `d3b98153` on Node 24: all 15 findings it has scripts for fail with the figures it records, among them its five finance tests. The browser scripts have not been run yet.
+
+### 2026-12-30 — Phase 9, the independent review — Stage 1, orders and saves
+
+Findings 1.1, 1.2, 1.3, 2.1, 2.2, 3.5, 3.6 and 3.9 of the [plan](PHASE_9_REVIEW_PLAN.md), and the regression gate. [Decisions 9.R.5–12](OWNER_DECISIONS.md#phase-9-the-independent-review). Rule 64: an earlier save is refused. Save 121 stays.
+
+**Built.**
+- *1.1, 3.9.* A whole holding moved into held to maturity takes all that was bought of it. What is frozen is amortized holding by holding, whatever the net.
+- *2.1, 2.2.* One function fills the month's securities orders in turn, for the month and the ticket (`game/securities-orders.ts`). A sale takes the lots it names. A purchase stops at the cash there.
+- *1.2.* A business renewed in a month takes no other order beside it, asked in one place by submission, lock and load.
+- *1.3.* A consent is found by its terms. A change of filings withdraws the consents of the filings it changes. An answer to a request for support and a contribution share one purse.
+- *3.5.* A company at work may be given capital. One not set up takes no money on an agreement about to end.
+- *3.6.* A filing or a new license is quoted, put to the board, paid and listed at one sum, on every line. What is posted did not change.
+- *The gate.* A table of every order the engine reads, signed alone, together and two by two at the points of a life, with save, forecast and next month compared (`order-table.ts`, `order-gate*.test.ts`). A new kind of order fails a test until it is in the table. It catches 1.1, 1.2 and 1.3 with their mends taken out, and found nothing new.
+
+**Found, older, left** for the owner: [open items 165 to 169](STATUS.md#open-items).
+
+**Review.** Two reviewers who had built none of it. First round: no wrong posting in 780 random months of trades and 156 games of support, but the license fee still quoted at opening prices, two untrue sentences on the ticket, a hole that the first mend of 3.5 had opened, and ten rules no test held. All mended in one batch. Both passed it on their recheck. Known and left: an answer still waiting with the Federal Reserve that can no longer be paid holds a contribution back, within a month's bills of the limit; the player is told.
+
+| Measure | Result |
+|---|---|
+| Pins of the standard game, 24 and 120 months | `a6683bd91722f854` / `51a5881f26086403`, as before |
+| The review's cases | 1.1 loads and plays on; 2.1 leaves $9,000,000; 2.2 raises $9.00M once and buys $28.04M of $48M; 3.6 quotes the $38,298.21 it posts |
+| W13, medians of three, commit before → this | Mean month 888 → 900 ms, slowest quarter-end 1,293 → 1,264, forecast 168 → 170 (225 at a stage; 150 at acceptance is missed by both), preview 194 → 192; save 27.3 MB, one hash six times |
+| Whole suite and chain on GitHub | Run [52657879146](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52657879146): 11,760 unit tests in 538 files and 413 browser tests, each once; lint, types, web build, both backtests, every calibration, both pins, 44 worked examples as before, but for one field added in three |
+| The gate's long play | Run [52655949032](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52655949032): 195 runs over 58 lines, the company and a bank asked for support; the result is in the pull request |
+| The review's evidence kit | Its scripts for these findings print the mended result; two of its five finance tests pass, and the other three are stage 2's |
+
+### 2026-12-30 — Phase 9, the independent review — Stage 2, recovery and reports
+
+Findings 3.1 to 3.4, 3.7, 3.8 and 4.1 to 4.5 of the [plan](PHASE_9_REVIEW_PLAN.md). [Decisions 9.R.1 and 9.R.13–20](OWNER_DECISIONS.md#phase-9-the-independent-review). Rule 65: an earlier save is refused. Save 121 stays; a slot in the browser carries its line of play.
+
+**Built.**
+- *3.1.* What a pool pays above its notes stays with the residual's owners once losses have written it off: all of it on secured funding, the retained share on a sale. Value, price and weight of a residual move where a projection wipes it out, also while it still has par.
+- *3.2, 3.7.* Company credit schedules, ratios and gross losses count every company whose loans the group's figures count, by period: leases, community lending and what a broker-dealer lends its clients.
+- *3.3.* The resale of a matched loan is investing cash. Every posting that moves cash is asked, in development and tests, whether its source has a place in the statement of cash flows (`corporate/cash-sources.ts`); the shipped build carries none of it.
+- *3.4.* One figure for the holding company's double leverage.
+- *3.8.* The fourth test is shown, and the framework is elected on all four (the owner, 9.R.1).
+- *Before “Saved”.* A position is asked what a load would ask before it is written. A refused one takes no good save away.
+- *4.1, 4.4.* One tab writes a game; “saved” is looked up again; a game goes back to its own line of play; a stopped engine needs no reload.
+- *4.2.* A save is compressed in the engine's own worker, in pieces, by the browser's compressor or fflate. Every wait has a limit.
+- *4.3, 4.5.* A missing map file, or a page that fails, leaves the shell and the way to export. A file too large is refused before it takes memory.
+
+**Found, older, left**: [open items 170 to 172](STATUS.md#open-items), and item 158, which stays open.
+
+**Review.** Two reviewers who had built none of it. Reports: no wrong figure in 144,287 pool months and 14,000 checks against companies' ledgers; the first form of the cash check missed most sources, and was replaced. Browser: thirteen findings, one of which could erase months while “was saved” stood on the screen; all mended, and a second round for what the first mend had brought. The whole suite found what neither had met: a group with a broker-dealer could not show its reports. Both halves passed. Known and left: with three failed reads of storage in a row, a save only looked at leaves one copy on a line of its own.
+
+| Measure | Result |
+|---|---|
+| Pins of the standard game, 24 and 120 months | `a6683bd91722f854` / `51a5881f26086403`, as before |
+| The review's cases | 3.1's $966,171.57 is nothing; three finance tests pass as they were written; the blocked worker opens and saves; a missing map leaves the game |
+| The check before “Saved” | 25 to 110 ms in the first year, 160 to 280 ms after ten; no part of a month |
+| Compression after ten years | 0.81 s, and the engine held 19 ms at the longest |
+| Whole browser, a ten-year game, peak MB before → now | Import 1,248 → 1,143; export at once 1,361 → 1,255; four quick months 1,614 → 1,521; but at rest after them 1,255 → 1,385. The engine's worker still passes 600 MB (item 158) |
+| W13, medians of three, stage 1 → this | Mean month 856 → 844 ms, slowest quarter-end 1,226 → 1,226, forecast 163 → 167 (225 at a stage; 150 at acceptance is missed by both), preview 189 → 188; save 27.3 MB, one hash six times |
+| Whole suite on GitHub | Run [52667035562](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52667035562): 11,875 unit tests in 551 files and 441 browser tests, each once; lint, types, web build, 44 worked examples as after stage 1. Both backtests, every calibration and both pins in run [52665620946](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52665620946), before one last line of `state/game.ts` |
+
+### 2026-12-30 — Phase 9, the independent review — Stage 3, funding rules
+
+Findings 2.3, 2.4 and 2.5 of the [plan](PHASE_9_REVIEW_PLAN.md), the last of the 22. [Decisions 9.R.2 and 9.R.21–25](OWNER_DECISIONS.md#phase-9-the-independent-review). Rule 66: an earlier save is refused. Save 121 stays. The owner had allowed the standard game to move. It did not: no pin is set again.
+
+**Built.**
+- *2.3.* What a bank would be short is judged at the worst day up to the target, by the reckoning its days of survival use.
+- *2.4.* One allowance for wholesale funding, spent in turn by certificates for survival and by the two term steps.
+- *2.5.* Lending is held to the liquidity floor and the wholesale cap by one walk of the month's own funding (`fundingAhead`): what is owed overnight, the cash in hand, then each step in the waterfall's order, with interest, pledges, the Home Loan Bank's stock and lines that grow with the bank. The review's case is $2M, where it was $5M. The alert says which limit held the bank, its lines or its business plan.
+
+**What moved.** Banks that do meet a limit. The asset-based desk's bank was under its board's 15% floor in 32 of 40 months, 8.7% at the least and 1.4% in the month before them; it is never under it now, and ends with $127.1M of loans, not $198.0M. Young banks in the storms' projections stood at up to 33% of wholesale funding against a cap of 25%. Their tests keep their assertions, on a month earlier or on a bank with room; the README's asset-based and shared shocks examples are set again, with figures there that were out of date before.
+
+**Found, older, left**: [open items 173 to 175](STATUS.md#open-items).
+
+**Review.** One reviewer who had built none of it, in three looks. 2.3 and 2.4 agreed with its own arithmetic in 720,000 cases. The first forms of 2.5 starved two healthy lending desks, which the whole suite found, and were too loose for some banks and too tight for others, which the review found; the walk replaced them. It passed on the last look. Known and left: a bank with many municipal bonds that promises its first line may lose $0.7M to $4.3M more room than the line itself, by reckoning and not met in play; and under a hold on growth the community desk still names the credit lines, by reading.
+
+| Measure | Result |
+|---|---|
+| Pins of the standard game, 24 and 120 months | `a6683bd91722f854` / `51a5881f26086403`, as before; profit in the quarter to month 36 $60,404.54, ten-year net income $8,343,308.38, as before |
+| 1,870 random banks that lend all they may | None over the cap; one under the floor, by $2,900. The first form: 147 of 1,500 over the cap |
+| Banks held near a limit in play, 1,080 months | Under the floor in 10, against 224 before |
+| The most that stays inside both limits, by the reviewer's own search, in six example banks | What the rule allows, to the figure |
+| W13, medians of three, stage 2 → this | Mean month 935 → 940 ms, slowest quarter-end 1,427 → 1,549, forecast 172 → 166 (225 at a stage; 150 at acceptance is missed by both), preview 200 → 203; save 27.3 MB, one hash six times |
+| Whole suite and chain on GitHub | Run [52673575596](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52673575596): 11,902 unit tests in 553 files and 441 browser tests, each once; lint, types, web build, both backtests, every calibration, both pins. Of 44 worked examples 35 are as after stage 2, and nine move, each traced: both of the asset-based desk, fund finance, cards, issuing, both of the brokerage, wealth and the storms |
+

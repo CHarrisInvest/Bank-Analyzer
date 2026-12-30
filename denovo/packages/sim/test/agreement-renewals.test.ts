@@ -1,5 +1,6 @@
 import { handoverOf, partnershipsUi, renewAgreement, type BusinessTerms } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
+import { owedBefore } from '../src/businesses/companies';
 import { endsIn } from '../src/businesses/agreement';
 import { brokerAvailable } from '../src/businesses/brokerage-books';
 import type { DecisionPatch, GameState } from '../src/index';
@@ -307,8 +308,11 @@ describe('what stands on it', () => {
     until(s, end + 1);
     until(left, end - 1);
     expect(why(s, pay(s))).toBeNull();
-    // Unrenewed, no new money goes in on an agreement that ends within the month.
-    expect(why(left, pay(left))).toContain('runs out within a month');
+    // Unrenewed, one at work is given money to the last month before the end (item 166).
+    expect(why(left, pay(left))).toBeNull();
+    play(left);
+    // It is behind with its bills, and may be given what cures that as if it had stopped already.
+    expect([owedBefore(left, 1, now(left)) > 0, why(left, pay(left))]).toEqual([true, null]);
   });
   it('the services of the trust department go on with it, and stop with it where it is let go', () => {
     const s = paidTrust(build, 40);

@@ -13,6 +13,7 @@ import { decisionsOf } from '../game/month/parts';
 import { releaseBenefit } from '../game/reporting';
 import { fundingStandingOf } from '../game/sales';
 import type { GameState } from '../game/state';
+import { monthInterest } from './instrument-books';
 import { parentCosts } from './operations';
 import {
   band,
@@ -84,6 +85,12 @@ export function feeDue(s: GameState, id: Entity, month: number) {
     ? annualFee
     : 0;
 }
+/** The holding company's own bills of the coming month, or of a later one as they are known now: its running costs, those of a listing, and its rating's yearly fee. */
+export const ownerBills = (c: Catalog, s: GameState, month: number = s.meta.monthIndex) =>
+  parentCosts(c, month, false, feeDue(s, 2, month)).reduce((n, x) => n + x.amount, 0) + (s.access.at(-1)?.recurring ?? 0);
+/** The same with what its debts cost it in the month, and what of them comes due. */
+export const ownerDue = (c: Catalog, s: GameState, month: number) =>
+  s.bank.finance.issues.reduce((n, i) => n + (i.terms.entity !== 2 || i.terms.kind === 'preferred' || i.retired !== null || i.start >= month ? 0 : monthInterest(c, i) + (i.maturity === month ? i.par : 0)), ownerBills(c, s, month));
 export function bill(catalog: Catalog, s: GameState, id: Entity, month: number) {
   const c = file(s, id);
   const last = c.events.at(-1);

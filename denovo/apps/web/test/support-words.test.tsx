@@ -22,10 +22,10 @@ it('says that a signed contribution holds part of the support capacity while an 
   expect(engine.organization(s).supervision?.request?.status).toBe('requested');
   expect(said()).toBe('');
   own();
-  expect(said()).toContain('A contribution of $300,000.00 is signed and not yet paid. An answer may have what it leaves of the support capacity.');
+  expect(said()).toContain('A contribution of $300,000.00 is signed and not yet paid. An answer may have what that and the company’s own bills leave of the support capacity.');
   // Signed for the month, the answer can still be changed or taken back.
   sign({ filings: { support: $(400_000) } });
-  expect(said()).toContain('An answer may have what it leaves');
+  expect(said()).toContain('An answer may have what that');
   // With the Federal Reserve it is given: another contribution holds nothing of it.
   play(2);
   own();

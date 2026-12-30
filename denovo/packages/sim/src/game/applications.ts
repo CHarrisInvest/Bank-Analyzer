@@ -1,4 +1,4 @@
-import { authorizedFiling, consentFor, currentConsent, entryConsent, filingTerms, promised } from '../governance/consent';
+import { authorizedFiling, consentFor, currentConsent, entryConsent, filingTerms, promised, supportMost } from '../governance/consent';
 /**
  * Applications (10_capital_and_regulation.md §5, §7, §11, §13): one engine for everything the
  * bank asks of its regulators and lenders. A branch; an approval to lend under a government
@@ -492,7 +492,7 @@ export function filingStanding(catalog: Catalog, state: GameState): NonNullable<
   const category = lendersCategory(state.bank.capital);
   const waiver = category === 'wellCapitalized' ? 'notNeeded' : category !== 'adequatelyCapitalized' ? 'undercapitalized' : waiverHeld(state, month) ? 'held' : busy.includes('brokeredWaiver') ? 'busy' : 'open';
   const review = state.organization.parent?.review;
-  const support = review?.request && canRespond(review.request) ? Math.min(Math.max(0, review.capacity - promised(state).contribution), review.request.need) : null;
+  const support = review?.request && canRespond(review.request) ? Math.min(Math.max(supportMost(catalog, state, 'answer'), promised(state).answer), review.request.need) : null;
   return { busy, waiver, support, bhc: canFile(catalog, state, 'bhc', month), fhc: canFile(catalog, state, 'fhc', month), charter: state.setup.charter, planOpen: planAmendable(catalog, state), restricted: restrictionsOf(catalog, state, month).activitiesBarredBy !== null };
 }
 

@@ -89,7 +89,7 @@ export function closingAhead(ahead: MonthAhead | null, license: boolean, seats: 
   if (ahead?.why) return [refusedSaid(ahead.why)];
   if (!h || h.month !== now.period) return null;
   const { change } = h, moves = change && change.due > now.period && !(h.frozen && change.target > seats) ? [{ says: fill(said[change.target > seats ? 'hires' : 'leave'], { count: closersText(change.target), month: monthNameAt(now, change.due) }), bad: false }] : [];
-  const files = license ? [{ says: fill(said.files, { month, due: monthNameAt(now, now.period + bankConfig.titleCompany.state.months) }), bad: false }] : [];
+  const files = license ? [{ says: fill(said.files, { cost: dollars(h.filing), month, due: monthNameAt(now, now.period + bankConfig.titleCompany.state.months) }), bad: false }] : [];
   if (h.reason) return [...files, { says: fill(said.none, { month, why: lowered(why(h.reason)) }), bad: true }, ...moves];
   return [...files, { says: fill(said.room, { month, files: headsText(h.room, 'file'), fee: dollars(bankConfig.titleCompany.fee[h.price]) }), bad: h.room === 0 }, ...moves];
 }

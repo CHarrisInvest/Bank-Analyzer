@@ -6,7 +6,7 @@ import {credit,debit,OPENING_PERIOD,openPeriod,periodRecord,post,type Ledger} fr
 import type {Catalog} from '../bank/catalog';
 import {cents} from '../core/money';
 import {MONTHS_PER_YEAR as YEAR} from '../core/time';
-import {businessOdds} from '../game/applications';
+import {businessOdds,filingCents} from '../game/applications';
 import {restrictionsOf} from '../game/enforcement';
 import type {ValidationResult} from '../game/decisions';
 import {decisionsOf} from '../game/month/parts';
@@ -163,7 +163,7 @@ export function licenseBar(c:Catalog,s:GameState,d:Desk,state:string|undefined,s
   [()=>last?.granted===null,'A license is filed for there already, and its answer is still to come.'],
   [()=>last?.granted&&Number(last.expires)>month+q.state.months+1,'Its license there still runs. It may be filed for again shortly before it ends.'],
   [()=>last?.granted===false&&month<last.due+c.config.applications.reapplyMonths,'That state refused it a license not long ago, and hears nothing new from it yet.'],
-  [()=>signing&&deskCash(c,s,d)<q.state.filing,'Its own cash does not reach the fee of the filing.'],
+  [()=>signing&&deskCash(c,s,d)<stateFee(c,month),'Its own cash does not reach the fee of the filing.'],
  ]);
 }
 /** Why a company with nothing pending may not be given this order; null where it may. A runoff or a conversion signed after it takes nothing from it. */
@@ -223,6 +223,8 @@ function standing(c:Catalog,partner:boolean,x:Pick<Plan,'seats'|'severed'|'live'
  * the month's other people, its systems, a license it files for and a search for every file it has room for. By hand, and once
  * it closes, they go as told.
  */
+/** What filing for a license in another state costs in a month, cents: at its prices, as every filing does (item 169). */
+export const stateFee=(c:Catalog,month:number):number=>filingCents(c,[c.config.titleCompany.state.filing/100],month)[0]??0;
 function payable(c:Catalog,x:{cash:number;seats:number;fixed:number;filing:number;ramp:number}){
  const q=c.config.titleCompany,each=Math.round(q.salary*c.config.staffing.pay.loading/YEAR),notice=c.config.staffing.hiring.severanceMonths;
  return notice<=1?Infinity:Math.max(0,Math.floor((x.cash-each*x.seats-x.fixed-x.filing-Math.floor(x.seats*q.files*x.ramp)*q.search)/(each*(notice-1))));
@@ -245,7 +247,7 @@ function ahead(c:Catalog,s:GameState,d:Desk){
  const {route,partner}=agreement(s,d.id),q=c.config.titleCompany,month=s.meta.monthIndex,h=d.history.at(-1),now=h?.live?h.seats:0;
  const seats=h?.change&&h.change.due<=month?h.change.target:now,ramp='rampMonths' in route?Math.min(1,(month-d.paid)/route.rampMonths):1;
  const {payroll,fixed}=standing(c,partner,{seats,severed:Math.max(0,now-seats),live:true,ending:false,review:true});
- return payroll+fixed+(d.pending?.license?q.state.filing:0)+(partner?0:Math.floor(seats*q.files*ramp)*q.search);
+ return payroll+fixed+(d.pending?.license?stateFee(c,month):0)+(partner?0:Math.floor(seats*q.files*ramp)*q.search);
 }
 /** Its own cash at a close, before tax: what is over bills, mistakes, premiums held and an advance. */
 function cashAt(c:Catalog,x:Subsidiary,month:number){
@@ -311,7 +313,7 @@ export function lockTitleCompanies(c:Catalog,s:GameState,draw:(()=>number)|null)
   });
   if(d.exit===undefined)for(const x of d.licenses)if(x.expires===month&&!working(d.licenses,month).includes(x.state))log(s,b,'License in '+x.state+' has run out. Its files go to another provider.',true);
   const stopped=d.exit===undefined&&b.status!=='effective',frozen=decisionsOf(s).staffing.hiringFreeze,wanted=wantedOf(c,partner,policy,d.seats,d.history,d.exit!==undefined,stopped);
-  const ramp='rampMonths' in route?Math.min(1,(month-d.paid)/route.rampMonths):1,child=childOf(s,d.id),filing=o?.license?q.state.filing:0;
+  const ramp='rampMonths' in route?Math.min(1,(month-d.paid)/route.rampMonths):1,child=childOf(s,d.id),filing=o?.license?stateFee(c,month):0;
   const most=partner||policy.mode==='manual'||d.exit!==undefined||!child?Infinity:payable(c,{cash:ownCash(c,s,child),seats:d.seats,fixed:standing(c,partner,{seats:0,severed:0,live:true,ending:false,review}).fixed,filing,ramp});
   const {seats,severed,change}=staffed(c,partner,month,d.seats,d.change,wanted,frozen,most);
   d.seats=seats;delete d.change;
@@ -432,7 +434,7 @@ export function invalidTitleCompanies(c:Catalog,s:GameState,packet:boolean,tick:
      given&&!same(p,given)||!placed(h.places)||h.places.some(x=>!known(x.state))||!whole(h.seats,h.severed,h.room,h.before,h.cash,h.paid,h.unpaid)||h.seats>staff||
      h.order?.license&&!d.licenses.some(x=>x.state===h.order?.license&&x.filed===m)||
      out!==(h.reason==='runoff')||!out&&(!['','suspended','Hiring'].includes(h.reason)||h.reason!=='suspended'&&(h.finding||(h.reason==='Hiring')===!!h.seats))||
-     h.review!==(p.review||p.mode==='delegated')||!h.finding&&!h.review||h.filing!==(h.order?.license?q.state.filing:0)||
+     h.review!==(p.review||p.mode==='delegated')||!h.finding&&!h.review||h.filing!==(h.order?.license?stateFee(c,m):0)||
      !same(h.states,h.reason?[]:[b.jurisdiction,...working(d.licenses,m)])||h.licensed!==sum(h.places.filter(x=>h.states.includes(x.state)).map(x=>x.share))||
      !only(h,ROW)||!only(h.flow,['lots','closed','left'])||h.flow.lots.some(l=>!only(l,['channel','amount','refi']))||typeof h.frozen!=='boolean'||
      !same({payroll:h.payroll,fixed:h.fixed},standing(c,partner,h))||h.stock!==sum(h.open)||h.queue!==h.outside)return true;

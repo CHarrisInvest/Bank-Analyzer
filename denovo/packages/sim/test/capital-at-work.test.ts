@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '../src/index';
 import { exposure } from '../src/businesses/powers';
-import { companyBench, lineOf, need } from '../bin/company-lines';
+import { companyBench, lineOf, LINES, need } from '../bin/company-lines';
 
 /** Capital for a company the group owns, before it is set up, as it is, and at work (review 3.5): only setting it up asks whether it is set up already. */
 const b = companyBench(), { engine } = b, MORE = 10_000_000;
@@ -79,5 +79,29 @@ describe('a securitization company whose agreement runs out', () => {
     b.play(s);
     expect(b.caseOf(s, id).status).toBe('effective');
     paidIn(s, id);
+  });
+});
+
+/** An agreement or a license that ends in this month, by whatever name a line's terms keep it. */
+const END = 40, endsAt = <T>(terms: T): T => JSON.parse(JSON.stringify(terms), (key, value: unknown) => (key === 'expires' ? END : value)) as T;
+describe('one rule for an agreement or a license about to end, on every line that may own a company (item 166)', () => {
+  it.each(LINES.map((line) => [line.id, line] as const))('%s', (_, line) => {
+    const from = b.opening(), [id = 0] = b.authorize(from, { ...line, terms: endsAt(line.terms) }), dated = JSON.stringify(line.terms).includes('"expires"');
+    const formed = structuredClone(from), atWork = structuredClone(from), first = Math.min(line.capital, line.terms.insurer || line.terms.wealth?.dealer || line.id === 'investmentBank' ? line.capital : 300_000_000);
+    for (const s of [formed, atWork]) b.form(s, id, line.capital);
+    b.open(atWork, id);
+    const cost = exposure(b.caseOf(from, id).terms.route);
+    while (atWork.meta.monthIndex < END - 3) for (const s of [from, formed, atWork]) if (s.meta.monthIndex < END - 3) b.play(s);
+    for (let month = END - 3; month <= END + 1; month++) {
+      for (const s of [from, formed, atWork]) while (s.meta.monthIndex < month) b.play(s);
+      const early = !dated || month + 1 < END, before = !dated || month < END;
+      // Neither formed nor set up, nor given more towards it, on what ends this month or the next.
+      expect([month, why(from, id, 'capitalize', first) === null]).toEqual([month, early]);
+      expect([month, why(formed, id, 'capitalize', MORE) === null, why(formed, id, 'commit', cost) === null]).toEqual([month, early, early]);
+      // At work it may be given capital to the last month before that, and what is taken is paid.
+      const taken = why(atWork, id, 'capitalize', MORE) === null;
+      if (before) expect([month, taken]).toEqual([month, true]);
+      if (taken) paidIn(structuredClone(atWork), id);
+    }
   });
 });
