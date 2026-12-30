@@ -322,6 +322,11 @@ describe('the funding rule', () => {
     const short = { ...quiet, member: true, liquidShort: $(1_700_000), advanceRoom: $(5_000_000), certificateRoom: $(5_000_000), wholesaleRoom: $(1_000_000) };
     expect(fundingCalls(rule, short, plan)).toMatchObject({ advance: $(1_000_000), certificates: 0 });
     expect(fundingCalls(rule, short, { ...plan, order: brokersFirst })).toMatchObject({ advance: 0, certificates: $(1_000_000) });
+    // The review's bank: $19.25M of its $80M of liabilities is wholesale, so $1M more is 25%. With $1M from each it stood at 25.91%.
+    for (const steps of [order, brokersFirst]) {
+      const calls = fundingCalls(rule, short, { ...plan, order: steps }), raised = calls.advance + calls.certificates;
+      expect(($(19_250_000) + raised) / ($(80_000_000) + raised)).toBe(0.25);
+    }
     // Certificates for the days of survival spend of it first; what is left goes to the term steps, each within its own limit.
     expect(fundingCalls(rule, { ...short, survivalShort: $(600_000) }, plan)).toMatchObject({ advance: $(400_000), certificates: $(600_000) });
     expect(fundingCalls(rule, { ...short, advanceRoom: $(300_000) }, plan)).toMatchObject({ advance: $(300_000), certificates: $(700_000) });
