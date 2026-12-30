@@ -91,11 +91,7 @@ function signs(values: number[], start: number) {
 }
 
 
-/**
- * `eased`: the month the board lets the bank run with fewer liquid assets. From month 31, when it would open the second line, until then the board asks
- * for 60% of assets, the most it may, and there is hardly ever room. (Until the review of Phase 9, 2.5, the bank lent itself under a floor of 15%, which
- * did the same; now it is held inside whatever floor it stands over, and has to be asked for more than it has.)
- */
+/** `eased`: the month the board lets the bank run with fewer liquid assets. Until then it has hardly ever had room to open the second line. */
 export function installed(competing: boolean, retain = true, eased = 33) {
   const s = opening(terms, retain), id = 1;
   const start = s.meta.monthIndex, setup = entries(s, id, start - 1).expense;
@@ -114,9 +110,8 @@ export function installed(competing: boolean, retain = true, eased = 33) {
       }
     });
     if (competing && month === 32) sign(s, { service: { month, lines: [{ id: 1, policy: { ...bankConfig.service.defaults, growth: 1 } }] } });
-    if (competing && month === 31) sign(s, { liquidityLimits: { liquidity: 0.6 } });
     if (competing && month >= 31 && !s.entityBooks?.services?.desks.some(d => d.id === 3)) {
-      if (month === eased) sign(s, { liquidityLimits: { liquidity: bankConfig.liquidity.limits.liquidity.house } });
+      if (month === eased) sign(s, { modes: { funding: 'manual' }, liquidityLimits: { liquidity: 0.05 } });
       const { cash, liquid, tax } = purseOf(engine.catalog, s);
       const r = engine.submitDecisions(s, { entityOrders: [{ month, id: 3, action: 'commit', amount: 10000 }] });
       asked.push({ month, free: Math.min(cash - tax, liquid), refused: r.ok ? null : r.issues[0]?.reason ?? '' });

@@ -23,9 +23,7 @@ let saved: ReturnType<typeof engine.save> | undefined;
 function active() {
   if (!saved) {
     const s = opening();
-    // A month sooner since the review of Phase 9 (2.5): held inside its board's floor the bank opens its first line in month 20, not 21, and the file is
-    // the same a month earlier. The months below are one less for it.
-    play(s, 15);
+    play(s, 16);
     saved = engine.save(s);
   }
   return engine.load(saved);
@@ -105,7 +103,7 @@ it('rejects altered collateral, duplicate cash, history, unused, fee and reserve
 });
 it('carries retained draws through conversion and bars a double commitment', () => {
   const s = active();
-  sign(s, { business: { action: 'convert', month: 27, id: 1, counterparty: 'provider', bankShare: 0.7, setupCents: 10000 } });
+  sign(s, { business: { action: 'convert', month: 28, id: 1, counterparty: 'provider', bankShare: 0.7, setupCents: 10000 } });
   play(s);
   expect(s.businesses.cases[0]?.status).toBe('runoff');
   expect(s.businesses.cases[1]?.terms.abl).toEqual(contract);
@@ -113,12 +111,12 @@ it('carries retained draws through conversion and bars a double commitment', () 
   expect(statement(s).balance).toBeGreaterThan(0);
   expect(engine.businesses(s).cases[0]?.economics?.sale.availableProceeds).toBe(0);
   play(s, 6);
-  expect(engine.submitDecisions(s, { entityOrders: [{ month: 34, id: 2, action: 'commit', amount: 10000 }] }).ok).toBe(false);
+  expect(engine.submitDecisions(s, { entityOrders: [{ month: 35, id: 2, action: 'commit', amount: 10000 }] }).ok).toBe(false);
   engine.load(engine.save(s));
 });
 it('keeps abl claims on bank failure without resolving independent lenders', () => {
   const s = active(), amount = cents(100000000000);
-  post(c.chart, s.bank.ledger, { period: 27, phase: 'opex', source: 'test.loss', lines: [debit('8390', amount), credit(c.roles.cash, amount)] });
+  post(c.chart, s.bank.ledger, { period: 28, phase: 'opex', source: 'test.loss', lines: [debit('8390', amount), credit(c.roles.cash, amount)] });
   play(s);
   expect(s.failure).toBeTruthy();
   const x = statement(s);
@@ -153,28 +151,23 @@ it('floors advance cents and takes each concentration, exclusion, stock cap and 
 });
 it('reconstructs file, closing, principal, interest, fees, audits, provision and RWA from separate records', () => {
   const s = active(), h = need(row(s)), x = statement(s), prior = need(desk(s)?.history.at(-2)), old = need(prior.abl);
-  const lines = entriesBetween(s.bank.ledger, 26, 26).flatMap(e => e.lines);
+  const lines = entriesBetween(s.bank.ledger, 27, 27).flatMap(e => e.lines);
   const sum = (code: string, key = 'abl') => lines.filter(l => (l.dims?.product === key || l.dims?.line === key) && l.account === leafOf(c.chart, code)).reduce((v, l) => v + l.amount, 0);
   expect(x.book.lines[0]).toMatchObject({ ar: [110149547, 56642191, 30383914], funded: 56971104, pending: 73028896, inventory: 120000000 });
   expect(x.tape[0]).toMatchObject({
     collected: 73028896, aged: 35005191, written: 2231437, advance: 76921817,
     pool: { excess: 9858782, eligible: 177951026, value: 110400000, invoices: 142360820, goods: 55200000, reserve: 5926825, available: 191633995 }
   });
-  // Two borrowers, not three, since the review of Phase 9 (2.5): the third came in the month that is now the next. The first is as above; the second has
-  // drawn $400,000 of $2,000,000, and nothing else is owed. The figures marked * follow from it.
-  expect(x.balance).toBe(56971104 + 40000000);
+  expect(x.balance).toBe(141882456);
   expect(sum('1423')).toBe(x.balance - old.balance);
   expect(sum('4120')).toBe(-x.interest - x.earned);
   expect(sum(c.roles.cash)).toBe(x.paid + x.received + x.fees - x.draw);
   expect(sum(c.roles.deferredLoanFees)).toBe(old.deferred - x.deferred);
-  expect(x.cost).toBe(Math.round(1 * 150000 * h.prices)); // * One audit: the first borrower's.
-  expect(-sum(c.roles.cash, 'business.1')).toBe(h.fixed + h.payroll + h.shared + x.cost + Math.round(2 * 30000 * h.prices)); // * Two files serviced.
+  expect(x.cost).toBe(Math.round(2 * 150000 * h.prices));
+  expect(-sum(c.roles.cash, 'business.1')).toBe(h.fixed + h.payroll + h.shared + x.cost + Math.round(3 * 30000 * h.prices));
   expect(x.interest).toBe(old.book.lines.reduce((v, f) => v + Math.round((f.funded + f.pending) * (x.input.sofr + 0.0225) / 12), 0));
-  // * The expected loss of three years at 0.4% on what is owed, and on what may still be drawn.
-  expect(h.reserves).toMatchObject({ acl: 1163653, unused: 3636347, provision: 0 });
-  // * Half of what is undrawn and not yet earned: $4,000,000 of lines, less what is drawn.
-  expect(x.unused).toBe(400000000 - 96971104);
-  expect(s.bank.capital?.items.find(r => r.id === 'commitment:abl')).toMatchObject({ exposure: x.unused / 2, weight: 1 });
+  expect(h.reserves).toMatchObject({ acl: 1702589, unused: 4175800, provision: 0 });
+  expect(s.bank.capital?.items.find(r => r.id === 'commitment:abl')).toMatchObject({ exposure: 173991669, weight: 1 });
   expect(s.bank.capital?.items.find(r => r.id === 'loan:abl')?.exposure).toBe(x.balance - x.deferred);
   for (const h of need(desk(s)).history) {
     const z = need(h.abl);
@@ -254,7 +247,7 @@ it.each(['partner', 'liftout'] as const)('uses the %s route without a second adv
 });
 it('renews only on express clean authority and atomically rejects exit conflicts', () => {
   // 2026-12-26, Stage 34, on the owner’s word: with its businesses’ share of the common costs told, this bank has no capital left to renew a line in
-  // month 57, now 56 (its room was $544,066, and is $304,239 short). Its owners put in $850,000 the month before, about what the telling takes. What the test
+  // month 57 (its room was $544,066, and is $304,239 short). Its owners put in $850,000 the month before, about what the telling takes. What the test
   // expects is as it was.
   const s = active(); play(s, 28);
   const paidIn = cents(85_000_000);
@@ -262,8 +255,8 @@ it('renews only on express clean authority and atomically rejects exit conflicts
     period: s.meta.monthIndex, phase: 'lockDecisions', source: 'test.capital', lines: [debit(c.roles.cash, paidIn), credit(c.roles.surplus, paidIn)]
   });
   play(s);
-  const service = { month: 56, lines: [{ id: 1, policy: need(desk(s)).policy, abl: { notices: [{ id: 1, status: 'renew' as const }] } }] };
-  const business = { id: 1, month: 56, action: 'runoff' as const };
+  const service = { month: 57, lines: [{ id: 1, policy: need(desk(s)).policy, abl: { notices: [{ id: 1, status: 'renew' as const }] } }] };
+  const business = { id: 1, month: 57, action: 'runoff' as const };
   for (const first of [null, { service }, { business }]) {
     const copy = engine.load(engine.save(s));
     if (first) sign(copy, first);
@@ -276,16 +269,16 @@ it('renews only on express clean authority and atomically rejects exit conflicts
   expect(statement(copy).book.lines.some(f => f.id === 1)).toBe(false);
   sign(s, { service }); play(s);
   expect(statement(s).renewed).toBe(1);
-  expect(statement(s).book.lines[0]?.expires).toBe(92);
+  expect(statement(s).book.lines[0]?.expires).toBe(93);
 });
 it('keeps a blocked draw inside unused through maturity and permits verified withdrawal during runoff', () => {
   const s = active(); play(s, 29);
   const prior = need(statement(s).book.lines[0]);
-  sign(s, { business: { month: 56, id: 1, action: 'runoff' } });
+  sign(s, { business: { month: 57, id: 1, action: 'runoff' } });
   notices(s, { notices: [{ id: 1, status: 'normal', collateral: 'junior', hold: true }] });
   const x = statement(s);
   expect(x.book.lines[0]?.pending).toBe(prior.pending);
-  expect(x.unused).toBe(x.book.lines.reduce((v, f) => v + (f.expires <= 56 ? f.pending : f.limit - f.funded), 0));
+  expect(x.unused).toBe(x.book.lines.reduce((v, f) => v + (f.expires <= 57 ? f.pending : f.limit - f.funded), 0));
   notices(s, { notices: [{ id: 1, status: 'withdraw', verified: true }], successor: { name: 'successor', consent: true, accepted: true } });
   expect(statement(s).discharged).toBe(prior.pending);
   expect(statement(s).transfer).toBe(true);
@@ -367,7 +360,7 @@ it('tests 36 actual installation months with simultaneous respondent lending and
   expect(x.months.some(h => h.claims > 0 && h.balance > 0 && Number(h.otherCredit) > 0)).toBe(true);
   // 2026-12-26 (Stage 34, U4): this read "some month's settlement tells 'Insufficient free cash'". An order the last close shows the bank has no
   // room for is refused as it is signed now, with that reason; one that is signed is stopped by the month's own news alone, and its settlement says so.
-  // The board asks this bank for more liquid assets than it has at nearly every close, so the second line opens once the board lowers the floor.
+  // This bank is under its board's floor on liquid assets at nearly every close, so the second line opens once the board lowers the floor.
   const FLOOR = 'Insufficient free cash: Bank liquidity floor';
   const held = installed(true, true, Infinity);
   expect(held.months).toHaveLength(36);

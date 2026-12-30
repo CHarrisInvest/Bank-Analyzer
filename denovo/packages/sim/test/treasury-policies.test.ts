@@ -18,7 +18,6 @@ import {
   decisionsView,
   defaultSettings,
   fundingCalls,
-  fundingSignals,
   gamePositions,
   hedgeCall,
   houseInvestmentLimits,
@@ -264,7 +263,7 @@ describe('the funding rule', () => {
   const order = houseWaterfall(catalog);
   const plan = { order, brokeredMonths: bankConfig.liquidity.waterfall.brokeredMonths, lot: 100_000 };
   const rule = { joinHomeLoanBank: true, useNetwork: true, bidForPublicFunds: false };
-  const quiet: FundingSignals = { liquidityRatio: 0.4, liquidityFloor: 0.15, liquidShort: 0, liquidShortOnceDue: 0, survivalDays: 360, survivalLimit: 90, survivalShort: 0, concentration: 0.1, concentrationLimit: 0.25, borrowedOvernight: 0, member: false, lenderOpen: true, networkOpen: true, inNetwork: false, advanceRoom: 0, certificateRoom: $(5_000_000), wholesaleRoom: Number.POSITIVE_INFINITY };
+  const quiet: FundingSignals = { liquidityRatio: 0.4, liquidityFloor: 0.15, liquidShort: 0, liquidShortOnceDue: 0, survivalDays: 360, survivalLimit: 90, survivalShort: 0, concentration: 0.1, concentrationLimit: 0.25, borrowedOvernight: 0, member: false, lenderOpen: true, networkOpen: true, inNetwork: false, advanceRoom: 0, certificateRoom: $(5_000_000) };
 
   it('does nothing while the bank is inside its limits and has not had to borrow', () => {
     expect(fundingCalls(rule, quiet, plan)).toEqual({ ...NO_FUNDING_CALLS, certificateMonths: expect.any(Number) });
@@ -316,57 +315,6 @@ describe('the funding rule', () => {
     expect(fundingCalls(rule, { ...quiet, liquidShortOnceDue: $(850_000) }, plan)).toMatchObject({ certificates: $(1_000_000), why: 'liquidity' });
   });
 
-  it('spends one allowance for wholesale funding, whichever steps raise it and in whichever order', () => {
-    const brokersFirst = [...order].sort((a, b) => (a.step === 'brokered' ? -1 : b.step === 'brokered' ? 1 : 0));
-    // $1M of room under the board's limit, and $2M wanted, which either source could raise: $1M in all, not $1M from each.
-    const short = { ...quiet, member: true, liquidShort: $(1_700_000), advanceRoom: $(5_000_000), certificateRoom: $(5_000_000), wholesaleRoom: $(1_000_000) };
-    expect(fundingCalls(rule, short, plan)).toMatchObject({ advance: $(1_000_000), certificates: 0 });
-    expect(fundingCalls(rule, short, { ...plan, order: brokersFirst })).toMatchObject({ advance: 0, certificates: $(1_000_000) });
-    // The review's bank: $19.25M of its $80M of liabilities is wholesale, so $1M more is 25%. With $1M from each it stood at 25.91%.
-    for (const steps of [order, brokersFirst]) {
-      const calls = fundingCalls(rule, short, { ...plan, order: steps }), raised = calls.advance + calls.certificates;
-      expect(($(19_250_000) + raised) / ($(80_000_000) + raised)).toBe(0.25);
-    }
-    // Certificates for the days of survival spend of it first; what is left goes to the term steps, each within its own limit.
-    expect(fundingCalls(rule, { ...short, survivalShort: $(600_000) }, plan)).toMatchObject({ advance: $(400_000), certificates: $(600_000) });
-    expect(fundingCalls(rule, { ...short, advanceRoom: $(300_000) }, plan)).toMatchObject({ advance: $(300_000), certificates: $(700_000) });
-    const dollars = fc.integer({ min: 0, max: 20_000_000 }).map($);
-    fc.assert(
-      fc.property(fc.record({ survivalShort: dollars, liquidShort: dollars, advanceRoom: dollars, certificateRoom: dollars, owed: dollars, liabilities: dollars, cap: fc.integer({ min: 0, max: 60 }), member: fc.boolean(), brokers: fc.boolean(), lot: fc.constantFrom(1, 100_000, 12_345_600) }), (x) => {
-        const wholesale = Math.min(x.owed, x.liabilities), cap = x.cap / 100;
-        const signals = { ...quiet, ...x, wholesaleRoom: Math.max(0, (cap * x.liabilities - wholesale) / (1 - cap)) };
-        const calls = fundingCalls(rule, signals, { ...plan, order: x.brokers ? brokersFirst : order, lot: x.lot });
-        const raised = calls.advance + calls.certificates;
-        // Whole lots of each, within its own limit; and the share of wholesale funding no further over the board's limit than it stood, to the cent.
-        for (const [amount, most] of [[calls.advance, x.advanceRoom], [calls.certificates, x.certificateRoom]] as const) {
-          expect(amount % x.lot).toBe(0);
-          expect(amount).toBeLessThanOrEqual(most);
-        }
-        if (raised > 0) expect(wholesale + raised).toBeLessThanOrEqual(cap * (x.liabilities + raised) + 1);
-      }),
-    );
-  });
-
-  it('keeps a bank whose two term steps both turn on the limit inside it', () => {
-    // A member two years on. The board then asks for more liquid assets, and allows a little more wholesale funding than there is.
-    const game = frozen.newGame({ ...founded, rates });
-    expect(refused(frozen, game, { homeLoanBank: true })).toEqual([]);
-    frozen.advance(game, { target: { months: 24 }, stopOn: [] });
-    const measured = () => liquidityMeasures(catalog, game.bank, rates, ORDINARY_STANDING, order);
-    const { wholesaleFunding, liabilities, liquidityRatio } = measured();
-    const room = $(1_000_000), cap = (wholesaleFunding + room) / (liabilities + room);
-    Object.assign(game.settings.liquidityLimits, { liquidity: (liquidityRatio ?? 0) + 0.1, wholesale: cap, brokered: 1 });
-    const signals = fundingSignals(catalog, game);
-    expect(signals.member).toBe(true);
-    expect(signals.advanceRoom).toBeGreaterThan(room);
-    expect(signals.certificateRoom).toBeGreaterThan(room);
-    expect(signals.wholesaleRoom).toBeCloseTo(room, 0);
-    const calls = fundingCalls(rule, signals, plan);
-    const raised = calls.advance + calls.certificates;
-    expect(raised).toBeGreaterThan(room - 2 * plan.lot);
-    expect((wholesaleFunding + raised) / (liabilities + raised)).toBeLessThanOrEqual(cap);
-  });
-
   it('bids for public funds while loans stand over the band, stops under it, and otherwise goes on as it was', () => {
     const band = { low: 0.6, high: 0.85 };
     expect(publicFundsBidding(false, 0.9, band)).toBe(true);
@@ -382,13 +330,8 @@ describe('the funding rule', () => {
     const sound = { totalAssets: $(100_000_000), liquidAssets: $(40_000_000), liabilities: $(80_000_000), wholesaleFunding: $(4_000_000), mixJudged: true };
     // Inside every limit with room to spare: all the bank has and could borrow.
     expect(lendingWithinLimits(measures(sound), limits, $(6_000_000), $(3_000_000))).toEqual({ capacity: $(9_000_000), held: null });
-    // No further than leaves liquid assets at the floor. $2M over it, and $6M of its own to lend: $2M, whatever it could borrow. (Until the review of
-    // Phase 9 this held $5M as right, the $3M it could borrow on top: but it lends its own cash first, and would have ended at $12M of $100M.)
-    expect(lendingWithinLimits(measures({ ...sound, liquidAssets: $(17_000_000) }), limits, $(6_000_000), $(3_000_000))).toEqual({ capacity: $(2_000_000), held: 'liquidity' });
-    // Borrowing to lend adds to assets: with $6M of its own lent, $15.3M is 15% of $102M, so $2M of the $3M it could borrow.
-    expect(lendingWithinLimits(measures({ ...sound, liquidAssets: $(21_300_000) }), limits, $(6_000_000), $(3_000_000))).toEqual({ capacity: $(8_000_000), held: 'liquidity' });
-    // With no floor nothing is kept back for it.
-    expect(lendingWithinLimits(measures({ ...sound, liquidAssets: $(6_000_000) }), { ...limits, liquidity: 0 }, $(6_000_000), $(3_000_000))).toEqual({ capacity: $(9_000_000), held: null });
+    // Out of cash and securities no further than leaves liquid assets at the floor; borrowing to lend leaves them as they are.
+    expect(lendingWithinLimits(measures({ ...sound, liquidAssets: $(17_000_000) }), limits, $(6_000_000), $(3_000_000))).toEqual({ capacity: $(5_000_000), held: 'liquidity' });
     // Under the floor: nothing, until it is back.
     expect(lendingWithinLimits(measures({ ...sound, liquidAssets: $(14_000_000) }), limits, $(6_000_000), $(3_000_000))).toEqual({ capacity: 0, held: 'liquidity' });
     // On borrowed money no further than the most wholesale funding: (4 + x) / (80 + x) = 25% at x = 21.33.
@@ -398,42 +341,6 @@ describe('the funding rule', () => {
     expect(lendingWithinLimits(measures({ ...sound, mixJudged: false }), limits, $(6_000_000), $(30_000_000))).toEqual({ capacity: $(36_000_000), held: null });
     // Cash short of the operating minimum is made up out of what is borrowed before any is lent.
     expect(lendingWithinLimits(measures(sound), limits, -$(1_000_000), $(3_000_000))).toEqual({ capacity: $(2_000_000), held: null });
-    // And counts against the most wholesale funding as what is lent does: of the $21.33M it may borrow, $1M is not lent.
-    expect(lendingWithinLimits(measures(sound), limits, -$(1_000_000), $(30_000_000))).toEqual({ capacity: Math.floor(($(20_000_000) - $(4_000_000)) / 0.75 - $(1_000_000)), held: 'wholesale' });
-  });
-
-  it('leaves liquid assets at or over the floor once what may be lent is lent, and stops no sooner than a limit makes it', () => {
-    /** What a bank of $100M may lend, and where it stands once it has: its own cash paid out first, then what it borrows. */
-    const lend = (x: { liquid: number; liabilities: number; wholesale: number; cash: number; borrowed: number; floor: number; cap: number }) => {
-      const mix = { totalAssets: $(100_000_000), liquidAssets: x.liquid, liabilities: x.liabilities, wholesaleFunding: x.wholesale, mixJudged: true };
-      const { capacity, held } = lendingWithinLimits(mix, { liquidity: x.floor, wholesale: x.cap }, x.cash, x.borrowed);
-      const over = (lent: number) => {
-        const own = Math.min(x.cash, lent), drawn = lent - own;
-        // Cents over the floor, and under the most wholesale funding: a cent or two of either is the arithmetic's.
-        return { floor: x.liquid - own - x.floor * (mix.totalAssets + drawn), cap: drawn > 0 ? x.cap * (x.liabilities + drawn) - (x.wholesale + drawn) : 0 };
-      };
-      return { capacity, held, over };
-    };
-    const base = { liquid: $(21_300_000), liabilities: $(80_000_000), wholesale: $(4_000_000), cash: $(6_000_000), borrowed: $(30_000_000), floor: 0.15 };
-    // The floor binds; then, with $40M liquid, the cap on wholesale funding does: each is met exactly.
-    const floored = lend({ ...base, cap: 0.25 }), capped = lend({ ...base, liquid: $(40_000_000), cap: 0.1 });
-    expect([floored.capacity, floored.held, Math.round(floored.over(floored.capacity).floor)]).toEqual([$(8_000_000), 'liquidity', 0]);
-    expect([capped.held, Math.round(capped.over(capped.capacity).cap)]).toEqual(['wholesale', 0]);
-    expect(capped.over(capped.capacity).floor).toBeGreaterThan(0);
-    const dollars = (most: number) => fc.integer({ min: 0, max: most }).map($);
-    fc.assert(
-      fc.property(fc.record({ liquid: dollars(60_000_000), liabilities: dollars(95_000_000), wholesale: dollars(40_000_000), cash: dollars(40_000_000), borrowed: dollars(40_000_000), floor: fc.integer({ min: 0, max: 60 }).map((n) => n / 100), cap: fc.integer({ min: 0, max: 100 }).map((n) => n / 100) }), (x) => {
-        const { capacity, over } = lend({ ...x, wholesale: Math.min(x.wholesale, x.liabilities) });
-        const after = over(capacity);
-        if (capacity > 0) {
-          expect(after.floor).toBeGreaterThan(-1);
-          expect(after.cap).toBeGreaterThan(-1);
-        }
-        // It is all the bank has and could borrow, or ten dollars more would pass a limit.
-        const more = over(capacity + $(10));
-        if (capacity + $(10) <= x.cash + x.borrowed) expect(Math.min(more.floor, more.cap)).toBeLessThan(0);
-      }),
-    );
   });
 
   it('reckons what the bank would be short over the days it is to survive', () => {
@@ -446,41 +353,6 @@ describe('the funding rule', () => {
     expect(survivalShortfall(measures, 60)).toBe($(2_000_000));
     expect(survivalShortfall(measures, 75)).toBe($(3_000_000));
     expect(survivalShortfall({ ...measures, stressSources: $(50_000_000) } as LiquidityMeasures, 90)).toBe(0);
-  });
-
-  it('asks for an early shortfall however many days the bank is to survive', () => {
-    // $10M leaves in the first month, $0.5M in each of the next two; $12M to draw on, $3M of it not in the first month: $1M short at day 30, and none at day 90.
-    const early = { stressOutflows: [$(10_000_000), $(500_000), $(500_000)], stressSources: $(12_000_000), stressSlow: $(3_000_000) };
-    for (const days of [30, 31, 45, 60, 90]) expect(survivalShortfall(early, days)).toBe($(1_000_000));
-    // It lasts 27 days, and is short of a target of any more: part of a day counts as a day, as in the days it lasts.
-    expect(survivalShortfall(early, 27)).toBe(0);
-    expect(survivalShortfall(early, 27.5)).toBe(survivalShortfall(early, 28));
-    expect(survivalShortfall(early, 28)).toBe(Math.ceil(($(10_000_000) * 28) / 30 - $(9_000_000)));
-  });
-
-  it('never asks for less over more days, asks for nothing exactly where the bank lasts them, and for enough to last them', () => {
-    // A bank as it stands after two years, with its waterfall, with none of it and with the discount window alone.
-    const bank = played(frozen, { ...founded, rates }, 24).bank;
-    const house = houseWaterfall(catalog);
-    const lasts = [house, house.map((entry) => ({ ...entry, use: false })), house.map((entry) => ({ ...entry, use: entry.step === 'discountWindow' }))].map((steps) => {
-      const measures = liquidityMeasures(catalog, bank, rates, ORDINARY_STANDING, steps);
-      for (let days = 1; days <= 360; days++) expect(survivalShortfall(measures, days) === 0).toBe(measures.survivalDays >= days);
-      return measures.survivalDays;
-    });
-    expect(Math.min(...lasts)).toBeLessThan(360);
-    const cents = fc.integer({ min: 0, max: $(50_000_000) });
-    fc.assert(
-      fc.property(fc.array(cents, { minLength: 12, maxLength: 12 }), cents, fc.double({ min: 0, max: 1, noNaN: true }), fc.integer({ min: 1, max: 360 }), fc.integer({ min: 1, max: 360 }), (stressOutflows, stressSources, share, one, other) => {
-        const run = { stressOutflows, stressSources, stressSlow: Math.floor(stressSources * share) };
-        const [fewer, more] = [Math.min(one, other), Math.max(one, other)];
-        const short = survivalShortfall(run, more);
-        expect(survivalShortfall(run, fewer)).toBeLessThanOrEqual(short);
-        // With what it was short in hand, and a cent for the rounding, it lasts them.
-        expect(survivalShortfall({ ...run, stressSources: stressSources + short + 1 }, more)).toBe(0);
-        // And a dollar less than that is not enough.
-        if (short > 100) expect(survivalShortfall({ ...run, stressSources: stressSources + short - 100 }, more)).toBeGreaterThan(0);
-      }),
-    );
   });
 
   it('has a department head apply to the Home Loan Bank the month after the bank first borrows overnight, join once it is granted, and say why', () => {
@@ -524,10 +396,8 @@ describe('the funding rule', () => {
   });
 
   it('raises money and turns borrowers away to keep the liquid assets the board asks for, where a bank run by hand only hears of it', () => {
-    // Two and a half years in, the board asks for more liquid assets than the bank has. (At two years it has 60.6%, and the rule now lends no further than
-    // keeps it there: until the review of Phase 9 it lent the bank under the limit first, which is where this test began. See the test after this one.)
-    const start = played(frozen, { ...founded, rates }, 30);
-    expect(frozen.funding(start).limits.find((limit) => limit.id === 'liquidity')?.value).toBeLessThan(0.6);
+    // Two years in, the board asks for far more liquid assets than the bank has.
+    const start = played(frozen, { ...founded, rates }, 24);
     // A game of the funding rule, which its de novo plan's band on wholesale funding would hold (2026-12-08: Phase 6 stage 4; the band is tested in enforcement.test.ts).
     start.plan = null;
     const ask: DecisionPatch = { liquidityLimits: { liquidity: 0.6 } };
@@ -564,23 +434,6 @@ describe('the funding rule', () => {
     expect(view.inForce.limitsBind).toBe(true);
     expect(view.signals?.liquidityFloor).toBe(0.6);
     expect(decisionsView(catalog, byHand, frozen.policySignals(byHand)).policies.funding).toMatchObject({ signals: null, calls: null, inForce: { limitsBind: false } });
-  });
-
-  it('never lends a bank that stands inside the least liquid assets the board allows out of them', () => {
-    const game = played(frozen, { ...founded, rates }, 24);
-    game.plan = null;
-    const liquid = () => frozen.funding(game).limits.find((limit) => limit.id === 'liquidity')?.value ?? 0;
-    // At 60.6% of assets, with a floor of 60%: it could borrow to lend past it, and turns borrowers away.
-    expect(liquid()).toBeGreaterThan(0.6);
-    expect(liquid()).toBeLessThan(0.61);
-    expect(refused(frozen, game, { liquidityLimits: { liquidity: 0.6 } })).toEqual([]);
-    let held = 0;
-    for (let month = 0; month < 12; month++) {
-      frozen.advanceMonth(game);
-      expect(liquid()).toBeGreaterThanOrEqual(0.6);
-      if (game.alerts.some((alert) => alert.kind === 'loansTurnedAway' && alert.limit === 'liquidity')) held += 1;
-    }
-    expect(held).toBeGreaterThan(0);
   });
 
   it('has a department head keep the house’s waterfall, terms and use of spare cash, and hands them back as they stand', () => {

@@ -10,7 +10,7 @@ import { useGame } from '../src/state/game';
 import { macroFixture } from '../../../packages/sim/test/macro-fixture';
 
 /** What a game goes back to when a month or the engine fails (the review of Phase 9, finding 4.4). The engine and the saves are the real ones; the worker and the browser's storage are stood in for. */
-const kit = vi.hoisted(() => ({ failing: false, full: false, failed: (): void => undefined, starts: 0, dead: false, data: 0 }));
+const kit = vi.hoisted(() => ({ failing: false, full: false, deaf: 0, failed: (): void => undefined, starts: 0, dead: false, data: 0 }));
 vi.mock('@denovo/sim', async (original) => {
   const sim = await original<typeof Sim>();
   return {
@@ -45,7 +45,10 @@ vi.mock('../src/persist/db', async (original) => {
   return {
     ...db,
     readSave: async (id: number) => slots.get(id),
-    hasSave: async (id: number, hash?: string) => slots.has(id) && (hash === undefined || slots.get(id)?.stateHash === hash),
+    hasSave: async (id: number, hash?: string) => {
+      if (kit.deaf > 0 && kit.deaf--) throw new Error('Browser storage does not answer.');
+      return slots.has(id) && (hash === undefined || slots.get(id)?.stateHash === hash);
+    },
     savesOf: async (gameId: string): Promise<SaveInfo[]> => [...slots.values()].filter((slot) => slot.gameId === gameId).map(({ bytes, ...slot }) => ({ ...slot, id: slot.id as number, size: bytes.length })).reverse(),
     deleteSave: async (id: number) => { slots.delete(id); },
     writeSave: async (record: SaveRecord) => {
@@ -76,14 +79,14 @@ const stop = () => {
 
 beforeEach(async () => {
   vi.useFakeTimers();
-  Object.assign(kit, { failing: false, full: false, dead: false, data: 0 });
+  Object.assign(kit, { failing: false, full: false, deaf: 0, dead: false, data: 0 });
   slots.clear();
   next = 1;
   host.setStartingData(macroFixture());
   await game().start(request);
 });
 afterEach(async () => {
-  Object.assign(kit, { failing: false, full: false });
+  Object.assign(kit, { failing: false, full: false, deaf: 0 });
   await game().close(true);
   game().dismissProblem();
   vi.useRealTimers();
@@ -314,6 +317,19 @@ it('what is drafted on a page is still waiting after a failed month and a stoppe
   kit.failing = false;
   await game().start({ ...request, bankName: 'Second Bank' });
   expect(game().pendingDraft).toBeNull();
+});
+
+it('storage that fails as the player leaves and then answers again is found to hold the position still, and that is said', async () => {
+  await month();
+  const { savedId } = game(), stored = slots.size;
+  // The look for the save fails, and so does the write that follows it. Then storage answers.
+  Object.assign(kit, { deaf: 1, full: true });
+  expect(await game().close()).toBe(false);
+  expect(game()).toMatchObject({ savedId, autosave: 'failed' });
+  kit.full = false;
+  expect(await game().save('auto')).toBe(true);
+  expect(game()).toMatchObject({ savedId, autosave: 'saved' });
+  expect(slots.size).toBe(stored);
 });
 
 // Last: a page whose engine has stopped twice stays so.

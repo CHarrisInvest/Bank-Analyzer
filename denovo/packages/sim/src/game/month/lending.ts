@@ -115,8 +115,9 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (!drawn) bank.loans.material.loans = bank.loans.material.loans.some(apart) ? bank.loans.material.loans.filter(apart) : [];
         // Something is kept back for the month's own bills, which come due after its loans are made.
         const bills = roundHalfAway((state.summaries.at(-1)?.noninterestExpense ?? 0) * config.liquidity.lendingReserveExpenseMonths);
+        const { capacity, held: heldBy } = moneyToLend(catalog, state, chosen, work.hold.borrowRoom);
         // What the bank has promised and must pay out this month comes before new loans: both are paid from this one room.
-        const first = bills + promisedBy(catalog, state, ctx.month);
+        let room = Math.max(0, capacity - bills - promisedBy(catalog, state, ctx.month));
         // A signed direct lease consumes both cash and 100% RWA room.
         // Pass only the unspent capacity on to the ordinary closings.
         const desk=state.entityBooks?.services?.desks.findLast(d=>d.pool==='correspondent'&&!d.completed);
@@ -132,13 +133,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const lineRisk=live?Math.max(0,live.commitment-(previous?.balance??0)-Math.round((previous?.unused??0)*Number(catalog.loanCommitmentConversion[bank.loans.grid.abl?.product??0]))):0;
         const reserved=risk+fundRisk+lineRisk+(r?Math.max(0,r.drawn+r.unused+r.dueFrom-(prior?.drawn??0)-Math.round((prior?.unused??0)*Number(catalog.loanCommitmentConversion[bank.loans.grid.interbank?.product??0]))-(prior?.dueFrom??0))*config.correspondent.weight:0);
         const committed = (funds?.unused??0)+(live?.unused??0)+(w?.unused??0)+(r?.unused??0)+(r?.payable??0)+(r?.accrued??0);
-        // What the desks' borrowers have asked for already is paid as the next month opens. What more they may draw is held to what covers it: the bank
-        // would have the money, but were every line drawn at once it would pay first out of its liquid assets, and could end under the floor.
-        const asked = (funds?.pending??0)+(live?.pending??0)+(w?.pending??0)+(r?.payable??0)+(r?.accrued??0);
-        const { capacity, held, cover } = moneyToLend(catalog, state, chosen, work.hold.borrowRoom, asked);
-        let room = Math.max(0, Math.min(capacity, cover - committed) - first);
-        // What the player is told held new loans back: the board's limit, or the lines already promised.
-        const heldBy = cover - committed < capacity ? (committed > 0 ? { policy: 'undrawnLines' } : {}) : held ? { limit: held } : {};
+        room=Math.max(0,room-committed);
         let leased = 0;
         if (state.entityBooks?.leases) {
           const index = product(catalog);
@@ -255,7 +250,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         let spare = principalRoom - closes;
         if (chosen.participationOrders.length) spare = purchase(bought ?? closing, spare);
         turnedAway += purchases.unfunded;
-        if (turnedAway > 0) state.alerts.push({ kind: 'loansTurnedAway', severity: 'amber', month: ctx.month, amount: turnedAway, ...heldBy });
+        if (turnedAway > 0) state.alerts.push({ kind: 'loansTurnedAway', severity: 'amber', month: ctx.month, amount: turnedAway, ...(heldBy ? { limit: heldBy } : {}) });
         const files:File[]=[];
         // Commercial loans are made one at a time: the month's closings of each kind become whole loans, the largest of them kept one by one.
         if (drawn) {

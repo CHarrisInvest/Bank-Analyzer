@@ -21,16 +21,11 @@ import {
   windowCredit,
   fedFundsLine,
   fundBank,
-  fundingAhead,
-  fundingMix,
   fundingRoom,
-  holdingsOf,
   houseFundingPlan,
   houseWaterfall,
   joinHomeLoanBank,
   lendingCapacity,
-  lendingSources,
-  lendingWithinLimits,
   limitsBreached,
   liquidityMeasures,
   loanCollateral,
@@ -54,7 +49,6 @@ import {
   type WaterfallStep,
 } from '../src/index';
 import { COSTLY } from './costly-config';
-import { credit, debit, openPeriod, post } from '../src/accounting/ledger';
 import { LATE, LATE_SLOTS } from '../src/kernels/loan-grid';
 
 const $ = money.fromDollars;
@@ -522,144 +516,6 @@ describe('measures of liquidity', () => {
   });
 });
 
-describe('lending inside the board’s limits', () => {
-  const at = (id: string) => catalog.securities.findIndex((c) => c.id === id);
-  type Held = readonly [id: string, designation: 'afs' | 'htm', months: number, dollars: number];
-  /** Cash paid out on loans, which are no collateral until they are on the books; below zero, loans repaid. */
-  const lend = (bank: PlayerBank, amount: number): void => {
-    const [to, from] = amount > 0 ? ['1690', catalog.roles.cash] : [catalog.roles.cash, '1690'], sum = money.cents(Math.abs(amount));
-    if (sum > 0) post(catalog.chart, bank.ledger, { period: openPeriod(bank.ledger), phase: 'originations', source: 'test.lent', lines: [debit(to, sum), credit(from, sum)] });
-  };
-  const fund = (bank: PlayerBank, minimum: number, waterfall: readonly WaterfallStep[]) => fundBank(catalog, bank, openPeriod(bank.ledger), rates, ORDINARY_STANDING, { ...houseFundingPlan(catalog, minimum), steps: waterfall });
-  /** A bank with $30M of deposits, $58.5M of cash or so, some of it in securities and in mortgages, which are pledged to the Home Loan Bank. */
-  const made = (member: boolean, mortgages: number, held: readonly Held[]): PlayerBank => {
-    const bank = newBank();
-    const inflow = new Float64Array(catalog.deposits.length * S);
-    inflow[deposit('mmda') * S + segment('consumerSavings')] = $(35_000_000);
-    applyDepositFlows(catalog, bank.deposits, bank.ledger, 0, inflow, new Float64Array(catalog.deposits.length * S));
-    bank.deposits.inflow.fill(0);
-    if (member) joinHomeLoanBank(catalog, bank, 0);
-    for (const [id, designation, maturityMonths, dollars] of held) if (dollars > 0) buySecurities(catalog, bank.securities, bank.ledger, 0, rates, { classIndex: at(id), designation, maturityMonths, amount: $(dollars) });
-    lend(bank, $(mortgages));
-    const { grid } = bank.loans;
-    grid.balance[loan('res_1st_fixed30') * grid.tiers * grid.buckets] = $(mortgages);
-    return bank;
-  };
-  /** What the bank may lend; and by how much it is inside each limit, cents, once it has lent an amount and the month's funding has run. */
-  const judge = (bank: PlayerBank, limits: { liquidity: number; wholesale: number }, minimum: number, waterfall: readonly WaterfallStep[]) => {
-    const before = collateralPosition(catalog, bank, rates), mix = fundingMix(catalog, bank, rates, before);
-    const sources = lendingSources(catalog, bank, rates, minimum, ORDINARY_STANDING, waterfall, before);
-    const { capacity, held } = lendingWithinLimits(mix, limits, sources.cash, sources.borrowed, fundingAhead(catalog, bank, rates, minimum, ORDINARY_STANDING, waterfall, holdingsOf(catalog, bank, rates)));
-    const after = (amount: number) => {
-      const copy = structuredClone(bank);
-      lend(copy, amount);
-      const { certificatesSold, shortfall } = fund(copy, minimum, waterfall), end = fundingMix(catalog, copy, rates, collateralPosition(catalog, copy, rates));
-      return {
-        floor: end.liquidAssets - limits.liquidity * end.totalAssets,
-        cap: end.mixJudged ? limits.wholesale * end.liabilities - end.wholesaleFunding : Infinity,
-        pledged: copy.borrowings.overnightAdvances + termAdvances(copy.borrowings).owed + copy.borrowings.repurchase > 0,
-        // What comes of the last resorts is no money to lend: brokered certificates and the window.
-        spent: certificatesSold + copy.borrowings.discountWindow + shortfall > 0,
-      };
-    };
-    // Whole lots, and the parts a sale is reckoned in: a dollar in ten thousand of assets.
-    return { capacity, held, mix, after, money: sources.cash + sources.borrowed, near: Math.ceil(1e-4 * mix.totalAssets) + 2 * $(liquidity.waterfall.lot) };
-  };
-  const house = houseWaterfall(catalog);
-
-  it('counts what is pledged, the lender’s stock and what is repaid overnight, at a member and at a bank that is none', () => {
-    for (const member of [true, false]) {
-      for (const floor of [0.15, 0.3, 0.45, 0.6]) {
-        const run = judge(made(member, 0, [['ust_note', 'afs', 36, 24_000_000], ['agency_mbs_30', 'afs', 360, 14_000_000]]), { liquidity: floor, wholesale: 1 }, 0, house);
-        const end = run.after(run.capacity);
-        expect(run.capacity).toBeGreaterThan(0);
-        // Notes count in full, and mortgage pools after a haircut of 15%.
-        expect(run.mix.liquidAssets / run.mix.totalAssets).toBeCloseTo(1 - (0.15 * $(14_000_000)) / run.mix.totalAssets, 2);
-        expect(run.held).toBe('liquidity');
-        expect(end.floor).toBeGreaterThan(-run.near);
-        // Over it by no more than the floor's share of the month's interest, which leaves assets that much smaller.
-        expect(end.floor).toBeLessThan(2 * run.near);
-      }
-    }
-  });
-
-  it('follows a sale of securities unlike those it holds to maturity, and the certificates of a bank that turns to brokers first', () => {
-    // Notes for sale, and municipal bonds held to maturity that count for half: each note sold leaves the pledges resting on the bonds.
-    for (const floor of [0.1, 0.12, 0.14, 0.16, 0.18, 0.2]) {
-      const run = judge(made(true, 0, [['ust_note', 'afs', 36, 30_000_000], ['muni_go', 'htm', 60, 24_000_000]]), { liquidity: floor, wholesale: 1 }, 0, house);
-      expect(run.held).toBe('liquidity');
-      expect(run.after(run.capacity).floor, String(floor)).toBeGreaterThan(-run.near);
-    }
-    // $5M of certificates are sold before a line is drawn on, and count as wholesale funding.
-    const brokers = judge(made(false, 40_000_000, []), { liquidity: 0, wholesale: 0.12 }, 0, steps('brokered', 'fedFunds'));
-    expect(brokers.held).toBe('wholesale');
-    expect(Math.abs(brokers.after(brokers.capacity).cap)).toBeLessThan(brokers.near);
-  });
-
-  it('holds a bank to nothing but its money where no limit is near', () => {
-    // With the house's waterfall; and with advances alone, whose stock it then pays for out of its operating minimum.
-    for (const waterfall of [house, steps('homeLoanBankOvernight')]) {
-      const run = judge(made(true, 0, [['ust_note', 'afs', 36, 40_000_000]]), { liquidity: 0, wholesale: 1 }, 0, waterfall);
-      expect(run).toMatchObject({ held: null, capacity: run.money });
-    }
-  });
-
-  it('starts from a bank that has repaid what it owed overnight', () => {
-    // $9M borrowed on its lines last month, and as much come back since: the month's funding repays it before anything is lent, and liquid assets fall by it.
-    const bank = made(false, 0, []);
-    lend(bank, cashBalance(catalog, bank) + $(5_000_000));
-    fund(bank, 0, house);
-    expect(bank.borrowed).toBeGreaterThan($(4_900_000));
-    lend(bank, -$(15_000_000));
-    const run = judge(bank, { liquidity: 0.1, wholesale: 1 }, 0, house), end = run.after(run.capacity);
-    expect(run.held).toBe('liquidity');
-    expect(Math.abs(end.floor)).toBeLessThan(run.near);
-    // It stood 23% liquid, and would have been let lend as though it stayed there.
-    expect(run.capacity).toBeLessThan(run.mix.liquidAssets - 0.1 * run.mix.totalAssets - $(4_000_000));
-  });
-
-  it('ends inside both limits once the month’s funding has run, and is let lend all that does', () => {
-    const dollars = (most: number) => fc.integer({ min: 0, max: most }), seen = { floor: 0, cap: 0, pledged: 0, owing: 0 };
-    let gap = 0;
-    fc.assert(
-      fc.property(
-        fc.record({ member: fc.boolean(), mortgages: dollars(12_000_000), notes: dollars(16_000_000), toMaturity: dollars(8_000_000), pools: dollars(9_000_000), municipal: dollars(5_000_000), minimum: dollars(3_000_000), wound: dollars(8_000_000), back: dollars(15_000_000), owing: fc.boolean(), floor: fc.integer({ min: 0, max: 45 }), cap: fc.integer({ min: 0, max: 45 }), ownOrder: fc.boolean(), order: fc.shuffledSubarray<FundingStep>(['fedFunds', 'homeLoanBankOvernight', 'repurchase', 'sellSecurities', 'homeLoanBankTerm', 'brokered'], { minLength: 1 }) }),
-        (x) => {
-          const waterfall = x.ownOrder ? steps(...x.order, 'discountWindow') : house, limits = { liquidity: x.floor / 100, wholesale: x.cap / 100 };
-          const bank = made(x.member, x.mortgages, [['ust_note', 'afs', 36, x.notes], ['ust_note', 'htm', 60, x.toMaturity], ['agency_mbs_30', 'afs', 360, x.pools], ['muni_go', 'htm', 60, x.municipal]]);
-          if (x.owing) {
-            // Last month it lent more than its cash and borrowed; since then some of it has come back.
-            lend(bank, Math.max(0, cashBalance(catalog, bank)) + $(x.wound));
-            fund(bank, 0, waterfall.filter((entry) => entry.step !== 'brokered' && entry.step !== 'homeLoanBankTerm' && entry.step !== 'discountWindow'));
-            closePeriod(catalog.chart, bank.ledger);
-            lend(bank, -$(x.back));
-            beginBorrowingMonth(catalog, bank, openPeriod(bank.ledger));
-            if (borrowedMoney(bank) > 0) seen.owing += 1;
-          }
-          const run = judge(bank, limits, $(x.minimum), waterfall), idle = run.after(0), end = run.after(run.capacity);
-          const { near } = run;
-          if (run.capacity > 0) {
-            if (idle.floor >= 0) expect(end.floor).toBeGreaterThan(-near);
-            if (idle.cap >= 0) expect(end.cap).toBeGreaterThan(-near);
-            if (run.held) seen[run.held === 'liquidity' ? 'floor' : 'cap'] += 1;
-            if (end.pledged) seen.pledged += 1;
-          }
-          // The most that stays inside both, by search: what is allowed is never short of it by a thousandth of assets.
-          const inside = (amount: number) => { const one = run.after(amount); return one.floor >= 0 && one.cap >= 0 && !one.spent; };
-          if (run.held && idle.floor >= 0 && idle.cap >= 0 && !idle.spent && inside(Math.max(0, run.capacity - near))) {
-            let low = Math.max(0, run.capacity - near), high = Math.max(low, Math.floor(run.money));
-            for (let k = 0; k < 14; k++) { const middle = Math.floor((low + high) / 2); if (inside(middle)) low = middle; else high = middle; }
-            gap = Math.max(gap, (low - run.capacity) / run.mix.totalAssets);
-          }
-        },
-      ),
-      { numRuns: 150 },
-    );
-    expect(gap).toBeLessThan(1e-3);
-    for (const [what, many] of Object.entries(seen)) expect(many, what).toBeGreaterThan(10);
-  }, 20_000);
-});
-
 describe('funding in a game', () => {
   const engine = createEngine(bankConfig, { checkInvariants: true });
   /** A bank that burns its cash, for the tests of what it turns to when cash runs short. */
@@ -779,8 +635,7 @@ describe('funding in a game', () => {
 
   it('tells of a limit in the month the bank goes outside it, and not again while it stays there', () => {
     const game = engine.newGame(setup());
-    // Run by hand, so that it goes outside: by policy the bank lends no further than the limit leaves, and since the review of Phase 9 that keeps it inside.
-    expect(refused(game, { modes: { funding: 'manual' }, liquidityLimits: { liquidity: 0.6 } })).toEqual([]);
+    expect(refused(game, { liquidityLimits: { liquidity: 0.6 } })).toEqual([]);
     let told = 0;
     let entered = 0;
     let monthsOutside = 0;

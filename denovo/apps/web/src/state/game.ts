@@ -276,7 +276,12 @@ export const useGame = create<GameStore>((set, get) => {
       cancelTimer();
       if (get().autosave === 'failed' || get().autosave === 'unsavable') return false;
     }
-    if (!get().shell || await stillSaved()) return true;
+    if (!get().shell) return true;
+    if (await stillSaved()) {
+      // Storage may have failed when last asked, and the player been told so.
+      set({ autosave: 'saved' });
+      return true;
+    }
     return (await autosave()) && get().savedId !== null;
   };
   const replace = async <T>(action: () => Promise<T>): Promise<T> => {

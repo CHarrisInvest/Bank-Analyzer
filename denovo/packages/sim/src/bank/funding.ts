@@ -42,7 +42,7 @@ import { sellCertificates } from './deposit-book';
 import { bulletRule, plannedPurchases, type InvestmentLimits, type InvestRule } from './investing';
 import type { MarketRates } from './market-rates';
 import { totalAssets, totalDeposits } from './measures';
-import { collateralPosition, liquidSecurities, pledge, securedBorrowing, sellFrom, type CollateralPosition, type Holdings, type SecuredBorrowing } from './pledging';
+import { collateralPosition, type CollateralPosition, type SecuredBorrowing } from './pledging';
 import { buySecurities, markSecurities, securitiesCost, sellSecurities } from './securities-book';
 import { brokeredAllowed, certificateDepth, certificateRate } from './wholesale';
 
@@ -234,123 +234,8 @@ export function lendingSources(catalog: Catalog, bank: PlayerBank, rates: Market
   return { cash: cashBalance(catalog, bank) - minimumCash + room.sellSecurities, borrowed };
 }
 
-/** What the month's funding would raise in one go, as it walks the waterfall, cents. */
-export interface Draw {
-  /** The cash it brings: less its interest for the month, and the stock the Home Loan Bank has a borrower buy with an advance. */
-  readonly raises: number;
-  /** What it adds to assets, and to wholesale funding: what is borrowed, and nothing for a sale. */
-  readonly adds: number;
-  /** What stops being liquid beyond the cash it brings: the securities sold, or pledged for it. */
-  readonly takes: number;
-}
-
-/** Into how many parts `fundingAhead` takes a sale of all that is for sale. */
-const SALE_PARTS = 8;
-
-/** What the month's funding has to go on, cents: see `fundingAhead`. */
-export interface FundingAhead {
-  /** Cash over the operating minimum with all that is owed overnight repaid; below zero where the bank would have to borrow it again. */
-  readonly inHand: number;
-  /** What is repaid, which leaves assets and wholesale funding alike, and what liquid assets then change by. */
-  readonly repaid: number;
-  readonly liquid: number;
-  readonly draws: readonly Draw[];
-}
-
-/**
- * The month's funding step (`fundBank`) as it would go were more and more cash called for: what is
- * owed overnight is repaid, then each step the bank turns to raises all it can in the bank's own
- * order, each settled before the next. What is lent is paid out of `inHand` first, then of each
- * draw in turn. `valued` is what the bank has to pledge, valued by the caller once (`holdingsOf`).
- */
-export function fundingAhead(catalog: Catalog, bank: PlayerBank, rates: MarketRates, minimumCash: number, standing: FundingStanding, steps: readonly WaterfallStep[], valued: Holdings): FundingAhead {
-  const { borrowings: book } = bank;
-  const { maxShareOfAssets, activityStockShareOfAdvances: stock } = catalog.config.borrowing.homeLoanBank;
-  const stands = stepsStanding(catalog, standing);
-  const lends = book.member && homeLoanBankOpen(catalog, standing);
-  const lot = Math.max(1, Math.round(catalog.config.liquidity.waterfall.lot * CENTS));
-  const before = { fedFunds: bank.borrowed, advances: book.overnightAdvances, repurchase: book.repurchase, discountWindow: book.discountWindow };
-  const cost = overnightCosts(catalog, rates, bank, standing);
-  const term = termAdvances(book);
-  const repaid = before.fedFunds + before.advances + before.repurchase + before.discountWindow;
-  const interest = advanceInterestDue(book, term.weighted) + before.fedFunds * cost.fedFunds + before.advances * cost.advances + before.repurchase * cost.repurchase + before.discountWindow * cost.discountWindow;
-  const released = book.member ? book.activityStock - activityStockRequired(catalog, term.owed) : 0;
-
-  let holdings = valued;
-  let owed: SecuredBorrowing = { repurchase: 0, advances: term.owed, discountWindow: 0 };
-  let at = pledge(holdings, owed);
-  const liquid = released - interest - repaid + liquidSecurities(at) - liquidSecurities(pledge(valued, securedBorrowing(bank)));
-  // Lines and limits are shares of assets as the books have them at each step: what is owed overnight leaves them only as its own step settles it.
-  let assets = totalAssets(catalog, bank.ledger.balances);
-  const draws: Draw[] = [];
-  const draw = (amount: number, brings: number, adds: number, next: { readonly holdings?: Holdings; readonly owed?: Partial<SecuredBorrowing> } = {}): void => {
-    if (!(amount > 0)) return;
-    holdings = next.holdings ?? holdings;
-    owed = { ...owed, ...next.owed };
-    const then = pledge(holdings, owed);
-    draws.push({ raises: amount * brings, adds, takes: Math.max(0, liquidSecurities(at) - liquidSecurities(then)) });
-    at = then;
-  };
-  for (const { step, use } of steps) {
-    if (!use) continue;
-    const up = stands(step);
-    switch (step) {
-      case 'fedFunds': {
-        const amount = up ? Math.floor(assets * (fedFundsLine(catalog, bank, standing) / Math.max(1, totalAssets(catalog, bank.ledger.balances)))) : 0;
-        draw(amount, 1 - cost.fedFunds, amount);
-        assets += amount - before.fedFunds;
-        break;
-      }
-      case 'homeLoanBankOvernight':
-      case 'homeLoanBankTerm': {
-        const overnight = step === 'homeLoanBankOvernight';
-        const most = lends && up ? Math.max(0, Math.min(Math.floor(assets * maxShareOfAssets) - owed.advances, at.room.advances)) : 0;
-        const amount = overnight ? most : Math.floor(most / lot) * lot;
-        // What rests on loans pledges nothing that is liquid, and comes first.
-        const onLoans = Math.min(amount, Math.max(0, at.loans.homeLoanBank - owed.advances));
-        const brings = 1 - stock - (overnight ? cost.advances : half(advanceRate(catalog, rates, catalog.config.liquidity.waterfall.advanceMonths)));
-        draw(onLoans, brings, onLoans, { owed: { advances: owed.advances + onLoans } });
-        draw(amount - onLoans, brings, amount - onLoans, { owed: { advances: owed.advances + amount - onLoans } });
-        assets += amount - (overnight ? before.advances : 0);
-        break;
-      }
-      case 'repurchase':
-      case 'discountWindow': {
-        const room = at.room[step];
-        const amount = !up ? 0 : step === 'repurchase' ? room : discountWindowOpen(catalog, standing) ? Math.min(room, before.discountWindow + windowInTime(standing, Math.max(0, room - before.discountWindow))) : 0;
-        draw(amount, 1 - cost[step], amount, { owed: { [step]: amount } });
-        assets += amount - before[step];
-        break;
-      }
-      case 'sellSecurities':
-        // In parts: what stops being liquid is not in proportion where what is for sale and what is held to maturity differ, for the pledges then rest on another mix.
-        for (let left = SALE_PARTS, free = at.freeToSell; up && left > 0; left--) {
-          const amount = Math.floor(free / left);
-          draw(amount, 1, 0, { holdings: sellFrom(holdings, amount) });
-          free -= amount;
-        }
-        break;
-      case 'brokered': {
-        const c = catalog.brokeredCertificate;
-        const entry = catalog.certificates[c];
-        if (!entry || !up || !brokeredAllowed(catalog, bank.capital, standing.waiver)) break;
-        const amount = Math.floor(Math.max(0, certificateDepth(catalog, c, assets) - (bank.deposits.inflow[entry.product] as number)) / lot) * lot;
-        draw(amount, 1, amount);
-        assets += amount;
-        break;
-      }
-    }
-  }
-  return { inHand: cashBalance(catalog, bank) + book.fedFundsSold + released - interest - repaid - minimumCash, repaid, liquid, draws };
-}
-
 /** The share of a month's interest that half the month's rate comes to: interest is on the average of what was owed at the start and the end. */
 const half = (rate: number): number => rate / (2 * MONTHS_PER_YEAR);
-
-/** What each overnight source charges for half a month, as a share of what is owed. */
-function overnightCosts(catalog: Catalog, rates: MarketRates, bank: PlayerBank, standing: FundingStanding) {
-  return { fedFunds: half(fedFundsRate(catalog, rates, bank.borrowings.grade)), advances: half(overnightAdvanceRate(catalog, rates)), repurchase: half(repurchaseRate(catalog, rates)), discountWindow: half(discountWindowRate(catalog, rates, standing)) };
-}
 
 /**
  * What to raise from a source so that `net` of it covers `need`, no more than `most`: `guess` is
@@ -376,7 +261,7 @@ export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rat
 
   // What is owed overnight as the step begins, and what each source charges for half a month.
   const before = { fedFunds: bank.borrowed, advances: book.overnightAdvances, repurchase: book.repurchase, discountWindow: book.discountWindow };
-  const cost = overnightCosts(catalog, rates, bank, standing);
+  const cost = { fedFunds: half(fedFundsRate(catalog, rates, bank.borrowings.grade)), advances: half(overnightAdvanceRate(catalog, rates)), repurchase: half(repurchaseRate(catalog, rates)), discountWindow: half(discountWindowRate(catalog, rates, standing)) };
   type Overnight = keyof typeof before;
   /** Interest for the month on a source that ends it owing `after`. */
   const interestOn = (source: Overnight, after: number): number => roundHalfAway((before[source] + after) * cost[source]);

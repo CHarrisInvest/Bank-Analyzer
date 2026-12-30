@@ -32,15 +32,14 @@ function checkpoint(s: GameState) {
 
 export function corrections() {
   const start = opening();
-  // Held inside its board's floor on liquid assets, this bank opens its first line in month 20 (the review of Phase 9, 2.5: it was 21).
-  play(start, 15);
+  play(start, 16);
   const initial = row(start)?.abl?.book.lines[0];
   if (!initial || initial.funded !== 56971104 || initial.inventory !== 120000000) throw Error('Unexpected opening file');
   const proceeds = initial.funded;
   notices(start, { notices: [{ id: 1, status: 'failed', collateral: 'junior' }] });
   const failure = checkpoint(start);
-  const sale = { id: 1, status: 'liquidate', failedAt: 27, verified: true, collateral: 'verified', proceeds } as const;
-  const release = { id: 1, status: 'discharge', failedAt: 27, verified: true } as const;
+  const sale = { id: 1, status: 'liquidate', failedAt: 28, verified: true, collateral: 'verified', proceeds } as const;
+  const release = { id: 1, status: 'discharge', failedAt: 28, verified: true } as const;
   const snapshot = engine.save(start);
   const paths = [false, true].map(hold => {
     const s = engine.load(snapshot);
@@ -58,14 +57,14 @@ export function corrections() {
     return { hold, tender, next, final };
   });
 
-  // No receivables survive to 30. Use integer ratios independent of
+  // No receivables survive to 31. Use integer ratios independent of
   // the engine's decimal conversion and revalue after the hold.
   const marked = 120000000n * 5000006n / 10000000n, value = marked * 92n / 100n;
   const advance = value / 2n, available = Number(advance - (advance * 3n + 50n) / 100n);
   const recovery = Number(value * 85n / 100n);
   const s = engine.load(snapshot);
   notices(s, { notices: [{ ...sale, hold: true }] });
-  notices(s, { notices: [{ id: 1, status: 'review', failedAt: 27, hold: true, mark: 0.5000006 }] });
+  notices(s, { notices: [{ id: 1, status: 'review', failedAt: 28, hold: true, mark: 0.5000006 }] });
   const pending = checkpoint(s);
   play(s);
   const settled = checkpoint(s);

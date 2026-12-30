@@ -10,8 +10,7 @@ import type { EngineAssets } from '../game/state';
 // 63, 2026-12-29 (9.36.46 overturned): where other banks are paid some of the fee on a led loan, the same rate on the piece the bank keeps is earned over its life.
 // 64, 2026-12-30, the review of Phase 9, stage 1: securities orders filled in turn, a sale out of held to maturity taking the lots it names, a purchase cut to the cash there; consents found by their terms, a contribution beside an answer for support; what a new license is asked for at the month’s prices.
 // 65, 2026-12-30, the review of Phase 9, stage 2: what a pool pays above its notes stays with the owners of a residual written off, and the weight it carries; the community bank leverage framework is elected on all four tests, and grace is for a bank that met them.
-// 66, 2026-12-30, the review of Phase 9, stage 3: the days a bank lasts judged at the worst day up to the target, one allowance for wholesale funding, and lending held to the board’s limits by a walk of the month’s own funding.
-export const RULE_VERSION = 66;
+export const RULE_VERSION = 65;
 
 const encoder = new TextEncoder();
 
