@@ -1,0 +1,36 @@
+// usage: game1.ts <root> <months> : banks that meet a limit, played on by rule
+const root = process.argv[2]!, months = Number(process.argv[3] ?? 36), detail = process.argv[4];
+const main = async () => {
+const I: any = await import(root + '/packages/sim/src/index.ts'); const { bankConfig } = await import(root + '/packages/config/src/index.ts');
+const F: any = await import(root + '/packages/sim/src/bank/funding.ts'), P: any = await import(root + '/packages/sim/src/bank/pledging.ts'), S: any = await import(root + '/packages/sim/src/game/sales.ts');
+const $ = (d: number) => Math.round(d * 100);
+const rates = I.marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
+const e = I.createEngine(bankConfig, { checkInvariants: true }), c = e.catalog;
+const rows: any[] = [];
+for (const seed of ['TREASURY-1', 'FUND-1']) for (const member of [true, false]) {
+  const g0 = e.newGame({ seed, bankName: 'Alder Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates });
+  if (member) e.submitDecisions(g0, { homeLoanBank: true });
+  e.advance(g0, { target: { months: 24 }, stopOn: [] }); g0.plan = null;
+  const m0 = I.liquidityMeasures(c, g0.bank, g0.rates, S.fundingStandingOf(c, g0), F.houseWaterfall(c));
+  for (const mode of ['policy', 'delegated']) for (const back of [-0.01, 0.01, 0.05, 0.12]) for (const cap of [0.25, 0.04]) {
+    const g = e.load(e.save(g0)); const floor = Math.min(0.6, Math.round((m0.liquidityRatio - back) * 1000) / 1000);
+    const r = e.submitDecisions(g, { modes: { funding: mode }, liquidityLimits: { liquidity: floor, wholesale: cap } }); if (r.issues.length) { console.log(JSON.stringify(r.issues)); continue; }
+    const row: any = { seed, member, mode, floor, cap, start: +m0.liquidityRatio.toFixed(3), under: 0, over: 0, worst: 9, worstShare: 0, away: 0, awayMonths: 0, needless: 0, needlessMonths: 0, flips: 0 }; let last = 0, prev = 0; const trace: string[] = [];
+    for (let m = 0; m < months && g.status === 'active'; m++) {
+      const t = e.advanceMonth(g); const st = S.fundingStandingOf(c, g), steps = F.houseWaterfall(c), pos = P.collateralPosition(c, g.bank, g.rates, undefined, st.facility === true);
+      const x = I.liquidityMeasures(c, g.bank, g.rates, st, steps, false, pos);
+      const lr = x.liquidityRatio, ws = x.wholesaleShare ?? 0;
+      if (lr < floor - 1e-6) row.under++; if (x.mixJudged && ws > cap + 1e-6) row.over++;
+      row.worst = Math.min(row.worst, lr); row.worstShare = Math.max(row.worstShare, x.mixJudged ? ws : 0);
+      const a = t.alerts.find((y: any) => y.kind === 'loansTurnedAway'); const away = a?.amount ?? 0; row.away += away / 1e8; if (away) row.awayMonths++;
+      let extra = 0;
+      if (a?.limit === 'liquidity') { const slack = x.liquidAssets - floor * x.totalAssets; const lines = x.room.fedFunds + x.room.homeLoanBankOvernight; const wmore = cap < 1 && x.mixJudged ? Math.max(0, (cap * x.liabilities - x.wholesaleFunding) / (1 - cap)) : Infinity; extra = Math.max(0, Math.min(away, lines, slack / floor, wmore)); if (extra > 1e6) { row.needless += extra / 1e8; row.needlessMonths++; } }
+      const lent = g.bank.loans.flows.originated.reduce((n: number, v: number) => n + v, 0) / 1e8; const d = Math.sign(lent - last); if (prev && d && d !== prev && Math.abs(lent - last) > 0.5) row.flips++; if (d) prev = d; last = lent;
+      trace.push(`${m}: liq ${(lr * 100).toFixed(1)} ws ${(ws * 100).toFixed(1)} lent ${lent.toFixed(2)} away ${(away / 1e8).toFixed(2)} ${a?.limit ?? ''} extra ${(extra / 1e8).toFixed(2)}`);
+    }
+    const z = g.summaries.at(-1); for (const k of ['away', 'needless', 'worst', 'worstShare']) row[k] = +row[k].toFixed(3); row.loans = +(z.loans / 1e8).toFixed(1); row.assets = +(z.totalAssets / 1e8).toFixed(1); row.end = +(I.liquidityMeasures(c, g.bank, g.rates, S.fundingStandingOf(c, g), F.houseWaterfall(c)).liquidityRatio).toFixed(3); row.ni = +(g.summaries.slice(-months).reduce((n: number, y: any) => n + y.netIncome, 0) / 1e8).toFixed(2); row.hash = e.hash(g);
+    rows.push(row); console.log(JSON.stringify(row)); if (detail && mode === 'policy' && String(back) === detail && cap === 0.25) console.log(trace.join('\n'));
+  }
+}
+process.exit(0); };
+void main();

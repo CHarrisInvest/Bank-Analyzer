@@ -1,0 +1,15 @@
+// trace.ts <root> <months> <floor> <cap> <member>: each month: what the rule read, and where the bank ended
+const root = process.argv[2]!, months = Number(process.argv[3]), floor = Number(process.argv[4]), cap = Number(process.argv[5]), member = process.argv[6] === '1';
+const main = async () => {
+const I: any = await import(root + '/packages/sim/src/index.ts'); const { bankConfig } = await import(root + '/packages/config/src/index.ts');
+const $ = (d: number) => Math.round(d * 100);
+const rates = I.marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
+const e = I.createEngine(bankConfig, { checkInvariants: true }), c = e.catalog;
+const g = e.newGame({ seed: 'TREASURY-1', bankName: 'Alder Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates });
+if (member) e.submitDecisions(g, { homeLoanBank: true });
+e.advance(g, { target: { months: 24 }, stopOn: [] }); g.plan = null;
+e.submitDecisions(g, { liquidityLimits: { liquidity: floor, wholesale: cap } });
+for (let m = 0; m < months; m++) { const t = e.advanceMonth(g); const v = e.funding(g).measures; const a = t.alerts.find((y: any) => y.kind === 'loansTurnedAway');
+  console.log(m, 'liq', v.liquidityRatio.toFixed(4), 'L', (v.liquidAssets / 1e6).toFixed(2), 'A', (v.totalAssets / 1e6).toFixed(2), 'cash', (v.cash / 1e6).toFixed(2), 'ff', (g.bank.borrowed / 1e8).toFixed(2), 'adv', ((g.bank.borrowings.overnightAdvances) / 1e8).toFixed(2), 'ws', v.wholesaleShare?.toFixed(3), 'lent', (g.bank.loans.flows.originated.reduce((n: number, x: number) => n + x, 0) / 1e8).toFixed(2), 'away', ((a?.amount ?? 0) / 1e8).toFixed(2), a?.limit ?? '', 'mode', g.decisions.limitsBind, 'changes', t.changes.filter((x: any) => /funding|deposits.sold|invested|securit/.test(x.control)).map((x: any) => x.control.replace('funding.', '') + ' ' + (x.to / 1e8).toFixed(2)).join('; ')); }
+process.exit(0); };
+void main();

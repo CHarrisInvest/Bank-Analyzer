@@ -1,0 +1,14 @@
+const root = process.argv[2]!, tag = process.argv[3];
+const main = async () => {
+const F: any = await import(root + '/packages/sim/src/bank/funding.ts'), S: any = await import(root + '/packages/sim/src/game/sales.ts'), L: any = await import(root + '/packages/sim/src/bank/liquidity.ts');
+for (const key of ['abl', 'warehouse', 'ndfi']) for (const retain of [true, false]) {
+  const A: any = await import(root + `/packages/sim/bin/${key}.ts`); const e = A.engine, c = e.catalog; const s = A.opening(A.terms, retain);
+  const r: any = { key, retain, floor: s.settings.liquidityLimits.liquidity, months: 0, under: 0, worst: 9, overCap: 0, away: 0, awayMonths: 0, awayInside: 0, awayInsideMonths: 0, awayBecauseLines: 0 };
+  for (let k = 0; k < 46 && s.status === 'active'; k++) { A.play(s); const m = L.liquidityMeasures(c, s.bank, s.rates, S.fundingStandingOf(c, s), F.houseWaterfall(c)); const f = s.settings.liquidityLimits.liquidity;
+    r.months++; if (m.liquidityRatio < f) r.under++; r.worst = Math.min(r.worst, m.liquidityRatio); if (m.mixJudged && m.wholesaleShare > .25) r.overCap++;
+    const a = s.alerts.filter((x: any) => x.kind === 'loansTurnedAway' && x.month === s.meta.monthIndex - 1 && x.limit === 'liquidity').reduce((n: number, x: any) => n + x.amount, 0);
+    if (a) { r.awayMonths++; r.away += a / 1e8; const slack = m.liquidAssets - f * m.totalAssets; const inside = Math.max(0, Math.min(a, slack)); if (inside > 1e5) { r.awayInsideMonths++; r.awayInside += inside / 1e8; } const x = A.row(s)?.[key]; const un = x?.unused ?? 0; r.awayBecauseLines += Math.min(inside, un) / 1e8; } }
+  const z = s.summaries.at(-1); for (const k of Object.keys(r)) if (typeof r[k] === 'number') r[k] = +r[k].toFixed(3); console.log(tag, JSON.stringify({ ...r, loans: +(z.loans / 1e8).toFixed(1), assets: +(z.totalAssets / 1e8).toFixed(1), ni: +(s.summaries.slice(-46).reduce((n: number, x: any) => n + x.netIncome, 0) / 1e8).toFixed(2) }));
+}
+process.exit(0); };
+void main();

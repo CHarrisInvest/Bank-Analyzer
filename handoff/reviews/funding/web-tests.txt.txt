@@ -1,0 +1,81 @@
+
+ RUN  v5.1.2 /tmp/claude-0/s/764432006832/scratchpad/r5/denovo
+
+ ❯ apps/web/test/limits-held.test.tsx (13 tests | 2 failed) 47783ms
+   ❯ the limits of a desk that lends against collateral (7)
+     × on all: no room opens no line, and past it none is renewed either, but by the asset-based desk: abl 2297ms
+     × on one borrower: a line of the terms that is over it by a cent is opened and renewed for nobody, and one at it is: abl 2457ms
+ ❯ apps/web/test/risk-lines.test.tsx (49 tests | 1 failed) 62546ms
+   ❯ a name for every risk-weighted item (33)
+     × of lending on bills and stock 1213ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/web/test/limits-held.test.tsx > the limits of a desk that lends against collateral > on all: no room opens no line, and past it none is renewed either, but by the asset-based desk: abl
+AssertionError: expected [ true, true, false, false ] to deeply equal [ true, true, true, true ]
+
+- Expected
++ Received
+
+  [
+    true,
+    true,
+-   true,
+-   true,
++   false,
++   false,
+  ]
+
+ ❯ apps/web/test/limits-held.test.tsx:58:96
+     56|       }
+     57|     }
+     58|     expect([seen.inside > 0, seen.renewedFull > 0, seen.outside > 0, s…
+       |                                                                                                ^
+     59|   }, 60_000);
+     60|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  apps/web/test/limits-held.test.tsx > the limits of a desk that lends against collateral > on one borrower: a line of the terms that is over it by a cent is opened and renewed for nobody, and one at it is: abl
+AssertionError: expected 0 to be greater than 0
+ ❯ apps/web/test/limits-held.test.tsx:69:30
+     67|       const did = month(g);
+     68|       expect([did.one.limit, did.one.stands, did.able, did.renewed]).t…
+     69|       expect(did.due.length).toBeGreaterThan(0);
+       |                              ^
+     70|       expect(says(did.one)).toContain(text);
+     71|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  apps/web/test/risk-lines.test.tsx > a name for every risk-weighted item > of lending on bills and stock
+AssertionError: expected [ 'cash', 'loan:auto_direct', …(66) ] to deeply equal ArrayContaining{…}
+
+- Expected
++ Received
+
+@@ -65,7 +65,6 @@
+    "deferredTaxAssets",
+    "commitment:ci_line",
+    "commitment:abl",
+    "hedgeAddOn",
+    "otherAssets",
+-   "deferredCommitmentFee:abl",
+  ]
+
+ ❯ apps/web/test/risk-lines.test.tsx:56:30
+     54|   ])('of %s', async (_, make, ids) => {
+     55|     const [engine, s] = await make();
+     56|     expect(named(engine, s)).toEqual(expect.arrayContaining(ids));
+       |                              ^
+     57|   }, 30_000);
+     58|   it('and puts off the balance sheet what stands off it, whichever lin…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  3 failed | 59 passed (62)
+   Start at  01:43:19
+   Duration  69.18s (tests 90%, transform 5%, import 5%)
+

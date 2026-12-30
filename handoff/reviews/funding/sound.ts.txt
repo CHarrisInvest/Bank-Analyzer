@@ -1,0 +1,23 @@
+const root = process.argv[2]!, tag = process.argv[3];
+const main = async () => {
+const I: any = await import(root + '/packages/sim/src/index.ts'); const { bankConfig } = await import(root + '/packages/config/src/index.ts');
+const $ = (d: number) => Math.round(d * 100);
+const rates = I.marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
+const on = I.createEngine(bankConfig, { checkInvariants: true }), off = I.createEngine(bankConfig, { checkInvariants: false });
+for (const [floor, cap, mode, seed] of [[0.15, 0.25, 'policy', 'S-1'], [0.52, 0.25, 'policy', 'S-1'], [0.55, 0.05, 'delegated', 'S-2'], [0.45, 0.1, 'policy', 'S-3']] as const) {
+  const g = on.newGame({ seed, bankName: 'Alder Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates });
+  on.submitDecisions(g, { homeLoanBank: true, modes: { funding: mode }, liquidityLimits: { liquidity: floor, wholesale: cap } }); g.plan = null;
+  const h = off.load(on.save(g)); let bad = 0, held = 0; const gaps: number[] = [];
+  let fc: any = null, at = 0;
+  for (let m = 0; m < 48; m++) {
+    if (m % 12 === 6) { const f = on.forecast(g, { months: 6 }), p = on.forecast(on.loadForecast(on.forecastPacket(g)), { months: 6 }); if (JSON.stringify(f) !== JSON.stringify(p)) { bad++; console.log('packet differs', m); } fc = f; at = m + 6; }
+    const copy = on.load(on.save(g)); if (on.hash(copy) !== on.hash(g)) { bad++; console.log('load differs', m); }
+    const t = on.advanceMonth(g); on.advanceMonth(copy); off.advanceMonth(h);
+    if (on.hash(copy) !== on.hash(g) || off.hash(h) !== on.hash(g)) { bad++; console.log('continues differently', m); }
+    if (t.alerts.some((x: any) => x.kind === 'loansTurnedAway' && x.limit)) held++;
+    if (fc && m + 1 === at) { const last = fc.months.at(-1), z = g.summaries.at(-1); gaps.push(+((last.totalLoans ?? last.loans ?? last.summary?.loans ?? NaN) / z.loans - 1).toFixed(3), +((last.totalAssets ?? last.assets ?? last.summary?.totalAssets ?? NaN) / z.totalAssets - 1).toFixed(3)); if (m === 11) console.log(Object.keys(last).slice(0, 14).join()); }
+  }
+  const z = g.summaries.at(-1); console.log(tag, floor, cap, mode, 'bad', bad, 'held months', held, 'loans', z.loans, 'assets', z.totalAssets, 'ni', g.summaries.reduce((n: number, y: any) => n + y.netIncome, 0), 'forecast/game loans, assets', gaps.join(' '));
+}
+process.exit(0); };
+void main();

@@ -1,0 +1,5 @@
+const root = process.argv[2]!, key = process.argv[3]!;
+const main = async () => { const A: any = await import(root + `/packages/sim/bin/${key}.ts`); const s = A.opening(); let askedPrev = 0, drew = 0, sum = 0, last = 0;
+for (let k = 0; k < 46; k++) { A.play(s); const x = A.row(s)?.[key]; if (!x) continue; const n = (v: number) => ((v ?? 0) / 1e8).toFixed(3); sum += x.pending; drew += x.draw; if (k % 3 === 0 || k > 38) console.log(s.meta.monthIndex - 1, 'pending at start', n(askedPrev), 'drawn', n(x.draw), 'blocked', n(x.blocked), 'frozen', n(x.frozen), 'pending at end', n(x.pending), 'unused', n(x.unused), 'balance', n(x.balance), k === 45 ? JSON.stringify(x.book.lines.map((f: any) => ({ id: f.id, limit: f.limit / 1e8, funded: f.funded / 1e8, pending: f.pending === true || f.pending === false ? f.pending : f.pending / 1e8 }))) : ''); askedPrev = x.pending; }
+console.log(key, 'sum of pending at month ends', (sum / 1e8).toFixed(1), 'all drawn', (drew / 1e8).toFixed(1)); process.exit(0); };
+void main();

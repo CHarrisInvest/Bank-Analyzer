@@ -1,0 +1,11 @@
+// abltrace.ts <root> <retain 0|1> : the lending-desk bank, month by month
+const root = process.argv[2]!, retain = process.argv[3] !== '0', n = Number(process.argv[4] ?? 17);
+const main = async () => {
+const A: any = await import(root + '/packages/sim/bin/abl.ts'), F: any = await import(root + '/packages/sim/src/bank/funding.ts'), P: any = await import(root + '/packages/sim/src/bank/pledging.ts'), S: any = await import(root + '/packages/sim/src/game/sales.ts'), L: any = await import(root + '/packages/sim/src/bank/liquidity.ts');
+const e = A.engine, c = e.catalog;
+const show = (s: any) => { const st = S.fundingStandingOf(c, s); const m = L.liquidityMeasures(c, s.bank, s.rates, st, F.houseWaterfall(c)); const lim = s.settings.liquidityLimits; const a = s.alerts.filter((x: any) => x.kind === 'loansTurnedAway' && x.month === s.meta.monthIndex - 1); const h = A.row(s)?.abl;
+  const orig = s.bank.loans.flows.originated.reduce((k: number, v: number) => k + v, 0);
+  console.log(s.meta.monthIndex - 1, 'liq', m.liquidityRatio.toFixed(4), 'floor', lim.liquidity, m.liquidityRatio < lim.liquidity ? 'UNDER' : '', 'cash', (m.cash / 1e8).toFixed(2), 'secs', (m.liquidSecurities / 1e8).toFixed(2), 'A', (m.totalAssets / 1e8).toFixed(2), 'spare$M', ((m.liquidAssets - lim.liquidity * m.totalAssets) / 1e8).toFixed(3), 'ws', m.wholesaleShare?.toFixed(3), 'borrowed', (m.borrowings / 1e8).toFixed(2), 'made', (orig / 1e8).toFixed(3), 'away', a.map((x: any) => (x.amount / 1e8).toFixed(2) + ' ' + (x.limit ?? 'money')).join(), 'abl', h ? `bal ${(h.balance / 1e8).toFixed(3)} unused ${(h.unused / 1e8).toFixed(3)} room ${h.input?.cash ?? ''}` : '', 'mode', s.settings.modes.funding, 'net', (s.summaries.at(-1).netIncome/1e8).toFixed(3)); };
+const s = A.opening(A.terms, retain); show(s); for (let k = 0; k < n; k++) { A.play(s); show(s); }
+process.exit(0); };
+void main();

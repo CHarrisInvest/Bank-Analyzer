@@ -1,0 +1,37 @@
+import subprocess,sys,re
+R='/tmp/claude-0/s/764432006832/scratchpad/r5-var/denovo/'
+S='packages/sim/src/'
+L,F,A,P,M=S+'bank/liquidity.ts',S+'bank/funding.ts',S+'agents/funding-policy.ts',S+'game/policy.ts',S+'game/lending-room.ts'
+T=['packages/sim/test/treasury-policies.test.ts','packages/sim/test/funding.test.ts','packages/sim/test/promised-lines.test.ts','packages/sim/test/runs.test.ts']
+X=[
+('takes no pledge',L,'const cost = takes + limits','const cost = limits'),
+('adds no assets',L,'const cost = takes + limits.liquidity * adds','const cost = takes'),
+('no draws walk',L,'  if (raised) {','  if (false as boolean && raised) {'),
+('first hold off',L,"  hold('liquidity', spare < own ?","  if (!raised) hold('liquidity', spare < own ?"),
+('own beyond spare',L,'spare < own ? spare :','spare < own ? own :'),
+('minimum not in cap',L,'more + Math.min(0, cash)','more'),
+('stock not netted',F,'raises: amount * (1 - stock)','raises: amount'),
+('limit does not grow',F,'if (lends) advances += amount * maxShareOfAssets;',''),
+('sale takes nothing',F,'adds: 0, takes: free','adds: 0, takes: 0'),
+('liquid share 1',F,'takes: pledged * liquid','takes: pledged'),
+('allowance not spent',A,'    allowance -= raised;\n',''),
+('allowance ignored',A,'Math.min(most, allowance)','most'),
+('certificates for survival outside',A,"raise(signals.survivalShort, signals.certificateRoom) : 0","lots(signals.survivalShort, signals.certificateRoom, plan.lot) : 0"),
+('brokered used twice',A,'signals.certificateRoom - certificates','signals.certificateRoom'),
+('wholesale room infinite',P,'wholesaleRoom: within(limits.wholesale, measures.wholesaleFunding, measures.liabilities)','wholesaleRoom: Number.POSITIVE_INFINITY'),
+('raised not passed',M,'sources.cash, sources.borrowed, sources)','sources.cash, sources.borrowed)'),
+('last day only',L,'short = Math.max(short, gone - drawnBy(run, m));','short = gone - drawnBy(run, m);'),
+('slow ignored',L,'m === 0 ? run.stressSources - run.stressSlow : run.stressSources','run.stressSources'),
+('part day',L,'Math.min(Math.ceil(days), run','Math.min(days, run'),
+('hold ignores sale',M,'Math.max(0, sources.cash - own) + sources.borrowed','sources.borrowed'),
+('position reckoned as at market',M,'rates, undefined, standing.facility === true)','rates)'),
+]
+for n,f,a,b in X:
+    s=open(R+f).read()
+    if s.count(a)!=1: print('??',n,s.count(a),flush=True); continue
+    open(R+f,'w').write(s.replace(a,b))
+    try:
+        r=subprocess.run(['timeout','170','pnpm','exec','vitest','run',*T],cwd=R,capture_output=True,text=True)
+        o=re.sub(r'\x1b\[[0-9;]*m','',r.stdout+r.stderr); w=sorted(set(re.findall(r'× (.*?)(?: \d+ms)?$',o,re.M)))
+        print('CAUGHT' if r.returncode else 'SURVIVED',n,'|',' ; '.join(x[:70] for x in w[:4]),flush=True)
+    finally: open(R+f,'w').write(s)

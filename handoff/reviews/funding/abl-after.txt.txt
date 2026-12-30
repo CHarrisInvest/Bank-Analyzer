@@ -1,0 +1,288 @@
+
+ RUN  v5.1.2 /tmp/claude-0/s/764432006832/scratchpad/r5/denovo
+
+ ❯ packages/sim/test/abl-corrections.test.ts (19 tests | 14 failed) 12933ms
+   × reconciles immediate, interrupted and repriced verified sales with real cash, ACL and principal 5157ms
+   × preserves claims until a dated review clears junior 2375ms
+   × preserves claims until a dated review clears unowned 214ms
+   × preserves claims until a dated review clears disputed 219ms
+   × preserves claims until a dated review clears auditFailed 163ms
+   × invalidates an earlier correction on new adverse evidence without losing the tender 599ms
+   × keeps a signed correction over a platform outage, bounded forecast, saved continuation and runoff 350ms
+   × defers both the exam and cash at zero capacity, then performs the exam once 117ms
+   × requires fresh evidence for an unsupported positive sale and accepts an explicit final zero only once 261ms
+   × rejects wrong failure dates, duplicate orders, overclaims, invalid percentages and missing evidence atomically 1075ms
+   × does not erase, replay or invent dated receipts or repair evidence on import 55ms
+   × keeps a pending estate separate from cash on player-bank failure 75ms
+   × revalues a held sale downward immediately and requires examination for a later uplift 129ms
+   × posts a single aggregate receipt for concurrent estates while keeping each frozen draw separate 75ms
+ ❯ packages/sim/test/abl.test.ts (24 tests | 4 failed) 33425ms
+   × reconstructs file, closing, principal, interest, fees, audits, provision and RWA from separate records 56ms
+   × renews only on express clean authority and atomically rejects exit conflicts 1409ms
+   × keeps a blocked draw inside unused through maturity and permits verified withdrawal during runoff 855ms
+   × tests 36 actual installation months with simultaneous respondent lending and cash refusals 7133ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 18 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  packages/sim/test/abl-corrections.test.ts > reconciles immediate, interrupted and repriced verified sales with real cash, ACL and principal
+Error: Unexpected opening file
+ ❯ corrections packages/sim/bin/abl-corrections.ts:37:89
+     35|   play(start, 16);
+     36|   const initial = row(start)?.abl?.book.lines[0];
+     37|   if (!initial || initial.funded !== 56971104 || initial.inventory !==…
+       |                                                                                         ^
+     38|   const proceeds = initial.funded;
+     39|   notices(start, { notices: [{ id: 1, status: 'failed', collateral: 'j…
+ ❯ packages/sim/test/abl-corrections.test.ts:50:40
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/15]⎯
+
+ FAIL  packages/sim/test/abl-corrections.test.ts > preserves claims until a dated review clears junior
+ FAIL  packages/sim/test/abl-corrections.test.ts > preserves claims until a dated review clears unowned
+ FAIL  packages/sim/test/abl-corrections.test.ts > preserves claims until a dated review clears disputed
+ FAIL  packages/sim/test/abl-corrections.test.ts > preserves claims until a dated review clears auditFailed
+Error: [{"service":{"month":29,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that borrower owes."}]},[{"id":1,"terms":{"line":"abl","route":{"mode":"build","producers":1,"rampMonths":3,"platformCents":1000000},"abl":{"accepted":true,"reviewed":true,"expires":180,"limit":200000000,"owned":true,"perfected":true,"firstLien":true,"receivable":0.8,"inventory":0.5}},"jurisdiction":"CA","vote":false,"signed":1,"consent":10,"filed":1,"earliest":9,"effective":10,"reviews":[{"kind":"plan","due":3,"cost":25000,"id":1,"odds":0.8175744761936437,"granted":true}],"extended":false,"status":"effective","pending":null}]]
+ ❯ sign packages/sim/bin/abl.ts:26:25
+     24| export function sign(s: GameState, p: DecisionPatch) {
+     25|   const result = engine.submitDecisions(s, p);
+     26|   if (!result.ok) throw Error(JSON.stringify([p, result, s.businesses.…
+       |                         ^
+     27| }
+     28| export const play = (s: GameState, months = 1) => engine.advance(s, { …
+ ❯ notices packages/sim/bin/abl.ts:61:3
+ ❯ send packages/sim/test/abl-corrections.test.ts:18:43
+ ❯ packages/sim/test/abl-corrections.test.ts:63:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/15]⎯
+
+ FAIL  packages/sim/test/abl-corrections.test.ts > invalidates an earlier correction on new adverse evidence without losing the tender
+Error: [{"service":{"month":29,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104,"collateral":"verified","hold":true}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that borrower owes."}]},[{"id":1,"terms":{"line":"abl","route":{"mode":"build","producers":1,"rampMonths":3,"platformCents":1000000},"abl":{"accepted":true,"reviewed":true,"expires":180,"limit":200000000,"owned":true,"perfected":true,"firstLien":true,"receivable":0.8,"inventory":0.5}},"jurisdiction":"CA","vote":false,"signed":1,"consent":10,"filed":1,"earliest":9,"effective":10,"reviews":[{"kind":"plan","due":3,"cost":25000,"id":1,"odds":0.8175744761936437,"granted":true}],"extended":false,"status":"effective","pending":null}]]
+ ❯ sign packages/sim/bin/abl.ts:26:25
+     24| export function sign(s: GameState, p: DecisionPatch) {
+     25|   const result = engine.submitDecisions(s, p);
+     26|   if (!result.ok) throw Error(JSON.stringify([p, result, s.businesses.…
+       |                         ^
+     27| }
+     28| export const play = (s: GameState, months = 1) => engine.advance(s, { …
+ ❯ notices packages/sim/bin/abl.ts:61:3
+ ❯ send packages/sim/test/abl-corrections.test.ts:18:43
+ ❯ packages/sim/test/abl-corrections.test.ts:77:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/15]⎯
+
+ FAIL  packages/sim/test/abl-corrections.test.ts > keeps a signed correction over a platform outage, bounded forecast, saved continuation and runoff
+Error: [{"service":{"month":29,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104,"collateral":"verified"}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that borrower owes."}]},[{"id":1,"terms":{"line":"abl","route":{"mode":"build","producers":1,"rampMonths":3,"platformCents":1000000},"abl":{"accepted":true,"reviewed":true,"expires":180,"limit":200000000,"owned":true,"perfected":true,"firstLien":true,"receivable":0.8,"inventory":0.5}},"jurisdiction":"CA","vote":false,"signed":1,"consent":10,"filed":1,"earliest":9,"effective":10,"reviews":[{"kind":"plan","due":3,"cost":25000,"id":1,"odds":0.8175744761936437,"granted":true}],"extended":false,"status":"effective","pending":"runoff"}]]
+ ❯ sign packages/sim/bin/abl.ts:26:25
+     24| export function sign(s: GameState, p: DecisionPatch) {
+     25|   const result = engine.submitDecisions(s, p);
+     26|   if (!result.ok) throw Error(JSON.stringify([p, result, s.businesses.…
+       |                         ^
+     27| }
+     28| export const play = (s: GameState, months = 1) => engine.advance(s, { …
+ ❯ notices packages/sim/bin/abl.ts:61:3
+ ❯ send packages/sim/test/abl-corrections.test.ts:18:43
+ ❯ packages/sim/test/abl-corrections.test.ts:93:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/15]⎯
+
+ FAIL  packages/sim/test/abl-corrections.test.ts > defers both the exam and cash at zero capacity, then performs the exam once
+AssertionError: expected { input: { …(20) }, …(46) } to match object { recovered: +0, …(2) }
+(67 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "audits": 0,
+-   "estate": 56971104,
++   "estate": 54943719,
+    "recovered": 0,
+  }
+
+ ❯ packages/sim/test/abl-corrections.test.ts:111:19
+    109|   const pending = clearAbl(engine.catalog, b, { ...h, month: 29, room:…
+    110|     { ...x.input, flow: 0, defaults: [], orders: { notices: [{ ...tend…
+    111|   expect(pending).toMatchObject({ recovered: 0, estate: 56971104, audi…
+       |                   ^
+    112|   expect(pending.book.lines[0]).toMatchObject({ verificationAt: 29, pr…
+    113|   const next = clearAbl(engine.catalog, b, { ...h, month: 30, room: 0 …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/15]⎯
+
+ FAIL  packages/sim/test/abl-corrections.test.ts > requires fresh evidence for an unsupported positive sale and accepts an explicit final zero only once
+Error: [{"service":{"month":31,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104,"collateral":"verified","mark":0}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that borrower owes."}]},[{"id":1,"terms":{"line":"abl","route":{"mode":"build","producers":1,"rampMonths":3,"platformCents":1000000},"abl":{"accepted":true,"reviewed":true,"expires":180,"limit":200000000,"owned":true,"perfected":true,"firstLien":true,"receivable":0.8,"inventory":0.5}},"jurisdiction":"CA","vote":false,"signed":1,"consent":10,"filed":1,"earliest":9,"effective":10,"reviews":[{"kind":"plan","due":3,"cost":25000,"id":1,"odds":0.8175744761936437,"granted":true}],"extended":false,"status":"effective","pending":null}]]
+ ❯ sign packages/sim/bin/abl.ts:26:25
+     24| export function sign(s: GameState, p: DecisionPatch) {
+     25|   const result = engine.submitDecisions(s, p);
+     26|   if (!result.ok) throw Error(JSON.stringify([p, result, s.businesses.…
+       |                         ^
+     27| }
+     28| export const play = (s: GameState, months = 1) => engine.advance(s, { …
+ ❯ notices packages/sim/bin/abl.ts:61:3
+ ❯ send packages/sim/test/abl-corrections.test.ts:18:43
+ ❯ packages/sim/test/abl-corrections.test.ts:122:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/15]⎯
+
+ FAIL  packages/sim/test/abl-corrections.test.ts > rejects wrong failure dates, duplicate orders, overclaims, invalid percentages and missing evidence atomically
+Error: [{"service":{"month":29,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104,"collateral":"verified","hold":true}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that borrower owes."}]},[{"id":1,"terms":{"line":"abl","route":{"mode":"build","producers":1,"rampMonths":3,"platformCents":1000000},"abl":{"accepted":true,"reviewed":true,"expires":180,"limit":200000000,"owned":true,"perfected":true,"firstLien":true,"receivable":0.8,"inventory":0.5}},"jurisdiction":"CA","vote":false,"signed":1,"consent":10,"filed":1,"earliest":9,"effective":10,"reviews":[{"kind":"plan","due":3,"cost":25000,"id":1,"odds":0.8175744761936437,"granted":true}],"extended":false,"status":"effective","pending":null}]]
+ ❯ sign packages/sim/bin/abl.ts:26:25
+     24| export function sign(s: GameState, p: DecisionPatch) {
+     25|   const result = engine.submitDecisions(s, p);
+     26|   if (!result.ok) throw Error(JSON.stringify([p, result, s.businesses.…
+       |                         ^
+     27| }
+     28| export const play = (s: GameState, months = 1) => engine.advance(s, { …
+ ❯ notices packages/sim/bin/abl.ts:61:3
+ ❯ send packages/sim/test/abl-corrections.test.ts:18:43
+ ❯ packages/sim/test/abl-corrections.test.ts:143:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/15]⎯
+
+ FAIL  packages/sim/test/abl-corrections.test.ts > does not erase, replay or invent dated receipts or repair evidence on import
+Error: [{"service":{"month":29,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104,"collateral":"verified","hold":true}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that borrower owes."}]},[{"id":1,"terms":{"line":"abl","route":{"mode":"build","producers":1,"rampMonths":3,"platformCents":1000000},"abl":{"accepted":true,"reviewed":true,"expires":180,"limit":200000000,"owned":true,"perfected":true,"firstLien":true,"receivable":0.8,"inventory":0.5}},"jurisdiction":"CA","vote":false,"signed":1,"consent":10,"filed":1,"earliest":9,"effective":10,"reviews":[{"kind":"plan","due":3,"cost":25000,"id":1,"odds":0.8175744761936437,"granted":true}],"extended":false,"status":"effective","pending":null}]]
+ ❯ sign packages/sim/bin/abl.ts:26:25
+     24| export function sign(s: GameState, p: DecisionPatch) {
+     25|   const result = engine.submitDecisions(s, p);
+     26|   if (!result.ok) throw Error(JSON.stringify([p, result, s.businesses.…
+       |                         ^
+     27| }
+     28| export const play = (s: GameState, months = 1) => engine.advance(s, { …
+ ❯ notices packages/sim/bin/abl.ts:61:3
+ ❯ send packages/sim/test/abl-corrections.test.ts:18:43
+ ❯ packages/sim/test/abl-corrections.test.ts:154:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/15]⎯
+
+ FAIL  packages/sim/test/abl-corrections.test.ts > keeps a pending estate separate from cash on player-bank failure
+Error: [{"service":{"month":29,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104,"collateral":"verified","hold":true}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that borrower owes."}]},[{"id":1,"terms":{"line":"abl","route":{"mode":"build","producers":1,"rampMonths":3,"platformCents":1000000},"abl":{"accepted":true,"reviewed":true,"expires":180,"limit":200000000,"owned":true,"perfected":true,"firstLien":true,"receivable":0.8,"inventory":0.5}},"jurisdiction":"CA","vote":false,"signed":1,"consent":10,"filed":1,"earliest":9,"effective":10,"reviews":[{"kind":"plan","due":3,"cost":25000,"id":1,"odds":0.8175744761936437,"granted":true}],"extended":false,"status":"effective","pending":null}]]
+ ❯ sign packages/sim/bin/abl.ts:26:25
+     24| export function sign(s: GameState, p: DecisionPatch) {
+     25|   const result = engine.submitDecisions(s, p);
+     26|   if (!result.ok) throw Error(JSON.stringify([p, result, s.businesses.…
+       |                         ^
+     27| }
+     28| export const play = (s: GameState, months = 1) => engine.advance(s, { …
+ ❯ notices packages/sim/bin/abl.ts:61:3
+ ❯ send packages/sim/test/abl-corrections.test.ts:18:43
+ ❯ packages/sim/test/abl-corrections.test.ts:175:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/15]⎯
+
+ FAIL  packages/sim/test/abl-corrections.test.ts > revalues a held sale downward immediately and requires examination for a later uplift
+Error: [{"service":{"month":29,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104,"hold":true,"mark":0.1}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that borrower owes."}]},[{"id":1,"terms":{"line":"abl","route":{"mode":"build","producers":1,"rampMonths":3,"platformCents":1000000},"abl":{"accepted":true,"reviewed":true,"expires":180,"limit":200000000,"owned":true,"perfected":true,"firstLien":true,"receivable":0.8,"inventory":0.5}},"jurisdiction":"CA","vote":false,"signed":1,"consent":10,"filed":1,"earliest":9,"effective":10,"reviews":[{"kind":"plan","due":3,"cost":25000,"id":1,"odds":0.8175744761936437,"granted":true}],"extended":false,"status":"effective","pending":null}]]
+ ❯ sign packages/sim/bin/abl.ts:26:25
+     24| export function sign(s: GameState, p: DecisionPatch) {
+     25|   const result = engine.submitDecisions(s, p);
+     26|   if (!result.ok) throw Error(JSON.stringify([p, result, s.businesses.…
+       |                         ^
+     27| }
+     28| export const play = (s: GameState, months = 1) => engine.advance(s, { …
+ ❯ notices packages/sim/bin/abl.ts:61:3
+ ❯ send packages/sim/test/abl-corrections.test.ts:18:43
+ ❯ packages/sim/test/abl-corrections.test.ts:254:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/15]⎯
+
+ FAIL  packages/sim/test/abl-corrections.test.ts > posts a single aggregate receipt for concurrent estates while keeping each frozen draw separate
+Error: [{"service":{"month":29,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"failedAt":28,"verified":true,"status":"liquidate","proceeds":56971104,"hold":true},{"id":2,"failedAt":28,"verified":true,"status":"liquidate","proceeds":12345}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"It is more than that borrower owes."}]},[{"id":1,"terms":{"line":"abl","route":{"mode":"build","producers":1,"rampMonths":3,"platformCents":1000000},"abl":{"accepted":true,"reviewed":true,"expires":180,"limit":200000000,"owned":true,"perfected":true,"firstLien":true,"receivable":0.8,"inventory":0.5}},"jurisdiction":"CA","vote":false,"signed":1,"consent":10,"filed":1,"earliest":9,"effective":10,"reviews":[{"kind":"plan","due":3,"cost":25000,"id":1,"odds":0.8175744761936437,"granted":true}],"extended":false,"status":"effective","pending":null}]]
+ ❯ sign packages/sim/bin/abl.ts:26:25
+     24| export function sign(s: GameState, p: DecisionPatch) {
+     25|   const result = engine.submitDecisions(s, p);
+     26|   if (!result.ok) throw Error(JSON.stringify([p, result, s.businesses.…
+       |                         ^
+     27| }
+     28| export const play = (s: GameState, months = 1) => engine.advance(s, { …
+ ❯ notices packages/sim/bin/abl.ts:61:3
+ ❯ packages/sim/test/abl-corrections.test.ts:266:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/15]⎯
+
+ FAIL  packages/sim/test/abl.test.ts > reconstructs file, closing, principal, interest, fees, audits, provision and RWA from separate records
+AssertionError: expected { id: 1, limit: 200000000, …(20) } to match object { …(4) }
+(18 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "ar": [
+-     110149547,
+-     56642191,
+-     30383914,
++     107793980,
++     59067695,
++     30374376,
+    ],
+-   "funded": 56971104,
++   "funded": 54943719,
+    "inventory": 120000000,
+-   "pending": 73028896,
++   "pending": 75056281,
+  }
+
+ ❯ packages/sim/test/abl.test.ts:156:27
+    154|   const lines = entriesBetween(s.bank.ledger, 27, 27).flatMap(e => e.l…
+    155|   const sum = (code: string, key = 'abl') => lines.filter(l => (l.dims…
+    156|   expect(x.book.lines[0]).toMatchObject({ ar: [110149547, 56642191, 30…
+       |                           ^
+    157|   expect(x.tape[0]).toMatchObject({
+    158|     collected: 73028896, aged: 35005191, written: 2231437, advance: 76…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/15]⎯
+
+ FAIL  packages/sim/test/abl.test.ts > renews only on express clean authority and atomically rejects exit conflicts
+Error: [{"service":{"month":57,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"status":"renew"}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"The business has no such borrower."}]},[{"id":1,"terms":{"line":"abl","route":{"mode":"build","producers":1,"rampMonths":3,"platformCents":1000000},"abl":{"accepted":true,"reviewed":true,"expires":180,"limit":200000000,"owned":true,"perfected":true,"firstLien":true,"receivable":0.8,"inventory":0.5}},"jurisdiction":"CA","vote":false,"signed":1,"consent":10,"filed":1,"earliest":9,"effective":10,"reviews":[{"kind":"plan","due":3,"cost":25000,"id":1,"odds":0.8175744761936437,"granted":true}],"extended":false,"status":"effective","pending":null}]]
+ ❯ sign packages/sim/bin/abl.ts:26:25
+     24| export function sign(s: GameState, p: DecisionPatch) {
+     25|   const result = engine.submitDecisions(s, p);
+     26|   if (!result.ok) throw Error(JSON.stringify([p, result, s.businesses.…
+       |                         ^
+     27| }
+     28| export const play = (s: GameState, months = 1) => engine.advance(s, { …
+ ❯ packages/sim/test/abl.test.ts:262:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/15]⎯
+
+ FAIL  packages/sim/test/abl.test.ts > keeps a blocked draw inside unused through maturity and permits verified withdrawal during runoff
+Error: [{"service":{"month":57,"lines":[{"id":1,"policy":{"mode":"delegated","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},"abl":{"notices":[{"id":1,"status":"normal","collateral":"junior","hold":true}]}}]}},{"ok":false,"issues":[{"control":"service","code":"notAllowed","reason":"The business has no such borrower."}]},[{"id":1,"terms":{"line":"abl","route":{"mode":"build","producers":1,"rampMonths":3,"platformCents":1000000},"abl":{"accepted":true,"reviewed":true,"expires":180,"limit":200000000,"owned":true,"perfected":true,"firstLien":true,"receivable":0.8,"inventory":0.5}},"jurisdiction":"CA","vote":false,"signed":1,"consent":10,"filed":1,"earliest":9,"effective":10,"reviews":[{"kind":"plan","due":3,"cost":25000,"id":1,"odds":0.8175744761936437,"granted":true}],"extended":false,"status":"effective","pending":"runoff"}]]
+ ❯ sign packages/sim/bin/abl.ts:26:25
+     24| export function sign(s: GameState, p: DecisionPatch) {
+     25|   const result = engine.submitDecisions(s, p);
+     26|   if (!result.ok) throw Error(JSON.stringify([p, result, s.businesses.…
+       |                         ^
+     27| }
+     28| export const play = (s: GameState, months = 1) => engine.advance(s, { …
+ ❯ notices packages/sim/bin/abl.ts:61:3
+ ❯ packages/sim/test/abl.test.ts:278:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/15]⎯
+
+ FAIL  packages/sim/test/abl.test.ts > tests 36 actual installation months with simultaneous respondent lending and cash refusals
+AssertionError: expected [ 31 ] to deeply equal [ 31, 32, 33 ]
+
+- Expected
++ Received
+
+  [
+    31,
+-   32,
+-   33,
+  ]
+
+ ❯ packages/sim/test/abl.test.ts:368:41
+    366|   expect(held.months).toHaveLength(36);
+    367|   for (const [run, opens] of [[x, 33], [held, Infinity]] as const) {
+    368|     expect(run.asked.map(a => a.month)).toEqual(run.months.map(m => m.…
+       |                                         ^
+    369|     for (const { month, free, refused } of run.asked) {
+    370|       const told = run.events.filter(e => e.month === month && e.messa…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/15]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  18 failed | 25 passed (43)
+   Start at  01:19:08
+   Duration  46.41s (tests 65%, transform 26%, import 9%)
+

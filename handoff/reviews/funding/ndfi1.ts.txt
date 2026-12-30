@@ -1,0 +1,4 @@
+const root = process.argv[2]!;
+const main = async () => { const A: any = await import(root + `/packages/sim/bin/ndfi.ts`); const e = A.engine; const s = A.opening(); A.play(s, 4); e.submitDecisions(s, { liquidityLimits: { liquidity: 0.37 } });
+for (let k = 0; k < 14; k++) { A.play(s); const v = e.funding(s), l = v.limits.find((x: any) => x.id === 'liquidity').value, x = A.row(s).ndfi; const n = (q: number) => (q / 1e8).toFixed(2); console.log(s.meta.monthIndex - 1, 'liq', l.toFixed(4), l < 0.37 ? 'UNDER' : '', 'drawn', n(x.draw), 'pending', n(x.pending), 'unused', n(x.unused), 'balance', n(x.balance), 'made', n(s.bank.loans.flows.originated.reduce((a: number, b: number) => a + b, 0)), s.alerts.filter((y: any) => y.month === s.meta.monthIndex - 1 && /loansTurned|liquidityLimit/.test(y.kind)).map((y: any) => y.kind + ' ' + (y.amount ? n(y.amount) : '') + (y.limit ?? '')).join('; ')); } process.exit(0); };
+void main();
