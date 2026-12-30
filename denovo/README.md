@@ -3935,6 +3935,12 @@ and owner-machine items. Stop at Stage 19 under CLAUDE §§8.2 and 8.10.
 Phase 9 Stage 20, 20 December 2026. Run `pnpm sim:run --abl-example`
 from denovo. Monetary fields are cents. This is an invented commercial
 market with annual turnover of one and both ordinary C&I products.
+Since 30 December 2026 the bank of this example is held to its board's
+limits (Phase 9 review, 2.5): it opens its first line at index 20, not 21.
+The second and third open a month later, so the third clears at 27. The worked
+close, the loss after it and the installation evidence are worked anew from
+what the example prints now, with figures older stages had moved. The dated
+reviews and checks below them keep the figures of their own day.
 The $2B recommendation concerns typical scale. Legal authority, live
 staff and controls, free funding and profit are four separate questions.
 
@@ -3996,39 +4002,41 @@ staff and controls, free funding and profit are four separate questions.
 
 #### Independent worked close and loss
 
-Index 27, October 2028. File 1 removes $350,051.91 aged out,
-$730,288.96 collected and $22,314.37 diluted. Three remaining invoice
-buckets total $1,971,756.52. Subtract $98,587.82 concentration excess
-then exclude 5%. At 80% the $1,779,510.26 eligible invoices support
-$1,423,608.20. Inventory of $1.2M less 8% obsolescence, at 50%, adds
-$552,000. The 3% reserve takes $59,268.25, leaving $1,916,339.95.
-A $769,218.17 pending draw fits alongside prior principal. The sweep
-leaves $569,711.04 and the next request for $730,288.96 inside unused.
+Index 27, October 2028. File 1 removes $303,839.14 aged out,
+$750,562.81 collected and $22,933.86 diluted. Three remaining invoice
+buckets total $1,972,360.51. Subtract $98,618.03 concentration excess
+then exclude 5%. At 80% the $1,780,055.35 eligible invoices support
+$1,424,044.28. Inventory of $1.2M less 8% obsolescence, at 50%, adds
+$552,000. The 3% reserve takes $59,281.33, leaving $1,916,762.95.
+A $730,288.96 pending draw fits alongside prior principal. The sweep
+leaves $549,437.19 and the next request for $750,562.81 inside unused.
 
-At 27 the five C&I line tiers start with $2,510,681.36 of would-be
-production and retain $2,264,634.62. Term tiers go from $2,196,846.20
-to $1,981,555.30. The two reductions sum to $461,337.64 for ABL.
-Nothing is added to the original $4,707,527.56. Fractional cents
-remain in the original tiers. No new commitment clears in this month.
+At 27 the five C&I line tiers start with $2,240,397.40 of would-be
+production and retain $2,020,838.47. Term tiers go from $1,960,347.72
+to $1,768,233.66. The two reductions sum to $411,672.99 for ABL.
+Nothing is added to the original $4,200,745.12. Fractional cents
+remain in the original tiers. With what earlier months carried forward
+they fill a third commitment, $898,657.93, which clears in this month.
 
-Across three files $941,216.21 opening principal + $2,242,911.44 draws
-− $1,765,303.09 swept = $1,418,824.56 debit balance in 1423 (RC-C / HC-C 4).
-At SOFR 4.626404% plus 225 bp the three coupons total $18,246.13.
-Earned fees $1,020.56 bring the ABL credit to shared 4120 to $19,266.69
-(RI 1.a.(2), HI 1.a.(1)(c)). Remaining deferred $31,782.12.
-Unused $3,479,833.37 includes pending $1,765,303.09. RWA equals net
-carrying value plus $1,739,916.69 converted, or $3,126,959.13.
-ACL $17,025.89 plus unfunded $41,758.00 leaves combined provision
-zero this month. The commitments did not change.
+Across three files $969,711.04 opening principal + $1,630,288.96 draws
+− $1,640,128.43 swept = $959,871.57 debit balance in 1423 (RC-C / HC-C 4).
+File 3 has not drawn. At SOFR 4.626404% plus 225 bp the coupons of the
+other two total $14,898.88. Earned fees $1,020.56 bring the ABL credit to
+shared 4120 to $15,919.44 (RI 1.a.(2), HI 1.a.(1)(c)). The new file pays
+an opening fee of $6,739.93. Remaining deferred $31,969.34.
+Unused $3,938,786.36 includes pending $2,224,256.08. RWA equals net
+carrying value plus $1,969,393.18 converted, or $2,897,295.41.
+ACL is $11,518.46 and unfunded $47,265.44. The combined provision of
+$10,783.90 is 1.2% of the new commitment. The other two did not change.
 
-Two field visits cost $3,231.83 at current prices. Direct expense
-$36,560.50, matched FTP $12,541.23, shared allocation $82,335.46
-and revenue overhead $531.18 leave −$112,701.68. RWA allocation
-leaves −$113,427.08. Quarter to date is the same opening month.
-YTD −$1,059,700.73 / −$1,063,915.70 and trailing −$1,226,759.65 /
-−$1,230,974.62. Operational capital $34,680.04, total $363,010.75,
-expected loss memo $472.94. Revenue-method annualized ROE −411.91%
-and RAROC −372.56% against 13.89% cost of equity remain uncapped.
+One field visit costs $1,615.92 at current prices. Direct expense
+$34,535.14, the provision, matched FTP $10,240.54, shared allocation
+$78,118.89 and revenue overhead $487.37 leave −$118,246.40. RWA allocation
+leaves −$119,254.21. Quarter to date is the same opening month.
+YTD −$1,058,893.99 / −$1,064,576.40 and trailing −$1,216,344.33 /
+−$1,222,026.74. Operational capital $28,654.99, total $332,871.01,
+expected loss memo $319.96. Revenue-method annualized ROE −466.43%
+and RAROC −426.28% against 13.34% cost of equity remain uncapped.
 The peer published at 27 covers one whole bank through 26. No separate
 filing yield. Compare a new parent's reports only after legal formation.
 
@@ -4042,31 +4050,32 @@ zero across the bank, including the Treasury and rounding offsets.
 
 | Through 27 | Product pretax | Line net cash | Bank pretax | Tax | Bank NI | Bank cash change |
 |---|---:|---:|---:|---:|---:|---:|
-| Month and QTD | −$23,379.69 / −$24,105.09 | −$496,522.72 | −$55,164.34 | $1,224.27 | −$56,388.61 | $5,577,858.11 |
-| YTD | −$197,620.94 / −$201,835.91 | −$1,648,531.99 | −$334,592.71 | $13,104.98 | −$347,697.69 | $4,297,965.89 |
-| Trailing | −$197,620.94 / −$201,835.91 | −$1,709,909.41 | −$581,306.71 | $13,104.98 | −$594,411.69 | $7,230,621.59 |
+| Month and QTD | −$33,228.58 / −$34,236.39 | −$3,656.86 | −$121,081.31 | $0.00 | −$121,081.31 | $752,133.04 |
+| YTD | −$222,643.23 / −$228,325.64 | −$1,187,579.38 | −$515,531.95 | $0.00 | −$515,531.95 | $5,721,087.31 |
+| Trailing | −$222,643.23 / −$228,325.64 | −$1,248,562.34 | −$792,599.95 | $0.00 | −$792,599.95 | $4,793,930.95 |
 
-The sale calculation takes $76,480.58 of trailing gross revenue at
+The sale calculation takes $72,924.87 of trailing gross revenue at
 twice sales and a 35% distressed factor given the loss. Quality is
 one and there is no growth adjustment. Rounded normal and adverse
-indications are $53,536.41 and $37,475.48 after the latter's 30%
+indications are $51,047.41 and $35,733.19 after the latter's 30%
 discount. There is no buyer and no cash or capital release.
 
 The desk receives no tax credit in this installation. The bank carries
-its own tax, losses and valuation allowance. For example, monthly product
-cash is −$459,362.22. Pay the $36,560.50 direct expense and the $600
-shared bill to reach line cash. RI 1.a.(2) of $551,563.81 already
-includes the $19,266.69. Only the remaining $532,297.12 comes from
+its own tax, losses and valuation allowance, and owes no tax in these
+spans. For example, monthly product cash is $31,478.28. Pay the
+$34,535.14 direct expense and the $600 shared bill to reach line cash.
+RI 1.a.(2) of $333,489.67 already
+includes the $15,919.44. Only the remaining $317,570.23 comes from
 other product dimensions. The holding company test forms the group
 later and compares the partial span before checking all four full spans.
 
-At 28 file 1 fails audit with $569,711.04 deficient. File 2 misses
+At 28 file 1 fails audit with $549,437.19 deficient. File 2 misses
 payment with inventory marked to 20%. File 3 is interrupted. At 29
-file 1 cures and file 2 fails. Charge $669,381.93 gross. Freeze
-$630,618.07 pending. At 30 aged receivables have run off. Verified
+file 1 cures and file 2 fails. Charge $410,434.38 gross. Freeze
+$889,565.62 pending. At 30 aged receivables have run off. Verified
 liquidation nets $1.2M × 20% × 92% × 85% = $187,680.00. At 32 the
 separate tender discharge and servicing transfer leave two other bank
-files. All duties end at 63. Tests also interrupt releases and put
+files. All duties end at 64. Tests also interrupt releases and put
 a verified draw on hold through maturity.
 
 #### Installation evidence
@@ -4078,47 +4087,50 @@ and full capacity ramps plus any crossing volumes, with dated audit bills,
 upfront receipts, actual cash and capital constraints. The hypothetical
 replacement holds staffing and overhead fixed and assumes equal ceilings.
 The live simulation varies ticket sizes, funding, collections and losses.
-The standard $2M case has 32 physical and 28 policy slots. Demand and
-concentration each allow eight, cash two and capital 58. Cash binds.
-The monthly fixed burden including allocations is $115,225.76 /
-$115,951.16. At capacity the respective contributions are −$75,267.57 /
-−$75,992.97. At two they are −$112,324.40 / −$113,049.80.
+The standard $2M case has 32 physical and 28 policy slots. Demand allows
+seven, concentration eight, cash six and capital 72. Cash binds.
+The monthly fixed burden including allocations is $110,555.93 /
+$111,563.74. At capacity the respective contributions are −$70,597.74 /
+−$71,605.55. At six they are −$101,851.83 / −$102,859.64.
 No sign change, reversal, attainable crossing or sustained recovery.
 Distance is undefined. Both methods miss the 18–36 facility and
 12–36 month bands.
-The cash test at 27 has $4,468,581.95 of headroom and risk limits allow
-$116,091,764.35. On a full-target ramp at standard pricing, conditional
-flow supplies eight files in 36 months, with only one funded before
-the floor binds in month nine. The two conditional paths reach losses
-of $3,982,299.56 / $4,008,413.96. Peak needs of $19,324,404.01 /
-$19,350,518.41 imply gaps of $14,855,822.06 / $14,881,936.46.
-Across all ramps the peak is $19,455,282.55, the maximum conditional
-cash gap $14,986,700.60 and capital gap zero. These are plan tests.
+The cash test at 27 has $12,647,646.23 of headroom and risk limits allow
+$145,773,424.02. On a full-target ramp at standard pricing, conditional
+flow supplies seven files in 36 months, with five funded before
+the floor binds in month 28. The two conditional paths reach losses
+of $3,834,423.49 / $3,870,704.65. Peak needs of $17,254,649.25 /
+$17,290,930.41 imply gaps of $4,607,003.02 / $4,643,284.18.
+Across all ramps the peak is $17,380,478.30, the maximum conditional
+cash gap $4,732,832.07 and capital gap zero. These are plan tests.
 No statutory failure follows from a negative plan margin alone.
 The tests independently force crossings at 19, 20 and 23 with invented
 lower overhead, and remove cash to check that FTP cannot fund a recovery.
 
 Each installation pays $10,000 then runs 36 months from index 12.
 Peak includes unused commitments. Cash gaps measure the required floor.
-All three first miss at 12. Both cash-retaining paths miss only there.
-The automatic path misses in 29 months and reaches its worst gap at 45.
+Neither cash-retaining path misses. The automatic path first misses at
+12, misses in 25 months and reaches its worst gap at 36.
 No capital gap or legal suspension occurred. No positive month, cumulative
 reversal or funded payback under either allocation. The highest monthly
 contribution was −$8,847.69. Preserve these shortfalls.
 
 | Installation | Peak files | Peak external need | Worst cash gap | Cumulative by revenue | Cumulative by RWA |
 |---|---:|---:|---:|---:|---:|
-| Retain cash | 9 | $15,247,146.26 | $28,334.55 | −$4,406,805.21 | −$4,441,472.90 |
-| Automatic securities | 3 | $5,943,929.28 | $2,069,362.22 | −$3,467,197.90 | −$3,472,351.34 |
-| Competing credit | 9 | $15,133,254.45 | $28,334.55 | −$3,914,103.13 | −$3,949,230.03 |
+| Retain cash | 8 | $14,315,490.59 | $0 | −$3,940,706.91 | −$3,985,974.96 |
+| Automatic securities | 4 | $7,917,501.27 | $240,704.18 | −$3,476,865.55 | −$3,484,010.41 |
+| Competing credit | 8 | $14,299,886.49 | $0 | −$3,707,966.07 | −$3,753,141.51 |
 
-Both nine-file paths spend $84,530.82 on audits and $48,459.16 on
-monitoring. Automatic securities spends $13,446.47 and $7,408.16.
+The two eight-file paths spend $74,626.22 and $74,580.78 on audits,
+$41,818.78 and $42,817.86 on monitoring. Automatic securities spends
+$16,826.75 and $8,759.53.
 In the last path the respondent plan filed at 12 is refused. A fresh
-filing at 23 becomes effective at 28. The fixture signs a separate $100
-order at each index 31–38. Seven are unfunded. Settlement at 38 allows
-concurrent respondent credit up to $480,000 and senior claims up to
-$604,837.50. The ABL growth setting is one from 32. No automatic order,
+filing at 23 becomes effective at 28. The fixture signs a $100 order at
+31 and again until one settles. The board asks for 60% liquid assets
+from 31, so those of 31 and 32 are refused. At 33 the floor is back at 15%
+and the order settles, allowing
+concurrent respondent credit up to $880,000 and senior claims up to
+$1,208,600.00. The ABL growth setting is one from 32. No automatic order,
 affiliate support, filing income or capital injection.
 
 #### Stage 20 review and W13
@@ -4299,15 +4311,19 @@ for an invented three-file book. Output amounts are integer cents.
 The original `--abl-example` remains the installation and profitability
 study. Decisions [9.20.17–22](../docs/spec/OWNER_DECISIONS.md#phase-9-stage-20--abl-corrective-pass)
 cover the narrower correction.
+Since 30 December 2026 the bank of this example is held to its board's
+limits (Phase 9 review, 2.5): its first line opens a month earlier, so
+every step below comes a month earlier. File 1 is the same to the cent.
+The last three rows of its table changed, being sums over three files.
 
 #### Settlement through interruption
 
-File 1 fails at 28 with a junior lien. The charge is $569,711.04 gross
-and $730,288.96 remains frozen inside unused. At 29 the bank receives
+File 1 fails at 27 with a junior lien. The charge is $569,711.04 gross
+and $730,288.96 remains frozen inside unused. At 28 the bank receives
 verified first-lien evidence and a verified final sale for the claim.
 On d5942ac9 this collected $569,711.04 immediately. A one-turn hold
-saved only the amount. At 30 the uncleared lien drove proceeds to zero
-and the entire estate disappeared. Reproduced across save and reload.
+saved only the amount. A month on the uncleared lien drove proceeds to
+zero and the entire estate disappeared. Reproduced across save and reload.
 
 A held request now retains the filing month of the correction and the
 tender. An exam requires actual capacity. On a clear file the bank takes
@@ -4316,18 +4332,18 @@ net collateral. Invoices age and inventory can fall during the hold.
 One final sale exhausts the claim. Any short recovery remains a loss.
 The separate draw needs its own dated withdrawal or discharge.
 
-| File 1 in the interrupted case | 29 | 30 | 31 |
+| File 1 in the interrupted case | 28 | 29 | 30 |
 |---|---:|---:|---:|
 | Ending claim | $569,711.04 | $0 | $0 |
 | Cash debit / ACL credit | $0 | $569,711.04 | $0 |
 | Ending frozen draw | $730,288.96 | $730,288.96 | $0 |
 | File audited | No | Yes | No |
-| All ABL fieldwork | $1,624.13 | $3,252.68 | $1,624.22 |
-| All ABL provision | −$0.01 | −$569,711.03 | −$706,288.97 |
-| Ending 1423 across the book | $831,554.53 | $808,334.97 | $787,932.84 |
+| All ABL fieldwork | $1,622.54 | $1,624.13 | $1,626.34 |
+| All ABL provision | $0.00 | −$569,711.03 | −$730,288.97 |
+| Ending 1423 across the book | $849,113.52 | $715,487.35 | $831,554.53 |
 
 The provision equals change in funded and unfunded reserves plus
-gross charges less receipts. At 30 other reserve movements add one
+gross charges less receipts. At 29 other reserve movements add one
 cent. Recoveries do not restore 1423 or create yield in 4120.
 Simultaneous settlements post one cash debit with one offset to ACL.
 The file tape identifies each receipt.
@@ -4344,8 +4360,8 @@ queued cure and a confirmed failure still charges off the principal.
 
 #### Precision and revaluation
 
-The second hold extends through 30. Inventory of $1,200,000 is marked
-at 0.5000006 and no invoice survives to 31. Retain the decimal that
+The second hold extends through 29. Inventory of $1,200,000 is marked
+at 0.5000006 and no invoice survives to 30. Retain the decimal that
 round-trips through JSON, including scientific notation. The engine
 divides integer ratios at each contractual floor. It computes exact
 haircut complements and rounds the 3% reserve to the nearest cent,
@@ -4362,8 +4378,8 @@ half away from zero. Signed advance rates retain their six-place limit.
 
 The former $267,720.53 and $469,200.93 arose from rounding the mark
 up to 0.500001. The corrected draw test pays at the limit and blocks
-the entire tender a cent above it. The sale posts once at 31, leaves
-the frozen draw unchanged and posts no recovery at 32. Properties also
+the entire tender a cent above it. The sale posts once at 30, leaves
+the frozen draw unchanged and posts no recovery at 31. Properties also
 check nine-decimal rates, stress, small exponents and exact endpoints.
 
 #### ABL corrective verification and W13
@@ -8788,15 +8804,18 @@ counties and four banks; nothing reads the shipped data. Dollars are in millions
 
 ### Shared shocks worked examples
 
+Since 30 December 2026 the bank of this example is held to its board's limits (Phase 9 review, 2.5): it lends less in some months from the sixth after the storm on, which moves its loans and deposits, and a
+little of its county's, in the first table, and the year's net income in the second. The storms and the repairs are as they were; three cents on the failure are an older change.
+
 **One storm.** A tenth of the home county's buildings, in month 6. The struck game less the same without the storm:
 
 | Months after | Unemployment | Income | County deposits | County business loans | The bank's deposits | The bank's loans | Other banks' loans behind |
 |---:|---:|---:|---:|---:|---:|---:|---:|
 | 0 | +5.0 points | −10.0% | −$1.62M | +$7.70M | −$1.10M | −$0.19M | +$437.12M |
 | 3 | +4.4 | −8.1% | +$61.41M | +$0.13M | +$1.28M | −$8.60M | +$55.46M |
-| 9 | +3.4 | −5.3% | +$189.56M | +$5.48M | +$2.76M | −$7.05M | +$11.65M |
-| 24 | +1.8 | −1.8% | +$68.15M | +$12.98M | −$9.76M | −$2.72M | +$5.04M |
-| 36 | +1.1 | −0.8% | −$27.31M | +$28.04M | −$10.63M | −$0.89M | +$3.45M |
+| 9 | +3.4 | −5.3% | +$189.56M | +$5.87M | +$2.79M | −$6.65M | +$11.65M |
+| 24 | +1.8 | −1.8% | +$68.13M | +$11.22M | −$7.90M | −$4.14M | +$5.04M |
+| 36 | +1.1 | −0.8% | −$27.39M | +$26.74M | −$7.79M | −$1.25M | +$3.44M |
 
 The money comes for nine months and is gone by month 36. What stays under the calm game then is the people who left for want of jobs.
 
@@ -8804,9 +8823,9 @@ The money comes for nine months and is gone by month 36. What stays under the ca
 
 | Month 6 | Repairs and clearing up | The failure | Retail satisfaction | Marks against vendor risk | Net income of the year |
 |---|---:|---:|---:|---:|---:|
-| The storm | $45,670.01 | — | −2.98 | 0 | −$11,413 |
-| The supplier | — | $22,402.41 | −2.98 | 1 | −$17,815 |
-| Both | $45,670.01 | $22,402.41 | −5.96 | 1 | −$18,210 |
+| The storm | $45,670.01 | — | −2.98 | 0 | −$15,904 |
+| The supplier | — | $22,402.44 | −2.98 | 1 | −$13,865 |
+| Both | $45,670.01 | $22,402.44 | −5.96 | 1 | −$22,660 |
 
 Each is paid once, and the lines stop for one month and not two.
 
