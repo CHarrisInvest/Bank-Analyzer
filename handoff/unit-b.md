@@ -45,7 +45,7 @@ For the lines that pay a filing with the bank's other professional fees, those a
 
 ## Inherited tests changed
 
-All of them held base prices as right (3.6): `family-dealer-agency.test.ts` (two: the launch fee, and a text that named $1,500), `family-insurer.test.ts` (one), `line-catalog.test.ts` (two), `addon-trees.test.ts` (one), and in `apps/web/test/` `business-catalog`, `risk-lines` and `figures-risk` (two). Each now reckons the fee at the month's prices from the config.
+All of them held base prices as right (3.6): `family-dealer-agency.test.ts` (two: the launch fee, and a text that named $1,500), `family-insurer.test.ts` (one), in `apps/web/e2e/` `launch.spec.ts` and `dealer-agency.spec.ts` (one each, by `feeNow` in `support.ts`; no other browser test holds a filing fee), `line-catalog.test.ts` (two), `addon-trees.test.ts` (one), and in `apps/web/test/` `business-catalog`, `risk-lines` and `figures-risk` (two). Each now reckons the fee at the month's prices from the config.
 
 ## Files shared with other units
 
@@ -73,4 +73,5 @@ No field was added. One thing the coordinator should weigh: a save of an earlier
 - Passed, the pinned games: `save`, `economy-game`.
 - Passed, neighbours, after 1.2: 14 files, 660 tests (renewals, restarts, withdrawals, desk orders, refusals, standing, exits on every line). After 3.6: 22 files, 450 tests (instruments, governance, holding capital, common, distributions, applications, agency, securitization, trust, dealer and others; one failed on its base price and is mended). 20 files, 1,093 tests (the screens' words and orders, host, random withdrawals, group totals).
 - Passed: types of `sim` and `web`; eslint on changed files.
-- Not run: the whole suite, `pnpm verify`, calibrations, browser tests, and any timing. Unit A's work was not laid under this.
+- Not run: the whole suite, `pnpm verify`, calibrations, browser tests, and any timing. Unit A's work was not laid under these.
+- After the corrections, on Unit A's `69272e6`: 32 files, 1,120 tests, all passed (the gate, both kinds of consent, instruments, governance, licenses, renewals, families, securities orders, the screens' words). On Unit A's `5285918`: the pinned games, `support-consents` and the gate, all passed; and in the browser the two tests below.

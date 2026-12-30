@@ -1,6 +1,6 @@
 # Unit F: the regression gate
 
-Branch `claude/review-9-unit-b`, over Unit B with its corrections and Unit A at `69272e6`. **Tests alone: no file of the engine, the app or the config changed.** Nothing is saved otherwise, so no version needs raising.
+Branch `claude/review-9-unit-b`, over Unit B with its corrections and Unit A at `5285918`. **Tests alone: no file of the engine, the app or the config changed.** Nothing is saved otherwise, so no version needs raising.
 
 ## What was built
 
@@ -35,7 +35,7 @@ Each mend taken out in a scratch copy:
 
 ## What it found: nothing beyond the review
 
-No fault was found, so there is no list for the owner. What was played here, with every mend in and Unit A's work at `8e70114`. The unit tests were run again on `69272e6` and B's corrections; the runs below were not:
+No fault was found, so there is no list for the owner. What was played here, with every mend in and Unit A's work at `8e70114`. The unit tests were run again on `5285918` and B's corrections, 137 of 137 passed; the runs below were not:
 
 | Run | Sets of orders judged | Went wrong |
 |---|---|---|
