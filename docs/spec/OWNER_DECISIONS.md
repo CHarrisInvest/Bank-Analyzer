@@ -2687,3 +2687,17 @@ The [record](phase_9_acceptance.md). Rows 9.36.24 to 9.36.26 are the owner's: on
 | 9.36.56 | *Owner, 29 December 2026* ("also note the unprofitability of the syndication desk as something to note for phase 12"). Noted as open item 163, with the cause: the loans borrowers ask for do not grow with the bank. Nothing is built and no figure moves. | Scale the sizes now, which moves every bank's lending | `STATUS.md`, item 163; `credit/material.json` |
 | 9.36.57 | Taken by default. Where a partner shares the fees and several loans are led in one month, its share stays one rounded sum for the month and is divided over the loans in the order they were led. Save 121, rule 63, no migration. | Round it loan by loan, which moves a partner's share by a cent | `putOff` in `syndication-book.ts` |
 | 9.36.58 | *Owner, 29 December 2026* ("Add that to the phase 10 plan"). Each phase ends by archiving and clearing its working branches, and the plan of Phase 10 carries it as its last step. | Leave the branches | `RUNNING_A_PHASE.md`, "Closing a phase: the branches"; `23_roadmap.md`, Phase 10 |
+
+## Phase 9, the independent review
+
+The [plan](PHASE_9_REVIEW_PLAN.md) for the 22 findings on `d3b98153`. *Owner, 29 December 2026* ("Yes as recommended for 1-4, see attached for 5") for 9.R.1 to 9.R.4. The rest are taken by default.
+
+| Decision | What was decided | The other course | Where |
+|---|---|---|---|
+| 9.R.1 | *Owner.* A bank elects the community bank leverage framework only while it meets all four tests. Grace is for one that met them and slipped. | Let a bank that never qualified enter grace at once, and only show the fourth test | Finding 3.8, stage 2. `bank/capital.ts`, `decisions/corporate.ts` |
+| 9.R.2 | *Owner.* Mending the funding rules (2.3 to 2.5) may change the standard game. Pins are set again once. A calibration or profit that then misses goes to the owner, and nothing is tuned. | Leave the three for Phase 12 | Stage 3 |
+| 9.R.3 | *Owner.* Phase 10 waits for the three stages. | Start it beside them | The plan |
+| 9.R.4 | *Owner.* The coordinator may start building sessions, use temporary branches and open one pull request into `de-novo` for each of the three stages. The owner merges. | One session and no overlap | The plan |
+| 9.R.5 | Taken by default. Saves already damaged are not repaired: none is kept before the beta (`CLAUDE.md` §8.6). | A narrow repair of 1.1 on loading | The plan |
+| 9.R.6 | Taken by default. A purchase larger than the cash there is cut to it and the player is told. Borrowed money is still to be had by ordering it. | Refuse the purchase, or ask leave to borrow for it | Finding 2.2, stage 1 |
+| 9.R.7 | Taken by default. A response to a support request and a voluntary contribution may stand in one month if the parent can pay for both. | Refuse the second | Finding 1.3, stage 1 |

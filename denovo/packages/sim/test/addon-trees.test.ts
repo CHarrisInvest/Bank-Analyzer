@@ -81,7 +81,8 @@ describe('the trees of add-ons', () => {
     // With the government's approval its loans may be made for sale.
     const lender = { engine: b.engine, s: copy({ engine: b.engine, s: strong }) };
     lender.s.programs.approvals.status.fill(2);
-    expect(stepOf(lender, 'ginnie')).toMatchObject({ state: 'atSigning', kind: 'signed', ways: ['build'], cost: { least: 1_500_000 }, months: { least: 4, from: 'signing' } });
+    // At the month's prices (review 3.6).
+    expect(stepOf(lender, 'ginnie')).toMatchObject({ state: 'atSigning', kind: 'signed', ways: ['build'], cost: { least: Math.round(1_500_000 * (1 + bankConfig.opex.annualGrowth) ** (lender.s.meta.monthIndex / 12)) }, months: { least: 4, from: 'signing' } });
     prove(lender);
     const { openTreasury, engine } = await import('../bin/treasury'), { openTrust, attach } = await import('../bin/trust');
     const payments = prove({ engine, s: openTreasury() });

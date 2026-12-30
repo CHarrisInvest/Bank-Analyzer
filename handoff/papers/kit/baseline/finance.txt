@@ -1,0 +1,125 @@
+
+ RUN  v5.1.2 /tmp/claude-0/s/764432006832/scratchpad/base/denovo
+
+ ❯ packages/sim/test/review-finance.test.ts (5 tests | 5 failed) 5956ms
+   × keeps an accepted response to a support request playable 1923ms
+   × keeps a contribution mandate when filing to change charter 801ms
+   × classifies the resale of a purchased loan as investing 1468ms
+   × includes subsidiaries in the company credit schedule and charge-offs 819ms
+   × includes a directly owned processing company in parent double leverage 941ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  packages/sim/test/review-finance.test.ts > keeps an accepted response to a support request playable
+AssertionError: {"ok":true,"issues":[]}: expected { …(3) } to deeply equal {}
+
+- Expected
++ Received
+
+- {}
++ {
++   "advance": "Error: Missing or stale board consent for support",
++   "forecast": "Error: Missing or stale board consent for support",
++   "load": "SaveError: Invalid board minutes, mandate, annual plan or CEO status",
++ }
+
+ ❯ packages/sim/test/review-finance.test.ts:78:47
+     76|     try { check(); } catch (e) { failures[name] = String(e); }
+     77|   }
+     78|   expect(failures, JSON.stringify(attempted)).toEqual({});
+       |                                               ^
+     79| });
+     80|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  packages/sim/test/review-finance.test.ts > keeps a contribution mandate when filing to change charter
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ packages/sim/test/review-finance.test.ts:85:98
+     83|   expect(engine.submitDecisions(s, { instrument }).ok).toBe(true);
+     84|   expect(engine.submitDecisions(s, { filings: { charter: 'national' } …
+     85|   expect(s.governance.minutes.findLast(m => m.proposal.terms.includes(…
+       |                                                                                                  ^
+     86| });
+     87|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  packages/sim/test/review-finance.test.ts > classifies the resale of a purchased loan as investing
+AssertionError: expected +0 to be 2006599 // Object.is equality
+
+- Expected
++ Received
+
+- 2006599
++ 0
+
+ ❯ packages/sim/test/review-finance.test.ts:99:42
+     97|   expect(receipt).toBeGreaterThan(0);
+     98|   const invested = (s: GameState) => x.engine.statements(s).cashFlow.d…
+     99|   expect(invested(x.s) - invested(twin)).toBe(receipt);
+       |                                          ^
+    100| });
+    101|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  packages/sim/test/review-finance.test.ts > includes subsidiaries in the company credit schedule and charge-offs
+AssertionError: expected [ +0, +0, +0, +0 ] to deeply equal [ 148513, 20975, 5360, 5360 ]
+
+- Expected
++ Received
+
+  [
+-   148513,
+-   20975,
+-   5360,
+-   5360,
++   0,
++   0,
++   0,
++   0,
+  ]
+
+ ❯ packages/sim/test/review-finance.test.ts:111:6
+    109|   const charges = group.measures.netChargeOffs - bank.measures.netChar…
+    110|   expect([row?.allowance, row?.provision, row?.chargedOff, charges])
+    111|     .toEqual([h.acl, h.provision, h.chargeOff, h.chargeOff - h.recover…
+       |      ^
+    112| });
+    113|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  packages/sim/test/review-finance.test.ts > includes a directly owned processing company in parent double leverage
+AssertionError: expected 0.9740100379031464 to be 0.9773980498429357 // Object.is equality
+
+- Expected
++ Received
+
+- 0.9773980498429357
++ 0.9740100379031464
+
+ ❯ packages/sim/test/review-finance.test.ts:131:41
+    129|   }
+    130|   const report = engine.statements(s, { scope: 'parent' });
+    131|   expect(report.parent?.doubleLeverage).toBe(engine.organization(s).bo…
+       |                                         ^
+    132| });
+    133|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed (5)
+   Start at  22:54:42
+   Duration  19.57s (transform 55%, tests 31%, import 14%)
+

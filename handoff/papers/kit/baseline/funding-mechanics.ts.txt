@@ -1,0 +1,11 @@
+{
+  join: false,
+  network: false,
+  advance: 100000000,
+  certificates: 100000000,
+  certificateMonths: 4,
+  why: 'liquidity'
+}
+survival 30,90: 100000000 0
+{ capacity: 500000000, held: 'liquidity' }
+exit 0

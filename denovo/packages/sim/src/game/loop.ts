@@ -95,6 +95,8 @@ import { loanSalesView, type LoanSalesView } from './sales-views';
 import { depositsView, type DepositsView } from './deposit-views';
 import { wholesaleView, type WholesaleView } from './wholesale-views';
 import { fundingView, type FundingView } from './funding-views';
+import type { SecurityOrder } from './decisions/securities';
+import { securityQueueView, type SecurityQueueView } from './securities-orders';
 import { securitiesView, type SecuritiesView } from './securities-views';
 import { rateRiskView, withDynamicIncome, type RateRiskView } from './rate-risk-views';
 import { homeLoanBankOpen } from '../bank/borrowing';
@@ -356,6 +358,8 @@ export interface Engine {
   funding(state: GameState): FundingView;
   /** Treasury > Securities and the trade ticket: the holdings lot by lot and class by class, what a new issue yields, the investment policy, and capital all in. */
   securities(state: GameState): SecuritiesView;
+  /** The trade ticket: what each of `orders` would do, filled today one after another by the rule the month fills them by. */
+  securityQueue(state: GameState, orders: readonly SecurityOrder[]): SecurityQueueView;
   /**
    * Treasury > Interest-rate risk and the ALCO summary: the gap report, net interest income and the economic value of equity under each shock to rates, the board's limits, and what the bank assumes of its deposits without a term.
    * With `dynamic`, net interest income is also taken from a forecast on the consensus and on each scenario's economy: a forecast for each, so many times the work.
@@ -1077,6 +1081,11 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     wholesale: (state) => wholesaleView(catalog, state),
     funding: (state) => fundingView(catalog, state),
     securities: (state) => securitiesView(catalog, state),
+    securityQueue(state, orders) {
+      const checked = applyPatch(catalog, state.settings, { orders }, null, state.meta.monthIndex).result;
+      if (!checked.ok) throw new RangeError(`these are no securities orders (${checked.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')})`);
+      return securityQueueView(catalog, state, orders, calendar.monthOfYear(state.meta.monthIndex));
+    },
     rateRisk(state, options) {
       const orders = options?.orders ?? [];
       if (orders.length > 0) {

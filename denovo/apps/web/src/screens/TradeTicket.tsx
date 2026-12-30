@@ -8,6 +8,7 @@ import { NumberField } from '../components/NumberField';
 import { gainOrLoss, monthNameAt, rate, readMillions, readWhole, share, termText } from '../figures';
 import { SECURITY_SECTOR_NAMES } from '../labels';
 import { useGame } from '../state/game';
+import { useAsk } from '../state/use-ask';
 import { useDecision, useDraft, useTopics } from '../state/use-decision';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
@@ -83,26 +84,14 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
   const dueTo = ticket.to !== null && dues.includes(ticket.to) ? ticket.to : (dues[dues.length - 1] ?? 0);
   const taken = lots.filter((lot) => lot.dueMonth >= dueFrom && lot.dueMonth <= dueTo);
   const part = Number(ticket.share);
-  const fetches = taken.reduce((sum, lot) => sum + lot.marketValue, 0) * part;
-  const realized = taken.reduce((sum, lot) => sum + lot.unrealized, 0) * part;
-  const taints = ticket.kind === 'sell' && from === 'htm' && taken.some((lot) => lot.monthsLeft > view.heldToMaturity.nearMaturityMonths);
 
   const maturity = readWhole(ticket.maturity);
   const step = readWhole(ticket.step);
   const amount = readMillions(ticket.amount);
-  /** What the queue as it stands would spend and raise, dollars: a sale's proceeds are an estimate at today's prices. */
-  const spent = orders.reduce((sum, order) => sum + (order.kind === 'buy' || order.kind === 'ladder' ? order.amount / CENTS : 0), 0);
-  const raised = orders.reduce((sum, order) => {
-    if (order.kind !== 'sell') return sum;
-    const id = securitiesConfig.classes[order.classIndex]?.id ?? '';
-    const sold = heldOf(id, order.designation ?? 'afs').filter((lot) => lot.dueMonth >= (order.dueFrom ?? 0) && lot.dueMonth <= (order.dueTo ?? Number.MAX_SAFE_INTEGER));
-    return sum + sold.reduce((total, lot) => total + lot.marketValue, 0) * order.share;
-  }, 0);
-  const free = decisions.cash + raised - spent;
   const buying = ticket.kind === 'buy' || ticket.kind === 'ladder';
   const maturityError = buying && chosen && !chosen.pool && (maturity === null || maturity < chosen.minMaturityMonths || maturity > chosen.maxMaturityMonths) ? `${chosen.name} come with ${chosen.minMaturityMonths} to ${chosen.maxMaturityMonths} months to maturity.` : undefined;
   const stepError = ticket.kind === 'ladder' && (step === null || step < 1 || step > 120) ? 'Enter the months between rungs, from 1 to 120.' : undefined;
-  const amountError = !buying || ticket.amount.trim() === '' ? undefined : amount === null ? 'Enter an amount in millions of dollars.' : amount > free + 0.5 ? `Only ${formatMoney(Math.max(0, free))} of cash is free.` : undefined;
+  const amountError = !buying || ticket.amount.trim() === '' ? undefined : amount === null ? 'Enter an amount in millions of dollars.' : undefined;
   const closed = buying && ticket.designation === 'htm' && !view.heldToMaturity.open;
   const closedText = `The bank may put nothing into held to maturity until ${view.heldToMaturity.opensMonth === null ? 'later' : month(view.heldToMaturity.opensMonth)}.`;
   const nearest = chosen && maturity !== null ? chosen.quotes.reduce((best, quote) => (Math.abs(quote.maturityMonths - maturity) < Math.abs(best.maturityMonths - maturity) ? quote : best), chosen.quotes[0] ?? { maturityMonths: 0, yield: 0, durationYears: 0 }) : null;
@@ -112,30 +101,44 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
 
   const add = (order: SecurityOrder) => setDraft((d) => [...(d ?? view.orders), order]);
   const range = (): { dueFrom?: number; dueTo?: number } => (dues.length > 0 && (dueFrom !== dues[0] || dueTo !== dues[dues.length - 1]) ? { dueFrom, dueTo } : {});
-  let canAdd = false;
-  let onAdd: () => void = () => undefined;
-  if (ticket.kind === 'buy' && chosen && maturity !== null && amount !== null && !maturityError && !amountError && !closed) {
-    canAdd = true;
-    onAdd = () => {
-      add({ kind: 'buy', classIndex: indexOf(chosen.id), designation: ticket.designation, maturityMonths: chosen.pool ? chosen.maxMaturityMonths : maturity, amount: Math.round(amount * CENTS) });
-      setTicket((t) => ({ ...t, amount: '' }));
-    };
-  } else if (ticket.kind === 'ladder' && chosen && maturity !== null && step !== null && amount !== null && !maturityError && !stepError && !amountError && !closed) {
-    canAdd = true;
-    onAdd = () => {
-      add({ kind: 'ladder', classIndex: indexOf(chosen.id), designation: ticket.designation, stepMonths: step, longestMonths: maturity, amount: Math.round(amount * CENTS) });
-      setTicket((t) => ({ ...t, amount: '' }));
-    };
-  } else if (ticket.kind === 'sell' && chosen && taken.length > 0) {
-    canAdd = true;
-    onAdd = () => add({ kind: 'sell', classIndex: indexOf(chosen.id), share: part, ...(from === 'htm' ? { designation: 'htm' as const } : {}), ...range() });
-  } else if (ticket.kind === 'hold' && chosen && taken.length > 0 && view.heldToMaturity.open) {
-    canAdd = true;
-    onAdd = () => add({ kind: 'transfer', to: 'htm', classIndex: indexOf(chosen.id), share: part, ...range() });
-  } else if (ticket.kind === 'release' && view.totals.heldToMaturity.carried > 0 && !orders.some((order) => order.kind === 'transfer' && order.to === 'afs')) {
-    canAdd = true;
-    onAdd = () => add({ kind: 'transfer', to: 'afs' });
-  }
+  /** The order the ticket makes as it is filled in; null while it makes none. */
+  const drawn = ((): SecurityOrder | null => {
+    if (ticket.kind === 'release') return view.totals.heldToMaturity.carried > 0 && !orders.some((order) => order.kind === 'transfer' && order.to === 'afs') ? { kind: 'transfer', to: 'afs' } : null;
+    if (!chosen) return null;
+    const classIndex = indexOf(chosen.id);
+    if (ticket.kind === 'sell') return taken.length > 0 ? { kind: 'sell', classIndex, share: part, ...(from === 'htm' ? { designation: 'htm' as const } : {}), ...range() } : null;
+    if (ticket.kind === 'hold') return taken.length > 0 && view.heldToMaturity.open ? { kind: 'transfer', to: 'htm', classIndex, share: part, ...range() } : null;
+    if (maturity === null || amount === null || !(amount > 0) || maturityError || amountError || closed) return null;
+    const cents = Math.round(amount * CENTS);
+    if (ticket.kind === 'buy') return { kind: 'buy', classIndex, designation: ticket.designation, maturityMonths: chosen.pool ? chosen.maxMaturityMonths : maturity, amount: cents };
+    return step === null || stepError ? null : { kind: 'ladder', classIndex, designation: ticket.designation, stepMonths: step, longestMonths: maturity, amount: cents };
+  })();
+  /** The queue and the order on the ticket, filled one after another by the rule the month fills them by, at today's prices. */
+  const asked = drawn ? [...orders, drawn] : orders;
+  const queue = useAsk((engine) => engine.securityQueue(asked), JSON.stringify(asked), 0).value;
+  const free = queue ? Math.max(0, orders.length > 0 ? (queue.fills[orders.length - 1]?.free ?? 0) : queue.free) : null;
+  const overnight = queue ? Math.min(free ?? 0, orders.length > 0 ? (queue.fills[orders.length - 1]?.lentOvernight ?? 0) : queue.lentOvernight) : 0;
+  const outcome = drawn && queue ? queue.fills[orders.length] : undefined;
+  const nothing = outcome !== undefined && ((ticket.kind === 'sell' && outcome.raised === 0) || (ticket.kind === 'hold' && outcome.moved === 0));
+  const canAdd = drawn !== null && !nothing;
+  const onAdd = () => {
+    if (!drawn) return;
+    add(drawn);
+    if (buying) setTicket((t) => ({ ...t, amount: '' }));
+  };
+  /** What stands in the way of an order of the queue, or null: the orders before it take the cash or the securities it needs. */
+  const shortOf = (i: number): string | null => {
+    const order = orders[i];
+    const fill = queue?.fills[i];
+    if (!order || !fill) return null;
+    if (order.kind === 'buy' || order.kind === 'ladder') {
+      const sale = order.designation === 'htm' && queue.fills.slice(0, i).some((earlier) => earlier.gaveUp) ? 'It is bought for sale: an order before it gives up held to maturity.' : null;
+      const cash = fill.cut > 0 ? (fill.bought > 0 ? `There is cash for ${formatMoney(fill.bought)} of it.` : 'There is no cash for it.') : null;
+      return [cash, sale].filter(Boolean).join(' ') || null;
+    }
+    if (order.kind === 'sell') return fill.raised === 0 ? 'Nothing is left to sell: the orders before it, or pledges, take it all.' : null;
+    return order.to === 'htm' && fill.moved === 0 ? 'Nothing is left to move.' : null;
+  };
 
   /** An order of the queue, in words. */
   const describe = (order: SecurityOrder): string => {
@@ -176,7 +179,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
       <Panel title="Cash and securities">
         <Figures className={NOTED}>
           <Figure label="Cash on hand" value={formatMoney(decisions.cash)}>
-            <span>{orders.length > 0 ? `${formatMoney(Math.max(0, free))} free once the orders below are filled, at today’s prices` : ''}</span>
+            <span>{free !== null && queue ? `${formatMoney(free)} free for purchases${orders.length > 0 ? ' once the orders below are filled, at today’s prices' : ''}: what is over the ${formatMoney(queue.minimumCash)} the bank keeps in cash, with what its securities pay as the month opens${overnight >= 0.5 ? `. Of it ${formatMoney(overnight)} is lent to other banks overnight, and is called back as a purchase needs it` : ''}` : ''}</span>
           </Figure>
           <Figure label="Securities, at market value" value={formatMoney(view.totals.marketValue)} />
           <Figure label="Available for sale and not pledged" value={formatMoney(view.totals.freeToSell)} />
@@ -215,6 +218,11 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
                   {amount !== null ? `: about ${formatMoney(amount * nearest.yield)} of interest a year on ${formatMoney(amount)}` : ''}. {ticket.kind === 'ladder' ? 'A ladder spreads the amount evenly over its rungs, so that the same sum comes due at every step.' : ''}
                 </p>
               ) : null}
+              {outcome && outcome.cut > 0 ? (
+                <p className={table.muted} role="status">
+                  {outcome.bought > 0 ? `There is cash today for ${formatMoney(outcome.bought)} of it, and no more is bought.` : 'There is no cash for it today, and nothing is bought.'} An advance or certificates ordered in Funding come in before the month’s purchases.
+                </p>
+              ) : null}
             </>
           ) : (
             <>
@@ -231,19 +239,21 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
                   </>
                 ) : null}
               </div>
-              {ticket.kind === 'sell' ? (
-                <p className={taints ? table.error : table.muted} role={taints ? 'alert' : undefined}>
-                  At today’s prices the sale fetches about {formatMoney(fetches)} and realizes a {gainOrLoss(realized)}, which comes into income and into regulatory capital when the month is played.
-                  {taints
-                    ? ` It sells securities held to maturity that are more than ${termText(view.heldToMaturity.nearMaturityMonths)} from coming due: everything the bank holds to maturity then becomes available for sale and is marked to market, and it may hold nothing to maturity for ${termText(view.heldToMaturity.taintMonths)}.`
+              {!outcome ? (
+                ticket.kind === 'hold' && !view.heldToMaturity.open ? <p className={table.muted}>{closedText}</p> : null
+              ) : nothing ? (
+                <p className={table.muted}>{ticket.kind === 'sell' ? 'Nothing of them is left to sell: the orders below, or what is pledged to depositors and lenders, take it all.' : 'Nothing of them is left to move: the orders below take it all.'}</p>
+              ) : ticket.kind === 'sell' ? (
+                <p className={outcome.gaveUp ? table.error : table.muted} role={outcome.gaveUp ? 'alert' : undefined}>
+                  At today’s prices the sale fetches about {formatMoney(outcome.raised)} and realizes a {gainOrLoss(outcome.gain)}, which comes into income and into regulatory capital when the month is played.
+                  {outcome.gaveUp
+                    ? ` It sells securities held to maturity that are more than ${termText(view.heldToMaturity.nearMaturityMonths)} from coming due: everything left in held to maturity then becomes available for sale and is marked to market, and the bank may hold nothing to maturity for ${termText(view.heldToMaturity.taintMonths)}.`
                     : ''}{' '}
                   Securities pledged to depositors and lenders are not sold.
                 </p>
               ) : (
                 <p className={table.muted}>
-                  {view.heldToMaturity.open
-                    ? `About ${formatMoney(fetches)} moves at what it is worth today. What it had gained or lost against cost, a ${gainOrLoss(realized)}, stays in equity and is run off over the life of the securities with no effect on income; from then on rates no longer move what they are carried at. They cannot be sold again without giving up held to maturity altogether.`
-                    : closedText}
+                  {`About ${formatMoney(outcome.moved + outcome.gain)} moves at what it is worth today. What it had gained or lost against cost, a ${gainOrLoss(outcome.gain)}, stays in equity and is run off over the life of the securities with no effect on income; from then on rates no longer move what they are carried at. They cannot be sold again without giving up held to maturity altogether.`}
                 </p>
               )}
             </>
@@ -275,6 +285,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
                   <tr key={i}>
                     <th scope="row" className={table.prose}>
                       {describe(order)}
+                      {shortOf(i) ? <span className={table.error}> {shortOf(i)}</span> : null}
                     </th>
                     <td className={table.num}>
                       <Button variant="quiet" onClick={() => setDraft(orders.filter((_, j) => j !== i))} aria-label={`Remove the order: ${describe(order)}`}>
@@ -288,7 +299,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
           </TableScroll>
         )}
         <p className={table.note}>
-          Orders are filled once, in the order listed, when the month is played, at that month’s prices: a purchase at par at the yield of the day, a sale at what the holding is then worth. They are yours to place whoever decides investments, and a rule goes on investing
+          Orders are filled once, in the order listed, when the month is played, at that month’s prices, each on what the ones before it left: a purchase at par at the yield of the day and as far as there is cash above what the bank keeps, money lent overnight included, a sale at what the holding is then worth. They are yours to place whoever decides investments, and a rule goes on investing
           spare cash around them.
         </p>
       </Panel>

@@ -388,7 +388,9 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**Phase 10, M&A, comes next, on the owner's word alone.** What it needs first is at the end of the [Stage 36 handoff](#stage-36-handoff). What follows is the record of how Phase 9 was run.
+**The independent review of Phase 9 comes first** (the owner, 29 December 2026). Its 22 findings are mended in three stages by the approved [plan](PHASE_9_REVIEW_PLAN.md): *1* orders and saves, *2* recovery and reports, *3* funding rules. Stage 1 is being built, with the browser's part of stage 2 beside it. None is done. Each ends with a pull request into `de-novo` that the owner merges.
+
+**Phase 10, M&A, comes after it, on the owner's word alone.** What it needs first is at the end of the [Stage 36 handoff](#stage-36-handoff). What follows is the record of how Phase 9 was run.
 
 **Phase 9 — Business Lines.** [9.P1 in 24 §7](24_design_decisions_and_realism_notes.md#2026-12-18--phase-9-proposed-plan--business-lines-9p1) confirmed including [all six recommendations](OWNER_DECISIONS.md#phase-9-plan-and-stage-1--catalog-and-timing).
 [Both batches](23_roadmap.md#phase-9--business-lines-xl-two-batches) remain. Estimates are 16 engine stages in A, 18 in B, one screens stage and acceptance.

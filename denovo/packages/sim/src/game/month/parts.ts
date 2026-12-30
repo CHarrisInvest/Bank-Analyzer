@@ -129,6 +129,8 @@ export interface MonthWork {
   drivenFailures: boolean;
   /** How far the policy rate moved this month. */
   policyMove: number;
+  /** What was lent overnight and called back this month to pay for securities, cents. */
+  calledBack: number;
   /** The month's approvals as they close, after the pipeline. */
   readonly closing: Closings;
   /** What the bank's partners send this month. */
@@ -185,6 +187,7 @@ export function createMonthWork(parts: EngineParts): MonthWork {
     drivenRuns: false,
     drivenFailures: false,
     policyMove: 0,
+    calledBack: 0,
     closing: createClosings(catalog),
     partnerWork: createPartnerLending(catalog),
     speeds: new Float64Array(0),

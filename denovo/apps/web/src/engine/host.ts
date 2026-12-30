@@ -383,6 +383,7 @@ export function createHost(options: HostOptions): EngineApi & {
     wholesale: () => engine.wholesale(game()),
     funding: () => engine.funding(game()),
     securities: () => engine.securities(game()),
+    securityQueue: (orders) => engine.securityQueue(game(), orders),
     rateRisk: (orders) => engine.rateRisk(game(), orders && orders.length > 0 ? { orders } : undefined),
     hedges: () => engine.hedges(game()),
     runs: () => engine.runs(game()),

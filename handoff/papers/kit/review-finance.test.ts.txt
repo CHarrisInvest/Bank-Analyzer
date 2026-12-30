@@ -1,0 +1,132 @@
+// Temporary regression probes for de-novo d3b98153. Run in denovo/packages/sim/test.
+// The assertions describe the expected behavior. All five tests fail at this revision.
+import { bankConfig, CRA_RATINGS, type Offering } from '@denovo/config';
+import { it, expect } from 'vitest';
+import { createEngine, marketRatesFromMacro, money, type GameState, type NewGameSetup } from '../src/index';
+import { buyer } from './loan-live-fixture';
+import { engine as leasing, lease, route, openLease, play as runLeases } from '../bin/equipment';
+
+// Same bank and parent financing as entity-books.test.ts.
+const $ = money.fromDollars;
+const rates = marketRatesFromMacro({
+  fedFundsEffective: 0.0363,
+  interestOnReserves: 0.0365,
+  sofr: 0.0363,
+  primeRate: 0.0675,
+  mortgage30y: 0.0649,
+  treasury3m: 0.0381,
+  treasury6m: 0.0387,
+  treasury1y: 0.0391,
+  treasury2y: 0.0411,
+  treasury5y: 0.0421,
+  treasury10y: 0.0447,
+  treasury30y: 0.0495,
+});
+const setup: NewGameSetup = {
+  seed: 'APPLICATIONS-1',
+  bankName: 'Test Bank',
+  homeState: 'CA',
+  countyDeposits: 2_000_000_000,
+  commonStock: $(3_000_000),
+  surplus: $(27_000_000),
+  preOpeningCosts: $(1_500_000),
+  rates,
+};
+const engine = createEngine(bankConfig, { checkInvariants: true });
+
+const play = (s: GameState, months = 1) => engine.advance(s, { target: { months }, stopOn: [] });
+function offer(s: GameState, action: Offering['action'] = 'placement', shares = 300000): Offering {
+  const q = engine.common(s).prices.find((p) => p.action === action)?.quote;
+  if (!q) throw Error('Missing quote');
+  return {
+    authorized: true,
+    action,
+    shares,
+    issuer: s.organization.parent ? 2 : 1,
+    price: q.price,
+    minimum: 1,
+    settle: s.meta.monthIndex + 2,
+  };
+}
+
+function funded(setupForGame: NewGameSetup) {
+  const s = engine.newGame(setupForGame);
+  expect(engine.submitDecisions(s, { filings: { bhc: true } }).ok).toBe(true);
+  play(s, 4);
+  expect(engine.submitDecisions(s, { common: offer(s) }).ok).toBe(true);
+  play(s, 4);
+  return s;
+}
+const instrument = { entity: 2, action: 'contribute', authorized: true, amount: $(1000) } as const;
+
+it('keeps an accepted response to a support request playable', () => {
+  const s = funded({ ...setup, countyDeposits: 50_000_000_000 });
+  play(s, 8);
+  expect(s.organization.parent?.review?.request?.status).toBe('requested');
+  expect(engine.submitDecisions(s, { filings: { support: $(1000) } }).ok).toBe(true);
+  // The second command may safely be rejected. No combination should break the accepted response.
+  const attempted = engine.submitDecisions(s, { instrument });
+  const checks = {
+    load: () => engine.load(engine.save(s)),
+    forecast: () => engine.forecast(s, { months: 4 }),
+    advance: () => engine.advanceMonth(s),
+  };
+  const failures: Record<string, string> = {};
+  for (const [name, check] of Object.entries(checks)) {
+    try { check(); } catch (e) { failures[name] = String(e); }
+  }
+  expect(failures, JSON.stringify(attempted)).toEqual({});
+});
+
+it('keeps a contribution mandate when filing to change charter', () => {
+  const s = funded(setup);
+  expect(engine.submitDecisions(s, { instrument }).ok).toBe(true);
+  expect(engine.submitDecisions(s, { filings: { charter: 'national' } }).ok).toBe(true);
+  expect(s.governance.minutes.findLast(m => m.proposal.terms.includes('contribute'))?.withdrawn).toBe(false);
+});
+
+it('classifies the resale of a purchased loan as investing', () => {
+  const x = buyer({seed: 'TRADES-1'});
+  x.submit({ participationOrders: [] });
+  x.go();
+  const twin = x.engine.load(x.engine.save(x.s));
+  x.submit({ loanActions: [{ loan: 0, action: 'sell', title: x.id }] });
+  x.go(1, twin);
+  x.go();
+  const receipt = x.posted('loans.matchedSale', x.cash);
+  expect(receipt).toBeGreaterThan(0);
+  const invested = (s: GameState) => x.engine.statements(s).cashFlow.detail.investing.loans;
+  expect(invested(x.s) - invested(twin)).toBe(receipt);
+});
+
+it('includes subsidiaries in the company credit schedule and charge-offs', () => {
+  const s = openLease({ line: 'leasing', lease, route });
+  runLeases(s, 8);
+  const h = s.entityBooks?.leases?.[0]?.history.at(-1);
+  if (!h) throw Error('Missing lease');
+  const group = leasing.statements(s), bank = leasing.statements(s, {scope: 'bank'});
+  const row = group.schedules?.credit.find(p => p.id === 'equipment_lease');
+  const charges = group.measures.netChargeOffs - bank.measures.netChargeOffs;
+  expect([row?.allowance, row?.provision, row?.chargedOff, charges])
+    .toEqual([h.acl, h.provision, h.chargeOff, h.chargeOff - h.recovered]);
+});
+
+it('includes a directly owned processing company in parent double leverage', () => {
+  const s = funded({ ...setup, charter: 'national' });
+  // Use the approval fixture from entity-books.test.ts for this test alone.
+  s.supervision.ratings.fill(1);
+  s.cra.ratings[0] = CRA_RATINGS.indexOf('outstanding') + 1;
+  s.supervision.nextExam = 99;
+  s.supervision.reportDue = -1;
+  const terms = { line: 'processing', route: { mode: 'build', producers: 2, rampMonths: 6, platformCents: $(10000) } } as const;
+  expect(engine.submitDecisions(s, { business: { action: 'launch', id: 1, month: s.meta.monthIndex, terms } }).ok).toBe(true);
+  play(s, 8);
+  expect(engine.submitDecisions(s, { business: { action: 'renew', id: 1, month: s.meta.monthIndex } }).ok).toBe(true);
+  play(s);
+  for (const [action, amount] of [['capitalize', $(100000)], ['commit', $(10000)]] as const) {
+    expect(engine.submitDecisions(s, {entityOrders: [{action, amount, id: 1, month: s.meta.monthIndex}]}).ok).toBe(true);
+    play(s);
+  }
+  const report = engine.statements(s, { scope: 'parent' });
+  expect(report.parent?.doubleLeverage).toBe(engine.organization(s).books?.doubleLeverage);
+});

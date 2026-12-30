@@ -1,0 +1,64 @@
+panel	pnpm sim:calibrate --layer failures --markets --seeds 30 --years 20 --earnings --detail
+strategies	pnpm sim:calibrate --layer operations --markets --strategies
+volume	pnpm --filter @denovo/sim exec tsx bin/deposit-volume.ts
+pairs	pnpm --filter @denovo/sim exec tsx bin/credit-pairs.ts
+profit	pnpm --filter @denovo/sim exec tsx bin/profitability.ts
+group	pnpm sim:run --group-example
+hist1	node --expose-gc --import tsx packages/sim/bin/history-profile.ts
+hist2	node --expose-gc --import tsx packages/sim/bin/history-profile.ts --bhc
+hist3	node --expose-gc --import tsx packages/sim/bin/history-profile.ts --bhc --distributions --ratings --instruments --common
+hist4	node --expose-gc --import tsx packages/sim/bin/history-profile.ts --public --programs
+part0	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=0 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+part1	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=3 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+part2	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=6 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+part3	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=9 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+part4	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=12 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+part5	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=15 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+part6	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=18 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+part7	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=21 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+part8	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=24 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+part9	sed -i 's/FAILURES-${s + 1}/FAILURES-${s + 1 + Number(process.env.FROM)}/' packages/sim/bin/failures.ts && grep -c 'process.env.FROM' packages/sim/bin/failures.ts && FROM=27 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings --detail
+strat-41129b21	git fetch -q --depth=1 origin 41129b21476af8cee75165e01edf85c3249983b5 && git worktree add -q --detach ../../old 41129b21476af8cee75165e01edf85c3249983b5 && cd ../../old/denovo && pnpm install --frozen-lockfile >&2 && pnpm sim:calibrate --layer operations --markets --strategies
+strat-ff190407	git fetch -q --depth=1 origin ff19040720e0e5f45a95ecc6f028a99a3c8effe5 && git worktree add -q --detach ../../old ff19040720e0e5f45a95ecc6f028a99a3c8effe5 && cd ../../old/denovo && pnpm install --frozen-lockfile >&2 && pnpm sim:calibrate --layer operations --markets --strategies
+strat-a77b7adb	git fetch -q --depth=1 origin a77b7adb9724a82793cd47c0957351e07e879dc3 && git worktree add -q --detach ../../old a77b7adb9724a82793cd47c0957351e07e879dc3 && cd ../../old/denovo && pnpm install --frozen-lockfile >&2 && pnpm sim:calibrate --layer operations --markets --strategies
+lines-game-1	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 1
+lines-game-2	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 2
+lines-game-3	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 3
+lines-game-4	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 4
+lines-game-5	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 5
+lines-game-6	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 6
+lines-why-2	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/why.mts" "$D" 2
+lines-why-5	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/why.mts" "$D" 5
+lines-why-6	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/why.mts" "$D" 6
+screens-visual	set -o pipefail; D="$PWD"; DENOVO_LOOK="$D/.verify/look" pnpm --filter @denovo/web exec playwright test visual --update-snapshots --workers=2 >&2 && CHROMIUM=/usr/bin/google-chrome node ../.github/suite/probes/inventory.mjs "$D" "$D/.verify/look" "$D/.verify/sheets" && bash ../.github/suite/pack.sh .verify/sheets/*.jpg
+screens-grid	set -o pipefail; cd apps/web && CHROMIUM=/usr/bin/google-chrome node e2e/table-profile.ts | sed 's/^/PLAY /'
+screens-time	set -o pipefail; D="$PWD"; pnpm sim:run --months 120 --save "$D/.verify/ten.denovo" --checkpoints | sed 's/^/RUN /' && pnpm web:build >&2 && cd apps/web && CHROMIUM=/usr/bin/google-chrome DENOVO_PROFILE_CORPORATE=1 node e2e/profile.ts "$D/.verify/ten.denovo" 1 | sed 's/^/PLAY /'
+screens-gzip	set -o pipefail; D="$PWD"; pnpm sim:run --months 120 --save "$D/.verify/ten.denovo" >&2 && pnpm web:build >&2 && cd apps/web && CHROMIUM=/usr/bin/google-chrome DENOVO_PROFILE_GZIP=1 node e2e/profile.ts "$D/.verify/ten.denovo" 1 | sed 's/^/PLAY /'
+screens-memory	set -o pipefail; D="$PWD"; pnpm sim:run --months 120 --save "$D/.verify/ten.denovo" >&2 && pnpm web:build >&2 && cd apps/web && CHROMIUM=/usr/bin/google-chrome DENOVO_PROFILE_MEMORY=1 ONE=1 SKIP_MAP=1 DENOVO_PROFILE_CORPORATE=1 node e2e/profile.ts "$D/.verify/ten.denovo" 1 | sed 's/^/PLAY /'
+screens-debts	set -o pipefail; D="$PWD"; P="$D/../.github/suite/probes"; (cd packages/sim && pnpm exec tsx "$P/debts.mts" "$D" "$D/.verify/debts") && pnpm web:build >&2 && cd apps/web && (timeout 1200 pnpm exec vite preview --port 4174 --strictPort >&2 &) && sleep 8 && cd ../../packages/sim && CHROMIUM=/usr/bin/google-chrome pnpm exec tsx "$P/debt-screens.mts" "$D" http://localhost:4174/game/de-novo/ "$D"/.verify/debts/*.denovo
+screens-debts2	set -o pipefail; D="$PWD"; P="$D/../.github/suite/probes"; (cd packages/sim && pnpm exec tsx "$P/debts.mts" "$D" "$D/.verify/debts" ownerOwes owing several) && pnpm web:build >&2 && cd apps/web && (timeout 1200 pnpm exec vite preview --port 4174 --strictPort >&2 &) && sleep 8 && cd ../../packages/sim && CHROMIUM=/usr/bin/google-chrome pnpm exec tsx "$P/debt-screens.mts" "$D" http://localhost:4174/game/de-novo/ "$D"/.verify/debts/*.denovo
+desk-1	pnpm --filter @denovo/sim exec tsx bin/long-play.ts desk-1
+coast-1	pnpm --filter @denovo/sim exec tsx bin/long-play.ts coast-1
+coast-2	pnpm --filter @denovo/sim exec tsx bin/long-play.ts coast-2
+insurers-1	pnpm --filter @denovo/sim exec tsx bin/long-play.ts insurers-1
+processor-1	pnpm --filter @denovo/sim exec tsx bin/long-play.ts processor-1
+processor-2	pnpm --filter @denovo/sim exec tsx bin/long-play.ts processor-2
+processor-3	pnpm --filter @denovo/sim exec tsx bin/long-play.ts processor-3
+packets-1	pnpm --filter @denovo/sim exec tsx bin/long-play.ts packets-1
+economy-1	pnpm --filter @denovo/sim exec tsx bin/long-play.ts economy-1
+agent-1	pnpm --filter @denovo/sim exec tsx bin/long-play.ts agent-1
+agent-2	pnpm --filter @denovo/sim exec tsx bin/long-play.ts agent-2
+shocks-1	pnpm --filter @denovo/sim exec tsx bin/long-play.ts shocks-1
+shocks-2	pnpm --filter @denovo/sim exec tsx bin/long-play.ts shocks-2
+shocks-3	pnpm --filter @denovo/sim exec tsx bin/long-play.ts shocks-3
+shocks-4	pnpm --filter @denovo/sim exec tsx bin/long-play.ts shocks-4
+strict1	lscpu | grep Model; pnpm sim:run --months 120 --budgets --strict
+strict2	lscpu | grep Model; pnpm sim:run --months 120 --budgets --strict
+strict3	lscpu | grep Model; pnpm sim:run --months 120 --budgets --strict
+accept	bash ../.github/suite/accept.sh
+synd-game-2	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/synd-game.mts" "$D" 2
+synd-seeds-61	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/synd-seeds.mts" "$D" 61 97 120
+synd-seeds-98	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/synd-seeds.mts" "$D" 98 134 120
+rows-game-5	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/lines-game.mts" "$D" 5
+spread-seeds-7	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/synd-seeds.mts" "$D" 7 43 120
+spread-seeds-44	D="$PWD"; cd packages/sim && pnpm exec tsx "$D/../.github/suite/probes/synd-seeds.mts" "$D" 44 80 120

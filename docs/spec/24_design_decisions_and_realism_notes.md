@@ -14421,3 +14421,9 @@ On the owner's word: "Spread it, also note the unprofitability of the syndicatio
 | A game with no desk | Both pins of the standard game as before |
 | Review | Passed, by one who had built none of it; two assertions added and two sentences made exact after it |
 | Checks on GitHub | Run [52538250978](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52538250978), tree `0140987e`: 11,405 unit tests in 530 files and 413 browser tests, each once; lint, types, web build, both backtests, every calibration, both pins. The 44 worked examples it runs are as at 1bb31c15 |
+
+### 2026-12-29 — Phase 9, the independent review — Plan
+
+The owner approved the [plan](PHASE_9_REVIEW_PLAN.md) for the 22 findings of an independent review of `d3b98153`: three stages before Phase 10. [Decisions 9.R.1–7](OWNER_DECISIONS.md#phase-9-the-independent-review).
+
+**Baseline.** The review's evidence kit, run at `d3b98153` on Node 24: all 15 findings it has scripts for fail with the figures it records, among them its five finance tests. The browser scripts have not been run yet.

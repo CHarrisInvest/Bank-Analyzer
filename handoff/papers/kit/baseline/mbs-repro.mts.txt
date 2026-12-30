@@ -1,0 +1,24 @@
+setup {
+  bankName: 'Ladder Bank',
+  seed: 'DE-NOVO',
+  style: 'handsOn',
+  homeState: 'CA',
+  homeCounty: 205,
+  countyName: 'Los Angeles County',
+  countyDeposits: 1017811375623.214,
+  commonStock: 300000000,
+  surplus: 2700000000,
+  preOpeningCosts: 150000000,
+  businessModel: 'consumer',
+  charter: 'stateNonmember',
+  volatility: 'historical'
+} 2026-06-30-ba8e91da0b 3
+month 1 [ [ 'agency_mbs_30', 18030000, 'afs' ] ]
+month 2 [ [ 'agency_mbs_30', 17993900.52, 'htm' ] ]
+check [
+  'Ladder Bank: -2.384185791015625e-7 cents of agency_mbs_30 are recorded as bought where 0 are held'
+]
+save size 24970105
+load failed the save does not tie out: Ladder Bank: -2.384185791015625e-7 cents of agency_mbs_30 are recorded as bought where 0 are held
+forecast failed the save does not tie out: Ladder Bank: -2.384185791015625e-7 cents of agency_mbs_30 are recorded as bought where 0 are held
+exit 0

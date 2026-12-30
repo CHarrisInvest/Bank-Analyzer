@@ -1,0 +1,26 @@
+turn active 27525667.95 [] []
+submit { ok: true, issues: [] }
+turn active 17655057.43 [ [ 'ust_note', 'afs', 9000000 ], [ 'ust_note', 'htm', 1000000 ] ] [
+  [ 'securities.bought.ust_note', 9000000 ],
+  [ 'securities.bought.ust_note', 1000000 ]
+]
+submit { ok: true, issues: [] }
+turn active 27925135.48 [] [
+  [ 'securities.reclassified', 1000000 ],
+  [ 'securities.sold.ust_note', 10002426.15 ]
+]
+turn active 27525667.95 [] []
+submit { ok: true, issues: [] }
+turn active 18656578.27 [ [ 'ust_note', 'afs', 9000000 ] ] [ [ 'securities.bought.ust_note', 9000000 ] ]
+submit { ok: true, issues: [] }
+turn active 58278.23 [ [ 'ust_note', 'htm', 48000000 ] ] [
+  [ 'securities.sold.ust_note', 9002183.53 ],
+  [ 'securities.sold.ust_note', 0 ],
+  [ 'securities.sold.ust_note', 0 ],
+  [ 'securities.sold.ust_note', 0 ],
+  [ 'securities.bought.ust_note', 48000000 ],
+  [ 'funding.borrowed', 2899021.56 ],
+  [ 'funding.borrowed.discountWindow', 12299115.54 ],
+  [ 'funding.certificatesSold', 5000000 ]
+]
+exit 0

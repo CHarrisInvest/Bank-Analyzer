@@ -6,7 +6,7 @@ import {submitLicense,reviewLicense} from './agency-license';
 import {agencyBars,creditFiles,terminated,annuityRoute,licenseExpiry} from './agency';
 import {providerDue,wealthBars} from './wealth';
 import {officerReview,trustBars} from './trust-office';
-import {asOf,endsIn,extended,extendedNow,extensionBar,told} from './agreement';
+import {asOf,besideRenewal,endsIn,extended,extendedNow,extensionBar,renewedBeside,told} from './agreement';
 import {offMarket} from './data-services';
 import {processorEnds} from './merchant';
 import {hostGoing,stopsOf,wouldStop} from './intake';
@@ -131,7 +131,8 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   const ending=conversion?.id??upgrade??(parsed.data.action==='runoff'?parsed.data.id:undefined);
   if(ending!==undefined&&state.entityBooks?.services?.desks.find(d=>d.id===ending)?.merchant?.action==='renew')return reject('Its agreement with the card processor is being renewed this month. Close or convert it another month.');
   const longer=ending===undefined?undefined:state.businesses.cases.find(b=>b.id===ending);
-  if(longer&&extendedNow(longer,month)!==null)return reject('Its agreement is being renewed this month. Close it or hand it over another month.');
+  const renewed=longer&&besideRenewal(longer,'runoff',month);
+  if(renewed)return reject(renewed);
   const priorDesk=state.businesses.cases.find(b=>b.id===(conversion?.id??upgrade));
   if(upgrade&&(parsed.data.action!=='launch'||!priorDesk||priorDesk.pending||priorDesk.status!=='effective'||
     state.entityBooks?.pending.some(o=>o.id===upgrade)||!state.entityBooks?.services?.desks.some(d=>d.id===upgrade)||
@@ -205,6 +206,8 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if (state.entityBooks?.pending.some(o=>o.id===request.id)) return reject('An order for its money is signed this month. Give this one next month.');
     if (prior.pending) return reject(PENDING);
     if (!available(prior, request.action, month)) return reject(NOT_NOW[request.action]);
+    const beside = besideRenewal(prior, request.action, month);
+    if (beside) return reject(beside);
     const gone=request.action==='restart'||request.action==='renew'?closedAbove(catalog,state,prior):null;
     if(gone!==null)return reject(leftBar(prior,gone),'business.powers');
     if((request.action==='restart'||request.action==='renew')&&hostGoing(catalog,state,prior))return reject('The business it is part of is to be closed or handed over this month, and it would end with it. Withdraw that order first.');
@@ -218,8 +221,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
       if(first==='expired'&&agreedUntil(state,prior)>month)return reject('Its agreement is renewed as the month is played. Start it the month after.');
       if(first||short)return reject(first?FINDINGS[first]:String(short));
     }
-    // The month's renewal counts from its lock, and the restart is asked at the same lock: it waits a month, as the other families' does.
-    if(request.action==='restart'&&(endsIn(prior,month-1)??Infinity)<=month)return reject(extendedNow(prior,month)===null?RUN_OUT:'Its agreement is renewed as the month is played. Start it the month after.');
+    if(request.action==='restart'&&(endsIn(prior)??Infinity)<=month)return reject(RUN_OUT);
     if(prior.terms.ndfi&&request.action==='restart'&&prior.terms.ndfi.expires<=month)return reject(RUN_OUT);
     if(prior.terms.abl&&request.action==='restart'&&prior.terms.abl.expires<=month)return reject(RUN_OUT);
     if(prior.terms.warehouse&&request.action==='restart'&&prior.terms.warehouse.expires<=month)return reject(RUN_OUT);
@@ -307,6 +309,7 @@ export function lockBars(catalog: Catalog, regional: RegionalModel | null, state
 export function step(catalog: Catalog, regional: RegionalModel | null, state: GameState, rng: Rng | null) {
   const month = state.meta.monthIndex;
   for (const c of state.businesses.cases) {
+    if (renewedBeside(c, month)) throw Error('A renewal beside another order');
     if (c.offer?.month === month) log(state, c, 'sale proposed at ' + c.offer.askingCents + ' cents, no buyer. Book and obligations retained.');
     officerReview(catalog,state,c);
     const longer=extendedNow(c,month);
