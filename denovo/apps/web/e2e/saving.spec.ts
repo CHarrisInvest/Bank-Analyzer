@@ -183,3 +183,95 @@ test('a file larger than any save is refused in words, with the open game as it 
   expect((await download(page)).hash).toBe(hash);
   await playMonth(page);
 });
+
+test('a draft on the page is asked about after the engine has been started again', async ({ page }) => {
+  await prepare(page);
+  await wired(page);
+  await foundBank(page);
+  await saved(page);
+  await rail(page, 'Deposits').click();
+  await page.getByRole('main').getByRole('radio', { name: 'Manual', exact: true }).click();
+  await stopAt(page, 'signedOrders', false);
+  await page.getByRole('button', { name: /^Changes/ }).click();
+  const told = page.getByRole('dialog', { name: 'Something went wrong' });
+  await expect(told).toContainText('started again');
+  await told.getByRole('button', { name: 'Close' }).last().click();
+  const changes = page.getByRole('dialog', { name: /^Changes/ });
+  if (await changes.count()) await changes.getByRole('button', { name: 'Close' }).last().click();
+  await expect(page.getByRole('main').getByRole('button', { name: 'Discard changes' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Changes on this screen are not in force' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(banner(page)).toContainText('July 2026');
+});
+
+test('after a second stop the page hands over the months the browser would not keep', async ({ page }) => {
+  await prepare(page);
+  await wired(page);
+  await foundBank(page);
+  await saved(page);
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.add = () => { throw new DOMException('Storage full', 'QuotaExceededError'); };
+  });
+  const next = page.getByRole('button', { name: 'Continue', exact: true }), closed = (month: string) => expect(page.getByRole('status').filter({ hasText: `${month} 2026 closed` })).toBeVisible();
+  await next.click();
+  await closed('July');
+  await expect(banner(page)).toContainText('Not saved');
+  await next.click();
+  // There is a save to come back to, and it says which.
+  await expect(page.getByRole('dialog')).toContainText('Your last save is of July 2026. If the page is closed, what came after it is lost.');
+  await page.getByRole('button', { name: 'Play without a file' }).click();
+  await closed('August');
+  await expect(banner(page)).toContainText('Not saved');
+  const told = page.getByRole('dialog', { name: 'Something went wrong' });
+  await stopAt(page, 'advance', false);
+  await next.click();
+  await expect(told).toContainText('returned to September 2026');
+  await page.keyboard.press('Escape');
+  await stopAt(page, 'advance', false);
+  await next.click();
+  await expect(told).toContainText('This page still holds the game as it was in September 2026, and the browser has not kept it. Download it as a save file, then reload the page and open the file.');
+  const file = page.waitForEvent('download');
+  await told.getByRole('button', { name: 'Download a save file' }).click();
+  const bytes = await readFile(await (await file).path());
+  expect(readSaveHeader(new Uint8Array(bytes)).monthIndex).toBe(2);
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })))).toBe(false);
+  await openSave(page, bytes);
+});
+
+test('storage that stalls past the limit writes nothing after the player was told so', async ({ page }) => {
+  await prepare(page);
+  await foundBank(page);
+  await saved(page);
+  const other = await page.context().newPage();
+  await prepare(other);
+  await other.goto('');
+  // Another tab holds the tables for longer than a save waits.
+  await other.evaluate(async (lasts) => {
+    const db = await new Promise<IDBDatabase>((resolve) => {
+      const request = indexedDB.open('de-novo');
+      request.onsuccess = () => resolve(request.result);
+    });
+    const store = db.transaction(['saves', 'slots'], 'readwrite').objectStore('slots'), end = Date.now() + lasts;
+    const hold = () => { if (Date.now() < end) store.get(1).onsuccess = hold; };
+    hold();
+  }, (savesConfig.waits.storageSeconds + 5) * 1000);
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(banner(page)).toContainText('Not saved', { timeout: 30_000 });
+  const months = () => other.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve) => {
+      const request = indexedDB.open('de-novo');
+      request.onsuccess = () => resolve(request.result);
+    });
+    // Answered once the tables are free again.
+    return new Promise<number[]>((resolve) => {
+      const request = db.transaction('slots').objectStore('slots').getAll();
+      request.onsuccess = () => resolve((request.result as { monthIndex: number }[]).map((slot) => slot.monthIndex));
+    });
+  });
+  expect(await months()).toEqual([0]);
+  await page.waitForTimeout(1500);
+  expect(await months()).toEqual([0]);
+  await expect(banner(page)).toContainText('Not saved');
+});

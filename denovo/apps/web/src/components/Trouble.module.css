@@ -6,6 +6,11 @@
   margin-top: var(--space-5);
 }
 
+.report {
+  margin-top: var(--space-5);
+  color: var(--ink-muted);
+}
+
 .stack {
   display: grid;
   gap: var(--space-6);

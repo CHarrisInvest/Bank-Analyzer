@@ -263,6 +263,59 @@ it('refuses a file too large before reading it, with the open game as it was', a
   expect(game().shell?.month.period).toBe(1);
 });
 
+it('no two files are made at once where a named save follows a month whose own is still being made', async () => {
+  const files: (() => void)[] = [], make = host.saveGame.bind(host);
+  let open = 0, most = 0;
+  const saveGame = vi.spyOn(host, 'saveGame').mockImplementation(((at: string) => {
+    most = Math.max(most, ++open);
+    const file = make(at);
+    return new Promise((resolve) => { files.push(() => { open--; resolve(file); }); });
+  }) as unknown as typeof host.saveGame);
+  await month();
+  expect(files).toHaveLength(1);
+  await game().advance({ target: { months: 1 }, stopOn: [] });
+  const named = game().save('manual', 'Mine');
+  for (let i = 0; i < 6; i++) {
+    await vi.advanceTimersByTimeAsync(1000);
+    files.shift()?.();
+  }
+  expect(await named).toBe(true);
+  expect(most).toBe(1);
+  expect([...slots.values()].find((slot) => slot.name === 'Mine')?.monthIndex).toBe(2);
+  saveGame.mockRestore();
+});
+
+it('a save that no longer holds the position on screen is neither handed over as it nor gone back to as it', async () => {
+  await month();
+  await month();
+  const now = hash(), first = slots.get(1) as SaveRecord, second = slots.get(2) as SaveRecord;
+  // Another program, or a tab without locks, has written another position under its number.
+  slots.set(3, { ...first, id: 3, line: 'another' });
+  const { bytes, fileName } = await game().exportFile();
+  expect(fileName).toBe('Kestrel-Bank-2026-09.denovo');
+  expect(host.loadGame(bytes.slice()).ok).toBe(true);
+  expect(hash()).toBe(now);
+  kit.failing = true;
+  await month();
+  expect(hash()).toBe(second.stateHash);
+  expect(game().problem).toMatch(/of August 2026\.$/);
+});
+
+it('what is drafted on a page is still waiting after a failed month and a stopped engine, and not in another game', async () => {
+  game().setPendingDraft('Set deposit pricing');
+  stop();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(game().pendingDraft).toBe('Set deposit pricing');
+  await month();
+  game().setPendingDraft('Set deposit pricing');
+  kit.failing = true;
+  await month();
+  expect(game().pendingDraft).toBe('Set deposit pricing');
+  kit.failing = false;
+  await game().start({ ...request, bankName: 'Second Bank' });
+  expect(game().pendingDraft).toBeNull();
+});
+
 // Last: a page whose engine has stopped twice stays so.
 it('stops after a second failure with no month between, and says so', async () => {
   await month();

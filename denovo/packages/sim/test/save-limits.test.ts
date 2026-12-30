@@ -1,7 +1,7 @@
 import { bankConfig, savesConfig } from '@denovo/config';
 import { unzlibSync, Zlib, zlibSync } from 'fflate';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createEngine, joined, money, packSave, readSaveHeader, SaveError } from '../src/index';
+import { createEngine, joined, money, SaveError } from '../src/index';
 import { inflateWithin } from '../src/save/deflate';
 import { macroFixture } from './macro-fixture';
 
@@ -65,8 +65,14 @@ describe('the limits of a save', () => {
   });
 
   it('refuse a header that claims to be longer than any is', () => {
-    const long = packSave({ ...readSaveHeader(file), bankName: 'x'.repeat(limits.headerBytes) }, {});
-    expect(refusal(long)).toBe('corrupt');
+    // The same save, with nothing but blanks added to its header: only its length can be against it.
+    const at = headerEnd(file), padded = (size: number) => {
+      const long = joined([file.subarray(0, at), new Uint8Array(size - (at - 9)).fill(32), file.subarray(at)]);
+      new DataView(long.buffer).setUint32(5, size, true);
+      return long;
+    };
+    expect(refusal(padded(limits.headerBytes))).toBeNull();
+    expect(refusal(padded(limits.headerBytes + 1))).toBe('corrupt');
   });
 
   it('decode what fflate decodes, and refuse what it refuses', () => {

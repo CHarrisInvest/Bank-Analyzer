@@ -7,11 +7,11 @@ import type { LoadFailure, NewGameRequest, RecapView, SavedGame, Shell, Snapshot
 import { gameDataIfAvailable, giveEngineDataAgain } from '../data/use-game-data';
 import { engine, onEngineFailure, restartEngine } from '../engine/client';
 import { forgetForecastGame } from '../engine/forecast-client';
-import { saveMonth } from '../figures';
+import { savedMonth, saveMonth } from '../figures';
 import { isUnsavable } from '../engine/unsavable';
 import { LOAD_PROBLEMS, monthName, refusalText } from '../labels';
 import { deleteSave, hasSave, lineOf, onSavesChanged, readSave, savesOf, writeSave, type SaveInfo, type SaveRecord } from '../persist/db';
-import { claimGame, type Claim } from '../persist/writer';
+import { claimGame, tellStanding, type Claim } from '../persist/writer';
 import { within } from '../within';
 
 /** `unsavable`: the game could not open a save of this position again, so none was written. */
@@ -19,6 +19,8 @@ export type SaveState = 'idle' | 'deleted' | 'saving' | 'saved' | 'failed' | 'un
 
 interface GameStore {
   readonly gameId: string | null;
+  /** Names what is on screen: another once another game is, and the same where this one goes on as a copy, so that a draft on a page stays. */
+  readonly session: string | null;
   readonly shell: Shell | null;
   readonly revision: number;
   /** A month is being played. */
@@ -38,6 +40,8 @@ interface GameStore {
   readonly broken: boolean;
   /** The engine stopped twice and is not started again: only a reload helps. */
   readonly engineGone: boolean;
+  /** Once the engine is gone: the month of the file this page alone still holds. */
+  readonly heldMonth: string | null;
   /** The player has been offered a file, or has taken one, since the browser last failed to keep this game. */
   readonly fileOffered: boolean;
   /** Something went wrong that the player should know about, in plain words. */
@@ -150,17 +154,19 @@ export const useGame = create<GameStore>((set, get) => {
   // One tab writes a game. The lock is held from before the game is on screen until another one is.
   let writer: Claim | null = null;
   const claim = async (gameId: string, take = false): Promise<Claim> => {
-    const mine: Claim = await claimGame(gameId, take, () => {
-      if (writer !== mine) return;
+    const asked: { mine?: Claim } = {};
+    asked.mine = await claimGame(gameId, take, () => {
+      // Before the game is on screen `holds` reads it of the claim.
+      if (!asked.mine || writer !== asked.mine) return;
       cancelTimer();
-      set({ taken: true, pendingDraft: null });
+      set({ taken: true });
     });
-    return mine;
+    return asked.mine;
   };
   const holds = (mine: Claim | null) => {
     if (writer !== mine) writer?.release();
     writer = mine;
-    set({ taken: false, watched: mine?.standing !== 'unwatched' });
+    set({ taken: mine?.lost() ?? false, watched: mine?.standing !== 'unwatched' });
   };
 
   /** Whether the save of this position is still there: another tab can delete it, and one without locks can save over it. */
@@ -172,12 +178,12 @@ export const useGame = create<GameStore>((set, get) => {
       return false;
     }
   };
-  /** Looks the save up again, and saves the position on screen again where it is gone. */
+  /** Looks the save up again, and saves the position on screen again where it is gone. A game another tab has taken over is not written: that it is no longer saved is what the player is told. */
   const recheck = async () => {
     const { savedId, switching, taken } = get();
-    if (savedId === null || switching || taken || await stillSaved()) return;
-    if (get().savedId !== savedId || get().switching || get().taken) return;
-    set({ savedId: null, lastGood: null, autosave: 'saving' });
+    if (savedId === null || switching || await stillSaved()) return;
+    if (get().savedId !== savedId || get().switching || get().taken !== taken) return;
+    set({ savedId: null, lastGood: null, autosave: taken ? 'failed' : 'saving' });
     schedule();
   };
 
@@ -267,7 +273,7 @@ export const useGame = create<GameStore>((set, get) => {
       cancelTimer();
       if (get().autosave === 'failed' || get().autosave === 'unsavable') return false;
     }
-    if (!get().shell || ((!force || pending) && await stillSaved())) return true;
+    if (!get().shell || ((!force || pending || get().taken) && await stillSaved())) return true;
     return (await autosave()) && get().savedId !== null;
   };
   const replace = async <T>(action: () => Promise<T>): Promise<T> => {
@@ -284,7 +290,8 @@ export const useGame = create<GameStore>((set, get) => {
   };
   const keepCurrent = async () => {
     // What cannot be played on or saved is not kept from being left.
-    if (!get().broken && !(await checkpoint())) throw new Error(get().autosave === 'unsavable'
+    if (!get().broken && !(await checkpoint())) throw new Error(get().taken
+      ? 'The position here is not saved, and this game goes on in another tab. Keep a copy or download a save file first.' : get().autosave === 'unsavable'
       ? 'This position cannot be saved, so opening another game would lose it. Go back to your last save, or leave without saving, in Settings.' :
       'The current game could not be saved. Retry or download a save file in Settings.');
   };
@@ -296,8 +303,10 @@ export const useGame = create<GameStore>((set, get) => {
     /** The save this line of play began at. */
     readonly origin?: number | null;
     readonly founding?: boolean;
+    /** The same page goes on with it, and what is drafted there is still not in force. */
+    readonly goesOn?: boolean;
   }
-  const activate = (snapshot: Snapshot, { gameId, from = null, founding = false, ...on }: Opened) => {
+  const activate = (snapshot: Snapshot, { gameId, from = null, founding = false, goesOn = false, ...on }: Opened) => {
     decisionRevision = null;
     toldUnsavable = false;
     if (on.line !== line) {
@@ -308,13 +317,12 @@ export const useGame = create<GameStore>((set, get) => {
     origin = on.origin ?? null;
     forgetForecastGame();
     set({
-      ...snapshot, gameId, founding, savedId: from?.id ?? null, autosave: from ? 'saved' : 'saving', broken: false,
-      recap: null, recapUnread: false, pendingDraft: null, problem: null, offer: null, lastGood: from,
+      ...snapshot, gameId, session: gameId === get().gameId ? get().session : newId(), founding, savedId: from?.id ?? null, autosave: from ? 'saved' : 'saving', broken: false,
+      recap: null, recapUnread: false, ...(goesOn ? {} : { pendingDraft: null }), problem: null, offer: null, lastGood: from,
     });
   };
 
   const infoOf = ({ bytes, ...record }: SaveRecord): SaveInfo => ({ ...record, id: record.id as number, size: bytes.byteLength });
-  const monthOf = (save: SaveInfo) => monthName(saveMonth({ period: save.monthIndex, year: save.year, monthOfYear: save.monthOfYear }, save.status));
 
   /**
    * Puts the engine at the last good point of this line of play, and says where that is. A month
@@ -330,7 +338,7 @@ export const useGame = create<GameStore>((set, get) => {
     const on = line, began = origin;
     const load = async (bytes: Uint8Array, from: SaveInfo | null) => {
       const outcome = await engine().loadGame(bytes, get().revision);
-      if (outcome.ok) activate(outcome.value, { gameId, line: on, origin: began, from });
+      if (outcome.ok) activate(outcome.value, { gameId, line: on, origin: began, from, goesOn: true });
       return outcome.ok;
     };
     const tried = new Set<number>();
@@ -357,7 +365,7 @@ export const useGame = create<GameStore>((set, get) => {
     for (const save of saves) if (!found && lineOf(save) === on) found = await back(save.id);
     if (!found) found = await back(began);
     const now = get().lastGood;
-    if (found && now) return `The game has been returned to its last ${now.kind === 'auto' ? 'autosave' : 'save'}, of ${monthOf(now)}.`;
+    if (found && now) return `The game has been returned to its last ${now.kind === 'auto' ? 'autosave' : 'save'}, of ${savedMonth(now)}.`;
     set({ autosave: 'failed', savedId: null, lastGood: saves.find((save) => !tried.has(save.id)) ?? null, broken: true });
     return null;
   };
@@ -365,7 +373,7 @@ export const useGame = create<GameStore>((set, get) => {
   const sayRecovered = (what: string, where: string | null) => {
     const other = get().lastGood;
     if (where !== null) say(`${what} ${where}`);
-    else if (other) say(`${what} This line of play has no save to go back to. Another one of ${other.bankName} was saved in ${monthOf(other)}, on ${when.format(new Date(other.savedAt))}. It can hold other decisions.`, other);
+    else if (other) say(`${what} This line of play has no save to go back to. Another one of ${other.bankName} was saved in ${savedMonth(other)}, on ${when.format(new Date(other.savedAt))}. It can hold other decisions.`, other);
     else say(`${what} There is no save of this game to go back to. Open another game from the title screen.`);
   };
 
@@ -380,6 +388,10 @@ export const useGame = create<GameStore>((set, get) => {
     window.addEventListener('focus', () => void recheck());
     document.addEventListener('visibilitychange', () => { if (!document.hidden) void recheck(); });
     onSavesChanged(() => void recheck());
+    tellStanding(() => {
+      const { gameId, shell, savedId, lastGood, taken } = get();
+      return gameId && shell && !taken ? { gameId, month: monthName(saveMonth(shell.month, shell.status)), stateHash: savedId === null ? null : (lastGood?.stateHash ?? null) } : null;
+    });
   }
 
   // An unload cannot await IndexedDB. Start early on backgrounding and let the
@@ -400,10 +412,14 @@ export const useGame = create<GameStore>((set, get) => {
   let stopped: string | null = null;
   let failures = 0;
   const giveUp = () => {
-    stopped = get().lastGood || get().savedId !== null
+    // What the browser would not keep is on this page alone, and is made into a file without the engine.
+    const heldMonth = get().savedId === null && kept?.line === line ? monthName(saveMonth(kept.saved.month, kept.saved.status)) : null;
+    stopped = heldMonth !== null
+      ? `The game engine stopped again, so it was not started a third time. This page still holds the game as it was in ${heldMonth}, and the browser has not kept it. Download it as a save file, then reload the page and open the file.`
+      : get().lastGood || get().savedId !== null
       ? 'The game engine stopped again, so it was not started a third time. Reload the page to reopen your last saved position.'
       : 'The game engine stopped again, so it was not started a third time. Reload the page to open an earlier save if there is one. What was not saved is lost.';
-    set({ broken: true, engineGone: true, autosave: get().savedId !== null ? 'saved' : 'failed' });
+    set({ broken: true, engineGone: true, heldMonth, autosave: get().savedId !== null ? 'saved' : 'failed' });
     say(stopped);
   };
   // A stopped engine takes its game with it. One more is started with the same data and
@@ -448,6 +464,7 @@ export const useGame = create<GameStore>((set, get) => {
 
   return {
     gameId: null,
+    session: null,
     shell: null,
     revision: 0,
     advancing: false,
@@ -456,6 +473,7 @@ export const useGame = create<GameStore>((set, get) => {
     watched: true,
     broken: false,
     engineGone: false,
+    heldMonth: null,
     fileOffered: false,
     recap: null,
     founding: false,

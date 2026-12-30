@@ -78,7 +78,7 @@ async function db(): Promise<SaveDatabase> {
   return it;
 }
 
-/** Autosaves kept per game; older ones are dropped. */
+/** Autosaves kept of the line being played; older ones are dropped. */
 export const AUTOSAVE_SLOTS = 3;
 
 const info = (record: SaveRecord): SaveInfo => {
@@ -106,8 +106,10 @@ export async function hasSave(id: number, stateHash?: string): Promise<boolean> 
 // Tells the game's other tabs that saves were written or deleted here. A tab is not told of its own.
 let tabs: BroadcastChannel | null = null;
 const others = () => (typeof BroadcastChannel === 'function' ? (tabs ??= new BroadcastChannel('de-novo-saves')) : null);
-export function onSavesChanged(heard: () => void): void {
+/** Calls `heard` whenever another tab has; the answer stops it. */
+export function onSavesChanged(heard: () => void): () => void {
   others()?.addEventListener('message', heard);
+  return () => others()?.removeEventListener('message', heard);
 }
 
 /** A change of both tables at once. Where storage does not answer in time it is given up, so that nothing is written after the player was told it was not. */
@@ -144,16 +146,35 @@ export async function savesOf(gameId: string): Promise<SaveInfo[]> {
 /** The line of play a save is of. */
 export const lineOf = (save: Pick<SaveInfo, 'gameId' | 'line'>): string => save.line ?? save.gameId;
 
+/**
+ * What a new autosave does to those there are, newest first. The line being played keeps its last
+ * ones. Of every other line of the game the newest stays, until the player deletes it: it may be
+ * all there is of what was played there, or the position another tab stands at. A position that is
+ * the newest of its line already is not written again: two tabs at one would replace each other's
+ * for as long as both are open.
+ */
+export function rotation(previous: readonly SaveInfo[], record: Pick<SaveInfo, 'gameId' | 'line' | 'stateHash'>): { readonly there: number | null; readonly drop: readonly number[] } {
+  const newest = new Map<string, SaveInfo>();
+  for (const slot of previous) if (!newest.has(lineOf(slot))) newest.set(lineOf(slot), slot);
+  const line = lineOf(record), there = newest.get(line);
+  if (there?.stateHash === record.stateHash) return { there: there.id, drop: [] };
+  const own = previous.filter((slot) => lineOf(slot) === line && slot.stateHash !== record.stateHash).slice(0, AUTOSAVE_SLOTS - 1);
+  return { there: null, drop: previous.filter((slot) => (lineOf(slot) === line ? !own.includes(slot) : newest.get(lineOf(slot)) !== slot)).map((slot) => slot.id) };
+}
+
 export async function writeSave(record: Omit<SaveRecord, 'id'>): Promise<number> {
   return change(async ({ saves, slots }) => {
     if (record.kind === 'auto') {
-      // Equal index keys are ordered by increasing primary key. Keep the two newest
-      // distinct predecessors even if the clock moved backwards or two timestamps tie.
+      // Equal index keys are ordered by increasing primary key: the order holds even
+      // if the clock moved backwards or two timestamps tie.
       const previous = await slots.where('[gameId+kind]').equals([record.gameId, 'auto']).reverse().toArray();
-      const keep = previous.filter((slot) => slot.stateHash !== record.stateHash).slice(0, AUTOSAVE_SLOTS - 1);
-      const drop = previous.filter((slot) => !keep.includes(slot)).map((slot) => slot.id);
-      await saves.bulkDelete(drop);
-      await slots.bulkDelete(drop);
+      const { there, drop } = rotation(previous, record);
+      if (there !== null) {
+        await slots.update(there, { savedAt: record.savedAt });
+        return there;
+      }
+      await saves.bulkDelete([...drop]);
+      await slots.bulkDelete([...drop]);
     }
     const id = await saves.add(record);
     await slots.add(info({ ...record, id }));

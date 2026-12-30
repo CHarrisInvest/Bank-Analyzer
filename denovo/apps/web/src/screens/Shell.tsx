@@ -1,7 +1,7 @@
 import { Introduction, IntroductionButton } from './businesses/Introduction';
 import { IssuerSelection } from './corporate/EntityChoice';
 import { Briefing, Related } from './corporate/Briefing';
-import { saveMonth } from '../figures';
+import { savedMonth, saveMonth } from '../figures';
 import { homeUi } from '@denovo/config';
 import type { AdvanceRequest } from '@denovo/sim';
 import { Button, ChevronDownIcon, CountBadge, Delta, Dialog, Menu, MenuCheckboxItem, MenuItem, MenuSeparator, ModeBadge, Seal, cx, formatMoney, formatPercent } from '@denovo/ui';
@@ -39,11 +39,12 @@ const RECAP_ROWS: readonly { readonly label: string; readonly pick: (p: RecapPoi
 
 export function Shell() {
   const shell = useGame((s) => s.shell);
-  const gameId = useGame((s) => s.gameId);
+  const session = useGame((s) => s.session);
   const advancing = useGame((s) => s.advancing);
   const switching = useGame((s) => s.switching);
   const taken = useGame((s) => s.taken);
   const broken = useGame((s) => s.broken);
+  const lastGood = useGame((s) => s.lastGood);
   const recap = useGame((s) => s.recap);
   const recapUnread = useGame((s) => s.recapUnread);
   const founding = useGame((s) => s.founding);
@@ -252,7 +253,7 @@ export function Shell() {
           </div>
         ) : null}
         <Related section={section?.id??""}/>
-        <IssuerSelection key={gameId}>
+        <IssuerSelection key={session}>
           <div key={pathname} className={styles.content}>
             {told ? <Introduction /> : null}
             <Outlet />
@@ -302,7 +303,7 @@ export function Shell() {
         open={unkept !== null}
         onOpenChange={(open) => (open ? undefined : setUnkept(null))}
         title="This browser is not keeping your game"
-        description="Without a save there is nothing to come back to if the page is closed or a month fails. Take a save file first, and take one again from Settings as you play. This is asked once."
+        description={`${lastGood ? `Your last save is of ${savedMonth(lastGood)}. If the page is closed, what came after it is lost.` : 'Without a save there is nothing to come back to if the page is closed.'} Take a save file first, and take one again from Settings as you play. This is asked once.`}
         width="narrow"
         footer={
           <>

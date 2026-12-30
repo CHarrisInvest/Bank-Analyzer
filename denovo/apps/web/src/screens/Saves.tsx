@@ -1,4 +1,4 @@
-import { saveMonth } from '../figures';
+import { savedMonth, saveMonth } from '../figures';
 import { Button, Dialog, Field, Panel, TextField } from '@denovo/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
@@ -17,6 +17,9 @@ export function SavesScreen() {
   const shell = useGame((s) => s.shell);
   const autosave = useGame((s) => s.autosave);
   const broken = useGame((s) => s.broken);
+  const taken = useGame((s) => s.taken);
+  const saved = useGame((s) => s.savedId !== null);
+  const heldMonth = useGame((s) => s.heldMonth);
   const engineGone = useGame((s) => s.engineGone);
   const watched = useGame((s) => s.watched);
   const lastGood = useGame((s) => s.lastGood);
@@ -26,6 +29,8 @@ export function SavesScreen() {
   const [name, setName] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<SaveInfo | null>(null);
+  /** What opened a game another tab has: it has the focus again if the player leaves it there. */
+  const pressed = useRef<HTMLElement | null>(null);
   const [elsewhere, setElsewhere] = useState<SaveInfo | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [leaveFailed, setLeaveFailed] = useState(false);
@@ -39,12 +44,13 @@ export function SavesScreen() {
   const saveNamed = async () => {
     const label = name.trim() || defaultName;
     const ok = await save('manual', label);
-    setMessage(ok ? `Saved as "${label}".` : useGame.getState().autosave === 'unsavable' ? 'This position cannot be saved, so nothing was written.' : 'The game could not be saved. The browser may be out of storage or in private browsing.');
+    setMessage(ok ? `Saved as "${label}".` : taken ? 'This game goes on in another tab, so it is not saved here. Keep a copy first.' : useGame.getState().autosave === 'unsavable' ? 'This position cannot be saved, so nothing was written.' : 'The game could not be saved. The browser may be out of storage or in private browsing.');
     if (ok) setName('');
   };
   /** One load at a time, with any failure put into words. */
   const guarded = async (run: () => Promise<void>) => {
     if (busy) return;
+    if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) pressed.current = document.activeElement;
     setBusy(true);
     setMessage(null);
     try {
@@ -89,7 +95,7 @@ export function SavesScreen() {
     <div className={styles.page}>
       <Panel title="Save this game">
         <div className={styles.saveRow}>
-          <Field label="Name for the save" hint="Applied changes and months save automatically. Wait for Saved before closing. The last three autosaves are kept.">
+          <Field label="Name for the save" hint="Applied changes and months save automatically. Wait for Saved before closing. The last three autosaves of what you are playing are kept. Opening an older save starts another line of play, and the newest autosave of each line you left stays until you delete it.">
             {(control) => <TextField {...control} className="full-width" value={name} maxLength={60} placeholder={defaultName} onChange={(e) => setName(e.target.value)} />}
           </Field>
           <Button variant="primary" disabled={busy} onClick={() => void guarded(saveNamed)}>
@@ -104,14 +110,16 @@ export function SavesScreen() {
 
       <Panel title="Saved games" flush>
         {broken ? (
-          <p className={styles.padded} role="status">{engineGone ? 'The game engine stopped twice. Reload the page, then open one of these saves.' : 'This game stopped part-way, and its line of play has no save to go back to. It is neither played on nor saved. Open another save, or return to the title screen.'}</p>
+          <p className={styles.padded} role="status">{heldMonth !== null ? `The game engine stopped twice. This page still holds the game as it was in ${heldMonth}, and the browser has not kept it. Download it as a save file below, then reload the page and open the file.` : engineGone ? 'The game engine stopped twice. Reload the page, then open one of your saves.' : 'This game stopped part-way, and its line of play has no save to go back to. It is neither played on nor saved. Open another save, or return to the title screen.'}</p>
+        ) : taken ? (
+          <p className={styles.padded} role="status">This game goes on in another tab. {saved ? 'The position here is among these saves.' : 'The position here is not saved: keep a copy, or download a save file below.'}</p>
         ) : autosave === 'unsavable' ? (
           <div className={styles.padded}>
             <p role="status">This position cannot be saved: the game could not open a save of it again. Nothing was written, and your earlier saves are as they were.</p>
             {lastGood ? (
               <div className={styles.buttons}>
                 <Button disabled={busy} onClick={() => void load(lastGood, true)}>
-                  Go back to {monthName(saveMonth({ period: lastGood.monthIndex, year: lastGood.year, monthOfYear: lastGood.monthOfYear }, lastGood.status))}
+                  Go back to {savedMonth(lastGood)}
                 </Button>
               </div>
             ) : null}
@@ -188,15 +196,15 @@ export function SavesScreen() {
           </>
         }
       />
-      <OpenElsewhere save={elsewhere} onChoose={(save, how) => void load(save, false, how)} onCancel={() => setElsewhere(null)} />
+      <OpenElsewhere save={elsewhere} returnTo={pressed} onChoose={(save, how) => void load(save, false, how)} onCancel={() => setElsewhere(null)} />
       <Dialog
         open={leaving}
         onOpenChange={(isOpen) => (isOpen ? setLeaving(true) : closeLeaving())}
         title="Return to the title screen"
-        description={leaveFailed ? autosave === 'unsavable' ? 'This position cannot be saved. Leaving now goes back to your last save.' : 'The game could not be saved in this browser. Download a save file to keep it, or leave without saving.' : 'The game will be saved as it stands.'}
+        description={taken ? (saved ? 'This game goes on in another tab. The position here is among your saves.' : 'This game goes on in another tab, and the position here is not saved. Download a save file to keep it, or leave without it.') : leaveFailed ? autosave === 'unsavable' ? 'This position cannot be saved. Leaving now goes back to your last save.' : 'The game could not be saved in this browser. Download a save file to keep it, or leave without saving.' : 'The game will be saved as it stands.'}
         width="narrow"
         footer={
-          leaveFailed ? (
+          leaveFailed || (taken && !saved) ? (
             <>
               <Button onClick={closeLeaving}>Stay in the game</Button>
               <Button disabled={busy} onClick={() => void leave(true)}>Leave without saving</Button>
@@ -210,7 +218,7 @@ export function SavesScreen() {
             <>
               <Button onClick={closeLeaving}>Stay in the game</Button>
               <Button variant="primary" disabled={busy} onClick={() => void leave(false)}>
-                Save and leave
+                {taken ? 'Leave' : 'Save and leave'}
               </Button>
             </>
           )

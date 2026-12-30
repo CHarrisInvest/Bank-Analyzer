@@ -1,9 +1,9 @@
 import { Button, Panel } from '@denovo/ui';
 import type { ErrorComponentProps } from '@tanstack/react-router';
 import { Component, useState, type ReactNode } from 'react';
-import { downloadBytes } from '../persist/download';
 import table from '../screens/decision-table.module.css';
 import { useGame } from '../state/game';
+import { DownloadSave } from './DownloadSave';
 import styles from './Trouble.module.css';
 
 /** Shows `fallback` in the place of what is inside it once that fails, and leaves the rest of the page as it is. */
@@ -36,26 +36,21 @@ export function RefreshPage() {
 
 /** What a screen that fails is replaced by. The sections and the way to a save file stay. */
 export function ScreenTrouble({ error, reset }: ErrorComponentProps) {
-  const [problem, setProblem] = useState<string | null>(null);
   const open = useGame((s) => s.shell !== null);
-  const download = async () => {
-    setProblem(null);
-    try {
-      const { bytes, fileName } = await useGame.getState().exportFile();
-      downloadBytes(fileName, bytes);
-    } catch (failure) {
-      setProblem(failure instanceof Error ? failure.message : 'The file could not be made.');
-    }
-  };
   return (
     <Panel title="This page could not be shown">
-      <p className={table.muted}>Your game is still open, and the other pages work as before. {error instanceof Error && error.message ? `The page reported this: ${error.message}` : ''}</p>
+      <p className={table.muted}>Your game is still open, and the other pages work as before.</p>
       <div className={styles.buttons}>
         <Button variant="primary" onClick={reset}>Try again</Button>
         <RefreshPage />
-        {open ? <Button onClick={() => void download()}>Download a save file</Button> : null}
+        {open ? <DownloadSave /> : null}
       </div>
-      {problem ? <p role="alert">{problem}</p> : null}
+      {error instanceof Error && error.message ? (
+        <details className={styles.report}>
+          <summary>What to send with a report of this fault</summary>
+          <code>{error.message}</code>
+        </details>
+      ) : null}
     </Panel>
   );
 }

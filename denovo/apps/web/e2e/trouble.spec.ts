@@ -81,6 +81,10 @@ test('a screen that fails is said to have failed in its own place, and is tried 
   await rail(page, 'Bank').click();
   const trouble = page.getByRole('region', { name: 'This page could not be shown' });
   await expect(trouble).toContainText('Your game is still open, and the other pages work as before.');
+  // The fault's own words are for a report, and are not read as part of the page's.
+  await expect(trouble.getByRole('code')).toBeHidden();
+  await trouble.getByText('What to send with a report of this fault').click();
+  await expect(trouble.getByRole('code')).not.toBeEmpty();
   await expect(banner(page)).toContainText('Quarry Lane Bank');
   const file = page.waitForEvent('download');
   await trouble.getByRole('button', { name: 'Download a save file' }).click();

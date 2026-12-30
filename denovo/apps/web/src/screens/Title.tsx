@@ -22,9 +22,12 @@ export function TitleScreen() {
   const savesList = useRef<HTMLDivElement>(null);
   const latest = saves?.find((s) => s.status === 'active' && s.compatibility === 'Compatible');
 
+  /** What opened a game another tab has: it has the focus again if the player leaves it there. */
+  const pressed = useRef<HTMLElement | null>(null);
   const [elsewhere, setElsewhere] = useState<SaveInfo | null>(null);
 
   const load = async (run: () => Promise<keyof typeof LOAD_PROBLEMS | null>, save: SaveInfo | null = null) => {
+    if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) pressed.current = document.activeElement;
     setBusy(true);
     setProblem(null);
     try {
@@ -120,7 +123,7 @@ export function TitleScreen() {
           </>
         }
       />
-      <OpenElsewhere save={elsewhere} onChoose={open} onCancel={() => setElsewhere(null)} />
+      <OpenElsewhere save={elsewhere} returnTo={pressed} onChoose={open} onCancel={() => setElsewhere(null)} />
       <Dialog open={displayOpen} onOpenChange={setDisplayOpen} title="Display settings" width="narrow" footer={<Button onClick={() => setDisplayOpen(false)}>Close</Button>}>
         <DisplayControls />
       </Dialog>
