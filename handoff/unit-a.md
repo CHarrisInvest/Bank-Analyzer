@@ -20,7 +20,16 @@ Branch `claude/review-9-unit-a`, over `3bb2e06`: one commit a finding, and one f
 - **Money lent overnight.** `callFedFunds` returns it in the securities step. What was called back is handed to the funding step in `MonthWork.calledBack` (not saved), so the month's interest is still on the average of what was lent as it opened and as it ends. The change list shows it as cash lent overnight brought back; the funding step may bring back more, on a second line, to restore the cash target.
 - **$218,313 is still borrowed in the review's $48M month.** The purchase takes all cash above the minimum when it is filled, and the month's operating costs come after it. That follows the brief's default. The game ends as one that had ordered exactly the $28.04M.
 - A sale out of held to maturity now posts its gain to 7520 (held to maturity), not 7510.
-- Where a pledge limits a sale, each part is rounded down, as the funding step does, so no pledge is left a cent short. This holds for securities for sale too.
+- Where a pledge limits a sale, each part is rounded down, as the funding step does, so that no pledge is left a cent short. This holds for securities for sale too.
+
+## Corrections after stage 1's review (findings 2 and 3)
+
+- **2a.** Where an earlier order gives up held to maturity, the ticket and the queue now give that as the reason nothing moves.
+- **2b. Said, not counted.** What is raised of an advance or certificates rests on what holds the bank's growth that month. That is set by the regulatory calendar and spent by the deposits the month brings, so the engine cannot say it beforehand by the month's own limits. A guess would promise cash the month may not raise. A row short of cash now reads "There is cash today for $X of it. The $Y ordered in Funding is not counted here: what is raised of it comes in first." The ticket says the same. The note is in the error colour only where what is ordered could not cover the shortfall.
+- **3.** Six tests in `securities-orders.test.ts`, one for each line. Each line was broken alone, the four promised draws one by one, and each was caught. So were the two new sentences, by `trade-ticket.test.tsx`.
+- Code changed: `TradeTicket.tsx`, one figure added to `SecurityQueueView` (`ordered`), and one export. Nothing the month does was touched, so the pinned games were not run again.
+- Run: `securities-orders`, `securities`, `trade-ticket`; types of `sim` and `web`; eslint on changed files; the four browser tests of `treasury.spec.ts`. The ticket was looked at in both themes, before the last change of a clause in its words.
+- Rounding down keeps the par sold within the pledge's share. The value of what is left is itself rounded, so a cent's margin is tested on twelve ladders and not proved.
 
 ## Taken by default
 

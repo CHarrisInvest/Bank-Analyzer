@@ -126,19 +126,26 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
     add(drawn);
     if (buying) setTicket((t) => ({ ...t, amount: '' }));
   };
-  /** What stands in the way of an order of the queue, or null: the orders before it take the cash or the securities it needs. */
+  /** True where an order of the queue before the `i`th gives up held to maturity: nothing is moved into it, or bought to hold, after that. */
+  const gaveUpBefore = (i: number) => queue !== null && queue.fills.slice(0, i).some((fill) => fill.gaveUp);
+  /** What was ordered in Funding for the same month is not in the reckoning: the month raises it first, as far as its lenders and limits go. */
+  const leftOut = queue && queue.ordered > 0 ? `The ${formatMoney(queue.ordered)} ordered in Funding is not counted here: what is raised of it comes in first.` : null;
+  /** What stands in the way of an order of the queue, or null: the orders before it take the cash or the securities it needs, or give up held to maturity. */
   const shortOf = (i: number): string | null => {
     const order = orders[i];
     const fill = queue?.fills[i];
     if (!order || !fill) return null;
     if (order.kind === 'buy' || order.kind === 'ladder') {
-      const sale = order.designation === 'htm' && queue.fills.slice(0, i).some((earlier) => earlier.gaveUp) ? 'It is bought for sale: an order before it gives up held to maturity.' : null;
-      const cash = fill.cut > 0 ? (fill.bought > 0 ? `There is cash for ${formatMoney(fill.bought)} of it.` : 'There is no cash for it.') : null;
-      return [cash, sale].filter(Boolean).join(' ') || null;
+      const sale = order.designation === 'htm' && gaveUpBefore(i) ? 'It is bought for sale: an order before it gives up held to maturity.' : null;
+      const cash = fill.cut > 0 ? (fill.bought > 0 ? `There is cash today for ${formatMoney(fill.bought)} of it.` : 'There is no cash for it today.') : null;
+      return [cash, cash && leftOut, sale].filter(Boolean).join(' ') || null;
     }
     if (order.kind === 'sell') return fill.raised === 0 ? 'Nothing is left to sell: the orders before it, or pledges, take it all.' : null;
-    return order.to === 'htm' && fill.moved === 0 ? 'Nothing is left to move.' : null;
+    return order.to === 'htm' && fill.moved === 0 ? (gaveUpBefore(i) ? 'Nothing is moved: an order before it gives up held to maturity.' : 'Nothing is left to move.') : null;
   };
+
+  /** True where what an order is short of could be paid for by what is ordered in Funding: a remark, then, and no fault. */
+  const mayBePaid = (i: number) => queue !== null && (queue.fills[i]?.cut ?? 0) > 0 && queue.fills.slice(0, i + 1).reduce((sum, fill) => sum + fill.cut, 0) <= queue.ordered;
 
   /** An order of the queue, in words. */
   const describe = (order: SecurityOrder): string => {
@@ -220,7 +227,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
               ) : null}
               {outcome && outcome.cut > 0 ? (
                 <p className={table.muted} role="status">
-                  {outcome.bought > 0 ? `There is cash today for ${formatMoney(outcome.bought)} of it, and no more is bought.` : 'There is no cash for it today, and nothing is bought.'} An advance or certificates ordered in Funding come in before the month’s purchases.
+                  {outcome.bought > 0 ? `There is cash today for ${formatMoney(outcome.bought)} of it${leftOut ? '' : ', and no more is bought'}.` : `There is no cash for it today${leftOut ? '' : ', and nothing is bought'}.`} {leftOut ?? 'An advance or certificates ordered in Funding come in before the month’s purchases.'}
                 </p>
               ) : null}
             </>
@@ -242,7 +249,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
               {!outcome ? (
                 ticket.kind === 'hold' && !view.heldToMaturity.open ? <p className={table.muted}>{closedText}</p> : null
               ) : nothing ? (
-                <p className={table.muted}>{ticket.kind === 'sell' ? 'Nothing of them is left to sell: the orders below, or what is pledged to depositors and lenders, take it all.' : 'Nothing of them is left to move: the orders below take it all.'}</p>
+                <p className={table.muted}>{ticket.kind === 'sell' ? 'Nothing of them is left to sell: the orders below, or what is pledged to depositors and lenders, take it all.' : gaveUpBefore(orders.length) ? 'None of them can be moved: an order below gives up held to maturity.' : 'Nothing of them is left to move: the orders below take it all.'}</p>
               ) : ticket.kind === 'sell' ? (
                 <p className={outcome.gaveUp ? table.error : table.muted} role={outcome.gaveUp ? 'alert' : undefined}>
                   At today’s prices the sale fetches about {formatMoney(outcome.raised)} and realizes a {gainOrLoss(outcome.gain)}, which comes into income and into regulatory capital when the month is played.
@@ -285,7 +292,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
                   <tr key={i}>
                     <th scope="row" className={table.prose}>
                       {describe(order)}
-                      {shortOf(i) ? <span className={table.error}> {shortOf(i)}</span> : null}
+                      {shortOf(i) ? <span className={mayBePaid(i) ? table.muted : table.error}> {shortOf(i)}</span> : null}
                     </th>
                     <td className={table.num}>
                       <Button variant="quiet" onClick={() => setDraft(orders.filter((_, j) => j !== i))} aria-label={`Remove the order: ${describe(order)}`}>
