@@ -29,3 +29,31 @@ Branch `claude/review-9-unit-b`, over the three joined stages (`claude/review-9-
 - Each mend taken out: 17 of 21 lines fail (166, on the old code), 6 tests fail without the bills and 1 without the debts (167), 2 with the flat fee (169).
 - Types of `sim` and `web`, and eslint on changed files.
 - Not run: the whole suite, `pnpm verify`, the other browser tests, calibrations, timing.
+
+## After the review of the follow-up (30 December)
+
+`origin/de-novo` (stages 1 to 3) is merged in. A commit for each point; no pin, no figure and no version moved.
+
+| Point | What was done |
+|---|---|
+| The random withdrawal test | `withdraw-fixture.ts` asks the orders refused in the replay once more, and they must then be taken. The rule stands in a comment: some order of signing, not the one signed (`reach` in `withdraw.ts`). The case found by the draw is held by name in `withdraw-random.test.ts`, in month 31, built by hand; it fails on the old fixture |
+| 2 | `supportMost` takes off what else is signed and gone before the promise is paid (`signedFirst`): capital for the holding company's own companies, an insurer's among them; a loan it pays back; and, unless a request is open, its dividends and shares bought back. A listing's costs are counted in `ownerBills` (`listingBill` in `access.ts`): the preparation, the entry and the new market's yearly costs, each in its month |
+| 4 | The limit shown is what would be taken now. Where that is under a signed answer, the page says the answer stands as signed, and what one in its place could be |
+| 5 | A listing's yearly costs have a test. `commit && set` is needed: without it a swap line of the bank's own is set up and paid for twice; it has a test. Of `unsigned`, only the two swap papers could ever be reached (approval refuses all the rest, and so does opening a save): that part stays, with a test, and the rest is gone |
+| 6 | Both comments stand over their own functions |
+| 7 | A contribution over the most is refused with its reason, in words that say what holds the rest |
+
+### Left alone
+
+- **Company capital signed after a contribution for all the cash** is still accepted, and the contribution then denied. It is more than a line or two: most companies' capital is not held to `ownerFree` as it is signed (only the processor's is), so the check would be a new refusal on every line, and it would have to count the bills up to the month the promise is paid.
+- **A signed dividend or purchase of shares that is refused in its month** was still taken off the most, which is then lower than it had to be. A purchase counts at its full price. A standing dividend policy is not counted before its month: nothing is signed for that month yet.
+- **An answer over its limit, sent past the ticket,** still gets the general sentence about pending applications.
+- **Met on the way, older:** a listing signed first and then a contribution for the most: the listing lapses in its month, though what is left covers what it still has to pay. Its consent is asked again with the whole cost, the preparation already paid among it. To show: a holding company with $100M, `list` on `otc` in month 8, the contribution in month 9.
+- `ownerBills` now counts a listing's one-off costs wherever it is read: also the board's figure for a company's capital, the insurer's page and the holding company's year ahead.
+
+### Checks
+
+- Withdrawal: all five files (23, 9, 17, 6 and 4 tests) passed. 360 random games on seeds of my own (901 to 906, 60 each): no fault. With the withdrawal's question taken out (`if (stuck)`), `withdraw`, `withdraw-hosts` and `withdraw-lines` fail. With `if (left[0])` taken out, the random file alone fails, on the mended check.
+- 18 lines of the mends taken out one at a time: 17 were caught. The other was a sum written twice; it is written once now.
+- Neighbouring files: 123 files, 3,339 tests, all passed. The browser tests and the gate at the last commit: still running as this is written.
+- Types of `sim` and `web`, and eslint on the changed files. Not run: the whole suite, `pnpm verify`, the other browser tests, calibrations, timing.
