@@ -359,3 +359,13 @@ describe('what is signed first out of the same cash comes off the most a promise
     expect(mostAnswer(asked(s))).toBe(before - $(100_000));
   });
 });
+it('shows the most an answer in place of the signed one could be, where a bill has come since, and keeps the signed one', () => {
+  const s = base(), most = mostAnswer(s);
+  expect(answer(s, most)).toBe(true);
+  expect(mostAnswer(s)).toBe(most);
+  unforeseen(s);
+  const now = mostAnswer(s);
+  expect(now).toBeLessThan(most);
+  // What is shown is taken and not a cent more, while the signed sum may be sent again as it is.
+  expect([now, now + 1, most - 1, most].map((amount) => answer(structuredClone(s), amount))).toEqual([true, false, false, true]);
+});
