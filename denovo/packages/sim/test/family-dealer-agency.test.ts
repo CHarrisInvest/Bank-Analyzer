@@ -24,12 +24,14 @@ const deskOf = (s: GameState) => need(s.entityBooks?.services?.desks.find((d) =>
 
 describe('the words of the agencies', () => {
   it('follow the figures of the config wherever they are told', () => {
-    const { agency } = bankConfig, changed: BankConfig = { ...bankConfig, agency: { ...agency, threshold: 31_000_000, payout: 0.28, filing: 2100 } };
-    for (const [before, after] of [['$200,000 of premium', '$310,000 of premium'], ['35% of what comes in', '28% of what comes in'], ['costs $1,500 for each kind', 'costs $2,100 for each kind']] as const) {
+    const { agency } = bankConfig, changed: BankConfig = { ...bankConfig, agency: { ...agency, threshold: 31_000_000, payout: 0.28 } };
+    for (const [before, after] of [['$200,000 of premium', '$310,000 of premium'], ['35% of what comes in', '28% of what comes in']] as const) {
       expect(JSON.stringify(agencyUi)).toContain(before);
       expect(JSON.stringify(agencyUiFrom(changed))).toContain(after);
       expect(JSON.stringify(agencyUiFrom(changed))).not.toContain(before);
     }
+    // What a filing costs moves with prices: the page and the proposal say it, and no fixed text does (review 3.6).
+    expect(JSON.stringify(agencyUi)).not.toContain('$1,500');
     expect(JSON.stringify(agencyUi)).not.toMatch(/\{[a-z]+:|·|→|\bcents\b/);
   });
 });
@@ -111,7 +113,7 @@ describe('an agency', () => {
       expect(new Set(licenses)).toEqual(new Set(mix.map((x) => bankConfig.agency.products[x.product].license)));
       expect(need(alternate).end).toBe(appointmentEnd);
       expect(need(withTerm(terms, 'agency.appointmentEnd', appointmentEnd - 9).agency?.alternate).end).toBe(appointmentEnd - 9);
-      expect(holds(terms).reviews.find((x) => x.kind === 'license')?.cost).toBe(licenses.length * bankConfig.agency.filing * 100);
+      expect(holds(terms).reviews.find((x) => x.kind === 'license')?.cost).toBe(Math.round(licenses.length * bankConfig.agency.filing * 100 * (1 + bankConfig.opex.annualGrowth) ** (s.meta.monthIndex / 12)));
     }
   });
 });

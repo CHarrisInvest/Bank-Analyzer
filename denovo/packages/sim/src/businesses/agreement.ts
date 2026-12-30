@@ -31,6 +31,16 @@ export const extendedNow = (b: Pick<BusinessCase, 'renewals'>, month: number): n
   return last?.month === month ? last.expires : null;
 };
 
+/**
+ * A renewal given for a month counts from its lock, and no order that ends the business or starts it again stands beside it,
+ * whichever was signed first and however long the agreement had left. Asked by the submission (and so by the screens, which
+ * try each order on a copy), by the lock and by the check of a save.
+ */
+export const renewedBeside = (b: Pick<BusinessCase, 'renewals' | 'pending'>, month: number): boolean => !!b.pending && extendedNow(b, month) !== null;
+/** Why this order is not taken beside the month's renewal; null where there is none. A price asked for the business ends nothing. */
+export const besideRenewal = (b: Pick<BusinessCase, 'renewals'>, pending: NonNullable<BusinessCase['pending']>, month: number): string | null =>
+  !renewedBeside({ ...b, pending }, month) ? null : pending === 'restart' ? 'Its agreement is renewed as the month is played. Start it the month after.' : 'Its agreement is being renewed this month. Close it or hand it over another month.';
+
 const CLOSED = 'It is winding down, and its agreement is not made longer.';
 /** Why its agreement cannot be made longer by this order; null where it can. `leaves`: whether the outside company would then leave as the month is played. */
 export function extensionBar(s: GameState, b: BusinessCase, o: Extension, leaves: (b: BusinessCase) => boolean): string | null {
@@ -39,7 +49,7 @@ export function extensionBar(s: GameState, b: BusinessCase, o: Extension, leaves
   if (b.status === 'runoff' || desk?.exit !== undefined) return CLOSED;
   if (!desk || !['effective', 'suspended'].includes(b.status)) return 'The bank has no such business set up.';
   if (extendedNow(b, month) !== null) return 'Its renewal is signed for this month already. Withdraw that one to give another.';
-  if (b.pending) return 'It is to be closed, handed over or started again this month, and takes no other order beside that.';
+  if (renewedBeside(extended(b, o), month)) return 'It is to be closed, handed over or started again this month, and takes no other order beside that.';
   if (!desk.history.length) return 'It can be renewed once the business has closed its first month.';
   if (o.company !== company) return 'The agreement is renewed with the company that signed it, and with no other.';
   if (company !== null && downFor(s, b.id).includes(company)) return 'The company is down, and signs nothing. It can be renewed once another has taken the agreement over.';
@@ -59,7 +69,7 @@ export function invalidRenewals(s: GameState, b: BusinessCase, next: number, pac
   let ends = signedOf(b.terms)?.expires, last = desk ? desk.paid + 1 : Infinity;
   for (const { month, expires } of b.renewals) {
     if (ends === undefined || month <= last || month > next || expires <= Math.max(month, ends) || expires > month + partnershipsUi.longest || month >= (desk?.exit ?? Infinity) ||
-      (month === next ? !['effective', 'suspended'].includes(b.status) || !!b.pending
+      (month === next ? !['effective', 'suspended'].includes(b.status) || renewedBeside(b, next)
         : !packet && !s.businesses.events.some((e) => e.id === b.id && e.month === month && e.message === told(b, expires)))) return true;
     last = month;
     ends = expires;

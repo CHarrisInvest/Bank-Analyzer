@@ -121,7 +121,9 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
     (!cure&&b.terms.swap&&o.action==='commit'&&(!b.terms.swap.accepted||!b.terms.swap.approved||!b.terms.swap.isda||
       !b.terms.swap.csa||b.terms.swap.expires<=o.month+1||s.entityBooks?.swaps?.some(d=>d.id===b.id)))||
     (!cure&&paysForNothing(s,b,o))||
-    (!cure&&b.terms.arranger&&(!b.terms.arranger.accepted||!b.terms.arranger.approved||b.terms.arranger.expires<=o.month+1||s.entityBooks?.trusts?.some(d=>d.id===b.id)))||
+    // An agreement about to run out is no reason to form a company, or to give one more that can no longer be set up. One set up may still be given money.
+    (!cure&&b.terms.arranger&&(!b.terms.arranger.accepted||!b.terms.arranger.approved||
+      (s.entityBooks?.trusts?.some(d=>d.id===b.id)?o.action==='commit':b.terms.arranger.expires<=o.month+1)))||
     (!cure&&b.terms.merchant&&(!b.terms.merchant.accepted||processorEnds(b,s.entityBooks?.services?.desks.find(d=>d.id===o.id),o.month)<=o.month+1))||
     (b.terms.platform&&(!b.terms.platform.accepted||s.entityBooks?.services?.desks.some(d=>
       d.pool==='programs'&&d.completed===undefined&&s.businesses.cases.some(other=>other.id===d.id&&
