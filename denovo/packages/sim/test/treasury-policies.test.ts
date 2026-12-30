@@ -18,6 +18,7 @@ import {
   decisionsView,
   defaultSettings,
   fundingCalls,
+  fundingSignals,
   gamePositions,
   hedgeCall,
   houseInvestmentLimits,
@@ -263,7 +264,7 @@ describe('the funding rule', () => {
   const order = houseWaterfall(catalog);
   const plan = { order, brokeredMonths: bankConfig.liquidity.waterfall.brokeredMonths, lot: 100_000 };
   const rule = { joinHomeLoanBank: true, useNetwork: true, bidForPublicFunds: false };
-  const quiet: FundingSignals = { liquidityRatio: 0.4, liquidityFloor: 0.15, liquidShort: 0, liquidShortOnceDue: 0, survivalDays: 360, survivalLimit: 90, survivalShort: 0, concentration: 0.1, concentrationLimit: 0.25, borrowedOvernight: 0, member: false, lenderOpen: true, networkOpen: true, inNetwork: false, advanceRoom: 0, certificateRoom: $(5_000_000) };
+  const quiet: FundingSignals = { liquidityRatio: 0.4, liquidityFloor: 0.15, liquidShort: 0, liquidShortOnceDue: 0, survivalDays: 360, survivalLimit: 90, survivalShort: 0, concentration: 0.1, concentrationLimit: 0.25, borrowedOvernight: 0, member: false, lenderOpen: true, networkOpen: true, inNetwork: false, advanceRoom: 0, certificateRoom: $(5_000_000), wholesaleRoom: Number.POSITIVE_INFINITY };
 
   it('does nothing while the bank is inside its limits and has not had to borrow', () => {
     expect(fundingCalls(rule, quiet, plan)).toEqual({ ...NO_FUNDING_CALLS, certificateMonths: expect.any(Number) });
@@ -313,6 +314,52 @@ describe('the funding rule', () => {
     expect(fundingCalls(rule, member, { ...plan, order: brokersFirst })).toMatchObject({ advance: 0, certificates: needed });
     // What it still needs of its certificates as they come due is sold again: the shortfall is reckoned with them paid out.
     expect(fundingCalls(rule, { ...quiet, liquidShortOnceDue: $(850_000) }, plan)).toMatchObject({ certificates: $(1_000_000), why: 'liquidity' });
+  });
+
+  it('spends one allowance for wholesale funding, whichever steps raise it and in whichever order', () => {
+    const brokersFirst = [...order].sort((a, b) => (a.step === 'brokered' ? -1 : b.step === 'brokered' ? 1 : 0));
+    // $1M of room under the board's limit, and $2M wanted, which either source could raise: $1M in all, not $1M from each.
+    const short = { ...quiet, member: true, liquidShort: $(1_700_000), advanceRoom: $(5_000_000), certificateRoom: $(5_000_000), wholesaleRoom: $(1_000_000) };
+    expect(fundingCalls(rule, short, plan)).toMatchObject({ advance: $(1_000_000), certificates: 0 });
+    expect(fundingCalls(rule, short, { ...plan, order: brokersFirst })).toMatchObject({ advance: 0, certificates: $(1_000_000) });
+    // Certificates for the days of survival spend of it first; what is left goes to the term steps, each within its own limit.
+    expect(fundingCalls(rule, { ...short, survivalShort: $(600_000) }, plan)).toMatchObject({ advance: $(400_000), certificates: $(600_000) });
+    expect(fundingCalls(rule, { ...short, advanceRoom: $(300_000) }, plan)).toMatchObject({ advance: $(300_000), certificates: $(700_000) });
+    const dollars = fc.integer({ min: 0, max: 20_000_000 }).map($);
+    fc.assert(
+      fc.property(fc.record({ survivalShort: dollars, liquidShort: dollars, advanceRoom: dollars, certificateRoom: dollars, owed: dollars, liabilities: dollars, cap: fc.integer({ min: 0, max: 60 }), member: fc.boolean(), brokers: fc.boolean(), lot: fc.constantFrom(1, 100_000, 12_345_600) }), (x) => {
+        const wholesale = Math.min(x.owed, x.liabilities), cap = x.cap / 100;
+        const signals = { ...quiet, ...x, wholesaleRoom: Math.max(0, (cap * x.liabilities - wholesale) / (1 - cap)) };
+        const calls = fundingCalls(rule, signals, { ...plan, order: x.brokers ? brokersFirst : order, lot: x.lot });
+        const raised = calls.advance + calls.certificates;
+        // Whole lots of each, within its own limit; and the share of wholesale funding no further over the board's limit than it stood, to the cent.
+        for (const [amount, most] of [[calls.advance, x.advanceRoom], [calls.certificates, x.certificateRoom]] as const) {
+          expect(amount % x.lot).toBe(0);
+          expect(amount).toBeLessThanOrEqual(most);
+        }
+        if (raised > 0) expect(wholesale + raised).toBeLessThanOrEqual(cap * (x.liabilities + raised) + 1);
+      }),
+    );
+  });
+
+  it('keeps a bank whose two term steps both turn on the limit inside it', () => {
+    // A member two years on. The board then asks for more liquid assets, and allows a little more wholesale funding than there is.
+    const game = frozen.newGame({ ...founded, rates });
+    expect(refused(frozen, game, { homeLoanBank: true })).toEqual([]);
+    frozen.advance(game, { target: { months: 24 }, stopOn: [] });
+    const measured = () => liquidityMeasures(catalog, game.bank, rates, ORDINARY_STANDING, order);
+    const { wholesaleFunding, liabilities, liquidityRatio } = measured();
+    const room = $(1_000_000), cap = (wholesaleFunding + room) / (liabilities + room);
+    Object.assign(game.settings.liquidityLimits, { liquidity: (liquidityRatio ?? 0) + 0.1, wholesale: cap, brokered: 1 });
+    const signals = fundingSignals(catalog, game);
+    expect(signals.member).toBe(true);
+    expect(signals.advanceRoom).toBeGreaterThan(room);
+    expect(signals.certificateRoom).toBeGreaterThan(room);
+    expect(signals.wholesaleRoom).toBeCloseTo(room, 0);
+    const calls = fundingCalls(rule, signals, plan);
+    const raised = calls.advance + calls.certificates;
+    expect(raised).toBeGreaterThan(room - 2 * plan.lot);
+    expect((wholesaleFunding + raised) / (liabilities + raised)).toBeLessThanOrEqual(cap);
   });
 
   it('bids for public funds while loans stand over the band, stops under it, and otherwise goes on as it was', () => {
