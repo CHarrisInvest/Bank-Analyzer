@@ -42,7 +42,7 @@ import { sellCertificates } from './deposit-book';
 import { bulletRule, plannedPurchases, type InvestmentLimits, type InvestRule } from './investing';
 import type { MarketRates } from './market-rates';
 import { totalAssets, totalDeposits } from './measures';
-import { collateralPosition, liquidSecurities, pledge, sellFrom, type CollateralPosition, type SecuredBorrowing } from './pledging';
+import { collateralPosition, liquidSecurities, pledge, securedBorrowing, sellFrom, type CollateralPosition, type Holdings, type SecuredBorrowing } from './pledging';
 import { buySecurities, markSecurities, securitiesCost, sellSecurities } from './securities-book';
 import { brokeredAllowed, certificateDepth, certificateRate } from './wholesale';
 
@@ -251,9 +251,9 @@ export interface FundingAhead {
  * The month's funding step (`fundBank`) as it would go were more and more cash called for: what is
  * owed overnight is repaid, then each step the bank turns to raises all it can in the bank's own
  * order, each settled before the next. What is lent is paid out of `inHand` first, then of each
- * draw in turn. `position` is the bank's collateral as it stands: nothing is valued again.
+ * draw in turn. `valued` is what the bank has to pledge, valued by the caller once (`holdingsOf`).
  */
-export function fundingAhead(catalog: Catalog, bank: PlayerBank, rates: MarketRates, minimumCash: number, standing: FundingStanding, steps: readonly WaterfallStep[], position: CollateralPosition): FundingAhead {
+export function fundingAhead(catalog: Catalog, bank: PlayerBank, rates: MarketRates, minimumCash: number, standing: FundingStanding, steps: readonly WaterfallStep[], valued: Holdings): FundingAhead {
   const { borrowings: book } = bank;
   const { maxShareOfAssets, activityStockShareOfAdvances: stock } = catalog.config.borrowing.homeLoanBank;
   const stands = stepsStanding(catalog, standing);
@@ -266,14 +266,14 @@ export function fundingAhead(catalog: Catalog, bank: PlayerBank, rates: MarketRa
   const interest = advanceInterestDue(book, term.weighted) + before.fedFunds * cost.fedFunds + before.advances * cost.advances + before.repurchase * cost.repurchase + before.discountWindow * cost.discountWindow;
   const released = book.member ? book.activityStock - activityStockRequired(catalog, term.owed) : 0;
 
-  let holdings = position.holdings;
+  let holdings = valued;
   let owed: SecuredBorrowing = { repurchase: 0, advances: term.owed, discountWindow: 0 };
   let at = pledge(holdings, owed);
-  const liquid = released - interest - repaid + liquidSecurities(at) - liquidSecurities(position);
+  const liquid = released - interest - repaid + liquidSecurities(at) - liquidSecurities(pledge(valued, securedBorrowing(bank)));
   // Lines and limits are shares of assets as the books have them at each step: what is owed overnight leaves them only as its own step settles it.
   let assets = totalAssets(catalog, bank.ledger.balances);
   const draws: Draw[] = [];
-  const draw = (amount: number, brings: number, adds: number, next: { readonly holdings?: typeof holdings; readonly owed?: Partial<SecuredBorrowing> } = {}): void => {
+  const draw = (amount: number, brings: number, adds: number, next: { readonly holdings?: Holdings; readonly owed?: Partial<SecuredBorrowing> } = {}): void => {
     if (!(amount > 0)) return;
     holdings = next.holdings ?? holdings;
     owed = { ...owed, ...next.owed };

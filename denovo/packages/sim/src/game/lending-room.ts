@@ -5,7 +5,7 @@ import type { Catalog } from '../bank/catalog';
 import { fundingAhead, lendingSources, operatingMinimum } from '../bank/funding';
 import { fundingMix, lendingWithinLimits } from '../bank/liquidity';
 import { totalDeposits } from '../bank/measures';
-import { collateralPosition } from '../bank/pledging';
+import { holdingsOf, pledge, securedBorrowing } from '../bank/pledging';
 import { roundHalfAway } from '../core/money';
 import type { PlayerDecisions } from './decisions';
 import { fundingStandingOf } from './sales';
@@ -22,13 +22,13 @@ import type { GameState } from './state';
 export function moneyToLend(c: Catalog, s: GameState, chosen: PlayerDecisions, borrowRoom: number, asked = 0): { readonly capacity: number; readonly held: LiquidityLimit | null; readonly cover: number } {
   const { bank, rates } = s;
   const minimumCash = roundHalfAway(totalDeposits(c, bank.ledger.balances) * chosen.minimumCashShareOfDeposits), standing = fundingStandingOf(c, s);
-  const position = collateralPosition(c, bank, rates, undefined, standing.facility === true);
+  const holdings = holdingsOf(c, bank, rates, standing.facility === true), position = pledge(holdings, securedBorrowing(bank));
   const sources = lendingSources(c, bank, rates, minimumCash, standing, chosen.waterfall, position);
   let cover = Math.max(0, Math.floor(sources.cash + sources.borrowed));
   let capacity = cover, held: LiquidityLimit | null = null;
   if (chosen.limitsBind) {
     const mix = fundingMix(c, bank, rates, position), limits = chosen.liquidityLimits, over = Math.max(0, mix.liquidAssets - limits.liquidity * mix.totalAssets);
-    const ahead = fundingAhead(c, bank, rates, operatingMinimum(c, bank, chosen.minimumCashShareOfDeposits), standing, chosen.waterfall, position);
+    const ahead = fundingAhead(c, bank, rates, operatingMinimum(c, bank, chosen.minimumCashShareOfDeposits), standing, chosen.waterfall, holdings);
     ({ capacity, held } = lendingWithinLimits(mix, limits, sources.cash, sources.borrowed, { ...ahead, liquid: ahead.liquid - asked }));
     cover = lendingWithinLimits(mix, { ...limits, liquidity: 0 }, Math.min(sources.cash, over), sources.borrowed).capacity;
   }

@@ -82,7 +82,6 @@ export interface Holdings {
 
 /** Where the bank's collateral stands, cents; securities at today's market value. */
 export interface CollateralPosition {
-  readonly holdings: Holdings;
   /** What its secured deposits require. */
   readonly required: number;
   /** Same market marks as the pledges, before excluding the pledged share. */
@@ -120,6 +119,11 @@ function securitiesFor(owed: number, loans: number, lendable: number): number {
  * the emergency facility is open (08 §8).
  */
 export function collateralPosition(catalog: Catalog, bank: PlayerBank, rates: MarketRates, owed: SecuredBorrowing = securedBorrowing(bank), atCost = false): CollateralPosition {
+  return pledge(holdingsOf(catalog, bank, rates, atCost), owed);
+}
+
+/** What the bank has to pledge, valued: `atCost` as for `collateralPosition`. */
+export function holdingsOf(catalog: Catalog, bank: PlayerBank, rates: MarketRates, atCost = false): Holdings {
   let liquidWorth = 0;
   let fundingForSecurities = 0;
   let availableForSale = 0;
@@ -150,7 +154,7 @@ export function collateralPosition(catalog: Catalog, bank: PlayerBank, rates: Ma
     taken[DISCOUNT_WINDOW] = cost.afs + cost.htm;
     saleTaken[DISCOUNT_WINDOW] = cost.afs;
   }
-  return pledge({ required: collateralRequired(catalog, bank.deposits), customerRepo: bank.borrowings.customerRepo ?? 0, loans: loanCollateral(catalog, bank.loans), fundingForSecurities, availableForSale, heldToMaturity, liquidWorth, taken, forSale: { liquidWorth: saleLiquid, taken: saleTaken } }, owed);
+  return { required: collateralRequired(catalog, bank.deposits), customerRepo: bank.borrowings.customerRepo ?? 0, loans: loanCollateral(catalog, bank.loans), fundingForSecurities, availableForSale, heldToMaturity, liquidWorth, taken, forSale: { liquidWorth: saleLiquid, taken: saleTaken } };
 }
 
 /** What the bank holds once `amount` of what is for sale is sold, the same share of every holding. */
@@ -187,7 +191,6 @@ export function pledge(holdings: Holdings, owed: SecuredBorrowing): CollateralPo
   const spare = worth - held;
   const free = Math.max(0, spare);
   return {
-    holdings,
     required,
     liquidWorth,
     fundingForSecurities,

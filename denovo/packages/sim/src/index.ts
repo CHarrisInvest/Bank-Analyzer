@@ -157,7 +157,7 @@ export {
 export { accrueDepositInterest, applyDepositFlows, beginDepositMonth, costOfInterestBearing, createDepositBook, paidRate, rateMoney, recordDepositCosts, segmentUninsured, sellCertificates, shiftDeposits, uninsuredDeposits, type CertificateTerms, type DepositBook, type FlowTerms } from './bank/deposit-book';
 export { accountCharges, atmReimbursedPerAccount, cardEconomy, chargeLeft, checkingAccounts, collectFees, controlUnused, costPerPurchase, createFeeState, featureCost, featureFraud, feeEffects, interchangePerPurchase, presetOf, presetPerAccountPerYear, presetSchedule, retailSegments, schedulePerAccountPerYear, shareUnder, stepInterchangeCoverage, type AccountCharges, type CardEconomy, type ChargeContext, type FeeEffects, type FeeMonth, type FeeState } from './bank/fees';
 export { along } from './core/curve';
-export { collateralPosition, collateralRequired, loanCollateral, securedBorrowing, type CollateralPosition, type SecuredBorrowing } from './bank/pledging';
+export { collateralPosition, collateralRequired, holdingsOf, loanCollateral, securedBorrowing, type CollateralPosition, type SecuredBorrowing } from './bank/pledging';
 export {
   activityStockRequired,
   advanceLimit,

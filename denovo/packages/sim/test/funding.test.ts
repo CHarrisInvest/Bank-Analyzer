@@ -24,6 +24,7 @@ import {
   fundingAhead,
   fundingMix,
   fundingRoom,
+  holdingsOf,
   houseFundingPlan,
   houseWaterfall,
   joinHomeLoanBank,
@@ -548,7 +549,7 @@ describe('lending inside the board’s limits', () => {
   const judge = (bank: PlayerBank, limits: { liquidity: number; wholesale: number }, minimum: number, waterfall: readonly WaterfallStep[]) => {
     const before = collateralPosition(catalog, bank, rates), mix = fundingMix(catalog, bank, rates, before);
     const sources = lendingSources(catalog, bank, rates, minimum, ORDINARY_STANDING, waterfall, before);
-    const { capacity, held } = lendingWithinLimits(mix, limits, sources.cash, sources.borrowed, fundingAhead(catalog, bank, rates, minimum, ORDINARY_STANDING, waterfall, before));
+    const { capacity, held } = lendingWithinLimits(mix, limits, sources.cash, sources.borrowed, fundingAhead(catalog, bank, rates, minimum, ORDINARY_STANDING, waterfall, holdingsOf(catalog, bank, rates)));
     const after = (amount: number) => {
       const copy = structuredClone(bank);
       lend(copy, amount);
