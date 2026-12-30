@@ -121,6 +121,12 @@ export function Start({ active, children }: { active: boolean; children: ReactNo
   return active ? <div className={css.actions}>{children}</div> : null;
 }
 
+/** That a signed contribution holds part of the support capacity: told while an answer can still be given, or changed, and has the rest. */
+export function HeldByContribution({ org }: { readonly org: Pick<Context['org'], 'contribution' | 'responseLimit'> }) {
+  return org.contribution > 0 && org.responseLimit !== null && org.responseLimit !== undefined ? (
+    <p>A contribution of {cash(org.contribution)} is signed and not yet paid. An answer may have what it leaves of the support capacity.</p>
+  ) : null;
+}
 function Structure({ org, active, reset }: Context) {
   const [action, set] = useState<'bhc' | 'fhc' | 'support' | 'withdraw' | null>(null), revision = useGame((x) => x.revision);
   useEffect(() => { set(null); }, [revision]);
@@ -158,9 +164,7 @@ function Structure({ org, active, reset }: Context) {
               Support {support.status}. Requested {cash(support.need)} by {at(support.due)}. Settled {cash(group?.settled)}
             </p>
           ) : null}
-          {support && org.contribution > 0 ? (
-            <p>A contribution of {cash(org.contribution)} is signed and not yet paid. An answer may have what it leaves of the support capacity.</p>
-          ) : null}
+          <HeldByContribution org={org} />
         </div>
       </Panel>
       <Group org={org} active={active} reset={reset} />

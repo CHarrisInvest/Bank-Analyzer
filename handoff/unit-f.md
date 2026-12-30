@@ -9,9 +9,9 @@ Branch `claude/review-9-unit-b`, over Unit B with its corrections and Unit A at 
 | `order-table.ts` | One table: each field `submitDecisions` reads of a patch, and each kind of order a field may carry, with how to make one out for a game |
 | `order-gate.ts` | The points of a life, how orders are signed together, and what must hold. A report names the fewest orders that go wrong |
 | `order-gate.test.ts`, 38 tests | The table against the engine and the schemas; at each point all that is open signed together; pairs that shut each other out |
-| `order-gate-alone.test.ts`, 99 tests | Each kind by itself, and the transfer of a whole pool at six ages |
+| `order-gate-alone.test.ts`, 113 tests | Each kind by itself, and the transfer of a whole pool at six ages |
 
-**The table cannot fall behind.** The engine is given a patch that notes every field it reads, and the config's schemas are asked for their actions; either fails a test if the table lacks one. For orders without a schema the types do it. I took a field and a kind out: both tests failed.
+**The table cannot fall behind.** The engine is given a patch that notes every field it reads, and the config's schemas are asked for their actions; either fails a test if the table lacks one. For orders without a schema the types do it. I took a field and a kind out: both tests failed. After the review the kinds of pool sale, office, head office space, hedge and bank issue are tied by type too: with one more of each in a scratch engine, the type check of the table fails.
 
 **The points.** A business from its proposal to when nothing is left of it, eleven points with "stopped, renewed since"; a company from its first month to being taken private, and one with a holding company; and a bank whose holding company is asked for support.
 
@@ -35,7 +35,7 @@ Each mend taken out in a scratch copy:
 
 ## What it found: nothing beyond the review
 
-No fault was found, so there is no list for the owner. What was played here, with every mend in and Unit A's work at `8e70114`. The unit tests were run again on `5285918` and B's corrections, 137 of 137 passed; the runs below were not:
+No fault was found, so there is no list for the owner. What was played here, with every mend in and Unit A's work at `8e70114`. The unit tests were run again on `5285918` and B's corrections, all passed; the runs below were not:
 
 | Run | Sets of orders judged | Went wrong |
 |---|---|---|
@@ -52,6 +52,7 @@ The full long part has not been run.
 
 ## What it does not reach
 
+- It plays one month after signing, so not the months in which a contribution or an answer to a request for support is paid. `support-consents` holds those.
 - The unit tests name the kinds never open at their points (`ELSEWHERE`): the orders of other lines' desks, which the long part gives where the desk has terms of its own.
 - In the table and made out nowhere (22 kinds), since each needs a file or a client of its desk: a service desk's `program`, `ndfi`, `abl`, `warehouse`, `interbank`, `delivery` and `receipt`; safe deposit boxes; and `tickets`, `replace`, `close`, `takes`, `clear`, `appointment`, `cover`, `signs`, `stop`, `rule`, `issue`, `contract` and `purchase` of the lines' own desks. Each line's own tests pair those.
 - Asked for at every point of all 60 lives and never taken: `cardTransfer`; the common stock orders `market`, `accelerated` and `split`; `disclosure.respond`; `dividend.cancel`; the brokered deposit waiver; the sale of a bank note; an office sold; a partner program changed or ended; a property sold; a title company's further state; treasury `terms`; and the handing on of leases, pools, guaranteed loans and servicing.
@@ -67,6 +68,6 @@ The full long part has not been run.
 
 ## Checks run (Node 24)
 
-- Passed: `order-gate` (38 tests, 71 s) and `order-gate-alone` (99 tests, 85 s), each with other work on the machine. They run side by side; about a minute and a quarter together, a little over the minute asked for. To shorten them, ask for the pool's transfer at fewer ages.
+- Passed: `order-gate` (38 tests, 71 s) and `order-gate-alone` (113 tests, 91 s), each with other work on the machine. They run side by side; about a minute and a quarter together, a little over the minute asked for. To shorten them, ask for the pool's transfer at fewer ages.
 - Passed: types of `sim`; eslint on the four files.
 - Not run: the whole suite, `pnpm verify`, the browser tests.

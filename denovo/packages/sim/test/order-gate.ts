@@ -237,7 +237,7 @@ export function company(): Point[] {
     // In good standing, so that it may ask to be a financial holding company.
     s.supervision.ratings.fill(1); s.cra.ratings[0] = CRA_RATINGS.indexOf('outstanding') + 1; s.supervision.nextExam = 99; s.supervision.reportDue = -1;
     note('a holding company');
-    furnish(engine, s, ['instrument.issue#1', 'rating.request', 'dividend.policy', 'homeLoanBank'].flatMap((key) => [...entries, ...settings].find((one) => one.key === key)?.make({ engine, s, id: 1 }) ?? []));
+    furnish(engine, s, ['instrument.issue#3', 'rating.request', 'dividend.policy', 'homeLoanBank'].flatMap((key) => [...entries, ...settings].find((one) => one.key === key)?.make({ engine, s, id: 1 }) ?? []));
     play(engine, s);
     note('its orders under way');
     play(engine, s, 5);
