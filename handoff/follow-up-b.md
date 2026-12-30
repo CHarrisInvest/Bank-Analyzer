@@ -55,5 +55,5 @@ Branch `claude/review-9-unit-b`, over the three joined stages (`claude/review-9-
 
 - Withdrawal: all five files (23, 9, 17, 6 and 4 tests) passed. 360 random games on seeds of my own (901 to 906, 60 each): no fault. With the withdrawal's question taken out (`if (stuck)`), `withdraw`, `withdraw-hosts` and `withdraw-lines` fail. With `if (left[0])` taken out, the random file alone fails, on the mended check.
 - 18 lines of the mends taken out one at a time: 17 were caught. The other was a sum written twice; it is written once now.
-- Neighbouring files: 123 files, 3,339 tests, all passed. The browser tests and the gate at the last commit: still running as this is written.
+- Neighbouring files: 123 files, 3,339 tests, all passed. At the last change to the code (`ecee2820`), again: the gate, the pinned games (`save`, `economy-game`), `support-consents` and `instruments`, 129 tests; and in the browser `corporate`, `corporate-words` and `insurer`, 17 of 17. The two changed texts were looked at in light and dark.
 - Types of `sim` and `web`, and eslint on the changed files. Not run: the whole suite, `pnpm verify`, the other browser tests, calibrations, timing.
