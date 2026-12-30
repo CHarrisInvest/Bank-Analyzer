@@ -13,7 +13,7 @@ for (const member of [true, false]) for (const floor of [0.15, 0.3, 0.45, 0.6]) 
   const g = e.load(e.save(g0)), b = g.bank; b.borrowings.member = member && b.borrowings.member;
   const steps = F.houseWaterfall(c), pos = P.collateralPosition(c, b, rates), min = Math.round(I.totalDeposits(c, b.ledger.balances) * 0.03);
   const src = F.lendingSources(c, b, rates, min, I.ORDINARY_STANDING, steps, pos), mix = I.fundingMix(c, b, rates, pos);
-  const { capacity, held } = I.lendingWithinLimits(mix, { liquidity: floor, wholesale: 1 }, src.cash, src.borrowed, src);
+  const { capacity, held } = I.lendingWithinLimits(mix, { liquidity: floor, wholesale: 1 }, src.cash, src.borrowed, F.fundingAhead(c, b, rates, min, I.ORDINARY_STANDING, steps, P.holdingsOf(c, b, rates)));
   const p = L.openPeriod(b.ledger);
   L.post(c.chart, b.ledger, { period: p, phase: 'funding', source: 'probe', lines: [L.debit('1690', capacity), L.credit(c.roles.cash, capacity)] });
   F.fundBank(c, b, p, rates, I.ORDINARY_STANDING, F.houseFundingPlan(c, min));

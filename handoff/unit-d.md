@@ -1,6 +1,6 @@
 # Unit D: funding rules (2.3, 2.4, 2.5)
 
-Branch `claude/review-9-unit-d`. Commits: 2.3 `d864091`, 2.4 `93fbfbb`, 2.5 `60757a5`, one that adds the review's own figures to 2.4's test, and `ad37244`, which adds pledged securities and the operating minimum to 2.5 at the coordinator's word. Then, after the full suite on GitHub: `15a0776` and `b3ae8e2` (what stands behind a desk's undrawn lines) and `64720f4` (the tests of the asset-based desk).
+Branch `claude/review-9-unit-d`. The rule: 2.3 `d864091`, 2.4 `93fbfbb`, 2.5 `60757a5`. 2.5 was then taken further: pledges `ad37244`, a desk's undrawn lines `15a0776` and `b3ae8e2`, and after the first review `d276278` and `5270445`, which replace the reckoning of 2.5 by one walk of the month's funding. `64720f4` moves the asset-based desk's tests.
 
 **The standard game did not move.** The owner allowed it to. All four games kept every hash, so no pin has to be set again for this unit.
 
@@ -12,49 +12,43 @@ Branch `claude/review-9-unit-d`. Commits: 2.3 `d864091`, 2.4 `93fbfbb`, 2.5 `607
 |---|---|---|
 | 2.3 | `survivalShortfall` is the largest shortfall at any day up to the target. It and `survivalDays` share one reckoning (`daysLasted`), so it is zero exactly where the days reach the target | “asks for an early shortfall however many days…” ($1M at 30 days and at 90); “never asks for less over more days…” (property, and every day from 1 to 360 on a played bank) |
 | 2.4 | A new signal, `wholesaleRoom`, is the one allowance. `fundingCalls` spends it in turn: certificates for survival, then the two term steps in the waterfall's order. `advanceRoom` and `certificateRoom` are now each source's own limit alone | “spends one allowance for wholesale funding…” (25.91% becomes 25%; property over both orders and lots); “keeps a bank whose two term steps both turn on the limit inside it” (on a played bank's own signals) |
-| 2.5 | `lendingWithinLimits`: what the bank has is lent first, each dollar taking a dollar of what is over the floor; then borrowing, each dollar taking the floor's share of one. The review's case is $2M, where it was $5M | “holds lending to the least liquid assets…”; “leaves liquid assets at or over the floor once what may be lent is lent…” (property, with the wholesale cap binding and not); “never lends a bank that stands inside…” (12 months played) |
+| 2.5 | Lending ends where the month's funding would first pass the floor on liquid assets or the cap on wholesale funding: one walk (`fundingAhead`), held to both limits by `lendingWithinLimits`. The review's case is $2M, where it was $5M | `funding.test.ts`, “lending inside the board’s limits” (5 tests, one a property over random banks); `lending-room.test.ts` (6, in games); `desk-room.test.ts` (5) |
 
-**Pledged securities (2.5, second commit).** The rule above stands, and lending is also held to what the month's funding would leave: the cash in hand, then each step of the waterfall in turn. `lendingSources` lists these as `draws`, and each says what it raises, what it adds to assets and what stops being liquid. Three things had to be counted for a bank to end at its floor, not the pledge alone:
-- the securities pledged beyond what loans secure, at the lender's haircut and at the part of them that counts as liquid;
-- the stock the Home Loan Bank has a borrower buy, 4.5% of the advance;
-- the lender's limit, a share of assets, which grows as the bank borrows, so that more is pledged and less is sold.
+**The walk (2.5).** It follows `fundBank` step by step:
+1. What is owed overnight is repaid, with its interest. What is left over the operating minimum (`operatingMinimum`, which holds the draws a desk's borrowers have asked for) is the cash in hand, and is lent first.
+2. Then each step the bank turns to, in its own order, last resorts included. Each part says what cash it brings (less interest and the Home Loan Bank's 4.5% stock), what it adds to assets and to wholesale funding, and what stops being liquid. Lines and limits that are shares of assets grow as the step finds them. Securities are the bank's own money only where the waterfall sells them.
+3. It ends at the first limit that would be passed, and `held` names that one.
 
-The house's waterfall borrows overnight before it sells, so a pledge can come before the bank's own securities are used. That is why the walk is in the waterfall's order. The member that ended at 11.0% on a floor of 15% may now lend $31.8M, not $34.8M, and ends at 15.0%.
+The securities are valued once. `pledging.ts` now has the valuation (`holdingsOf`) apart from the arithmetic (`pledge`), so the walk can pledge again after each step. The two reckonings laid over each other are gone; with the walk and that split there is more code in all, not less.
 
-| Tests of the second commit | Where |
-|---|---|
-| “counts the securities pledged…”: member and not, floors of 15, 30, 45 and 60%, after `fundBank` | `funding.test.ts` |
-| “lends a bank whose advances rest on its loans as much as it did…” (also 216 cases outside the tests, all the same) | `funding.test.ts` |
-| “ends at or over the floor once the month’s funding has run…”: property over pledged loans, securities, floors and the order of the steps | `funding.test.ts` |
-| “holds lending…”: what restores the operating minimum counts against the wholesale cap | `treasury-policies.test.ts` |
+| The review's cases | Before | Now |
+|---|---|---|
+| Random banks ending over the wholesale cap | 147 of 1,500 | 0 of 1,800 |
+| Random banks ending under the floor | 51 of 600 that owed overnight, by $3.8M at most | 1 of 700 that owed overnight and 1 of 1,200 others, by $3,100 at most |
+| Random banks that could lend over $50,000 more | 292 of 1,500 | 0 of 1,800 |
+| Asset-based bank, month 55: allowed, and the most that fits | $10.28M of $34.45M | $34.42M of $34.45M |
+| The same bank opening month 36 with overnight debt | $2.94M lent, 7.4% liquid | nothing allowed; the game's month ends at 13.2% |
 
-With the pledge, the stock, the limit's growth, the growth of assets or the operating minimum taken out one at a time, a test fails each time. The tests allow for one thing: the month's interest on what is borrowed, and raising it (0.01% of assets at the worst of 6,000 random banks). In a game, what is kept back for the bills covers it.
+**The gap that is left.** What is allowed is under the most that fits by about $0.03M in $200M of assets, because the month's interest makes assets a little smaller than the walk takes them for. It can be over by whole lots, and by the parts a sale is reckoned in (eight): under a dollar in ten thousand of assets.
 
-**Undrawn lines of a desk (2.5, third part).** The month takes all that a desk's borrowers may still draw out of the lending room. Credit lines used to cover that; the first mend put the whole of it on the floor, and banks far over their floor turned borrowers away (finance companies, month 16: $10.4M over the floor, $11.6M undrawn, no room, $10.6M over at the end). `moneyToLend` now also gives `cover`, what stood behind such lines before (what is over the floor, and the credit lines), and undrawn lines are held to that. Only draws asked for already, paid as the next month opens, come out of the floor's room. Tests: `desk-room.test.ts`; each part taken out fails one.
-
-| 52 months, 15% floor | Base | First mend | Now |
-|---|---|---|---|
-| Finance companies: lowest month end / refused | 19.3% / $0 | 29.7% / $4.76M | the base's figures |
-| Warehouse: lowest month end / refused | 23.6% / $0 | 29.0% / $2.81M | the base's figures |
+**What the month sets aside.** Draws already asked for are paid as the next month opens, and count against the floor in the walk. Undrawn lines are held to `cover`: what is over the floor and what the credit lines would lend under the wholesale cap, as at the base. The alert on borrowers turned away now says which it was: the limit (with bills, draws asked for and the month's repayments named), or the lines already promised.
 
 **The asset-based bank is rightly held.** Months 12 to 51: under its 15% floor at 32 of 40 month ends at the base (lowest 8.7%), over its wholesale cap at 2, loans of $198.0M at the end. Now under it at none (lowest 19.1%), over the cap at none, loans of $127.1M. A new test keeps this bank as it is.
 
-**Why cash before borrowing (2.5).** The bank pays for loans in cash and borrows at the month's end what it is then short. Borrowing first would allow more ($4.55M in the review's case), but the cash paid out would then leave the bank under the floor.
-
-**What 2.5 does in a game that does meet the limit.** Same bank, floor raised to 60% at month 24, when it stood at 60.6%. Before: under the floor at every one of the next 12 month ends (57.1% to 60.0%), raising certificates and advances to catch up. Now: 61.4% to 61.8% throughout, with nothing raised and some borrowers turned away each month.
+**Played games.** A bank whose floor is raised to 60% in month 24, when it stood at 60.6%: at the base under the floor at each of the next 12 month ends, now at none. The asset-based bank with its cash invested, 46 months: under the floor at 11 at the base, now at 1 (the month above, with nothing lent). Desks with floors set near where they stood, 24 games of 24 months: under the floor at 7 of 576 month ends, all of one finance desk paying draws it had promised.
 
 ## What moved, commit by commit
 
-Each commit against the one before, in a worktree of its own, Node 24, checks on. “After 2.5” is the same for its first two commits and for `b3ae8e2`; the commits after that change tests alone.
+Each commit against the one before, in a worktree of its own, Node 24, checks on. “After 2.5” is the same for every later commit of 2.5 played: `ad37244`, `b3ae8e2`, `d276278` and `5270445`.
 
-| Game | Hash at 24 / 120 months, base and after 2.3, 2.4, 2.5 and 2.5's second commit alike |
+| Game | Hash at 24 / 120 months, base and after every mend alike |
 |---|---|
 | `save.test.ts`, no company failing | `9cdc2ded67b7ba17` / `cdb91a8395d08767` |
 | `save.test.ts`, as played | `9cdc2ded67b7ba17` / `d39e07f00d2aa7f3` |
 | `economy-game.test.ts` | `a4f2a65d990f12ad` / `fdd02e3623f9990f` |
 | Ten-year game (`DE-NOVO`, every bank and market) | `a6683bd91722f854` / `51a5881f26086403` |
 
-| Ten-year game | Base | After 2.3 | After 2.4 | After 2.5 | After pledges |
+| Ten-year game | Base | After 2.3 | After 2.4 | After 2.5 | The walk |
 |---|---|---|---|---|---|
 | Profit in the quarter to month 36 | $60,404.54 | same | same | same | same |
 | Ten-year net income | $8,343,308.38 | same | same | same | same |
@@ -67,9 +61,8 @@ Each commit against the one before, in a worktree of its own, Node 24, checks on
 
 ## Defaults taken, with the other course
 
-- **Cash and the securities the bank could sell are one amount, lent before borrowing.** The house's waterfall in fact borrows overnight before it sells securities. Counting in that exact order would lend somewhat more.
-- **What a sale of securities takes from liquid assets is all that is sold**, though a security with a haircut takes less. The other course is the exact part, which would lend a little more to a bank with municipal bonds.
-- **A bank short of its operating minimum** gets no credit for the liquid assets that borrowing to restore it adds. Slightly strict; the other course is to count them.
+- **All undrawn lines taken at once may put a desk's bank under its floor.** The bank always has the money, but it pays out of its liquid assets first. The review's figures at a floor of 15%, every line drawn at each of 36 month ends: asset-based under it at 36, lowest 11.4%; warehouse at 36, lowest 5.1%; finance companies at 34, lowest 5.0%. In play it was 10 of 1,080 months, against 224 at the base. The other course keeps all of it back, and turned borrowers away from banks far over their floor. **For the owner.**
+- **Draws asked for are charged whole**, though the same lines are partly repaid in the month they are paid. It is why the asset-based bank ends most months near 20%. The other course is to net the repayments expected.
 - **A survival target in part days counts as the next whole day**, as `survivalDays` counts whole days. The other course is to show the days with a fraction.
 
 ## Inherited tests changed
@@ -77,6 +70,7 @@ Each commit against the one before, in a worktree of its own, Node 24, checks on
 - `treasury-policies.test.ts`, “holds lending…”: $5M becomes $2M. It held the fault as right.
 - `treasury-policies.test.ts`, “raises money and turns borrowers away…”: starts at month 30, not 24. At month 24 the bank was inside the limit and only the old rule took it outside.
 - `funding.test.ts`, “tells of a limit in the month…”: funding is run by hand. By policy the bank no longer goes outside.
+- `labels.ts` has one more sentence for borrowers turned away and a fuller one for the floor; no test held the old words.
 - `promised-lines.test.ts`, “names the board’s limit…”: the player's order buys municipal bonds, not bills. The month's lending used to break the limit; now the order has to.
 - **The asset-based desk (21 tests in four files): no lower floor was needed.** Held inside 15%, the bank still opens its lines, the first in month 20 and not 21, and the borrower's file is the same to the cent one month earlier. A lower floor only moves it further (month 19 at 10% and under).
   - `abl-corrections.test.ts` and `bin/abl-corrections.ts` (14 tests): every month is one less; no amount changed.
@@ -90,23 +84,25 @@ The kit's `funding-mechanics.ts` needs `wholesaleRoom:$` added to its invented b
 
 ## Other faults seen, left alone
 
-1. **The waterfall borrows overnight before it sells securities**, so more may be borrowed than `lendingWithinLimits` counts against the wholesale cap. Found by reading; for the owner's list.
+1. **What a bank could lend where no limit holds** does not net the Home Loan Bank's stock: one that lends it all sells up to $0.8M of brokered certificates or goes to the window (the review's; older).
 2. **The order of the month.** Loans are made before the month's repayments come in, and large ones close whole later, so a bank held to its floor ends over it. The asset-based bank in month 25: $5.9M over its floor when it lends, $4.2M at the end ($2.1M asked for and due next month, $1.3M allotted to loans that close later, $0.4M of bills kept back, $0.4M of repayments). Older than this unit; the coordinator agreed to leave it.
 3. **The player's own queued advances and certificates are not taken from the funding rule's allowance** in Policy mode. Found by reading.
+4. **The Funding screen's “What the bank could lend this month”** ignores the board's limits where they bind (the review's, by reading; older).
 
 ## Shared files and records
 
-No file here is named for another unit in the plan. `bank/funding.ts` is touched too, which the brief does not list. `packages/sim/test/funding.test.ts` and `promised-lines.test.ts` are the likeliest to meet another's change. Records need: the design log's entry, the four defaults above as rows of the owner's decisions, and the three points put to the owner. The examples that print other figures: `--abl-example`, `--abl-corrections` and `--ndfi-example` (its specialty lender closes a $2.03M loan a month later, month 21, for want of room over the floor). `handoff/unit-d-readme.md` lists the figures of `denovo/README.md` that move. `--warehouse-example`, `--warehouse-corrections` and `--batch-a` print the base's to the byte. No config changed and no spec line contradicts the mends.
+No file here is named for another unit in the plan. `bank/funding.ts`, `bank/pledging.ts` and `apps/web/src/labels.ts` are touched too, which the brief does not list. **`operatingMinimum` in `bank/funding.ts` is Unit A's own function, copied to the letter so that the two join**; `month/treasury.ts` is left to Unit A, whose version calls it. `packages/sim/test/funding.test.ts` and `promised-lines.test.ts` are the likeliest to meet another's change. Records need: the design log's entry, the three defaults above as rows of the owner's decisions (the first for the owner), and the four points put to the owner. The examples that print other figures: `--abl-example`, `--abl-corrections` and `--ndfi-example` (its specialty lender closes a $2.03M loan a month later, month 21, for want of room over the floor). `handoff/unit-d-readme.md` lists the figures of `denovo/README.md` that move. `--warehouse-example`, `--warehouse-corrections` and `--batch-a` print the base's to the byte. No config changed and no spec line contradicts the mends.
 
 ## Checks
 
-Node 24.24.0, at the code of `64720f4`. All pass.
+Node 24.24.0, at the code of `5270445`; after it only a comment in `state.ts` was added. All pass.
 
-- **`packages/sim`, 588 tests:** the changed files (treasury-policies, funding, promised-lines, abl, abl-corrections, desk-room), the pinned games (save, economy-game, no pin touched), and their neighbours: every test file that plays an asset-based, fund-finance, warehouse or correspondent desk, and those of lending, loan trades, funding, runs, policies and enforcement.
-- **`apps/web`, 297 tests:** change-reasons, limits-held, risk-lines, host, record-figures, closing-clients, figures-group, figures-risk, owner-asks, family-accounts, files.
+- **`packages/sim`, 620 tests:** the changed files (treasury-policies, funding, lending-room, desk-room, promised-lines, abl, abl-corrections), the pinned games (no pin touched), and their neighbours: every test file that plays an asset-based, fund-finance, warehouse or correspondent desk, and those of lending, loan trades, funding, runs, policies and enforcement.
+- **`apps/web`, 703 tests:** the desks and limits, the games and records, and the names and words of alerts.
 - **Types** of `sim` and `web`; **eslint** on the changed files.
-- **Copies:** a bank held by a limit in many of 48 months, checks on and off. Same hash both ways; from month 19 on, each month's save, reload, forecast packet and further month agree.
-- **Mends taken out:** each finding's tests fail without it, and each part of 2.5 has one that does. The new test of the asset-based bank fails under the old rule.
-- **Forecast of 24 months** on the ten-year game at month 120 (middle of 15 runs, base and mended turn about, nothing else running): base 158, 166, 169 ms; now 164, 162, 158 ms. A stage allows 225. Both are over the 150 ms of acceptance, as the base was.
+- **Key lines broken one at a time:** 26, the review's nine among them, and every one fails a test. (Four of the tests were added or sharpened for it, and those lines broken again.)
+- **Copies:** a bank held by a limit in 25 of 48 months, checks on and off. Same hash both ways; from month 19 on, each month's save, reload, forecast packet and further month agree.
+- **Worked examples:** as the records section says; `--warehouse-example`, `--warehouse-corrections` and `--batch-a` to the byte.
+- **Forecast of 24 months** on the ten-year game at month 120 (middle of 15 runs, base and mended turn about, nothing else running): base 149, 142, 144 ms; now 152, 146, 146 ms, 2% on average. A stage allows 225.
 
 **Not run:** the whole suite, `pnpm verify`, the calibrations and the browser tests (the coordinator's).
