@@ -26,7 +26,7 @@ Branch `claude/review-9-unit-b`, over `3bb2e06`, a commit for each finding and o
 | Four rules of 1.3 untested | None: the code was right | `support-consents`, four cases; each rule was broken alone |
 | The lock's refusal untested | None | `agreement-renewals` expects its message |
 | A contribution short of cash was told as a lapsed consent | The reason alone changes: who is paid does not | `support-consents`, "is told of short cash" |
-| Words for the player | The refusal says that an answer comes first. The page of the request says when a signed contribution holds part of the capacity (`contribution` on the organization's view) | Read, not looked at on screen |
+| Words for the player | The refusal says that an answer comes first. The page of the request says when a signed contribution holds part of the capacity, as long as an answer can still be given or changed | `apps/web/test/support-words.test.tsx`. Looked at on screen, light and dark |
 | An answer that lapses took a contribution with it | Mended, two lines: an approved answer there is no longer cash for holds nothing back | `support-consents`, "though the answer beside it lapses" |
 
 **Fixed prices in texts.** Three of the four texts now name no sum (`agency.json` twice, `wealth.json`). The fourth, `insurer.json:871`, and `:595` are about a title company's license in *another* state, which the game charges at the flat sum in the config, so what they say is true. I left them. Whether that fee should follow prices is a question of what is posted, for the owner's list.
