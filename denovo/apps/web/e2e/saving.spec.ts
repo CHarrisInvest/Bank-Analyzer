@@ -28,6 +28,8 @@ async function wholeRound(page: Page, ends: () => Promise<void>, leave?: () => P
   await foundBank(page);
   await ends();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  // Asked where nothing is kept.
+  if (leave) await page.getByRole('button', { name: 'Play without a file' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'July 2026 closed' })).toBeVisible();
   await ends();
   const { bytes, hash } = await download(page);
@@ -101,6 +103,10 @@ test('storage that comes back is used again', async ({ page }) => {
   await foundBank(page);
   await expect(banner(page)).toContainText('Not saved');
   await page.evaluate(() => window.dispatchEvent(new Event('storage-answers')));
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'Play without a file' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'July 2026 closed' })).toBeVisible();
+  await saved(page);
   await playMonth(page);
 });
 

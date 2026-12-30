@@ -4,7 +4,7 @@
     "fileBytes": 64000000,
     "headerBytes": 65536,
     "decodedBytes": 400000000,
-    "source": "Judgment on what was measured, 2026-12-29 (the review of Phase 9, finding 4.5). The game `pnpm sim:run` opens makes a file of 27 MB after ten years, which holds 56 MB, and one of 36 MB after twenty, which holds 127 MB: its written records grow, its arrays do not. Carried on at that pace forty years make 53 MB and 270 MB. The limits are above that and above the budget of 40 MB after ten years (game.json). A header is 5 KB. The file's size is asked before it is read, and what it holds is counted as it is decompressed, so that a small file cannot claim the browser's memory."
+    "source": "Judgment on what was measured, 2026-12-29 (the review of Phase 9, finding 4.5). The game `pnpm sim:run` opens makes a file of 27 MB after ten years, which holds 56 MB, one of 36 MB after twenty, which holds 127 MB, and one of 44 MB after thirty, which holds 195 MB: its written records grow, its arrays do not. Carried on at that pace forty years make 53 MB and 265 MB. The limits are above that and above the budget of 40 MB after ten years (game.json). A header is 5 KB. The file's size is asked before it is read, and what it holds is counted as it is decompressed, so that a small file cannot claim the browser's memory."
   },
   "waits": {
     "compressSeconds": 10,

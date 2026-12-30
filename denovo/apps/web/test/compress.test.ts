@@ -36,10 +36,19 @@ it.each([
   ['fails', () => ({ writable: new WritableStream({ write: () => Promise.reject(new Error('no memory')) }), readable: new ReadableStream() })],
   ['cannot be made', () => { throw new TypeError('Unsupported'); }],
 ])('a compressor that %s holds nothing up: the same bytes are compressed another way', async (_, make) => {
-  vi.stubGlobal('CompressionStream', vi.fn(make));
+  const made = vi.fn(function () { return make(); });
+  vi.stubGlobal('CompressionStream', made);
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   const file = host.checkpoint('');
-  await vi.advanceTimersByTimeAsync(60_000);
+  // Each wait begins once the engine's worker has had its turns, which are not timers.
+  let done = false;
+  void file.finally(() => { done = true; });
+  for (let i = 0; i < 200 && !done; i++) {
+    await new Promise((resume) => { setImmediate(resume); });
+    await vi.advanceTimersByTimeAsync(1000);
+  }
+  expect(done).toBe(true);
+  expect(made).toHaveBeenCalledOnce();
   await sound(file);
 });
 
