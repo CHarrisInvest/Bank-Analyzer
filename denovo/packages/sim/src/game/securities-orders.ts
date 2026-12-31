@@ -20,7 +20,7 @@ import type { Catalog, SecurityDesignation } from '../bank/catalog';
 import { callFedFunds, operatingMinimum } from '../bank/funding';
 import { ladderPurchases, ladderRungs } from '../bank/investing';
 import type { MarketRates } from '../bank/market-rates';
-import { collateralPosition } from '../bank/pledging';
+import { mostOfClass } from '../bank/pledging';
 import { beginSecuritiesMonth, buySecurities, heldToMaturityOpen, lotsMarketValue, securitiesCost, sellSecurities, taintHeldToMaturity, taintsHeldToMaturity, transferToHeldToMaturity } from '../bank/securities-book';
 import type { SecurityOrder } from './decisions';
 import { minimumCashShare } from './decisions/funding';
@@ -68,11 +68,9 @@ export function fillSecurityOrders(catalog: Catalog, bank: PlayerBank, period: n
     const designation: SecurityDesignation = order.designation ?? 'afs';
     const lots = { ...(order.dueFrom !== undefined ? { dueFrom: order.dueFrom } : {}), ...(order.dueTo !== undefined ? { dueTo: order.dueTo } : {}), designation };
     const breaks = designation === 'htm' && !givenUp && taintsHeldToMaturity(catalog, book, period, order.classIndex, lots);
-    // What is pledged is not sold: an order is filled as far as the rest allows. A pledge takes no note of how a holding is kept, so what is held to maturity can go as far as there is collateral to spare.
+    // What is pledged is not sold: an order is filled as far as the rest allows. What is left must cover every lender by what that one takes; how a holding is kept makes no difference to a pledge.
     const held = lotsMarketValue(catalog, book, rates, period, order.classIndex, lots);
-    const position = collateralPosition(catalog, bank, rates);
-    const free = designation === 'afs' ? position.freeToSell : Math.max(0, position.spare);
-    const share = held > 0 ? Math.min(order.share, free / held) : order.share;
+    const share = held > 0 ? Math.min(order.share, mostOfClass(catalog, bank, rates, order.classIndex, held) / held) : order.share;
     const before = book.month.realized;
     const raised = sellSecurities(catalog, book, ledger, period, rates, order.classIndex, share, lots, share < order.share);
     // An order that sold nothing breaks no promise.

@@ -5,8 +5,8 @@ import { agencyDesk, marketBench, need, stormAssets, work } from '../bin/insurer
 import { leafOf } from '../src/accounting/coa';
 import { periodRecord } from '../src/accounting/ledger';
 import type { Pair } from '../src/businesses/insurer-book';
-import { ownerBills } from '../src/businesses/data-services';
 import { exposure } from '../src/businesses/powers';
+import { ownerBills } from '../src/corporate/ratings';
 import type { DecisionPatch, GameState, InsurerTeam, InsurerView } from '../src/index';
 
 /** What the screens of the group's insurer read (Stage 35, E11): the company's own records, sums that add up, and why an order is not open, in every state it can be in. */

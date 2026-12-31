@@ -14507,3 +14507,28 @@ Findings 2.3, 2.4 and 2.5 of the [plan](PHASE_9_REVIEW_PLAN.md), the last of the
 | W13, medians of three, stage 2 → this | Mean month 935 → 940 ms, slowest quarter-end 1,427 → 1,549, forecast 172 → 166 (225 at a stage; 150 at acceptance is missed by both), preview 200 → 203; save 27.3 MB, one hash six times |
 | Whole suite and chain on GitHub | Run [52673575596](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52673575596): 11,902 unit tests in 553 files and 441 browser tests, each once; lint, types, web build, both backtests, every calibration, both pins. Of 44 worked examples 35 are as after stage 2, and nine move, each traced: both of the asset-based desk, fund finance, cards, issuing, both of the brokerage, wealth and the storms |
 
+### 2026-12-30 — After the independent review — Four older faults
+
+Open items 165, 166, 167 and 169, which the owner asked for (9.R.26). [Decisions 9.R.27–31](OWNER_DECISIONS.md#phase-9-the-independent-review). Rule 67: an earlier save is refused. Save 121 stays.
+
+**Built.**
+- *165.* A sale leaves every lender covered by what that lender takes. One walk of the waterfall (`walkWaterfall`) now stands behind the funding step's forecast, the room shown for each step and what a bank may lend; the old averages are gone.
+- *166.* One rule for an agreement about to end, over the 21 lines that can own a company.
+- *167.* The most that may be signed as a contribution or an answer for support leaves out the holding company's bills and whatever is signed and paid before it. What is signed is paid.
+- *169.* The license of a title company in another state follows prices like every other fee. This changes what is posted, there alone.
+- *Met on the way.* A tab just closed is no longer asked about: a browser may keep its lock for a moment, and a browser test failed on that one time in six. And the random test of withdrawals asked for more than the game's rule says (9.R.31).
+
+**Left, known:** [open items 176 and 177](STATUS.md#open-items).
+
+**Review.** One reviewer who had built none of it. The first form of 165 mended the sales and not what a bank is told it can raise: a bank with funding by hand, sales first and other steps off lent on money that no longer came, and failed. All mended. Its recheck passed: among 7,710 more random banks none ended shorter than said, the most a player may sign was paid in full and a cent more refused in all 55 cases played, and two tabs never held one game, in every case it tried in a browser. It left four small points, [open items 176 and 177](STATUS.md#open-items).
+
+| Measure | Result |
+|---|---|
+| Pins of the standard game, 24 and 120 months | `a6683bd91722f854` / `51a5881f26086403`, as before |
+| Random sales by the reviewer's own arithmetic | 46,305: none left a lender or a secured deposit uncovered |
+| Orders at every line about an agreement's end | 2,646: nothing taken went unpaid, nothing refused that should pass |
+| Banks that lend all they are told they may, limits not binding | 12,000: short by no more than a lot, the Home Loan Bank's stock and a month's interest |
+| W13, medians of three, stage 3 → this, on a machine a third slower than stage 3's | Mean month 1,169 → 1,202 ms, slowest quarter-end 1,957 → 1,895, forecast 222 → 226 (225 at a stage: over by 1 ms here, and stage 3 is over in one of its three; the chain's own game measured 211; 150 at acceptance is missed by both), preview 252 → 246; save 27.3 MB, one hash six times |
+| Whole suite and chain on GitHub | Run [52837813858](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/52837813858): 11,945 unit tests in 554 files, each once; every calibration, both backtests, both pins; 441 of 442 browser tests. The one that failed is the new test of a closed tab: it took the closed tab's own lingering lock for the one it had asked for. Shown by forcing that order, 4 failures of 4 before the mend of the test and none after; no code of the game changed. Of 44 worked examples 42 are as after stage 3; one has a new field (`holdings`), and in one a few liquidity figures move by a cent |
+| Whole chain in the cloud session | Stopped by the session's limit of two hours before the browser tests. All before them passed but one unit test, `insurer-support`, which ran into its 20 seconds beside the calibrations; it passes alone and on GitHub |
+

@@ -124,8 +124,17 @@ export function Start({ active, children }: { active: boolean; children: ReactNo
 /** That a signed contribution holds part of the support capacity: told while an answer can still be given, or changed, and has the rest. */
 export function HeldByContribution({ org }: { readonly org: Pick<Context['org'], 'contribution' | 'responseLimit'> }) {
   return org.contribution > 0 && org.responseLimit !== null && org.responseLimit !== undefined ? (
-    <p>A contribution of {cash(org.contribution)} is signed and not yet paid. An answer may have what it leaves of the support capacity.</p>
+    <p>A contribution of {cash(org.contribution)} is signed and not yet paid. An answer may have what that, the company’s own bills and whatever else it has signed for leave of the support capacity.</p>
   ) : null;
+}
+/** The answer signed for the month. A bill or an order that came after it takes nothing from it, but leaves less for another in its place. */
+export function SignedAnswer({ amount, limit }: { readonly amount: number; readonly limit: number | null | undefined }) {
+  return (
+    <p>
+      Support of {cash(amount)} for the bank is signed.
+      {limit !== null && limit !== undefined && limit < amount ? ` It stands as it was signed. One signed in its place now could be ${cash(limit)} at most.` : ''}
+    </p>
+  );
 }
 function Structure({ org, active, reset }: Context) {
   const [action, set] = useState<'bhc' | 'fhc' | 'support' | 'withdraw' | null>(null), revision = useGame((x) => x.revision);
@@ -178,7 +187,7 @@ function Structure({ org, active, reset }: Context) {
               <>
                 {/* Once the standing is given there is no application left to make. */}
                 {org.since === null ? <p>{filings.queued[org.queued === 'bhc' || org.queued === 'fhc' ? org.queued : 'none']}</p> : null}
-                {f.support !== undefined ? <p>Support of {cash(f.support)} for the bank is signed.</p> : null}
+                {f.support !== undefined ? <SignedAnswer amount={f.support} limit={limit} /> : null}
                 <Start active={active}>
                   {!hasParent ? (
                     <Button disabled={!org.bhc.canFile || !!org.queued} onClick={() => set('bhc')}>

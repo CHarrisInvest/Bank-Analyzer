@@ -592,7 +592,7 @@
    },
    {
     "title": "Its licenses",
-    "says": "It works in its home state. Where the bank lends in another state you may sign for that state’s license, in every mode: {months:titleCompany.state.months}, a fee of {cents:titleCompany.state.filing}, and {months:titleCompany.state.life} before it must be asked for again. Until then its files there go to others. If the home license runs out, new files stop until a new filing is granted and you restart."
+    "says": "It works in its home state. Where the bank lends in another state you may sign for that state’s license, in every mode: {months:titleCompany.state.months} for the answer, a fee that the order states, and {months:titleCompany.state.life} before it must be asked for again. Until then its files there go to others. If the home license runs out, new files stop until a new filing is granted and you restart."
    },
    {
     "title": "Starting it again",
@@ -781,7 +781,7 @@
    "none": "In {month} it would take no new files: {why}",
    "hires": "{count} would be at work from {month}.",
    "leave": "{count} would be left from {month}, those let go paid for {months:staffing.hiring.severanceMonths} more.",
-   "files": "The fee is paid in {month}, and the state answers in {due}."
+   "files": "The fee of {cost} is paid in {month}, and the state answers in {due}."
   },
   "orders": {
    "terms": {
@@ -792,7 +792,7 @@
    "license": {
     "name": "File for a license in another state",
     "sign": "File for the license",
-    "says": "For a state where the bank lends. Until it is granted, files there go to others."
+    "says": "For a state where the bank lends. Filing now costs {cost}. Until it is granted, files there go to others."
    }
   },
   "noState": "The bank lends in no other state.",
@@ -868,7 +868,7 @@
      "Which files it may take",
      "Its costs"
     ],
-    "risks": "It costs {cents:titleCompany.state.filing} and is answered after {months:titleCompany.state.months}, a little later while a supervisor has the bank under an informal action. The state may refuse, and the fee is then gone. It runs for {months:titleCompany.state.life}.",
+    "risks": "The state takes a fee, which the order states, and answers after {months:titleCompany.state.months}, a little later while a supervisor has the bank under an informal action. The state may refuse, and the fee is then gone. It runs for {months:titleCompany.state.life}.",
     "peers": "Closing companies publish no figures, so none is shown beside this."
    }
   },

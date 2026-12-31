@@ -9,7 +9,7 @@ import { NumberField, asPercent, readPercent } from '../components/NumberField';
 import { PolicyPanel, RuleStatus } from '../components/PolicyPanel';
 import { SetAll } from '../components/SetAll';
 import { gainOrLoss, monthNameAt, rate, readWhole, share, termText } from '../figures';
-import { INVEST_METHOD_NAMES, SECURITY_SECTOR_NAMES } from '../labels';
+import { couldBeSold, INVEST_METHOD_NAMES, SECURITY_SECTOR_NAMES } from '../labels';
 import { nameOf } from '../names';
 import { useGame } from '../state/game';
 import { useDecision, useDraft, useTopics, useWhoDecides, type ModePatch } from '../state/use-decision';
@@ -211,7 +211,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
               <span>{`Convexity ${totals.convexity.toFixed(1)}`}</span>
             </Figure>
             <Figure label="Pledged" value={formatMoney(totals.pledged)}>
-              <span>{`${formatMoney(totals.freeToSell)} of what is for sale could be sold today`}</span>
+              <span>{couldBeSold(totals.freeToSell, totals.pledged > 0)}</span>
             </Figure>
           </Figures>
           {view.spreadMultiple > 1.005 ? <p className={table.muted}>{`Credit markets are strained: every spread over Treasury yields stands at ${view.spreadMultiple.toFixed(2)} times its ordinary width, which marks down everything but Treasuries.`}</p> : null}

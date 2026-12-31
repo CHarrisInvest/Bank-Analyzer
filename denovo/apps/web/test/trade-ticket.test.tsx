@@ -92,6 +92,20 @@ describe('the trade ticket', () => {
     expect(shown(buy(48_000_000))).not.toContain('is lent to other banks overnight');
   });
 
+  it('says that what could be sold today is an even sale of everything, where one security fetches more', () => {
+    const { game, shown } = bank();
+    expect(shown()).not.toContain('one security alone may fetch more');
+    // The review's bank: corporate bonds beside the notes, and a loan of the Home Loan Bank's that rests on the notes.
+    const corporate = engine.catalog.securities.findIndex((c) => c.id === 'corp_ig');
+    engine.submitDecisions(game, { orders: [{ ...buy(13_000_000), classIndex: corporate } as SecurityOrder] });
+    engine.advanceMonth(game);
+    game.bank.borrowings.overnightAdvances = $(8_000_000);
+    const { freeToSell } = engine.securities(game).totals;
+    const order: SecurityOrder = { ...sell(), classIndex: corporate } as SecurityOrder;
+    expect(engine.securityQueue(game, [order]).fills[0]?.raised).toBeGreaterThan(2 * freeToSell);
+    expect(shown()).toContain(`${formatMoney(freeToSell)} could be sold today, taking the same share of every holding for sale: one security alone may fetch more`);
+  });
+
   it('tells in the change list what was not bought', () => {
     const { game } = bank();
     engine.submitDecisions(game, { orders: [buy(48_000_000)] });

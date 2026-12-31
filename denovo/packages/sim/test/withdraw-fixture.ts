@@ -38,7 +38,7 @@ const same = (never: GameState, full: GameState, gone: SignedOrder) => {
 /**
  * Signs `patches` one after another on a copy of the game, and asks of each order then signed that its withdrawal gives
  * the game that never signed it, to the bit: at once, from a save, and after the month is played, unless `played` says otherwise. Where it is refused,
- * nothing has moved, and the refusal is right: without the order the bank would not have taken the rest as they stand, or
+ * nothing has moved, and the refusal is right: without the order the bank would not have taken the rest as they were signed, or
  * the order says itself that its past is not on record. An order the bank does not take is left out.
  */
 export function everyWithdrawal(engine: Engine, opened: Uint8Array, patches: readonly DecisionPatch[], played = true): Outcome[] {
@@ -56,7 +56,15 @@ export function everyWithdrawal(engine: Engine, opened: Uint8Array, patches: rea
     const label = `${nameOf(order)} of ${taken.map((p) => Object.keys(p).join('+')).join(', ')}`;
     const never = engine.load(opened);
     const rest = taken.flatMap((patch) => lacking(patch, order) ?? []);
-    const stands = rest.map((patch) => engine.submitDecisions(never, patch).ok).every(Boolean);
+    // The rule (`reach` in `businesses/withdraw.ts`): the bank takes the orders that are left in some order of signing, which need not be
+    // the one they were signed in. So one refused here, for what another signed after it has since changed, is asked once more below.
+    const late = rest.filter((patch) => {
+      const { governance } = never, { ok } = engine.submitDecisions(never, patch);
+      // What the bank does not take was never signed, so it leaves no minute either.
+      if (!ok) never.governance = governance;
+      return !ok;
+    });
+    const stands = late.length === 0;
     const now = engine.load(signed);
     // One of the copies is a save made between the signing and the withdrawal; the other has asked nothing of the disk since.
     const live = { ...full };
@@ -64,7 +72,7 @@ export function everyWithdrawal(engine: Engine, opened: Uint8Array, patches: rea
     expect(later, label).toEqual(result);
     if (result.ok) {
       expect(order.why, label).toBeNull();
-      expect(stands, label).toBe(true);
+      for (const patch of late) expect(engine.submitDecisions(never, patch), label + ', asked again').toMatchObject({ ok: true });
       for (const s of [live, now]) expect(engine.hash(s), label).toBe(engine.hash(never));
       expect(engine.withdraw(now, refOf(order)).ok, label + ', twice').toBe(false);
       // The game as it stands is one a save of it would open.

@@ -4,7 +4,7 @@ import { bankConfig, treasuryModules, type EntityOrder } from '@denovo/config';
 import type { DecisionPatch, Engine, GameState } from '../src/index';
 import { companyBench, lineOf } from '../bin/company-lines';
 import { engine as treasury, launch as openTreasury, openTreasury as openAlone, terms as clientTerms } from '../bin/treasury';
-import { everyWithdrawal, inTurn } from './withdraw-fixture';
+import { everyWithdrawal, inTurn, nameOf } from './withdraw-fixture';
 
 /** One order drawn: which, whose, and three numbers it is made of. */
 type Draw = readonly [kind: number, whose: number, a: number, b: number];
@@ -42,6 +42,27 @@ const months = fc.tuple(drawn(0, 3), drawn(0, 3), drawn(5, 9));
 /** Every kind of order as likely as another: the library would else begin each number near nothing. A month found at fault is told as it was drawn: each try at a smaller one plays months again. */
 const RUNS = { numRuns: 20, noBias: true, endOnFailure: true };
 
+describe('orders the bank takes only in another order of signing than their own', () => {
+  it('gives back the policy a restart was signed on, where the style signed after it lets the restart stand alone', () => {
+    // Found by the draw below in month 31. The settlement company rests because its files are not reviewed. Run by hand it may start again only
+    // on a policy that reviews them; under the chairman's style a department head reviews them, and it may start again on nothing else.
+    const b = companyBench(), s = b.opening(), { engine } = b;
+    const [id = 0] = b.authorize(s, lineOf('settlement'));
+    b.form(s, id);
+    b.open(s, id);
+    engine.advance(s, { target: { months: 30 - month(s) }, stopOn: [] });
+    const policy = { mode: 'manual', review: false, price: 'standard', closers: 1, share: 1 } as const;
+    const files = (review: boolean) => (x: GameState): DecisionPatch => ({ titleCompany: { id, month: month(x), policy: { ...policy, review } } });
+    for (const patch of [{ style: 'handsOn' } as const, files(false)(s)]) expect(engine.submitDecisions(s, patch)).toMatchObject({ ok: true });
+    engine.advance(s, { target: { months: 1 }, stopOn: [] });
+    const restart = (x: GameState): DecisionPatch => ({ business: { id, month: month(x), action: 'restart' } }), chair = (): DecisionPatch => ({ style: 'chair' });
+    const opened = engine.save(s), takes = (...makes: ((x: GameState) => DecisionPatch)[]) => { const x = engine.load(opened); return makes.map((make) => engine.submitDecisions(x, make(x)).ok); };
+    expect([month(s), s.businesses.cases.find((x) => x.id === id)?.status]).toEqual([31, 'suspended']);
+    expect([takes(restart, chair), takes(chair, restart)]).toEqual([[false, true], [true, true]]);
+    const out = everyWithdrawal(engine, opened, inTurn(engine, opened, [files(true), restart, chair]));
+    expect(out.map(({ order, why }) => [nameOf(order), why])).toEqual([['titleCompany.order', null], ['business.restart', null]]);
+  }, 60_000);
+});
 describe('any orders of any month can be taken back one by one, each to the game that never signed it, or are refused for cause', () => {
   it('of a group with companies at work, one approved and one proposed', () => {
     const b = companyBench(), s = b.opening(), { engine } = b;
