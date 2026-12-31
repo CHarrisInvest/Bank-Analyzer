@@ -1,0 +1,40 @@
+import { bankConfig, SECURED_LENDERS } from '@denovo/config';
+import * as S from '../src/index';
+import { holdingsOf } from '../src/bank/pledging';
+import { lotsMarketValue } from '../src/bank/securities-book';
+const $ = S.money.fromDollars, c = S.buildCatalog(bankConfig);
+const rates = S.marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
+let seed = Number(process.argv[2] ?? 1); const rnd = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+const N = c.securities.length; console.log(c.securities.map((x, i) => x.id + ':' + SECURED_LENDERS.map((_, l) => (c.securityLendable[l] as any)[i]).join('/')).join(' '), SECURED_LENDERS.join());
+const secured = c.depositCollateral.findIndex((m) => m > 0);
+function cover(b: any, slack = 0) {
+  let W = 0; const T = [0, 0, 0];
+  for (let i = 0; i < N; i++) { const v = S.classMarketValue(c, b.securities, rates, i, 'afs') + S.classMarketValue(c, b.securities, rates, i, 'htm'); W += v; for (let l = 0; l < 3; l++) T[l] += v * (c.securityLendable[l] as any)[i]; }
+  const o = S.securedBorrowing(b), lo = S.loanCollateral(c, b.loans);
+  let need = Math.max(0, S.collateralRequired(c, b.deposits) - slack), bad = false; const each: number[] = [];
+  SECURED_LENDERS.forEach((n, l) => { const a = (n === 'homeLoanBank' ? o.advances - lo.homeLoanBank : n === 'discountWindow' ? o.discountWindow - lo.discountWindow : o.repurchase + (b.borrowings.customerRepo ?? 0)) - slack; if (a > 0) { if (!(T[l] > 0)) bad = true; else need += a / (T[l] / W); if (a > T[l]) bad = true; } each.push(a); });
+  return { W, need, spare: W - need, bad, each, T };
+}
+let sales = 0, uncovered = 0, refused = 0, worst = 0, already = 0, tried = 0, cut = 0; const t0 = Date.now(), ex: any[] = [];
+while (Date.now() - t0 < 55000) {
+  const b: any = S.createPlayerBank(c, 'T'); S.capitalize(c, b, { commonStock: $(50e6), surplus: $(450e6), preOpeningCosts: $(0) });
+  for (let k = 1 + Math.floor(rnd() * 6); k--;) { const i = Math.floor(rnd() * N), mx = (c.securities[i] as any).maxMaturityMonths; const pool = (c.securities[i] as any).pool || (c.securities[i] as any).amortizing; for (let j = 0; j < 3; j++) { try { S.buySecurities(c, b.securities, b.ledger, 0, rates, { classIndex: i, designation: rnd() < .5 ? 'afs' : 'htm', maturityMonths: j ? Math.max(1, Math.floor(mx * rnd())) : mx, amount: Math.max(1, Math.floor($(1e7) * rnd())) }); } catch {} } }
+  const amt = (p: number, m: number) => rnd() < p ? Math.floor($(m) * rnd()) : 0;
+  b.borrowings.overnightAdvances = amt(.6, 12e6); b.borrowings.repurchase = amt(.4, 8e6); b.borrowings.discountWindow = amt(.4, 8e6); if ('customerRepo' in b.borrowings || rnd() < .3) b.borrowings.customerRepo = amt(.3, 4e6); b.borrowings.advances.balance[23] = amt(.3, 5e6);
+  b.deposits.balance[secured] = amt(.5, 8e6);
+  const g = b.loans.grid; for (const id of ['res_1st_fixed30', 'ci_term']) g.balance[c.loans.findIndex((p) => p.id === id) * g.tiers * g.buckets] = amt(.4, 12e6);
+  tried++; const start = cover(b); if (start.bad || start.spare < 0) { already++; const before = cover(b).W; const pick = Math.floor(rnd() * N); const f = S.fillSecurityOrders(c, b, 0, rates, [{ kind: 'sell', classIndex: pick, share: 1, designation: 'afs' }] as any, 0); if (f.fills[0].raised > 0 && !(start.spare > -5)) ex.push(['sold while uncovered', start.spare, f.fills[0].raised, before]); continue; }
+  for (let n = 1 + Math.floor(rnd() * 8); n--;) {
+    const i = Math.floor(rnd() * N), designation = rnd() < .5 ? 'afs' : 'htm'; const held = S.classMarketValue(c, b.securities, rates, i, designation); if (!held) continue;
+    const range = rnd() < .4 ? { dueFrom: Math.floor(rnd() * 60), dueTo: 60 + Math.floor(rnd() * 300) } : {}; const lots = { ...range, designation } as any;
+    const there = lotsMarketValue(c, b.securities, rates, 0, i, lots); if (!there) continue;
+    const share = rnd() < .5 ? 1 : rnd() < .2 ? 1 / there : rnd();
+    const f = S.fillSecurityOrders(c, b, 0, rates, [{ kind: 'sell', classIndex: i, share, designation, ...range }] as any, 0), raised = f.fills[0].raised; sales++;
+    const after = cover(b); if (after.bad && cover(b, 5).bad || after.spare < -1) { worst = Math.min(worst, after.spare); if (cover(b, 60).spare < 0 || cover(b, 60).bad) { uncovered++; if (ex.length < 8) ex.push(['uncovered', i, designation, share, there, raised, after]); } }
+    if (raised < there * share - 40) { cut++; // would a further $1000 (or 1% of what is left) uncover?
+      const left = there - raised, more = Math.min(left, 100000); const copy = structuredClone(b); const h = S.classMarketValue(c, b.securities, rates, i, designation);
+      const got = S.sellSecurities(c, copy.securities, copy.ledger, 0, rates, i, Math.min(1, more / left), designation === 'htm' ? { ...range, designation: 'afs' } as any : lots);
+      const z = cover(copy); if (!z.bad && z.spare > 0) { refused++; if (ex.length < 8) ex.push(['refused', i, designation, share, there, raised, more, after.spare, z.spare, got, z.W-after.W]); } }
+  }
+}
+console.log({ tried, already, sales, cut, uncovered, refused, worst }); for (const e of ex.slice(0, 10)) console.log(JSON.stringify(e)); process.exit(0);

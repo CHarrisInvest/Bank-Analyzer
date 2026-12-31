@@ -1,0 +1,2 @@
+import { askStanding, claimGame, tellStanding } from '../../src/persist/writer';
+(window as any).W = { askStanding, claimGame, tellStanding };

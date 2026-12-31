@@ -1,0 +1,17 @@
+import { funded, setup, play, issue, st, answer, own, sub, mostA, mostO, both, engine, $ } from './zz-167lib.mts';
+const s: any = funded({ ...setup, countyDeposits: 2e9 }); play(s, 1);
+console.log(JSON.stringify(st(s)));
+const mo = s.meta.monthIndex;
+const div = (x: any) => sub(x, { dividend: { authorized: true, entity: 2, action: 'special', amount: $(1e5), declare: mo, lag: 0, seekExcess: false } });
+const q: any = (engine.common(s) as any).prices.find((p: any) => p.action === 'repurchase');
+const buy = (x: any) => sub(x, { common: { authorized: true, action: 'repurchase', shares: 1000, issuer: 2, price: q?.quote?.price, minimum: 1, settle: mo + 1 } });
+const rating = (x: any) => sub(x, { rating: { entity: 2, action: 'request', authorized: true } });
+const fhc = (x: any) => sub(x, { filings: { fhc: true } });
+const acts: any = { none: () => 'ok', div, buy, rating, fhc, issue: (x: any) => issue(x, $(1e6)), pref: (x: any) => issue(x, $(1e6), { kind: 'preferred', months: undefined }) };
+for (const [n, f] of Object.entries(acts) as any) for (const first of [true, false]) {
+  const x = structuredClone(s); let a, b, m;
+  if (first) { a = f(x); m = mostO(x); b = own(x, m); } else { m = mostO(x); b = own(x, m); a = f(x); }
+  let err = ''; try { for (let k = 0; k < 3; k++) both(x); } catch (e) { err = String(e).slice(0, 200); }
+  const z = st(x); console.log(n, first ? 'before' : 'after', 'order', a, 'promise', m / 100, b, '=>', JSON.stringify(x.bank.finance.orders.filter((o: any) => o.command.action === 'contribute').map((o: any) => [o.status, o.reason])), 'cap', z.cap, 'unpaid', z.unpaidSince, JSON.stringify(x.distributions.orders.map((o: any) => [o.entity, o.amount / 100, o.status, o.reason])), err);
+}
+process.exit(0);

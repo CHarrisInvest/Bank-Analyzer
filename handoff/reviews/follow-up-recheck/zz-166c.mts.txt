@@ -1,0 +1,20 @@
+import { companyBench, LINES } from './company-lines';
+import { exposure } from '../src/businesses/powers';
+import { owedBefore } from '../src/businesses/companies';
+const [, , part, parts] = process.argv; const b: any = companyBench(), { engine } = b;
+const dated = (t: any, E: number) => JSON.parse(JSON.stringify(t), (k, v) => (k === 'expires' ? E : v));
+LINES.forEach((line: any, n: number) => { if (n % Number(parts) !== Number(part)) return;
+  if (!JSON.stringify(line.terms).includes('"expires"')) return console.log(line.id, 'undated');
+  const go = (E: number, cap: number) => { const s = b.opening(); const [id] = b.authorize(s, { ...line, terms: dated(line.terms, E) }); b.form(s, id, cap); b.open(s, id); return { s, id }; };
+  try {
+    let found = 0, capital = 0;
+    for (const f of [0.35, 0.5, 0.75, 1]) { capital = Math.round(line.capital * f); try { const { s, id } = go(300, capital); for (let k = 0; k < 60; k++) { const m = s.meta.monthIndex, st = b.caseOf(s, id).status; if (owedBefore(s, id, m) > 0 && st === 'effective') { found = m; break; } if (st !== 'effective') break; b.play(s); } } catch (e) { continue; } if (found) break; }
+    if (!found) return console.log(line.id, 'never owes while effective');
+    for (const E of [found, found - 1]) { const { s, id } = go(E, capital); while (s.meta.monthIndex < E) b.play(s);
+      for (let k = 0; k < 3; k++) { const m = s.meta.monthIndex, due = owedBefore(s, id, m), st = b.caseOf(s, id).status;
+      for (const amt of [1, due, due + 1, 10000000]) { if (!amt) continue; const c = structuredClone(s); const r = engine.submitDecisions(c, b.batch(c, [id, 'capitalize', amt])); let paid = 'refused ' + (r.issues[0]?.reason ?? '').slice(0, 70);
+        if (r.ok) { try { const y = engine.load(engine.save(c)); b.play(c); b.play(y); const o = b.child(c, id).history.at(-1)?.order; paid = (o?.amount === amt ? 'PAID' : 'NOTPAID ' + JSON.stringify(c.businesses.events.at(-1)?.message)) + (engine.hash(c) === engine.hash(y) ? '' : ' HASH') + ' ' + b.caseOf(c, id).status; } catch (e) { paid = 'THROW ' + String(e).slice(0, 160); } }
+        console.log(line.id, 'end', E, 'month', m, st, 'due', due, 'amount', amt, paid); }
+      b.play(s); } }
+  } catch (e) { console.log(line.id, 'ERR', String(e).slice(0, 200)); }
+}); process.exit(0);

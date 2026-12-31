@@ -1,0 +1,22 @@
+import { companyBench, lineOf } from './company-lines';
+import { exposure } from '../src/businesses/powers';
+const b: any = companyBench(), { engine } = b, END = 34;
+const endsAt = (t: any) => JSON.parse(JSON.stringify(t), (k, v) => (k === 'expires' ? END : v));
+const why = (s: any, p: any) => { const r = engine.submitDecisions(structuredClone(s), p); return r.ok ? null : (r.issues[0].reason ?? r.issues[0].code); };
+for (const lid of ['insurer', 'agency', 'title', 'settlement']) {
+  const line = lineOf(lid) as any; const from = b.opening(); const [id] = b.authorize(from, { ...line, terms: endsAt(line.terms) });
+  const formed = structuredClone(from), atWork = structuredClone(from); for (const s of [formed, atWork]) b.form(s, id, line.capital); b.open(atWork, id); const cost = exposure(b.caseOf(from, id).terms.route);
+  for (const [name, s] of Object.entries({ formed, atWork }) as any) {
+    while (s.meta.monthIndex < END + 1) b.play(s);
+    const t = line.terms.agency ?? line.terms.insurer ?? line.terms.titleCompany; let filed = false, restarted = false; const log: string[] = [];
+    for (let k = 0; k < 14; k++) {
+      const m = s.meta.monthIndex, c = b.caseOf(s, id);
+      log.push([m, c.status, 'cap', why(s, b.batch(s, [id, 'capitalize', 10000000])) === null ? 'Y' : 'n', 'commit', why(s, b.batch(s, [id, 'commit', cost])) === null ? 'Y' : 'n'].join(' '));
+      if (!filed) { const p = { business: { id, month: m, action: 'relicense', evidence: { state: c.jurisdiction, licenses: line.terms.agency ? t.licenses : lid === 'insurer' ? ['casualty'] : ['title'], expires: m + 40 } } }; const w = why(s, p); if (w === null) { b.sign(s, p); filed = true; log.push('filed'); } else log.push('relicense: ' + w); }
+      else if (!restarted && c.status === 'suspended') { const p = b.act(s, 'restart', id); const w = why(s, p); if (w === null) { b.sign(s, p); restarted = true; log.push('restart'); } else log.push('restart no: ' + String(w).slice(0, 90)); }
+      b.play(s);
+    }
+    console.log(lid, name, '\n   ', log.join('\n    '));
+  }
+}
+process.exit(0);

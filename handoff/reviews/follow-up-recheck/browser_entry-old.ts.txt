@@ -1,0 +1,2 @@
+import { askStanding, claimGame, tellStanding } from '../../src/persist/zz-writer-old';
+(window as any).W = { askStanding, claimGame, tellStanding };

@@ -1,0 +1,40 @@
+// Lend all that is told, limits not binding: is the cash there, and is it needlessly tight? Own reckoning by playing fundBank.
+import { bankConfig } from '@denovo/config';
+import * as S from '../src/index';
+import { fundBank, lendingCapacity, lendingSources, fundingRoom } from '../src/bank/funding';
+import { holdingsOf } from '../src/bank/pledging'; import { fundingMix, lendingWithinLimits } from '../src/bank/liquidity'; import { fundingAhead } from '../src/bank/funding'; import { writeFileSync } from 'node:fs';
+import { termAdvances } from '../src/bank/borrowing';
+import { credit, debit, post } from '../src/accounting/ledger'; import { cents } from '../src/core/money';
+const $ = S.money.fromDollars, c = S.buildCatalog(bankConfig);
+const rates = S.marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
+let seed = Number(process.argv[2]); const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647; const pick = (...x: any[]) => x[Math.floor(rnd() * x.length)];
+const N = c.securities.length, secured = c.depositCollateral.findIndex((m) => m > 0), ALL = ['fedFunds', 'homeLoanBankOvernight', 'repurchase', 'sellSecurities', 'homeLoanBankTerm', 'brokered', 'discountWindow'], LENDS = new Set((bankConfig as any).liquidity.waterfall.steps.filter((s: any) => s.fundsLending).map((s: any) => s.id));
+const st: any = { n: 0, owing: 0, over: 0, tight: 0, negShow: 0 }; const ex: any[] = []; const t0 = Date.now(); const tightEx: any[] = [];
+while (Date.now() - t0 < Number(process.argv[3] ?? 50) * 1000) {
+  const b: any = S.createPlayerBank(c, 'T'); S.capitalize(c, b, { commonStock: $(5e6), surplus: $(8e6), preOpeningCosts: $(0) }); b.borrowings.member = rnd() < .85;
+  { const F = Math.floor($(50e6) * (1 + rnd())), seg = (S as any); const inflow = new Float64Array(b.deposits.inflow.length * (b.deposits.segmentBalance.length / c.deposits.length)); inflow[c.deposits.findIndex((p: any) => p.id === 'mmda') * (b.deposits.segmentBalance.length / c.deposits.length)] = F; (S as any).applyDepositFlows(c, b.deposits, b.ledger, 0, inflow, new Float64Array(inflow.length)); b.deposits.inflow.fill(0); }
+
+  for (let k = Math.floor(rnd() * 6); k--;) { const i = Math.floor(rnd() * N); S.buySecurities(c, b.securities, b.ledger, 0, rates, { classIndex: i, designation: rnd() < .6 ? 'afs' : 'htm', maturityMonths: (c.securities[i] as any).maxMaturityMonths, amount: Math.floor($(15e6) * rnd()) + 1 }); }
+  b.deposits.balance[secured] = rnd() < .3 ? Math.floor($(6e6) * rnd()) : 0; if (rnd() < .3) b.borrowings.customerRepo = Math.floor($(3e6) * rnd());
+  if (rnd() < .4) b.borrowings.advances.balance[23] = Math.floor($(8e6) * rnd());
+  const g = b.loans.grid; for (const id of ['res_1st_fixed30', 'ci_term']) if (rnd() < .4) g.balance[c.loans.findIndex((p) => p.id === id) * g.tiers * g.buckets] = Math.floor($(30e6) * rnd());
+  
+  if (S.cashBalance(c, b) < 0) continue;
+  const standing: any = { ...S.ORDINARY_STANDING, category: pick('wellCapitalized', 'wellCapitalized', 'wellCapitalized', 'adequatelyCapitalized', 'undercapitalized'), marketStress: pick(0, 0, .5, 1), run: rnd() < .15, windowInTime: pick(1, 1, .3), facility: rnd() < .15 };
+  const order = () => ALL.map((step) => ({ step, k: rnd(), use: rnd() < .65 })).sort((x, y) => x.k - y.k).map(({ step, use }) => ({ step, use })) as any;
+  const min0 = S.cashBalance(c, b);
+  if (rnd() < .5) { fundBank(c, b, 0, rates, S.ORDINARY_STANDING, { ...S.houseFundingPlan(c, min0 + Math.floor($(25e6) * rnd())), steps: order().filter((x: any) => !['homeLoanBankTerm', 'brokered', 'sellSecurities'].includes(x.step)) }); st.owing++; b.deposits.inflow.fill(0); }
+  const steps = order(), min = Math.floor(S.cashBalance(c, b) * pick(1, .9, 1.05));
+  if (S.collateralPosition(c, b, rates, undefined, standing.facility).spare < 0) continue; st.n++;
+  const std = standing, limits = { liquidity: Math.floor(rnd() * 25) / 100, wholesale: Math.floor(rnd() * 45) / 100 };
+  // deposits, so that the mix is judged
+  const pos = S.collateralPosition(c, b, rates, undefined, std.facility), mix = fundingMix(c, b, rates, pos), src = lendingSources(c, b, rates, min, std, steps, pos);
+  const { capacity, held } = lendingWithinLimits(mix, limits, src.cash, src.borrowed, fundingAhead(c, b, rates, min, std, steps, holdingsOf(c, b, rates, std.facility)));
+  const after = (a: number) => { const x = structuredClone(b); post(c.chart, x.ledger, { period: 0, phase: 'originations', source: 't', lines: a > 0 ? [debit('1690', cents(a)), credit(c.roles.cash, cents(a))] : [] }); const r = fundBank(c, x, 0, rates, std, { ...S.houseFundingPlan(c, min), steps }); const m = fundingMix(c, x, rates, S.collateralPosition(c, x, rates, undefined, std.facility)); return { floor: m.liquidAssets - limits.liquidity * m.totalAssets, cap: m.mixJudged ? limits.wholesale * m.liabilities - m.wholesaleFunding : Infinity, spent: r.certificatesSold + x.borrowings.discountWindow + r.shortfall > 0 }; };
+  if (!(capacity > 0) || !held) continue; const near = Math.ceil(2e-4 * mix.totalAssets) + 300000; const idle = after(1), end = after(capacity); st.held = (st.held ?? 0) + 1; st[held] = (st[held] ?? 0) + 1;
+  if (idle.floor >= 0 && end.floor < -near) { st.floorBad = (st.floorBad ?? 0) + 1; st.floorWorst = Math.min(st.floorWorst ?? 0, end.floor / 100); if (ex.length < 6) ex.push(['floor', end.floor / 100, capacity / 100, limits, steps.filter((s: any) => s.use).map((s: any) => s.step).join('>'), std]); }
+  if (idle.cap >= 0 && end.cap < -near) { st.capBad = (st.capBad ?? 0) + 1; st.capWorst = Math.min(st.capWorst ?? 0, end.cap / 100); if (ex.length < 6) ex.push(['cap', end.cap / 100, capacity / 100, limits, steps.filter((s: any) => s.use).map((s: any) => s.step).join('>'), std]); }
+  const inside = (a: number) => { const o = after(a); return o.floor >= 0 && o.cap >= 0 && !o.spent; };
+  if (idle.floor >= 0 && idle.cap >= 0 && !idle.spent && inside(Math.max(1, capacity - near))) { let lo = Math.max(1, capacity - near), hi = Math.max(lo, Math.floor(src.cash + src.borrowed)); for (let k = 0; k < 14; k++) { const m = Math.floor((lo + hi) / 2); if (inside(m)) lo = m; else hi = m; } st.searched = (st.searched ?? 0) + 1; if (lo - capacity > near) { st.tight++; st.tightMost = Math.max(st.tightMost ?? 0, (lo - capacity) / 100); if (tightEx.length < 4) tightEx.push(['tight', capacity / 100, lo / 100, held, limits, steps.filter((s: any) => s.use).map((s: any) => s.step).join('>'), std]); } }
+}
+console.log(st); for (const e of [...ex, ...tightEx]) console.log(JSON.stringify(e)); process.exit(0);

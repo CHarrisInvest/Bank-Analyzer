@@ -1,0 +1,35 @@
+// fundBank against own arithmetic; fundingRoom/lendingCapacity promise against fundBank; fundingAhead against fundBank.
+import { bankConfig, SECURED_LENDERS } from '@denovo/config';
+import * as S from '../src/index';
+import { holdingsOf, collateralPosition } from '../src/bank/pledging';
+import { fundingAhead, fundingRoom, lendingCapacity, fundBank } from '../src/bank/funding';
+const $ = S.money.fromDollars, c = S.buildCatalog(bankConfig);
+const rates = S.marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
+let seed = Number(process.argv[2] ?? 1); const rnd = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+const N = c.securities.length, secured = c.depositCollateral.findIndex((m) => m > 0);
+const stats: any = { n: 0, aheadOver: 0, aheadUnder: 0, roomOver: 0, short: 0 }, ex: any[] = [];
+const ALL = ['fedFunds','homeLoanBankOvernight','repurchase','sellSecurities','homeLoanBankTerm','brokered','discountWindow'];
+import { writeFileSync } from 'node:fs'; const rows: any[] = [];
+for (let run = 0; run < 2500; run++) {
+  const b: any = S.createPlayerBank(c, 'T'); S.capitalize(c, b, { commonStock: $(50e6), surplus: $(50e6), preOpeningCosts: $(0) });
+  b.borrowings.member = true;
+  for (let k = 1 + Math.floor(rnd() * 5); k--;) { const i = Math.floor(rnd() * N); S.buySecurities(c, b.securities, b.ledger, 0, rates, { classIndex: i, designation: rnd() < .7 ? 'afs' : 'htm', maturityMonths: (c.securities[i] as any).maxMaturityMonths, amount: Math.floor($(15e6) * rnd()) }); }
+  b.deposits.balance[secured] = rnd() < .4 ? Math.floor($(6e6) * rnd()) : 0;
+  if (rnd() < .5) b.borrowings.advances.balance[23] = Math.floor($(8e6) * rnd());
+  const steps = ALL.map((step) => ({ step, k: rnd(), use: rnd() < .6 })).sort((x, y) => x.k - y.k).map(({ step, use }) => ({ step, use })) as any;
+  if (process.argv[3] === 'sale') for (const s of steps) s.use = ['homeLoanBankOvernight', 'sellSecurities'].includes(s.step);
+  if (process.argv[3] === 'house') { const h = S.houseWaterfall(c); steps.splice(0, steps.length, ...(rnd() < .5 ? h : h.map((x: any) => ({ ...x, use: x.use && !['brokered','discountWindow'].includes(x.step) })))); }
+  const cash = S.cashBalance(c, b), min = cash; // nothing over the minimum: all must be raised
+  const std = S.ORDINARY_STANDING;
+  const pos = collateralPosition(c, b, rates); if (pos.spare < 0) continue;
+  stats.n++;
+  const ahead = fundingAhead(c, b, rates, min, std, steps, holdingsOf(c, b, rates));
+  const promise = ahead.inHand + ahead.draws.reduce((n: number, d: any) => n + d.raises, 0);
+  const cap = lendingCapacity(c, b, rates, min, std, steps);
+  const try_ = (extra: number) => { const x = structuredClone(b); const plan = { ...S.houseFundingPlan(c, min + extra), steps }; return fundBank(c, x, 0, rates, std, plan); };
+  const big = try_($(1e9)); const raisedAll = $(1e9) - big.shortfall; // what the month could raise in all
+  const d = promise - raisedAll; if (d > $(100)) { stats.aheadOver++; if (ex.length < 6) ex.push(['ahead over', d / 100, promise / 100, raisedAll / 100, steps.filter((s: any) => s.use).map((s: any) => s.step).join('>')]); } else if (d < -$(100)) { stats.aheadUnder++; if (ex.length < 6) ex.push(['ahead under', d / 100, promise / 100, raisedAll / 100, steps.filter((s: any) => s.use).map((s: any) => s.step).join('>')]); }
+  const lent = try_(cap); rows.push([run, Math.round(cap/100), Math.round(lent.shortfall/100), Math.round(lent.collateralShort/100), Math.round(raisedAll/100), steps.filter((s: any) => s.use).map((s: any) => s.step).join('>')].join(' ')); if (lent.shortfall > 0) stats.short++;
+  if (lent.shortfall > cap * 0.03 + 100) { stats.roomOver++; stats.worst = Math.max(stats.worst ?? 0, lent.shortfall / 100); stats.worstShare = Math.max(stats.worstShare ?? 0, lent.shortfall / cap); if (stats.roomOver < 5) console.log('capacity', cap / 100, 'short', lent.shortfall / 100, 'collShort', lent.collateralShort, steps.filter((s: any) => s.use).map((s: any) => s.step).join('>')); }
+}
+writeFileSync(process.argv[4], rows.join('\n')); console.log(stats); for (const e of ex) console.log(JSON.stringify(e)); process.exit(0);

@@ -1,0 +1,23 @@
+import { companyBench, lineOf } from './company-lines';
+const b: any = companyBench(), { engine } = b; const s0: any = b.opening(); const [ria, ag] = b.authorize(s0, lineOf('ria'), lineOf('agency')); for (let k = 0; k < 8; k++) b.play(s0);
+const sub = (x: any, p: any) => { const r = engine.submitDecisions(x, p); return r.ok ? 'ok' : (r.issues[0].reason ?? r.issues[0].control); };
+const most = (x: any) => (engine.organization(x) as any).contributionLimit, own = (x: any, amount: number) => sub(x, { instrument: { entity: 2, action: 'contribute', authorized: true, amount } });
+const quote = (x: any, a: string, tier?: string) => (engine.common(x) as any).prices.find((p: any) => p.action === a && (!tier || p.tier === tier))?.quote?.price;
+const common = (x: any, t: any) => sub(x, { common: { authorized: true, issuer: 2, minimum: 1, settle: x.meta.monthIndex + 2, ...t } });
+const val = (x: any) => x.valuation.history.at(-1), sh = (x: any) => x.organization.entities.at(-1).shares;
+const K: any = {
+  nothing: () => 'ok', two: (x: any) => sub(x, b.batch(x, [ria, 'capitalize', 2e8], [ag, 'capitalize', 1.5e8])),
+  list: (x: any) => common(x, { action: 'list', tier: 'national', shares: 0, price: 0, minimum: 0 }), listOtc: (x: any) => common(x, { action: 'list', tier: 'otc', shares: 0, price: 0, minimum: 0 }),
+  ipo: (x: any) => { const v = val(x).result.value; return common(x, { action: 'ipo', tier: 'national', shares: Math.round(sh(x) * .1), price: Math.round(v * .87 / sh(x)) }); },
+  placement: (x: any) => common(x, { action: 'placement', shares: 100000, price: quote(x, 'placement') }),
+  repurchase: (x: any) => common(x, { action: 'repurchase', shares: 1000, price: Math.ceil((quote(x, 'repurchase') ?? 1000) * 1.02) }),
+  special: (x: any) => sub(x, { dividend: { authorized: true, entity: 2, action: 'special', amount: 1e7, declare: x.meta.monthIndex, lag: 0, seekExcess: true } }),
+  specialLag: (x: any) => sub(x, { dividend: { authorized: true, entity: 2, action: 'special', amount: 1e7, declare: x.meta.monthIndex, lag: 1, seekExcess: true } }),
+  policy: (x: any) => sub(x, { dividend: { authorized: true, entity: 2, action: 'policy', policy: { kind: 'fixed', cents: 1 }, mode: 'policy', limit: 1e8, lag: 0, seekExcess: true } }),
+  rating: (x: any) => sub(x, { rating: { entity: 2, action: 'request', authorized: true } }), launch: (x: any) => sub(x, b.launch(x, lineOf('cdcCompany').terms)), insurer: (x: any) => sub(x, b.launch(x, lineOf('insurer').terms)),
+};
+for (const [n, f] of Object.entries(K) as any) { const y = structuredClone(s0); const got = f(y); const out: string[] = [];
+  if (got === 'ok') for (let k = 0; k < 5; k++) { const x = structuredClone(y), m = most(x); const over = own(structuredClone(x), m + 1), at = own(x, m); let e = ''; try { const c = engine.load(engine.save(x)); for (let j = 0; j < 2; j++) { b.play(x); b.play(c); } if (engine.hash(x) !== engine.hash(c)) e = 'HASH'; } catch (z) { e = String(z).slice(0, 100); }
+    const o = x.bank.finance.orders.filter((q: any) => q.command.action === 'contribute').at(-1); out.push(`+${k}:${(m / 100).toFixed(2)} ${at} ${over === 'ok' ? 'OVER' : ''} ${o?.status} left ${(x.organization.parent.review.capacity / 100).toFixed(2)} ${e}`); b.play(y); }
+  console.log(n, '|', got, '|', out.join('\n     '), JSON.stringify(y.common.orders.slice(-1).map((q: any) => [q.terms.action, q.status, q.reason])), JSON.stringify(y.distributions.orders.map((q: any) => [q.amount, q.status, q.reason])).slice(0, 160)); }
+process.exit(0);

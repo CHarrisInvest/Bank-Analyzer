@@ -1,0 +1,24 @@
+import { bankConfig, staffingConfig } from '@denovo/config';
+import * as S from '../src/index';
+const $ = S.money.fromDollars;
+const rates = S.marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
+const closes = Object.fromEntries(Object.keys(staffingConfig.lenders.closesPerMonth).map((f) => [f, 1e9])) as any;
+const engine: any = S.createEngine(process.argv[3] === 'plain' ? bankConfig : { ...bankConfig, staffing: { ...staffingConfig, lenders: { ...staffingConfig.lenders, closesPerMonth: closes } } }, { checkInvariants: true });
+const c = engine.catalog, at = (id: string) => c.securities.findIndex((x: any) => x.id === id);
+const order = ['house', 'saleAll'].includes(process.argv[2]) ? null : process.argv[2] === 'saleFirst' ? ['sellSecurities', 'homeLoanBankOvernight'] : ['homeLoanBankOvernight', 'sellSecurities'];
+const g: any = engine.newGame({ seed: 'P', bankName: 'P', homeState: 'CA', countyDeposits: Number(process.argv[4] ?? 12e9), commonStock: $(3e6), surplus: $(37e6), preOpeningCosts: $(1.5e6), style: 'handsOn', rates });
+const sub = (p: any) => { const r = engine.submitDecisions(g, p); if (!r.ok) console.log('REFUSED', JSON.stringify(r.issues).slice(0,300), Object.keys(p)); };
+g.plan = null;
+sub({ homeLoanBank: true }); while (!g.bank.borrowings.member) engine.advanceMonth(g);
+sub({ orders: [{ kind: 'buy', classIndex: at('ust_note'), designation: 'afs', maturityMonths: 60, amount: $(9e6) }, { kind: 'buy', classIndex: at('corp_ig'), designation: 'htm', maturityMonths: 60, amount: $(14e6) }] }); engine.advanceMonth(g);
+sub({ advanceOrders: [{ amount: Math.floor(S.collateralPosition(c, g.bank, g.rates).room.advances * .55), termMonths: 36 }] }); engine.advanceMonth(g);
+if (process.argv[2] === 'saleAll') { const w = g.settings.waterfall; sub({ waterfall: [...w.filter((x: any) => x.step === 'sellSecurities'), ...w.filter((x: any) => x.step !== 'sellSecurities')] }); }
+const steps = g.settings.waterfall.map((x: any) => x.step);
+if (order) sub({ waterfall: [...order.map((step) => ({ step, use: true })), ...steps.filter((x: string) => !order.includes(x)).map((step: string) => ({ step, use: false }))] });
+const offered = c.loans.filter((_: any, i: number) => g.settings.loanOffered[i]).map((p: any) => p.id);
+sub({ loanOffered: Object.fromEntries(c.loans.filter((_: any, i: number) => g.settings.loanOffered[i]).map((p: any) => [p.id, c.loanLender[c.loans.indexOf(p)] !== 0])) });
+offered.splice(0, offered.length, ...offered.filter((id: string) => c.loanLender[c.loans.findIndex((p: any) => p.id === id)] !== 0));
+sub({ loanPricingLevel: Object.fromEntries(offered.map((p: any) => [p, 1])), loanStandardsLevel: Object.fromEntries(offered.map((p: any) => [p, 1])), depositRates: Object.fromEntries(c.deposits.filter((p: any, i: number) => p.type !== 'nib' && g.settings.depositOffered[i]).map((p: any) => [p.id, 0])) });
+for (let k = 0; k < 12 && g.status === 'active'; k++) { let t: any; if (k === 4) sub({ depositOffered: Object.fromEntries(c.deposits.filter((p: any, i: number) => g.settings.depositOffered[i]).map((p: any) => [p.id, false])) }); if (k < 5) sub({ orders: [{ kind: 'buy', classIndex: at('corp_ig'), designation: 'htm', maturityMonths: 60, amount: $(200e6) }] }); else sub({ orders: [] }); try { t = engine.advanceMonth(g); } catch (e) { console.log('THROW', String(e).slice(0, 300)); break; } const x = t.summary;
+ console.log(x.month, 'cash', (x.cash / 1e8).toFixed(2), 'loans', (x.loans / 1e8).toFixed(1), 'dep', (x.deposits / 1e8).toFixed(1), 'cap', (S.lendingCapacity(c, g.bank, g.rates, 0, undefined, g.settings.waterfall) / 1e8).toFixed(2), 'adv', (S.securedBorrowing(g.bank).advances / 1e8).toFixed(1), 'sec', (S.collateralPosition(c, g.bank, g.rates).availableForSale / 1e8).toFixed(2), 'spare', (S.collateralPosition(c, g.bank, g.rates).spare / 1e8).toFixed(2), g.status, t.alerts.filter((a: any) => ['cashBelowMinimum', 'collateralShort', 'loansTurnedAway', 'failure', 'bankFailed'].includes(a.kind) || a.severity === 'red').map((a: any) => a.kind + ':' + ((a.amount ?? 0) / 1e8).toFixed(2)).join(' ')); }
+process.exit(0);

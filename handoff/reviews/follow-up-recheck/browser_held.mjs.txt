@@ -1,0 +1,9 @@
+import { chromium } from '@playwright/test'; import { build } from 'vite'; import http from 'node:http'; import { readFileSync } from 'node:fs';
+for (const v of ['entry-old', 'entry']) {
+await build({ configFile: false, logLevel: 'error', build: { outDir: 'e2e/zz/out-' + v, emptyOutDir: true, minify: false, lib: { entry: `e2e/zz/${v}.ts`, formats: ['iife'], name: 'Q', fileName: () => 'w.js' } } });
+const js = readFileSync(`e2e/zz/out-${v}/w.js`); const srv = http.createServer((q, r) => { r.setHeader('content-type', q.url.endsWith('.js') ? 'text/javascript' : 'text/html'); r.end(q.url.endsWith('.js') ? js : '<script src=/w.js></script>'); }).listen(5199);
+const br = await chromium.launch({ channel: 'chrome' }); const ctx = await br.newContext(); const open = async () => { const p = await ctx.newPage(); await p.goto('http://localhost:5199/'); return p; };
+const a = await open(); await a.evaluate(async () => { window.c = await W.claimGame('g', false, () => {}); });
+const rows = await Promise.all([20, 50, 300, 650].map(async (delay) => { const b = await ctx.newPage(); await b.goto('http://localhost:5199/'); return [delay, await b.evaluate(async (delay) => { const p = W.claimGame('g', false, () => {}); const hold = () => { const t = Date.now(); while (Date.now() - t < 16000); }; if (delay) setTimeout(hold, delay); else hold(); return (await p).standing; }, delay)]; }));
+console.log(v, JSON.stringify(rows)); await br.close(); srv.close(); srv.closeAllConnections(); }
+process.exit(0);

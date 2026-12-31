@@ -1,0 +1,19 @@
+import subprocess,os,re,sys
+TREE,KEY,WHAT=sys.argv[1:4]
+R='/tmp/claude-0/s/764432006832/scratchpad/reviews/'+TREE+'/denovo/';T=R+'packages/sim/test/';W=R+'packages/sim/src/businesses/withdraw.ts'
+env={**os.environ,'PATH':'/opt/node24/bin:'+os.environ['PATH']}
+old=subprocess.run(['git','-C',R.replace('reviews/'+TREE+'/denovo/','r6'),'show','01ebafc2:denovo/packages/sim/test/withdraw-fixture.ts'],capture_output=True,text=True).stdout
+new=open(T+'withdraw-fixture.ts').read(); src=open(W).read(); rnd=open(T+'withdraw-random.test.ts').read()
+M={'W0':('','') ,'W2':("if (stuck) return","if (stuck && false) return"),'W6':("(e.key === 'entityOrders' ? 1 : closes(e) ? 2 : 0)","0"),'W7':("next = left.find((e) => sign(s, e.patch));","next = [left[0]].find((e) => !!e && sign(s, e.patch));")}
+def run(files,extra=[]):
+    r=subprocess.run(['timeout','560','pnpm','exec','vitest','run']+extra+['packages/sim/test/%s.test.ts'%x for x in files],cwd=R,capture_output=True,text=True,env=env);o=r.stdout+r.stderr
+    return r.returncode,[l.strip()[:120] for l in o.split('\n') if '×' in l],[l.strip()[:200] for l in o.split('\n') if 'AssertionError' in l or 'expected' in l][:3]
+try:
+    a,b=M[KEY];open(W,'w').write(src.replace(a,b,1) if a else src)
+    if WHAT=='others': print(KEY,'others',run(['withdraw','withdraw-hosts','withdraw-lines'],['--bail','1'])[:2],flush=True)
+    else:
+        open(T+'withdraw-fixture.ts','w').write(old if WHAT=='old' else new)
+        for sd in sys.argv[4:]:
+            open(T+'withdraw-random.test.ts','w').write(rnd.replace("numRuns: 20,","numRuns: 20, seed: %s,"%sd));print(KEY,WHAT,sd,run(['withdraw-random'],['-t','any orders of any month']),flush=True)
+finally:
+    open(W,'w').write(src);open(T+'withdraw-fixture.ts','w').write(new);open(T+'withdraw-random.test.ts','w').write(rnd)

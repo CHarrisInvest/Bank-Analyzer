@@ -1,0 +1,32 @@
+import subprocess,os,sys
+R='/tmp/claude-0/s/764432006832/scratchpad/r6/denovo/';S='packages/sim/src/'
+W=['withdraw-random']
+M=[
+('W0 as it is','businesses/withdraw.ts',"",'',W),
+('W1 reach takes what is left as well','businesses/withdraw.ts',"if (left[0]) return left[0];","",W),
+('W2 withdrawal never asks','businesses/withdraw.ts',"if (stuck) return","if (stuck && false) return",W),
+('W3 the minute stays','businesses/withdraw.ts',"const undo = (x: GameState) => {\n        forget(x, proposal(c, b));","const undo = (x: GameState) => {",W),
+('W4 refused for nothing','businesses/withdraw.ts',"const later = all.findLast((e) => proposes(e) && proposes(it) && e.id > it.id);","const later = all.findLast((e) => proposes(e) && e !== it);",W),
+('W5 terms not put back','businesses/withdraw.ts',"editDesk(x, d.id, (y) => put(y, without(kept, 'said'), SERVICE_FIELDS));","",W),
+('W6 closing orders not last','businesses/withdraw.ts',"const rank = (e: Entry) => (e.key === 'entityOrders' ? 1 : closes(e) ? 2 : 0);","const rank = (_: Entry) => 0;",W),
+('W7 only the first order asked','businesses/withdraw.ts',"next = left.find((e) => sign(s, e.patch));","next = [left[0]].find((e) => !!e && sign(s, e.patch));",W),
+('F1 the walk sells without reckoning again','bank/funding.ts',"raise(step, amount, { holdings: sellFrom(holdings, amount) });","raise(step, amount);",['funding','pledged-sales']),
+('F2 uncounted steps left out','bank/funding.ts',"later) => funds.has(later.step))) ?","later) => false && funds.has(later.step))) ?",['funding','pledged-sales']),
+('F3 owed on a step off forgotten','bank/funding.ts',"fedFunds: -owed.fedFunds, homeLoanBankOvernight: -owed.homeLoanBankOvernight","fedFunds: 0, homeLoanBankOvernight: 0",['funding','pledged-sales']),
+('F4 told half','bank/funding.ts',"return { cash: cashBalance(catalog, bank) - minimumCash + sold, borrowed: most - sold };","return { cash: cashBalance(catalog, bank) - minimumCash + sold, borrowed: (most - sold) / 2 };",['funding','pledged-sales']),
+('S1 companies left out','governance/consent.ts',"[...companies, ...loans]","[...loans]",['support-consents']),
+('S2 excise','governance/consent.ts',"(terms.action === 'repurchase' ? 0 : excise(catalog, state, terms, terms.settle, price))","0",['support-consents']),
+('S3 listing bill','corporate/access.ts',"(month === settle ? fromDollars(r[tier].entry) : 0)","0",['support-consents']),
+('S4 undocumented','businesses/settle.ts',"    undocumented(b.terms) ||\n","",['capital-at-work']),
+('S5 commit twice','businesses/settle.ts',"(o.action === 'commit' && set) || ","",['capital-at-work']),
+]
+for name,f,a,b,t in M:
+    if sys.argv[1:] and name.split()[0] not in sys.argv[1:]: continue
+    p=R+S+f;src=open(p).read()
+    if a and src.count(a)<1: print(name,'NOT FOUND',flush=True);continue
+    try:
+        open(p,'w').write(src.replace(a,b,1) if a else src)
+        r=subprocess.run(['timeout','400','pnpm','exec','vitest','run','--bail','1']+['packages/sim/test/%s.test.ts'%x for x in t],cwd=R,capture_output=True,text=True,env={**os.environ,'PATH':'/opt/node24/bin:'+os.environ['PATH']})
+        o=r.stdout+r.stderr;fail=[l.strip() for l in o.split('\n') if '×' in l][:1]
+        print(name,'| CAUGHT' if r.returncode else '| NOT CAUGHT',fail[0][:150] if fail else '',flush=True)
+    finally: open(p,'w').write(src)

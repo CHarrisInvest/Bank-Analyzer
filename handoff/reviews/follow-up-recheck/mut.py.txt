@@ -1,0 +1,42 @@
+import subprocess,sys,os
+R='/tmp/claude-0/s/764432006832/scratchpad/r6/denovo/';S='packages/sim/src/'
+M=[
+('A1 all lenders ignored after sale','bank/pledging.ts',"if (before > 0 && !(after > 0)) return false;","",['pledged-sales']),
+('A2 mix before the sale','bank/pledging.ts',"const after = before - (lots.taken[l] as number) * (sold / lots.worth);","const after = before * (left / worth);",['pledged-sales']),
+('A3 loans not netted','bank/pledging.ts',"owed.advances - loans.homeLoanBank : owed.discountWindow","owed.advances : owed.discountWindow",['pledged-sales']),
+('A4 customer repo left out','bank/pledging.ts',"owed.repurchase + customerRepo :","owed.repurchase :",['pledged-sales']),
+('A5 required ignored','bank/pledging.ts',"let held = required;","let held = 0;",['pledged-sales']),
+('A6 funding step uses spare','bank/pledging.ts',"freeToSell: mostToSell(holdings, owed, { worth: availableForSale, taken: holdings.forSale.taken })","freeToSell: Math.max(0, availableForSale - Math.max(0, held - heldToMaturity))",['pledged-sales']),
+('A7 no secured borrowing: required ignored','bank/pledging.ts',"Math.max(0, Math.min(all, worth - required))","all",['pledged-sales']),
+('B1 set: until-1','businesses/settle.ts',"until <= o.month + (set ? 0 : 1)","until <= o.month + 1",['capital-at-work']),
+('B2 not set: until','businesses/settle.ts',"until <= o.month + (set ? 0 : 1)","until <= o.month",['capital-at-work']),
+('B3 over: not as stopped','businesses/settle.ts',"over ? { ...b, status: 'suspended' } : b","b",['capital-at-work','agreement-renewals']),
+('B4 cure for one never set up','businesses/settle.ts',"((set || b.status === 'runoff') && runoffFunding","(runoffFunding",['capital-at-work']),
+('B5 commit twice','businesses/settle.ts',"(o.action === 'commit' && set) || ","",['capital-at-work']),
+('B6 unsigned dropped','businesses/settle.ts',"    unsigned(b.terms) ||\n","",['capital-at-work','agreement-renewals']),
+('B7 place taken dropped','businesses/settle.ts',"    placeTaken(s, b.terms) ||\n","",['capital-at-work','agreement-renewals']),
+('B8 no rule for trust and cards (endsIn)','businesses/settle.ts',"?.expires ?? endsIn(b) ?? Infinity","?.expires ?? Infinity",['capital-at-work','agreement-renewals']),
+('C1 no bills','governance/consent.ts',"m < paid; m++) most -=","m < month; m++) most -=",['support-consents']),
+('C2 one month short','governance/consent.ts',"paid = month + 1 +","paid = month +",['support-consents']),
+('C3 debts left out','corporate/ratings.ts',"i.retired !== null || i.start >= month ? 0 :","i.retired !== null || true ? 0 :",['support-consents']),
+('C4 principal due left out','corporate/ratings.ts',"(i.maturity === month ? i.par : 0)","0",['support-consents']),
+('C5 standing asks bills again','governance/consent.ts',"standing ? supportShort(state, p) : ","",['support-consents']),
+('C6 the other promise left out','governance/consent.ts',"let most = supportRoom(state, kind);","let most = review0(state);",['support-consents']),
+('C7 listing costs left out','corporate/ratings.ts'," + (s.access.at(-1)?.recurring ?? 0);",";",['support-consents']),
+('D1 flat fee','businesses/title-company.ts',"filingCents(c,[c.config.titleCompany.state.filing/100],month)[0]??0","(void month,c.config.titleCompany.state.filing)",['title-company-beside','title-company-orders','title-company-people']),
+('D2 ahead flat','businesses/title-company.ts',"(d.pending?.license?stateFee(c,month):0)","(d.pending?.license?q.state.filing:0)",['title-company-orders']),
+('D3 cash check flat','businesses/title-company.ts',"deskCash(c,s,d)<stateFee(c,month)","deskCash(c,s,d)<q.state.filing",['title-company-people']),
+]
+part,parts=int(sys.argv[1]),int(sys.argv[2])
+sel=[m for m in M if not sys.argv[3:] or m[0].split()[0] in sys.argv[3:]]
+for m in sel:
+    name,f,a,b,t=m;p=R+S+f;src=open(p).read()
+    if src.count(a)<1: print(name,'NOT FOUND',flush=True);continue
+    new=src.replace(a,b,1)
+    if 'review0' in b: new+="\nconst review0 = (s: GameState) => s.organization.parent?.review?.capacity ?? 0;\n"
+    try:
+        open(p,'w').write(new)
+        r=subprocess.run(['timeout','400','pnpm','exec','vitest','run','--bail','1']+['packages/sim/test/%s.test.ts'%x for x in t],cwd=R,capture_output=True,text=True,env={**os.environ,'PATH':'/opt/node24/bin:'+os.environ['PATH']})
+        o=r.stdout+r.stderr;fail=[l for l in o.split('\n') if 'FAIL' in l or '×' in l][:1]
+        print(name,'| CAUGHT' if r.returncode else '| NOT CAUGHT',fail[0][:170] if fail else '',flush=True)
+    finally: open(p,'w').write(src)

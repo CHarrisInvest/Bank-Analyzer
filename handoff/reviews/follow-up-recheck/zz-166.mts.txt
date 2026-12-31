@@ -1,0 +1,27 @@
+import { writeFileSync } from 'node:fs';
+import { companyBench, LINES } from './company-lines';
+import { exposure } from '../src/businesses/powers';
+const [, , part, parts, out] = process.argv; const b: any = companyBench(), { engine } = b, END = 40;
+const endsAt = (t: any) => JSON.parse(JSON.stringify(t), (k, v) => (k === 'expires' ? END : v));
+const rows: string[] = [];
+const why = (s: any, id: number, a: string, n: number) => { const c = structuredClone(s); const r = engine.submitDecisions(c, b.batch(c, [id, a, n])); return [r.ok ? null : (r.issues[0].reason ?? r.issues[0].code), c] as const; };
+LINES.forEach((line: any, n: number) => {
+  if (n % Number(parts) !== Number(part)) return;
+  try {
+    const from = b.opening(); const [id] = b.authorize(from, { ...line, terms: endsAt(line.terms) });
+    const formed = structuredClone(from), atWork = structuredClone(from); for (const s of [formed, atWork]) b.form(s, id, line.capital); b.open(atWork, id);
+    const wound = structuredClone(atWork), formedWound = structuredClone(formed);
+    for (const [s, m] of [[wound, 36], [formedWound, 36]] as any) { while (s.meta.monthIndex < m) b.play(s); try { b.sign(s, b.act(s, 'runoff', id)); } catch (e) { rows.push(`${line.id} runoff refused ${String(e).slice(0, 90)}`); } }
+    const cost = exposure(b.caseOf(from, id).terms.route), first = Math.min(line.capital, line.terms.insurer || line.terms.wealth?.dealer || line.id === 'investmentBank' ? line.capital : 300000000);
+    for (const [name, s] of Object.entries({ from, formed, atWork, wound, formedWound }) as any) for (let m = END - 3; m <= END + 2; m++) {
+      while (s.meta.monthIndex < m) b.play(s);
+      const st = b.caseOf(s, id).status;
+      for (const [a, amt] of name === 'from' ? [['capitalize', first]] : [['capitalize', 1], ['capitalize', 10000000], ['commit', cost], ['advance', 1000000], ['distribute', 1000000]] as any) {
+        const [w, c] = why(s, id, a, amt); let paid = '';
+        if (w === null) { try { b.play(c); const o = b.child(c, id).history.at(-1)?.order; paid = o?.amount === amt && o?.action === a ? 'PAID' : 'NOTPAID ' + JSON.stringify(c.businesses.events.at(-1)?.message); } catch (e) { paid = 'THROW ' + String(e).slice(0, 120); } }
+        rows.push([line.id, name, m, st, a, amt, w === null ? 'taken ' + paid : 'refused: ' + w].join(' | '));
+      }
+    }
+  } catch (e) { rows.push(line.id + ' ERROR ' + String(e).slice(0, 300)); }
+});
+writeFileSync(out, rows.join('\n') + '\n'); process.exit(0);
