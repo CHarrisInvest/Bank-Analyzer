@@ -368,12 +368,13 @@ test('a tab that has just been closed is not asked about: its game opens once th
   const other = await second(page);
   await page.close({ runBeforeUnload: false });
   // The lock of a tab that is gone, kept for as long as a busy machine was seen to keep one: nobody answers for it.
-  await other.evaluate((id) => {
+  // Had before the click that lets go of it, however long the closed tab's own lock takes to go.
+  await other.evaluate((id) => new Promise<void>((has) => {
     void navigator.locks.request(`de-novo-game:${id}`, () => new Promise<void>((free) => {
       window.addEventListener('click', () => setTimeout(free, 300), { once: true });
+      has();
     }));
-  }, game);
-  await expect.poll(() => other.evaluate(async () => (await navigator.locks.query()).held?.length)).toBe(1);
+  }), game);
   await other.getByRole('button', { name: /^Load Quarry Lane Bank/ }).click();
   await expect(elsewhere(other).or(other.getByRole('heading', { name: 'Home', exact: true }))).toBeVisible();
   await expect(elsewhere(other)).toHaveCount(0);
