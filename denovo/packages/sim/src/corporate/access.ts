@@ -181,6 +181,19 @@ function monthly(r: Rules, l: Listing, registered: boolean, filer: ReturnType<ty
     largeSupplement: filer === 'large' ? charge(a.largeSupplement) : 0,
   };
 }
+/**
+ * What being public costs the issuer in a month, as it is known now: its yearly costs by the month, and of an order signed and still
+ * to come what preparing it costs as it is filed, and its entry and the new market's yearly costs from the month it takes effect.
+ */
+export function listingBill(c: Catalog, s: GameState, month: number) {
+  const r = c.config.access, last = s.access.at(-1), o = s.common.orders.at(-1), now = last?.recurring ?? 0;
+  if (o?.status !== 'pending' || !publicAction(o.terms.action)) return now;
+  const { action, tier, settle } = o.terms, prepared = !o.previous && o.filed === month ? preparation(r, action) : 0;
+  if (!tier || month < settle || o.clearance === 'denied') return now + prepared;
+  const registered = !!last?.registered || action === 'ipo' || action === 'followOn' || tier === 'national' || tier === 'premier';
+  const yearly = Object.values(monthly(r, tier, registered, last?.registered ? last.filer : 'none')).reduce((n, x) => n + x, 0);
+  return yearly + prepared + (month === settle ? fromDollars(r[tier].entry) : 0);
+}
 type Prior = { listing: Listing; registered: boolean; filer: ReturnType<typeof classify>; deficient: number | null };
 function measure(
   c: Catalog,

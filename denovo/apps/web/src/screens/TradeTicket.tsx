@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { NumberField } from '../components/NumberField';
 import { gainOrLoss, monthNameAt, rate, readMillions, readWhole, share, termText } from '../figures';
-import { SECURITY_SECTOR_NAMES } from '../labels';
+import { couldBeSold, SECURITY_SECTOR_NAMES } from '../labels';
 import { useGame } from '../state/game';
 import { useAsk } from '../state/use-ask';
 import { useDecision, useDraft, useTopics } from '../state/use-decision';
@@ -189,7 +189,9 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
             <span>{free !== null && queue ? `${formatMoney(free)} free for purchases${orders.length > 0 ? ' once the orders below are filled, at today’s prices' : ''}: what is over the ${formatMoney(queue.minimumCash)} the bank keeps in cash, with what its securities pay as the month opens${overnight >= 0.5 ? `. Of it ${formatMoney(overnight)} is lent to other banks overnight, and is called back as a purchase needs it` : ''}` : ''}</span>
           </Figure>
           <Figure label="Securities, at market value" value={formatMoney(view.totals.marketValue)} />
-          <Figure label="Available for sale and not pledged" value={formatMoney(view.totals.freeToSell)} />
+          <Figure label="Available for sale" value={formatMoney(view.totals.availableForSale.marketValue)}>
+            <span>{couldBeSold(view.totals.freeToSell, view.totals.pledged > 0)}</span>
+          </Figure>
           <Figure label="Held to maturity" value={formatMoney(view.totals.heldToMaturity.carried)}>
             <span>{view.heldToMaturity.open ? '' : closedText}</span>
           </Figure>

@@ -49,7 +49,7 @@ export function TitleOrders({ business, now }: FamilyProps) {
         now={now} closed={kind === null ? view.closed : null} kinds={open.map(({ id }) => ({ id, name: words.orders[id].name }))} kind={kind ?? 'terms'} onKind={(next) => { setPicked(next); setTopic(next === 'license' ? 'license' : 'mode'); }}
         topic={words.topics[kind === 'license' ? 'license' : topic === 'license' ? 'mode' : topic]} order={order} problem={problem} apply={words.orders[kind ?? 'terms'].sign} onReset={reset}
       >
-        <p className={table.note}>{words.orders[kind ?? 'terms'].says}</p>
+        <p className={table.note}>{fill(words.orders[kind ?? 'terms'].says, { cost: dollars(view.stateFee) })}</p>
         {stands ? <p className={cx(table.note, table.outside)}>{stands}</p> : null}
         {kind === 'license' ? (
           <div className={table.noteBlock}>

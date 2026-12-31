@@ -662,18 +662,18 @@ describe('lending inside the board’s limits', () => {
   it('foresees all that the month’s funding would raise, whoever will lend to the bank and in whatever order', () => {
     // Asked for more than it could ever raise, the funding step takes every step as far as it goes: the walk must come to the same, source by source.
     const dollars = (most: number) => fc.integer({ min: 0, max: most }), some = <T>(...of: T[]) => fc.constantFrom(...of);
-    const seen = { run: 0, late: 0, shut: 0, facility: 0, barred: 0, soldAlready: 0, weakMember: 0, atLimit: 0, lentOut: 0, owing: 0 };
+    const seen = { run: 0, late: 0, shut: 0, facility: 0, barred: 0, soldAlready: 0, weakMember: 0, atLimit: 0, lentOut: 0, owing: 0, lentAll: 0 };
     const brokered = catalog.certificates[catalog.brokeredCertificate]?.product ?? -1;
     fc.assert(
       fc.property(
         fc.record({
-          order: fc.shuffledSubarray([...FUNDING_STEPS], { minLength: 1 }), member: fc.boolean(), mortgages: some(0, 5_000_000, 60_000_000), notes: dollars(16_000_000), toMaturity: dollars(8_000_000), pools: dollars(9_000_000), minimum: dollars(3_000_000),
+          order: fc.shuffledSubarray([...FUNDING_STEPS], { minLength: 1 }), member: fc.boolean(), mortgages: some(0, 5_000_000, 60_000_000), notes: dollars(16_000_000), toMaturity: dollars(8_000_000), pools: dollars(9_000_000), bonds: some(0, 0, 4_000_000), bondsHeld: some(0, 0, 9_000_000), minimum: dollars(3_000_000),
           category: some<FundingStanding['category']>('wellCapitalized', 'wellCapitalized', 'adequatelyCapitalized', 'undercapitalized', 'criticallyUndercapitalized'), marketStress: some(0, 0.5, 1), run: some(false, false, true), windowInTime: some(1, 0.25), facility: fc.boolean(),
           barred: fc.boolean(), soldAlready: some(0, 1_000_000, 4_000_000), lentOut: some(0, 6_000_000), wound: dollars(20_000_000), back: dollars(10_000_000), owing: fc.boolean(),
         }),
         (x) => {
           const standing: FundingStanding = { category: x.category, marketStress: x.marketStress, run: x.run, windowInTime: x.windowInTime, facility: x.facility }, waterfall = steps(...x.order), uses = (step: FundingStep) => x.order.includes(step);
-          const bank = made(x.member, 0, [['ust_note', 'afs', 36, x.notes], ['ust_note', 'htm', 60, x.toMaturity], ['agency_mbs_30', 'afs', 360, x.pools]]), { grid } = bank.loans, book = bank.borrowings;
+          const bank = made(x.member, 0, [['ust_note', 'afs', 36, x.notes], ['ust_note', 'htm', 60, x.toMaturity], ['agency_mbs_30', 'afs', 360, x.pools], ['corp_ig', 'afs', 60, x.bonds], ['corp_ig', 'htm', 60, x.bondsHeld]]), { grid } = bank.loans, book = bank.borrowings;
           grid.balance[loan('res_1st_fixed30') * grid.tiers * grid.buckets] = $(x.mortgages);
           if (x.owing) {
             lend(bank, cashBalance(catalog, bank) + $(x.wound));
@@ -691,6 +691,17 @@ describe('lending inside the board’s limits', () => {
           // Capital that bars it from brokers, or none reported yet.
           if (x.barred) bank.capital = { category: 'undercapitalized', wellCapitalized: false } as unknown as PlayerBank['capital'];
           const owed = bank.borrowed, term = termAdvances(book).owed, assets = totalAssets(catalog, bank.ledger.balances), asked = $(500_000_000);
+          // A bank that lends all it is told it may, no limit of the board's in the way, ends the month's funding with its cash at the minimum: as near as the parts its
+          // capacity leaves out, which are the stock the Home Loan Bank has a borrower buy, the month's interest, and a lot of an advance for a term.
+          const told = lendingCapacity(catalog, bank, rates, $(x.minimum), standing, waterfall);
+          if (told > 0) {
+            const lender = structuredClone(bank), before = bank.borrowed + book.overnightAdvances + book.repurchase + book.discountWindow;
+            lend(lender, told);
+            const { shortfall } = fundBank(catalog, lender, period, rates, standing, { ...houseFundingPlan(catalog, $(x.minimum)), steps: waterfall }), end = lender.borrowings, advances = end.overnightAdvances + termAdvances(end).owed;
+            const interest = ((before + lender.borrowed + advances + end.repurchase + end.discountWindow + term) * 0.1) / 24;
+            expect(shortfall, `told ${String(told)}`).toBeLessThanOrEqual(bankConfig.borrowing.homeLoanBank.activityStockShareOfAdvances * advances + interest + $(liquidity.waterfall.lot));
+            seen.lentAll += 1;
+          }
           const { inHand, draws } = fundingAhead(catalog, bank, rates, $(x.minimum), standing, waterfall, holdingsOf(catalog, bank, rates, x.facility));
           lend(bank, asked);
           const result = fundBank(catalog, bank, period, rates, standing, { ...houseFundingPlan(catalog, $(x.minimum)), steps: waterfall });
@@ -700,7 +711,7 @@ describe('lending inside the board’s limits', () => {
           expect(Math.abs(total((draw) => draw.adds) - borrowed), 'borrowed').toBeLessThan(near);
           expect(Math.abs(total((draw) => (draw.adds === 0 ? draw.raises : 0)) - result.soldProceeds), 'sold').toBeLessThan(near);
           expect(Math.abs(asked - inHand - total((draw) => draw.raises) - result.shortfall), 'left short').toBeLessThan(near);
-          const window = uses('discountWindow') && x.notes + x.toMaturity + x.pools > 0, brokers = uses('brokered') && !x.run, lender = x.member && (uses('homeLoanBankOvernight') || uses('homeLoanBankTerm'));
+          const window = uses('discountWindow') && x.notes + x.toMaturity + x.pools + x.bonds + x.bondsHeld > 0, brokers = uses('brokered') && !x.run, lender = x.member && (uses('homeLoanBankOvernight') || uses('homeLoanBankTerm'));
           const weak = x.category !== 'wellCapitalized' && x.category !== 'adequatelyCapitalized';
           const cases = { run: x.run && (uses('fedFunds') || uses('brokered')), late: window && x.windowInTime < 1 && !weak, shut: window && x.category === 'criticallyUndercapitalized', facility: window && x.facility && !weak, barred: brokers && x.barred, soldAlready: brokers && !x.barred && x.soldAlready > 0, weakMember: lender && weak, atLimit: lender && !weak && x.mortgages === 60_000_000, lentOut: lentOut > 0, owing: owed > 0 && uses('fedFunds') };
           for (const [what, met] of Object.entries(cases)) if (met) seen[what as keyof typeof seen] += 1;

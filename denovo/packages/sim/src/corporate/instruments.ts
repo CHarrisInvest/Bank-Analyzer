@@ -1,6 +1,7 @@
 import { groupConfig, instrumentCommand, type InstrumentCommand } from '@denovo/config';
 import { openPeriod } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
+import { refused } from '../businesses/refusals';
 import { roundHalfAway } from '../core/money';
 import { MONTHS_PER_QUARTER as Q } from '../core/time';
 import type { GameState } from '../game/state';
@@ -8,9 +9,8 @@ import type { ValidationResult } from '../game/decisions';
 import { restrictionsOf, type MonthHold } from '../game/enforcement';
 import { currentConsent, deliberate, promised, supportShort, type Proposal } from '../governance/consent';
 import type { IndustryModel } from '../industry/model';
-import { feeDue } from './ratings';
+import { feeDue, ownerBills } from './ratings';
 import { capacity } from './payout';
-import { parentCosts } from './operations';
 import { entry, originate, retained, retire, reset, service } from './instrument-books';
 import { offered, revalue, trade } from './bank-notes';
 import { debtDefault, marketShift, quote, secured, type Contract, type Ticket } from './terms';
@@ -71,7 +71,7 @@ export function authorize(
   };
   const minute = { ...deliberate(c, s, proposal(o), true), effective: null, withdrawn: false };
   s.governance = { ...s.governance, minutes: [...s.governance.minutes, minute] };
-  if (!minute.accepted) return no;
+  if (!minute.accepted) return t.action === 'contribute' ? refused('instrument', minute.reason) : no;
   s.bank = { ...s.bank, finance: { ...f, next: f.next + 1, orders: [...f.orders, o] } };
   return null;
 }
@@ -91,18 +91,17 @@ function execute(c: Catalog, s: GameState, m: number, o: Ticket, hold: MonthHold
   const action = restrictionsOf(c, s, m).action;
   const pledge = f.issues.find((i) => secured(i.terms) && i.retired === null);
   const free =
-    balance(cash) -
-    feeDue(s, t.entity, m) +
+    balance(cash) +
     balance(groupConfig.dividendPayable) +
     (t.entity === 2
       ? balance(c.roles.accruedExpenses) +
         balance(c.roles.accruedInterestPayable) +
         balance(groupConfig.affiliatePayable.code) -
-        parentCosts(c, m, false).reduce((v, p) => v + p.amount, 0) - (s.access.at(-1)?.recurring??0)
-      : 0);
+        ownerBills(c, s, m)
+      : -feeDue(s, t.entity, m));
   if (!cap || s.status !== 'active') return 'Inactive issuer';
   if (t.action === 'contribute') {
-    // Beside an answer to a request for support, if there is money for both: the answer's share is kept until the month it is due in, when it has just been paid, or has lapsed.
+    // Beside an answer to a request for support: its share is kept until the month it is due in, when it has just been paid, or has lapsed.
     const answer = review?.request?.status === 'approved' ? 0 : promised(s).answer;
     if (!parent || !review || a > Math.min(free - answer, review.capacity) || debtDefault(f, 2))
       return SHORT;

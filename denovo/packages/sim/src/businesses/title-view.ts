@@ -11,7 +11,7 @@ import type { GameState } from '../game/state';
 import type { MarketModel } from '../markets/model';
 import type { RegionalModel } from '../regional/model';
 import { companyLicense, ownerMoney, type CompanyLicense, type OwnerMoney } from './company-license';
-import { closersOf, dueOf, handedTo, licenseBar, priceOf, resultOf, taken, wouldStop, type Close } from './title-company';
+import { closersOf, dueOf, handedTo, licenseBar, priceOf, resultOf, stateFee, taken, wouldStop, type Close } from './title-company';
 import { chosen, sum, type Channel, type Pair } from './title-company-book';
 import { perFile } from './title-company-economics';
 
@@ -85,6 +85,8 @@ export interface ClosingView {
   readonly reach: readonly { readonly channel: Channel; readonly parts: Readonly<Record<ClosingPrice, number>> }[];
   readonly places: readonly ClosingPlace[];
   readonly license: CompanyLicense;
+  /** What filing for a license in another state would cost now, cents. */
+  readonly stateFee: number;
   /** Another order signed this month that terms may not undo: the money the company is to be sent, lent or to send home. */
   readonly stands: 'capitalize' | 'commit' | 'advance' | 'distribute' | null;
   readonly owner: OwnerMoney;
@@ -117,7 +119,7 @@ export function titleDetail(c: Catalog, s: GameState, b: BusinessCase, _: Market
         filed: home ? null : last ? { due: last.due, granted: last.granted, again: last.due + c.config.applications.reapplyMonths } : null,
       };
     }),
-    license, stands: s.entityBooks?.pending.find((o) => o.id === b.id)?.action ?? null, owner: ownerMoney(c, regional, s, b, dueOf(s, b.id, month)), months: d.history.slice(-KEPT_MONTHS).map(monthOf),
+    license, stateFee: stateFee(c, month), stands: s.entityBooks?.pending.find((o) => o.id === b.id)?.action ?? null, owner: ownerMoney(c, regional, s, b, dueOf(s, b.id, month)), months: d.history.slice(-KEPT_MONTHS).map(monthOf),
   };
 }
 

@@ -9,6 +9,9 @@
  * bank owes. Each lender takes a slice of the whole securities portfolio, so a dollar of it
  * borrows what the mix of classes the bank holds allows after the lender's haircuts.
  * Held-to-maturity securities, which are not for sale anyway, are counted as pledged first.
+ *
+ * A sale changes the mix, and with it how much of what is left each lender must hold: what may be
+ * sold is therefore reckoned on what the sale would leave (`mostToSell`).
  */
 import { LOAN_LENDERS, SECURED_LENDERS } from '@denovo/config';
 import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
@@ -82,6 +85,8 @@ export interface Holdings {
 
 /** Where the bank's collateral stands, cents; securities at today's market value. */
 export interface CollateralPosition {
+  /** What it was reckoned from: for whoever asks how it stands once more is owed, or some is sold. */
+  readonly holdings: Holdings;
   /** What its secured deposits require. */
   readonly required: number;
   /** Same market marks as the pledges, before excluding the pledged share. */
@@ -96,7 +101,7 @@ export interface CollateralPosition {
   readonly loans: { readonly homeLoanBank: number; readonly discountWindow: number };
   /** Securities held for each lender, beyond what the bank's loans secure there. */
   readonly pledged: { readonly repurchase: number; readonly advances: number; readonly discountWindow: number };
-  /** Securities for sale that no pledge holds: what the bank could sell today. */
+  /** Securities for sale that no pledge holds: what the bank could sell today, the same share of every holding (`mostToSell`). */
   readonly freeToSell: number;
   /** What its securities are worth beyond every pledge; below zero where they fall short. */
   readonly spare: number;
@@ -157,6 +162,60 @@ export function holdingsOf(catalog: Catalog, bank: PlayerBank, rates: MarketRate
   return { required: collateralRequired(catalog, bank.deposits), customerRepo: bank.borrowings.customerRepo ?? 0, loans: loanCollateral(catalog, bank.loans), fundingForSecurities, availableForSale, heldToMaturity, liquidWorth, taken, forSale: { liquidWorth: saleLiquid, taken: saleTaken } };
 }
 
+/** Securities put up for sale, at market value, and what each lender of `SECURED_LENDERS` takes them for. */
+export interface ForSale {
+  readonly worth: number;
+  readonly taken: readonly number[];
+}
+
+/** What the lenders that hold securities must be left with, by lender of `SECURED_LENDERS`: what they are owed beyond what the bank's loans secure. */
+const beyondLoans = ({ customerRepo, loans }: Holdings, owed: SecuredBorrowing): readonly number[] =>
+  SECURED_LENDERS.map((lender) => (lender === 'repurchase' ? owed.repurchase + customerRepo : lender === 'homeLoanBank' ? owed.advances - loans.homeLoanBank : owed.discountWindow - loans.discountWindow));
+
+/**
+ * The most of `lots`, cents at market value, the bank can sell, the same share of each of them, and
+ * leave every lender and every secured deposit covered by what is left: each holds its slice of the
+ * whole portfolio, and the slices must come to no more than all of it. Selling more never leaves
+ * more to spare, so the most is searched for by halves. A lender that takes nothing the bank holds
+ * is no better covered by what is kept: it holds what it is owed of anything, as in `pledge`.
+ */
+export function mostToSell(holdings: Holdings, owed: SecuredBorrowing, lots: ForSale): number {
+  const { required, taken } = holdings;
+  const worth = holdings.availableForSale + holdings.heldToMaturity;
+  const all = Math.min(lots.worth, worth);
+  if (!(all > 0)) return 0;
+  const beyond = beyondLoans(holdings, owed);
+  if (beyond.every((amount) => !(amount > 0))) return Math.max(0, Math.min(all, worth - required));
+  const covered = (sold: number): boolean => {
+    const left = worth - sold;
+    let held = required;
+    for (let l = 0; l < beyond.length; l++) {
+      const amount = beyond[l] as number;
+      if (!(amount > 0)) continue;
+      const before = taken[l] as number;
+      const after = before - (lots.taken[l] as number) * (sold / lots.worth);
+      if (before > 0 && !(after > 0)) return false;
+      held += securitiesFor(amount, 0, before > 0 ? after / left : 0);
+    }
+    return held <= left;
+  };
+  if (covered(all)) return all;
+  let most = 0;
+  let over = all;
+  if (!covered(0)) return 0;
+  while (over - most > 1) {
+    const half = Math.floor((most + over) / 2);
+    if (covered(half)) most = half;
+    else over = half;
+  }
+  return most;
+}
+
+/** `mostToSell` of some holdings of one class, worth `worth`. */
+export function mostOfClass(catalog: Catalog, bank: PlayerBank, rates: MarketRates, classIndex: number, worth: number): number {
+  return mostToSell(holdingsOf(catalog, bank, rates), securedBorrowing(bank), { worth, taken: SECURED_LENDERS.map((_, l) => worth * ((catalog.securityLendable[l] as Float64Array)[classIndex] as number)) });
+}
+
 /** What the bank holds once `amount` of what is for sale is sold, the same share of every holding. */
 export function sellFrom(holdings: Holdings, amount: number): Holdings {
   const share = holdings.availableForSale > 0 ? amount / holdings.availableForSale : 0;
@@ -191,6 +250,7 @@ export function pledge(holdings: Holdings, owed: SecuredBorrowing): CollateralPo
   const spare = worth - held;
   const free = Math.max(0, spare);
   return {
+    holdings,
     required,
     liquidWorth,
     fundingForSecurities,
@@ -199,7 +259,7 @@ export function pledge(holdings: Holdings, owed: SecuredBorrowing): CollateralPo
     lendable,
     loans,
     pledged,
-    freeToSell: Math.max(0, availableForSale - Math.max(0, held - heldToMaturity)),
+    freeToSell: mostToSell(holdings, owed, { worth: availableForSale, taken: holdings.forSale.taken }),
     spare,
     room: {
       repurchase: Math.floor(free * lendable.repurchase),

@@ -100,7 +100,7 @@ describe('rules no test held',()=>{
  });
  it('takes an application for a state’s license with its fee in cash, and not a cent under it',()=>{
   const s=there(),x=child(s),at=need(two.c.chart.leafByCode.get('1120')),spare=Number(x.ledger.balances[at])-x.tax.payable+two.balance(x.ledger,'2320');
-  x.ledger.balances[at]=Number(x.ledger.balances[at])-spare+q.state.filing;expect(two.allowed(s,two.license(s,'NV'))).toBe(true);
+  x.ledger.balances[at]=Number(x.ledger.balances[at])-spare+Math.round(q.state.filing*(1+bankConfig.opex.annualGrowth)**(s.meta.monthIndex/12));expect(two.allowed(s,two.license(s,'NV'))).toBe(true);
   x.ledger.balances[at]=Number(x.ledger.balances[at])-1;expect(two.allowed(s,two.license(s,'NV'))).toBe(false);
  });
  it('counts a bank’s offices of every kind where it has no home loan yet',()=>{

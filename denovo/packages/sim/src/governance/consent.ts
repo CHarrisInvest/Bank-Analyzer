@@ -1,12 +1,15 @@
 /** Governance consent never authorizes a journal entry. Filing, commitment and
  * legal effectiveness remain with their respective application and settlement steps. */
-import { ENFORCEMENT_ACTIONS, LIQUIDITY_LIMITS, RATE_RISK_MEASURES, SECURITY_SECTORS } from '@denovo/config';
+import { ENFORCEMENT_ACTIONS, groupConfig, LIQUIDITY_LIMITS, RATE_RISK_MEASURES, SECURITY_SECTORS } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { netAssets } from '../bank/measures';
 import { fundingMix } from '../bank/liquidity';
 import { collateralPosition } from '../bank/pledging';
 import { cashBalance, ledgerBalance } from '../bank/bank';
+import { isParent, profile } from '../businesses/powers';
 import { parentCatalog } from '../corporate/books';
+import { excise, retirement } from '../corporate/programs';
+import { ownerDue } from '../corporate/ratings';
 import { fromDollars } from '../core/money';
 import type { GameState } from '../game/state';
 import type { DecisionPatch, PlayerSettings, ValidationResult } from '../game/decisions';
@@ -63,12 +66,41 @@ export function promised(state: GameState) {
   };
 }
 /** What of the holding company's free cash at the last close the other promise leaves this one. An answer the Federal Reserve has approved is paid first. */
-function supportRoom(state: GameState, p: Proposal) {
+function supportRoom(state: GameState, kind: 'answer' | 'contribution') {
   const review = state.organization.parent?.review, { answer, contribution } = promised(state);
-  return (review?.capacity ?? 0) - (answers(p) ? (review?.request?.status === 'approved' ? 0 : contribution) : answer);
+  return (review?.capacity ?? 0) - (kind === 'contribution' ? answer : review?.request?.status === 'approved' ? 0 : contribution);
+}
+/**
+ * What else is signed for out of the holding company's cash and is gone by the last close before month `paid`: capital for a company of
+ * its own, which settles in the month it is signed, a loan it pays back, and what goes to its shareholders, which an open request holds back.
+ */
+function signedFirst(catalog: Catalog, state: GameState, paid: number) {
+  const { businesses, entityBooks, bank, common, distributions, organization } = state, order = common.orders.at(-1);
+  const companies = (entityBooks?.pending ?? []).filter((o) => o.action === 'capitalize' && isParent(profile(catalog, businesses.cases.find((b) => b.id === o.id)?.terms.line ?? '')));
+  const loans = bank.finance.orders.flatMap(({ status, due, command: t }) => (status === 'pending' && due < paid && t.entity === 2 && t.action === 'repay' && bank.finance.issues.some((i) => i.id === t.id && (i.maturity ?? Infinity) > due) ? [t] : []));
+  let signed = [...companies, ...loans].reduce((n, o) => n + o.amount, 0);
+  if (organization.parent?.review?.request) return signed;
+  signed += distributions.orders.reduce((n, o) => n + (o.entity === 2 && o.execute < paid - 1 && ['scheduled', 'pending', 'approved'].includes(o.status) ? o.amount : 0), 0);
+  if (order?.status === 'pending' && order.terms.issuer === 2 && order.terms.settle < paid - 1 && retirement(order.terms.action)) {
+    const { terms } = order, price = terms.shares * terms.price;
+    signed += price + (terms.action === 'repurchase' ? 0 : excise(catalog, state, terms, terms.settle, price));
+  }
+  return signed;
+}
+const promiseOf = (p: Proposal) => (answers(p) ? 'answer' : 'contribution');
+/**
+ * The most the holding company may sign for now: that room, less what else is signed and paid first, and less every bill of its own that
+ * falls due before the promise is paid, as they are known now and by the settlement's own reckoning. A contribution is paid once the bills of its month are set aside, an answer ahead
+ * of them. Asked as it is signed and never of what is signed: a bill that comes later takes no consent away, and is met at the settlement.
+ */
+export function supportMost(catalog: Catalog, state: GameState, kind: 'answer' | 'contribution'): number {
+  const month = state.meta.monthIndex, paid = month + 1 + (kind === 'answer' ? groupConfig.supervision.reviewMonths : catalog.config.instruments.review);
+  let most = supportRoom(state, kind) - signedFirst(catalog, state, paid);
+  if (state.organization.parent) for (let m = month; m < paid; m++) most -= ownerDue(catalog, state, m);
+  return Math.max(0, most);
 }
 /** Whether there is too little cash for a promise of support beside the other: the board's consent to it may stand as it was. */
-export const supportShort = (state: GameState, p: Proposal) => p.kind === 'support' && (p.amount ?? 0) > supportRoom(state, p);
+export const supportShort = (state: GameState, p: Proposal) => p.kind === 'support' && (p.amount ?? 0) > supportRoom(state, promiseOf(p));
 export function requiresBoard(catalog: Catalog, p: Proposal, equity: number) {
   return p.kind !== 'raise' || p.amount === undefined || p.amount > catalog.config.governance.majorRaise * equity;
 }
@@ -81,8 +113,8 @@ function voters(state: GameState, kind: Action) {
 /** `relief` is money for an insurer's policyholders up to its legal minimum (9.29.41): the bank's own want of capital, which is what cost the holding company its standing, does not stop it. */
 /** `'home'`: what is left in a company that has wound down going back to its owner. No restriction on the owner, nor want of capital at the bank, stops money that comes in: only the board's own confidence is asked. */
 export type Relief = boolean | 'home';
-/** `paid`: what the proposal costs has been paid already, so nobody has to have it in cash again, and no equity is put at risk by it. */
-export function deliberate(catalog: Catalog, state: GameState, p: Proposal, authorized: boolean, relief: Relief = false, paid = false) {
+/** `standing`: asked again of what was signed before. `paid`: what the proposal costs has been paid already, so nobody has to have it in cash again, and no equity is put at risk by it. */
+export function deliberate(catalog: Catalog, state: GameState, p: Proposal, authorized: boolean, relief: Relief = false, paid = false, standing = false) {
   const r = catalog.config.governance;
   const month = state.meta.monthIndex;
   const { kind, cost } = p;
@@ -116,7 +148,7 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
   if (!authorized || state.status !== 'active' || !Number.isSafeInteger(cost) || cost < 0 || !p.terms || (equity <= 0 && !home)) {
     decision = 'refused';
     reason = 'No valid player mandate or positive capital';
-  } else if (supportShort(state, p)) {
+  } else if (standing ? supportShort(state, p) : kind === 'support' && (p.amount ?? 0) > supportMost(catalog, state, promiseOf(p))) {
     decision = 'refused';
     reason = 'Lacks unencumbered parent cash';
   } else if (!corrective && ((!p.common || kind!=='raise') && ((stressed && kind !== 'bhc' && !relief) || (review?.restricted && !home)) || sentiment < hurdle || (!paid && cost > capacity))) {
@@ -177,7 +209,7 @@ export function currentConsent(catalog: Catalog, state: GameState, m: Minute, p:
     JSON.stringify(m.proposal) !== JSON.stringify(p)
   )
     return false;
-  const now = deliberate(catalog, state, p, true, relief, paid);
+  const now = deliberate(catalog, state, p, true, relief, paid, true);
   return (
     now.accepted &&
     !!m.vote === !!now.vote &&

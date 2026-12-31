@@ -2,7 +2,8 @@ import { bankConfig } from '@denovo/config';
 import { createEngine, marketRatesFromMacro, money, type DecisionPatch } from '@denovo/sim';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
-import { HeldByContribution } from '../src/screens/corporate/Workspace';
+import { refusalText } from '../src/labels';
+import { HeldByContribution, SignedAnswer } from '../src/screens/corporate/Workspace';
 
 /** What the page of a request for support says of a contribution signed beside it (review 1.3): only while an answer can still be given or changed. */
 it('says that a signed contribution holds part of the support capacity while an answer can still be given or changed, and not after', () => {
@@ -22,13 +23,22 @@ it('says that a signed contribution holds part of the support capacity while an 
   expect(engine.organization(s).supervision?.request?.status).toBe('requested');
   expect(said()).toBe('');
   own();
-  expect(said()).toContain('A contribution of $300,000.00 is signed and not yet paid. An answer may have what it leaves of the support capacity.');
+  expect(said()).toContain('A contribution of $300,000.00 is signed and not yet paid. An answer may have what that, the company’s own bills and whatever else it has signed for leave of the support capacity.');
   // Signed for the month, the answer can still be changed or taken back.
   sign({ filings: { support: $(400_000) } });
-  expect(said()).toContain('An answer may have what it leaves');
+  expect(said()).toContain('An answer may have what that');
   // With the Federal Reserve it is given: another contribution holds nothing of it.
   play(2);
   own();
   expect([engine.organization(s).contribution, engine.organization(s).responseLimit]).toEqual([$(300_000), null]);
   expect(said()).toBe('');
+});
+
+it('says that a signed answer stands where less could be signed in its place, and nothing more otherwise', () => {
+  const says = (limit: number | null) => renderToStaticMarkup(<SignedAnswer amount={101_438_201} limit={limit} />);
+  expect(says(98_938_201)).toBe('<p>Support of $1,014,382.01 for the bank is signed. It stands as it was signed. One signed in its place now could be $989,382.01 at most.</p>');
+  for (const limit of [101_438_201, null]) expect(says(limit)).toBe('<p>Support of $1,014,382.01 for the bank is signed.</p>');
+});
+it('says in words why a sum over the most is refused', () => {
+  expect(refusalText([{ control: 'instrument', code: 'notAllowed', reason: 'Lacks unencumbered parent cash' }])).toBe('The holding company has too little free cash for that: the rest is kept for its own bills until this is paid, and for whatever else it has signed for.');
 });
